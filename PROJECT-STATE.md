@@ -1,24 +1,22 @@
 # EKA project state
 
-Starter release 1.0.1 · EAEP checkpoint `2026-12-08-P09-R13`
+EAEP Phase 0 closed at `2026-12-09-P09-R14`. The handoff identifies published
+EAEP commit `33d6f49ec237fca60e7b35879b228540edfb1bdc` and accepted EKA
+baseline [27827023cffcc0aa22f83c1ffa28193a19ae504e](https://github.com/jonnohuang/enterprise-knowledge-assistant/commit/27827023cffcc0aa22f83c1ffa28193a19ae504e).
+The local checkout matched that baseline before EKA 1.1. The EAEP checkpoint
+and commit are recorded from the authorized handoff.
 
-EAEP Cloud Chat accepted the CPython 3.12.16 readiness baseline at
-[1e18a7b5fa54035cc1b5260c93f3b951802739a2](https://github.com/jonnohuang/enterprise-knowledge-assistant/commit/1e18a7b5fa54035cc1b5260c93f3b951802739a2),
-including both GitHub Actions jobs. The alignment below adds the selected
-cross-platform toolchain requirement while Phase 0 remains open.
+## Phase 0 readiness evidence
 
 | Gate | Evidence |
 | --- | --- |
 | Toolchain and lock | Standard CPython 3.14.10 and uv 0.13.13. The uv catalog lists 3.14.10 as the newest standard build for macOS ARM64, Linux ARM64 and Linux x64. The 21 PyPI package versions and sources are unchanged. The lock uses Python 3.14 Pydantic Core wheels and drops Starlette's redundant typing-extensions edge for this Python range. See the [setup commands](QUALITY-GATES.md#toolchain-setup) for separate platform-local environments. |
 | Installation and smoke | A clean locked installation and package consistency check passed natively in Linux ARM64 under the sandbox user's `.local/share/eka/toolchain` directory. The temporary FastAPI ASGI request returned HTTP 200 and validated Pydantic JSON, OpenAPI generation, Uvicorn h11 configuration and pytest import. Hash-verified wheel installations passed for macOS ARM64 and Linux x64 using uv target directories in the sandbox. Native macOS execution remains unverified. |
 | Dependencies and advisories | pip-audit 2.10.1 queried PyPI for all 21 exact registry pins. No known vulnerabilities were reported. Public metadata for OpenAI 3.66.0, Anthropic 2.18.0 and google-genai 3.8.0 declares Python 3.14 support and permits the current overlapping EKA pins. Review the full SDK dependency graph and wheels when choosing an adapter. No SDK was installed. [OpenAI](https://pypi.org/project/openai/3.66.0/) · [Anthropic](https://pypi.org/project/anthropic/2.18.0/) · [Google Gen AI](https://pypi.org/project/google-genai/3.8.0/) |
-| Quality and CI | Ruff 0.17.6 formatting and lint passed with the `py314` target. Application pytest remains deferred because the starter has no tests. The [Readiness workflow](.github/workflows/readiness.yml) uses the repository's updated Python pin and runs locked quality checks and redacted scans on Ubuntu x64. Follow alignment results in [Actions](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/workflows/readiness.yml). |
+| Quality and CI | Ruff 0.17.6 formatting and lint passed with the `py314` target. The starter had no application tests. The [Readiness workflow](.github/workflows/readiness.yml) uses the repository's updated Python pin and runs locked quality checks and redacted scans on Ubuntu x64. Follow alignment results in [Actions](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/workflows/readiness.yml). |
 | Secret scanning | Gitleaks 8.30.1 with the built-in rules, verified against the official release SHA-256. The redacted EKA working-tree and Git-history scans reported zero findings. A synthetic fixture outside the repository produced one finding and exit 1. |
 | Accepted 3.12 Docker route | Existing Docker Engine 29.10.1 and Buildx 0.39.1 built a local `linux/arm64` scratch image from a temporary context containing only the Dockerfile, project manifest and lock. The build used `--network none` with no additional mounts, privileges or credentials. Local image ID `sha256:4d2c66e3e6089035f9dbc9702343f389540d56f6adb27b9f78d2c94a710183dc`. |
 
-Application pytest, offline evaluation, continuous dependency advisory checks
-and application Docker build, base image review, non-root execution, health,
-restart and persistence checks are deferred until the EKA 1 entry points land.
 EAEP accepted the
 `e5b98a1efe699ce53142b715ed2a1142ae523a12` toolchain baseline on Linux ARM64,
 hosted Linux x64 CI and native macOS ARM64. The earlier macOS status in this
@@ -43,9 +41,36 @@ reported a configured schedule of 24 hours with seven backups retained
 per the checked settings. Pending vendor onboarding leaves the accepted
 EKA paths operational and defers optional Work View refresh.
 See the [recovery evidence and runbook](CLAUDE-MEM.md#p09-capture-and-recovery-evidence).
-Off-sandbox backup retention was outside the drill. Final EAEP Phase 0
-governance closure remains open.
+Off-sandbox backup retention was outside the drill.
 
-Next task after EAEP accepts the toolchain alignment and closes Phase 0 is the
-[EKA 1 offline vertical slice](docs/ROADMAP.md), starting with the original
-synthetic corpus and deterministic ingestion.
+## EKA 1.1 deterministic ingestion
+
+- [Synthetic corpus and manifest](data/synthetic/ag-100/manifest.json) contain
+  ten original Aster Gateway AG-100 fixtures across two fictional tenants.
+  They include E42 procedures for firmware 2.1 and 2.3, superseded firmware
+  2.3 guidance, a group-restricted runbook and a hostile annotation.
+- [Ingestion implementation](src/eka/ingest.py) validates the operator manifest
+  and scoped file reads before returning a snapshot. See the [commands and
+  snapshot rules](README.md#offline-ingestion).
+- [Ingestion tests](tests/test_ingest.py) exercise the shipped corpus,
+  determinism, version changes, line provenance, malformed metadata, unsafe
+  filesystem inputs and late batch failure through the CLI. Pytest now runs
+  in the Readiness workflow.
+
+Local gates use CPython 3.14.10 and uv 0.13.13 with a clean offline
+environment created from a writable copy of the existing cache. Locked
+installation and package consistency, lock check, Ruff format and lint,
+and 39 application tests passed. Redacted Gitleaks 8.30.1 scans reported
+zero findings in the EKA source and Git history. Hosted verification for
+the published commit is tracked in the [Readiness workflow](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/workflows/readiness.yml).
+
+Offline retrieval evaluation, continuous dependency advisory automation,
+and application Docker build, base review, non-root execution, health,
+restart and persistence gates are deferred until their entry points land.
+The existing dependency lock is unchanged.
+
+Next authorized handoff is EKA 1.2. Define transactional corpus publication,
+update and delete semantics, including policy revisions, index generations,
+and stale evidence behavior, before integrating retrieval. EAEP R14 closes
+the prerequisite for the EKA 1 slice. The HTTP and EKA–EWA contracts remain
+as specified.

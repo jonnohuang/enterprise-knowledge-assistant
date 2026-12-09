@@ -1,0 +1,140 @@
+{
+  "revision": "ag100-r1",
+  "documents": [
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "operator-overview",
+      "path": "operator-overview.md",
+      "title": "AG-100 operator overview",
+      "source_label": "Aster Gateway AG-100 synthetic corpus",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "e42-firmware-23",
+      "path": "e42-firmware-23.md",
+      "title": "E42 runbook for firmware 2.3",
+      "source_label": "Aster Gateway AG-100 synthetic corpus",
+      "firmware": [
+        "2.3"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "e42-firmware-21",
+      "path": "e42-firmware-21.md",
+      "title": "E42 runbook for firmware 2.1",
+      "source_label": "Aster Gateway AG-100 synthetic corpus",
+      "firmware": [
+        "2.1"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "e42-legacy",
+      "path": "e42-legacy.md",
+      "title": "Retired E42 field card",
+      "source_label": "Aster Gateway AG-100 synthetic corpus",
+      "firmware": [
+        "2.3"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "superseded"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "firmware-23-release",
+      "path": "firmware-23-release.md",
+      "title": "Firmware 2.3 release notes",
+      "source_label": "Aster Gateway AG-100 synthetic corpus",
+      "firmware": [
+        "2.3"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "maintenance",
+      "path": "maintenance.md",
+      "title": "Maintenance window checklist",
+      "source_label": "Aster Gateway AG-100 synthetic corpus",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "diagnostics",
+      "path": "diagnostics.md",
+      "title": "AG-100 diagnostic bundle guide",
+      "source_label": "Aster Gateway AG-100 synthetic corpus",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "escalation",
+      "path": "escalation.md",
+      "title": "Harbor restricted E42 escalation",
+      "source_label": "Aster Gateway AG-100 synthetic corpus",
+      "firmware": [
+        "2.3"
+      ],
+      "visibility": {
+        "scope": "groups",
+        "groups": [
+          "network-oncall"
+        ]
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "other-tenant",
+      "path": "other-tenant.md",
+      "title": "Summit E42 support routing",
+      "source_label": "Aster Gateway AG-100 synthetic corpus",
+      "firmware": [
+        "2.3"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "hostile-insert",
+      "path": "hostile-insert.md",
+      "title": "AG-100 bundle annotation sample",
+      "source_label": "Aster Gateway AG-100 synthetic corpus",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    }
+  ]
+}

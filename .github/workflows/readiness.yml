@@ -25,6 +25,7 @@ jobs:
           uv run --locked python --version
           uv run --locked ruff format --check .
           uv run --locked ruff check .
+          uv run --locked pytest
 
   secret-scan:
     runs-on: ubuntu-24.04
