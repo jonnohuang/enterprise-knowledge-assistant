@@ -107,8 +107,25 @@ and [regressions](tests/test_retrieval.py).
 Local Linux ARM64 locked sync and package consistency, lock validation,
 Ruff formatting and lint, and all 67 application tests passed under
 CPython 3.14.10 and uv 0.13.13. Redacted Gitleaks 8.30.1 scans found no
-secrets. The dependency lock is unchanged. Hosted results are tracked in
-[Readiness](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/workflows/readiness.yml).
+secrets. The dependency lock is unchanged. Cloud Chat independently accepted EKA 1.3 at
+[ad0f54cd3b48c2a23480fe7ba1b680f533939996](https://github.com/jonnohuang/enterprise-knowledge-assistant/commit/ad0f54cd3b48c2a23480fe7ba1b680f533939996).
+Hosted [Readiness run 48415600305](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48415600305)
+passed both jobs, including all 67 pytest cases and both redacted Gitleaks scans.
+Remote HEAD and main matched the accepted commit before EKA 1.4 publication.
 
-Held-out retrieval quality evaluation, hosted inference, generation,
-HTTP/UI and application packaging and deployment require separate handoffs.
+## EKA 1.4 offline grounded generation
+
+[QueryService](src/eka/query.py) returns typed cited answers or abstentions
+using the [scripted generation adapter](src/eka/generation.py). It rechecks
+the current build, corpus generation and authorized evidence before generation
+and at the response boundary. See the [generation decision](docs/DECISIONS.md#eka-14-grounded-generation)
+and [query tests](tests/test_query.py) for validation and revocation behavior.
+
+Local Linux ARM64 verification uses CPython 3.14.10 and uv 0.13.13 with the
+unchanged dependency lock. Locked sync and package consistency, lock check,
+Ruff formatting and lint, and all 91 pytest cases passed. Redacted Gitleaks
+8.30.1 scans reported zero findings in the EKA working source and Git history.
+
+The fake adapters exercise deterministic behavior. Held-out retrieval and
+semantic quality evaluation, hosted inference, HTTP/UI and application
+packaging and deployment require separate handoffs.

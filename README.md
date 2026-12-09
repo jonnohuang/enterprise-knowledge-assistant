@@ -114,3 +114,37 @@ A stale or incompatible build raises `IndexUnavailable`. The offline
 adapter hashes tokens to exercise the embedding contract and retrieval
 wiring. Scores are internal, and the fake adapter provides no semantic
 quality measurement. See the [index decision](docs/DECISIONS.md#eka-13-vector-index).
+
+## Offline grounded generation
+
+[QueryService](src/eka/query.py) combines authorized vector retrieval and
+the scripted [OfflineGeneration](src/eka/generation.py) adapter. Run this
+from the repository root with `uv run --offline --locked python`.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from src.eka.embeddings import OfflineEmbedding
+from src.eka.generation import OfflineGeneration
+from src.eka.query import QueryService
+from src.eka.retrieval import VectorStore
+
+with TemporaryDirectory() as local, VectorStore(Path(local) / "corpus.db") as store:
+    embedding = OfflineEmbedding()
+    generation = store.publish(Path("data/synthetic/ag-100"), expected_generation=store.generation)
+    store.build_index(embedding, expected_generation=generation)
+    query = QueryService(store, embedding, OfflineGeneration())
+    result = query.query("aster-operator", "What does E42 mean?", firmware="2.3")
+    print(result.status, result.claims, result.evidence)
+    print(query.query("aster-operator", "What does E42 mean?").abstention_reason)
+    print(query.query("aster-operator", "What is the warranty?").abstention_reason)
+```
+
+The first call returns an exact excerpt with its evidence ID and source
+lines. The other two calls abstain with `ambiguous_firmware` and
+`insufficient_evidence`. Accounts are selected by trusted server code.
+Evidence locators use the future HTTP contract's relative paths. The fake
+covers a small scripted set of synthetic questions and passages. Exact
+citation checks verify provenance. Semantic quality requires held-out
+evaluation. See the [generation decision](docs/DECISIONS.md#eka-14-grounded-generation).

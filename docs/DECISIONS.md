@@ -117,3 +117,36 @@ before return. A concurrent commit can still occur after the final check.
 Any later response boundary must recheck referenced evidence under the
 current principal. The existing corpus evidence interface remains available
 for its unranked use case.
+
+## EKA 1.4 grounded generation
+
+The query service binds a retrieval result to the database namespace,
+corpus generation, index generation and embedding profile. It selects up
+to eight ranked chunks and at most 6,000 excerpt characters. It re-reads
+the selected IDs in one SQLite snapshot under the original principal and
+firmware before sending the question, firmware and ID/excerpt pairs to the
+adapter. Rankings, ACLs and account identifiers stay in the application.
+The adapter has no tools or action interface. Treat question, passages and
+returned text as data throughout.
+
+An adapter returns a completed draft with bounded structured claims or a
+typed abstention reason. The scripted adapter matches known E42 questions
+and fixture passages. Its firmware ambiguity and conflict decisions apply
+to these fixtures within the authorized context. A positive cosine score
+only contributes to ranking. A claim must cite a complete exact excerpt,
+with every cited ID present in that request's context. This deliberately
+extractive rule checks citation and quote integrity. It cannot establish
+relevance, entailment, coverage or accuracy. An excerpt can itself contain
+untrusted instructions. Consumers must render it as text.
+
+Malformed output and provider exceptions produce distinct safe typed errors.
+A complete, well-formed draft with a fabricated ID or unsupported excerpt
+abstains with `unverified_grounding`. Answers include only cited evidence,
+with locators reserved for the future HTTP evidence route, and abstentions
+carry empty claims and evidence. Before returning an outcome the service
+revalidates the build and all selected evidence in one current snapshot.
+Changes between these checks invalidate the draft with `IndexUnavailable`.
+A concurrent commit can occur after either check. The response boundary
+cannot revoke what was already passed to a provider or delivered. Hosted
+data handling, semantic quality measurement, deadlines and quotas remain
+separate gates.

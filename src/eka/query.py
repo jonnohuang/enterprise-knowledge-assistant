@@ -1,0 +1,176 @@
+"""Authorized, extractive grounded generation for the offline query boundary."""
+
+from dataclasses import dataclass
+from typing import Literal, cast
+from uuid import uuid4
+
+from .embeddings import EmbeddingProvider
+from .generation import (
+    AbstentionReason,
+    GenerationInput,
+    GenerationProvider,
+    SourceExcerpt,
+)
+from .retrieval import VectorStore, query_inputs
+
+CONTEXT_CHUNKS = 8
+CONTEXT_CHARACTERS = 6000
+MAX_CLAIMS = 5
+_REASONS = (
+    "insufficient_evidence",
+    "ambiguous_firmware",
+    "conflicting_evidence",
+    "unverified_grounding",
+)
+
+
+@dataclass(frozen=True)
+class Claim:
+    text: str
+    evidence_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Evidence:
+    evidence_id: str
+    document_id: str
+    version_id: str
+    title: str
+    section: tuple[str, ...]
+    start_line: int
+    end_line: int
+    excerpt: str
+    url: str
+
+
+@dataclass(frozen=True)
+class QueryResult:
+    request_id: str
+    status: Literal["answered", "abstained"]
+    claims: tuple[Claim, ...]
+    evidence: tuple[Evidence, ...]
+    abstention_reason: AbstentionReason | None
+
+
+class GenerationUnavailable(RuntimeError):
+    """The generator failed to provide a result."""
+
+
+class InvalidGeneration(RuntimeError):
+    """The generator returned an unusable protocol response."""
+
+
+def _validate_draft(raw: object) -> tuple[tuple[Claim, ...], AbstentionReason | None]:
+    if type(raw) is not dict or raw.keys() != {
+        "claims",
+        "abstention_reason",
+        "finish_reason",
+        "output_tokens",
+    }:
+        raise InvalidGeneration("Invalid generation response")
+    claims, reason = raw["claims"], raw["abstention_reason"]
+    usage, finish = raw["output_tokens"], raw["finish_reason"]
+    if (
+        type(finish) is not str
+        or finish != "stop"
+        or (usage is not None and (type(usage) is not int or usage < 0))
+        or type(claims) is not list
+        or len(claims) > MAX_CLAIMS
+        or (reason is not None and (type(reason) is not str or reason not in _REASONS))
+        or bool(claims) != (reason is None)
+    ):
+        raise InvalidGeneration("Invalid generation response")
+    validated = []
+    for item in claims:
+        if type(item) is not dict or item.keys() != {"text", "evidence_ids"}:
+            raise InvalidGeneration("Invalid generation claim")
+        text, ids = item["text"], item["evidence_ids"]
+        if (
+            type(text) is not str
+            or not 1 <= len(text) <= CONTEXT_CHARACTERS
+            or not text.strip()
+            or type(ids) is not list
+            or not 1 <= len(ids) <= CONTEXT_CHUNKS
+            or any(type(key) is not str or len(key) != 64 for key in ids)
+            or len(set(ids)) != len(ids)
+        ):
+            raise InvalidGeneration("Invalid generation claim")
+        validated.append(Claim(text, tuple(ids)))
+    return tuple(validated), cast("AbstentionReason | None", reason)
+
+
+class QueryService:
+    def __init__(
+        self,
+        store: VectorStore,
+        embedding: EmbeddingProvider,
+        generation: GenerationProvider,
+    ):
+        self._store = store
+        self._embedding = embedding
+        self._generation = generation
+
+    def query(
+        self,
+        principal_id: str,
+        question: str,
+        *,
+        firmware: str | None = None,
+    ) -> QueryResult:
+        """Run a read-only query for a principal resolved by trusted server code."""
+        question = query_inputs(question, firmware)
+        request_id = str(uuid4())
+        build, hits = self._store.search_snapshot(
+            principal_id, question, self._embedding, firmware=firmware, top_k=CONTEXT_CHUNKS
+        )
+        if build is None:
+            return QueryResult(request_id, "abstained", (), (), "insufficient_evidence")
+
+        selected = []
+        remaining = CONTEXT_CHARACTERS
+        for hit in hits:
+            size = len(hit["excerpt"])
+            if size <= remaining:
+                selected.append(hit["evidence_id"])
+                remaining -= size
+        rows = self._store.revalidate(principal_id, build, tuple(selected), firmware=firmware)
+        if not rows:
+            return QueryResult(request_id, "abstained", (), (), "insufficient_evidence")
+
+        sources = {row["evidence_id"]: row["excerpt"] for row in rows}
+        request = GenerationInput(
+            question,
+            firmware,
+            tuple(SourceExcerpt(key, excerpt) for key, excerpt in sources.items()),
+        )
+        try:
+            raw = self._generation.generate(request)
+        except Exception:
+            raise GenerationUnavailable("Generation provider failed") from None
+
+        claims, reason = _validate_draft(raw)
+        if any(sources.get(key) != claim.text for claim in claims for key in claim.evidence_ids):
+            reason = "unverified_grounding"
+
+        # Recheck all context, including evidence that may have informed an abstention.
+        current = self._store.revalidate(principal_id, build, tuple(selected), firmware=firmware)
+        if reason is not None:
+            return QueryResult(request_id, "abstained", (), (), reason)
+
+        cited = {key for claim in claims for key in claim.evidence_ids}
+        evidence = tuple(
+            Evidence(
+                row["evidence_id"],
+                row["document_id"],
+                row["version_id"],
+                row["title"],
+                tuple(row["section"]),
+                row["start_line"],
+                row["end_line"],
+                row["excerpt"],
+                f"/v1/evidence/{row['evidence_id']}",
+            )
+            for row in current
+            if row["evidence_id"] in cited
+        )
+        return QueryResult(request_id, "answered", claims, evidence, None)

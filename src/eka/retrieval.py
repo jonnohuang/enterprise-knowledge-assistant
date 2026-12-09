@@ -2,7 +2,7 @@
 
 import json
 import math
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from itertools import batched
 
 from .corpus import (
@@ -68,6 +68,22 @@ _EVIDENCE = _INDEXED + "SELECT * FROM indexed WHERE evidence_id = :evidence"
 
 class IndexUnavailable(RuntimeError):
     """The published index is absent, stale, or incompatible."""
+
+
+@dataclass(frozen=True)
+class BuildSnapshot:
+    namespace: str
+    corpus_generation: int
+    index_generation: int
+    profile_key: str
+
+
+def query_inputs(question: str, firmware: str | None) -> str:
+    if not isinstance(question, str) or not 1 <= len(question.strip()) <= 2000:
+        raise ValueError("Invalid retrieval question")
+    if firmware is not None and (not isinstance(firmware, str) or not 1 <= len(firmware) <= 64):
+        raise ValueError("Invalid firmware")
+    return question.strip()
 
 
 def _profile(provider):
@@ -151,14 +167,14 @@ class VectorStore(CorpusStore):
 
     def _current_build(self, profile_key):
         row = self._db.execute(
-            """SELECT idx.generation FROM vector_index idx
+            """SELECT pub.namespace, pub.generation, idx.generation FROM vector_index idx
                JOIN publication pub ON pub.generation = idx.corpus_generation
                WHERE idx.profile = ?""",
             (profile_key,),
         ).fetchone()
         if row is None:
             raise IndexUnavailable("No current index for this embedding profile")
-        return row[0]
+        return BuildSnapshot(*row, profile_key)
 
     def search(
         self,
@@ -170,19 +186,31 @@ class VectorStore(CorpusStore):
         top_k: int = 5,
     ):
         """Rank only authorized, applicable chunks. The provider receives the question."""
+        _, hits = self.search_snapshot(
+            principal_id, question, provider, firmware=firmware, top_k=top_k
+        )
+        return hits
+
+    def search_snapshot(
+        self,
+        principal_id: str,
+        question: str,
+        provider: EmbeddingProvider,
+        *,
+        firmware: str | None = None,
+        top_k: int = 5,
+    ):
+        """Return the ranked hits and the exact build that produced them."""
         params = _principal_params(principal_id)
         if params is None:
-            return []
+            return None, []
         if type(top_k) is not int or not 1 <= top_k <= MAX_TOP_K:
             raise ValueError("Invalid retrieval top_k")
-        if not isinstance(question, str) or not 1 <= len(question.strip()) <= 2000:
-            raise ValueError("Invalid retrieval question")
-        if firmware is not None and (not isinstance(firmware, str) or not 1 <= len(firmware) <= 64):
-            raise ValueError("Invalid firmware")
+        question = query_inputs(question, firmware)
 
         profile, key = _profile(provider)
         build = self._current_build(key)
-        (query,) = embed_normalized(provider, profile, (question.strip(),))
+        (query,) = embed_normalized(provider, profile, (question,))
 
         with self._transaction("BEGIN"):
             if self._current_build(key) != build:
@@ -198,7 +226,27 @@ class VectorStore(CorpusStore):
         hits = [dict(_evidence_payload(row), score=score) for score, _, row in scored[:top_k]]
         if self._current_build(key) != build:
             raise IndexUnavailable("Index changed during ranking")
-        return hits
+        return build, hits
+
+    def revalidate(
+        self,
+        principal_id: str,
+        build: BuildSnapshot,
+        evidence_ids: tuple[str, ...],
+        *,
+        firmware: str | None,
+    ):
+        """Read the batch under the same current build and authorization snapshot."""
+        with self._transaction("BEGIN"):
+            if self._current_build(build.profile_key) != build:
+                raise IndexUnavailable("Index changed during query")
+            evidence = []
+            for evidence_id in evidence_ids:
+                item = self.indexed_evidence(principal_id, evidence_id)
+                if item is None or (item["firmware"] and firmware not in item["firmware"]):
+                    raise IndexUnavailable("Query evidence is unavailable")
+                evidence.append(item)
+            return evidence
 
     def indexed_evidence(self, principal_id: str, evidence_id: str):
         """Resolve evidence in the current build under the current effective policy."""
