@@ -1,9 +1,62 @@
 # Quality gates
 
-Use the exact Python patch in `.python-version` and uv version in
-`pyproject.toml`. In a sandbox sharing its checkout with macOS, put the Linux
-environment outside the mount, for example with
-`UV_PROJECT_ENVIRONMENT=/tmp/eka-p09/venv`.
+## Toolchain setup
+
+Run these commands from the repository root. EKA pins standard CPython 3.14.10
+and uv 0.13.13. Keep each platform's managed Python, cache and virtual
+environment outside the shared checkout.
+
+On macOS ARM64, install the checksum-verified uv archive into an EKA-specific
+directory. These commands use the pinned binary by absolute path.
+
+~~~sh
+eka_tools="$HOME/Library/Application Support/EKA/toolchain"
+mkdir -p "$eka_tools"
+(
+  set -eu
+  cd "$eka_tools"
+  archive=uv-aarch64-apple-darwin.tar.gz
+  curl -fLSs -o "$archive" "https://github.com/astral-sh/uv/releases/download/0.13.13/$archive"
+  printf '%s  %s\n' 9e859ab62a9ad9a37ad8f33bb6982fd1529f1d6cd166355b77eb30fec703a5e5 "$archive" |
+    shasum -a 256 -c -
+  tar -xzf "$archive" uv-aarch64-apple-darwin/uv
+)
+~~~
+
+After the checksum and extraction succeed, run the following in the same shell.
+
+~~~sh
+eka_uv="$eka_tools/uv-aarch64-apple-darwin/uv"
+export UV_CACHE_DIR="$eka_tools/cache"
+export UV_PYTHON_INSTALL_DIR="$eka_tools/python"
+export UV_PROJECT_ENVIRONMENT="$eka_tools/venv-macos-arm64"
+export UV_MANAGED_PYTHON=1
+"$eka_uv" --version
+"$eka_uv" python install --no-bin 3.14.10
+"$eka_uv" lock --check
+"$eka_uv" sync --locked
+"$eka_uv" run --locked python --version
+~~~
+
+In the Linux sandbox, use the preinstalled uv 0.13.13 and EKA-specific storage
+in the sandbox home directory. The environment path includes the Linux architecture.
+
+~~~sh
+eka_tools="$HOME/.local/share/eka/toolchain"
+export UV_CACHE_DIR="$eka_tools/cache"
+export UV_PYTHON_INSTALL_DIR="$eka_tools/python"
+export UV_PROJECT_ENVIRONMENT="$eka_tools/venv-linux-$(uname -m)"
+export UV_MANAGED_PYTHON=1
+uv --version
+uv python install --no-bin 3.14.10
+uv lock --check
+uv sync --locked
+uv run --locked python --version
+~~~
+
+## Verification
+
+Use the pinned uv executable for the gates below (`"$eka_uv"` on macOS).
 
 ~~~sh
 uv lock --check
