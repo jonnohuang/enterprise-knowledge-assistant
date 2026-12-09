@@ -87,3 +87,30 @@ synthetic account. The fixed accounts are `aster-operator` (Harbor Lab),
 (Summit Lab). The account selector is an internal test/demo interface.
 Never forward an account ID from a user request as authenticated identity.
 See the [publication and evidence rules](docs/DECISIONS.md#eka-12-corpus-publication).
+
+## Offline vector retrieval
+
+[VectorStore](src/eka/retrieval.py) opens the same SQLite corpus file and adds
+a persistent vector index. In a private demo database, publish and build from
+trusted operator code. Resolve the synthetic account in trusted server code.
+
+```python
+from pathlib import Path
+
+from src.eka.embeddings import OfflineEmbedding
+from src.eka.retrieval import VectorStore
+
+provider = OfflineEmbedding()
+with VectorStore(Path("corpus.db")) as store:
+    generation = store.publish(Path("data/synthetic/ag-100"), expected_generation=store.generation)
+    store.build_index(provider, expected_generation=generation)
+    hits = store.search("aster-operator", "E42", provider, firmware="2.3", top_k=5)
+    if hits:
+        assert store.indexed_evidence("aster-operator", hits[0]["evidence_id"])
+```
+
+Build again after an effective corpus change or an embedding profile change.
+A stale or incompatible build raises `IndexUnavailable`. The offline
+adapter hashes tokens to exercise the embedding contract and retrieval
+wiring. Scores are internal, and the fake adapter provides no semantic
+quality measurement. See the [index decision](docs/DECISIONS.md#eka-13-vector-index).

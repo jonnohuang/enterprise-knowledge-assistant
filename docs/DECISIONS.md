@@ -29,7 +29,7 @@ and can be reactivated by a later valid publication.
 | --- | --- |
 | Document version | Hash of the parser/chunker format, normalized body hash, and canonical provenance and applicability metadata (identity, path, title, source label, firmware). Stored chunk IDs bind this version to the tenant, document, format, heading and ordinal. ACL and lifecycle state live outside the version. The EKA 1.1 export keeps its accepted ACL- and state-sensitive snapshot IDs. Storage derives its own version and chunk IDs from the validated input. |
 | Policy revision | Per-document monotonic integer. A new document starts at 1. Each effective visibility change appends a revision, including internal deny-all when appropriate. Content changes alone leave the revision intact. Superseded and deleted identities have effective deny-all. A transition between two states already at deny-all leaves the revision intact. |
-| Publication generation | Persisted store-wide counter, starting at 0. A commit that changes effective visibility, a selected content version, lifecycle state, or identity set advances it once. A single update can advance it twice when both transactions change state. An unchanged replay leaves it intact, even with a different operator manifest label. This is a corpus generation. An embedding-specific index generation is future work. |
+| Publication generation | Persisted store-wide counter, starting at 0. A commit that changes effective visibility, a selected content version, lifecycle state, or identity set advances it once. A single update can advance it twice when both transactions change state. An unchanged replay leaves it intact, even with a different operator manifest label. This is a corpus generation. See the EKA 1.3 decision for index generations. |
 
 The first transaction acquires SQLite's writer lock and compares the caller's
 expected generation. For each existing live identity in the validated
@@ -74,3 +74,46 @@ baseline uses SQLite serialization for short write transactions, in-memory
 preparation, and an unranked candidate read. Application runtime bounds,
 production identity, backup retention and restore operations belong to later
 milestones.
+
+## EKA 1.3 vector index
+
+One SQLite file holds one active vector build. Its metadata contains a
+monotonic index generation, the exact corpus generation, and the complete
+embedding profile (name, dimension and version). A provider must change the
+profile whenever its text mapping changes. The offline adapter uses stable
+hashed token counts, with 64 dimensions and an explicit algorithm version.
+
+A build reserves a persisted attempt in a short write transaction and reads
+the live, effectively visible chunks in a snapshot. The trusted offline
+operator may build across tenants. Batches of at most 64 chunk texts are
+embedded outside SQLite transactions. The application verifies batch
+cardinality and validates finite numeric components, dimension and nonzero
+norm before storing normalized vectors. It reuses vectors only when chunk
+identity and the entire profile match the previous build. Changing metadata
+that affects the immutable chunk identity requires embedding again.
+
+The final transaction checks the corpus generation and the reserved index
+attempt before replacing the vector rows and publishing the build. A failed
+or overtaken build leaves the previous build in place. Any effective corpus
+change, including a restriction committed before failed body preparation,
+makes that build unavailable until rebuilt. Deletion removes the relevant
+vectors through the chunk foreign key even when another connection uses
+the original corpus interface.
+
+The query provider receives only the bounded question. The SQL candidate
+read applies current tenant and group authorization, active version, and
+firmware applicability before vectors or excerpts reach the ranker.
+Firmware-specific documents require an exact firmware value. A missing
+firmware value selects only unrestricted documents. Exact cosine uses the
+dot product of normalized vectors, sorts by descending score and ascending
+chunk ID, and returns at most 50 hits. This small-corpus baseline reads all
+eligible vectors and ranks them in process.
+
+Indexed evidence IDs bind the database namespace, corpus generation, build
+generation and chunk ID. Every evidence lookup rechecks eligibility in the
+current build and returns the same unavailable result for stale, absent or
+unauthorized IDs. Search also checks the build after query embedding and
+before return. A concurrent commit can still occur after the final check.
+Any later response boundary must recheck referenced evidence under the
+current principal. The existing corpus evidence interface remains available
+for its unranked use case.

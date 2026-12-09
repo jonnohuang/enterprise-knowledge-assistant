@@ -1,0 +1,209 @@
+"""Offline index publication and exact cosine retrieval for the SQLite corpus."""
+
+import json
+import math
+from dataclasses import asdict
+from itertools import batched
+
+from .corpus import (
+    _AUTHORIZED,
+    CorpusStore,
+    PublicationConflict,
+    _evidence_payload,
+    _principal_params,
+)
+from .embeddings import (
+    MAX_BATCH,
+    EmbeddingError,
+    EmbeddingProfile,
+    EmbeddingProvider,
+    embed_normalized,
+)
+from .ingest import canonical_json, digest
+
+MAX_TOP_K = 50
+
+_SCHEMA = """
+BEGIN IMMEDIATE;
+CREATE TABLE IF NOT EXISTS vector_index (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    generation INTEGER NOT NULL,
+    attempt INTEGER NOT NULL,
+    corpus_generation INTEGER,
+    profile TEXT
+);
+INSERT OR IGNORE INTO vector_index VALUES (1, 0, 0, NULL, NULL);
+CREATE TABLE IF NOT EXISTS vectors (
+    chunk_id TEXT PRIMARY KEY REFERENCES chunks ON DELETE CASCADE,
+    vector TEXT NOT NULL
+);
+COMMIT;
+"""
+
+_INDEXED = (
+    _AUTHORIZED
+    + """
+, indexed AS (
+    SELECT a.chunk_id, a.document_id, a.version_id, a.metadata, a.payload, v.vector,
+           indexed_key(pub.namespace, pub.generation, idx.generation, a.chunk_id) AS evidence_id
+    FROM authorized a
+    JOIN vectors v USING (chunk_id)
+    CROSS JOIN publication pub
+    JOIN vector_index idx ON idx.corpus_generation = pub.generation
+)
+"""
+)
+
+_CANDIDATES = (
+    _INDEXED
+    + """
+SELECT * FROM indexed
+WHERE json_array_length(metadata, '$.firmware') = 0
+   OR EXISTS (SELECT 1 FROM json_each(metadata, '$.firmware') WHERE value = :firmware)
+"""
+)
+
+_EVIDENCE = _INDEXED + "SELECT * FROM indexed WHERE evidence_id = :evidence"
+
+
+class IndexUnavailable(RuntimeError):
+    """The published index is absent, stale, or incompatible."""
+
+
+def _profile(provider):
+    try:
+        profile = provider.profile
+    except Exception:
+        raise EmbeddingError("Embedding provider failed") from None
+    if not isinstance(profile, EmbeddingProfile):
+        raise EmbeddingError("Invalid embedding profile")
+    return profile, canonical_json(asdict(profile))
+
+
+class VectorStore(CorpusStore):
+    """Operator index builds and trusted server-side searches on a corpus file."""
+
+    def __init__(self, path):
+        super().__init__(path)
+        try:
+            self._db.create_function(
+                "indexed_key",
+                4,
+                lambda namespace, corpus, build, chunk: digest(
+                    ["vector-evidence", namespace, corpus, build, chunk]
+                ),
+                deterministic=True,
+            )
+            self._db.executescript(_SCHEMA)
+        except BaseException:
+            self._db.close()
+            raise
+
+    def build_index(self, provider: EmbeddingProvider, *, expected_generation: int) -> int:
+        """Prepare vectors outside the writer lock and publish a complete index."""
+        profile, key = _profile(provider)
+        with self._write():
+            self._expect(expected_generation)
+            attempt = self._db.execute(
+                "UPDATE vector_index SET attempt = attempt + 1 RETURNING attempt"
+            ).fetchone()[0]
+
+        with self._transaction("BEGIN"):
+            self._expect(expected_generation)
+            rows = self._db.execute(
+                """SELECT c.chunk_id, json_extract(c.payload, '$.text') AS text,
+                          vectors.vector
+                   FROM documents d
+                   JOIN chunks c ON c.version_id = d.version_id
+                   JOIN policies p ON p.tenant_id = d.tenant_id AND p.document_id = d.document_id
+                                  AND p.revision = d.policy_revision
+                   CROSS JOIN vector_index idx
+                   LEFT JOIN vectors ON vectors.chunk_id = c.chunk_id AND idx.profile = ?
+                   WHERE d.state = 'active' AND json_extract(p.visibility, '$.scope') != 'deny'
+                   ORDER BY c.chunk_id""",
+                (key,),
+            ).fetchall()
+
+        prepared = [(row["chunk_id"], row["vector"]) for row in rows if row["vector"] is not None]
+        missing = (row for row in rows if row["vector"] is None)
+        for batch in batched(missing, MAX_BATCH):
+            vectors = embed_normalized(provider, profile, tuple(row["text"] for row in batch))
+            prepared.extend(
+                (row["chunk_id"], canonical_json(vector))
+                for row, vector in zip(batch, vectors, strict=True)
+            )
+
+        if _profile(provider)[0] != profile:
+            raise EmbeddingError("Embedding profile changed")
+        with self._write():
+            self._expect(expected_generation)
+            build = self._db.execute(
+                """UPDATE vector_index
+                   SET generation = generation + 1, corpus_generation = ?, profile = ?
+                   WHERE attempt = ? RETURNING generation""",
+                (expected_generation, key, attempt),
+            ).fetchone()
+            if build is None:
+                raise PublicationConflict("Index attempt was overtaken")
+            self._db.execute("DELETE FROM vectors")
+            self._db.executemany("INSERT INTO vectors VALUES (?, ?)", prepared)
+            return build[0]
+
+    def _current_build(self, profile_key):
+        row = self._db.execute(
+            """SELECT idx.generation FROM vector_index idx
+               JOIN publication pub ON pub.generation = idx.corpus_generation
+               WHERE idx.profile = ?""",
+            (profile_key,),
+        ).fetchone()
+        if row is None:
+            raise IndexUnavailable("No current index for this embedding profile")
+        return row[0]
+
+    def search(
+        self,
+        principal_id: str,
+        question: str,
+        provider: EmbeddingProvider,
+        *,
+        firmware: str | None = None,
+        top_k: int = 5,
+    ):
+        """Rank only authorized, applicable chunks. The provider receives the question."""
+        params = _principal_params(principal_id)
+        if params is None:
+            return []
+        if type(top_k) is not int or not 1 <= top_k <= MAX_TOP_K:
+            raise ValueError("Invalid retrieval top_k")
+        if not isinstance(question, str) or not 1 <= len(question.strip()) <= 2000:
+            raise ValueError("Invalid retrieval question")
+        if firmware is not None and (not isinstance(firmware, str) or not 1 <= len(firmware) <= 64):
+            raise ValueError("Invalid firmware")
+
+        profile, key = _profile(provider)
+        build = self._current_build(key)
+        (query,) = embed_normalized(provider, profile, (question.strip(),))
+
+        with self._transaction("BEGIN"):
+            if self._current_build(key) != build:
+                raise IndexUnavailable("Index changed during query embedding")
+            rows = self._db.execute(_CANDIDATES, {**params, "firmware": firmware}).fetchall()
+
+        scored = []
+        for row in rows:
+            vector = json.loads(row["vector"])
+            score = math.fsum(a * b for a, b in zip(query, vector, strict=True))
+            scored.append((score, row["chunk_id"], row))
+        scored.sort(key=lambda item: (-item[0], item[1]))
+        hits = [dict(_evidence_payload(row), score=score) for score, _, row in scored[:top_k]]
+        if self._current_build(key) != build:
+            raise IndexUnavailable("Index changed during ranking")
+        return hits
+
+    def indexed_evidence(self, principal_id: str, evidence_id: str):
+        """Resolve evidence in the current build under the current effective policy."""
+        params = _principal_params(principal_id)
+        if params is None or not isinstance(evidence_id, str) or len(evidence_id) != 64:
+            return None
+        row = self._db.execute(_EVIDENCE, {**params, "evidence": evidence_id}).fetchone()
+        return _evidence_payload(row) if row is not None else None

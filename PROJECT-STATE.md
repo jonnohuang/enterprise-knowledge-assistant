@@ -88,9 +88,27 @@ Local Linux ARM64 verification uses the unchanged CPython 3.14.10 and
 uv 0.13.13 pins. Locked sync and package consistency, lock check, Ruff format
 and lint, and all 48 application tests passed, including the 39 ingestion
 regressions. Redacted Gitleaks 8.30.1 working-source and Git-history scans
-reported zero findings. Hosted results are tracked in
+reported zero findings. Cloud Chat independently accepted EKA 1.2 at
+[147780f313f6cb9f0f3d328daa9b336fb8c3afe3](https://github.com/jonnohuang/enterprise-knowledge-assistant/commit/147780f313f6cb9f0f3d328daa9b336fb8c3afe3).
+Hosted [Readiness run 48409279199](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48409279199)
+passed both jobs, including all 48 application tests and both redacted
+Gitleaks scans. Remote main matched the accepted commit before EKA 1.3.
+
+## EKA 1.3 offline vector retrieval
+
+The [embedding contract](src/eka/embeddings.py) validates and normalizes
+bounded batches and includes a deterministic offline adapter.
+[VectorStore](src/eka/retrieval.py) publishes a fenced, profile-specific
+SQLite index for a single corpus generation and ranks only authorized,
+firmware-applicable active chunks. Indexed evidence is scoped to the
+published build. See the [index decision](docs/DECISIONS.md#eka-13-vector-index)
+and [regressions](tests/test_retrieval.py).
+
+Local Linux ARM64 locked sync and package consistency, lock validation,
+Ruff formatting and lint, and all 67 application tests passed under
+CPython 3.14.10 and uv 0.13.13. Redacted Gitleaks 8.30.1 scans found no
+secrets. The dependency lock is unchanged. Hosted results are tracked in
 [Readiness](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/workflows/readiness.yml).
 
-This milestone stops at authorized corpus candidate and evidence reads.
-Embedding and index builds, retrieval evaluation, HTTP/UI, application container
-verification and deployment remain future work subject to a separate handoff.
+Held-out retrieval quality evaluation, hosted inference, generation,
+HTTP/UI and application packaging and deployment require separate handoffs.

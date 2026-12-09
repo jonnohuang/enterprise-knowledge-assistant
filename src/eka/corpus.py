@@ -69,10 +69,10 @@ CREATE TABLE IF NOT EXISTS chunks (
 COMMIT;
 """
 
-_READ = """
+_AUTHORIZED = """
 WITH authorized AS (
     SELECT evidence_key(pub.namespace, pub.generation, c.chunk_id) AS evidence_id,
-           d.document_id, d.version_id, v.metadata, c.payload
+           c.chunk_id, d.document_id, d.version_id, v.metadata, c.payload
     FROM documents d
     JOIN policies p USING (tenant_id, document_id)
     JOIN versions v ON v.version_id = d.version_id
@@ -90,10 +90,41 @@ WITH authorized AS (
           )
       )
 )
+"""
+
+_READ = (
+    _AUTHORIZED
+    + """
 SELECT * FROM authorized
 WHERE :evidence IS NULL OR evidence_id = :evidence
 ORDER BY document_id, json_extract(payload, '$.ordinal')
 """
+)
+
+
+def _principal_params(principal_id):
+    # The account must come from trusted server code.
+    principal = _PRINCIPALS.get(principal_id) if isinstance(principal_id, str) else None
+    if principal is None:
+        return None
+    tenant, groups = principal
+    return {"tenant": tenant, "groups": canonical_json(groups)}
+
+
+def _evidence_payload(row):
+    chunk = json.loads(row["payload"])
+    metadata = json.loads(row["metadata"])
+    return {
+        "evidence_id": row["evidence_id"],
+        "document_id": row["document_id"],
+        "version_id": row["version_id"],
+        "title": metadata["title"],
+        "firmware": metadata["firmware"],
+        "section": chunk["heading_path"],
+        "start_line": chunk["start_line"],
+        "end_line": chunk["end_line"],
+        "excerpt": chunk["text"],
+    }
 
 
 class PublicationConflict(RuntimeError):
@@ -156,9 +187,12 @@ class CorpusStore:
     def __exit__(self, *_exc):
         self._db.close()
 
-    @contextmanager
     def _write(self):
-        self._db.execute("BEGIN IMMEDIATE")
+        return self._transaction("BEGIN IMMEDIATE")
+
+    @contextmanager
+    def _transaction(self, begin):
+        self._db.execute(begin)
         try:
             yield
             self._db.execute("COMMIT")
@@ -299,32 +333,11 @@ class CorpusStore:
             ).fetchone()[0]
 
     def _read(self, principal_id, evidence_id=None):
-        # The caller supplies a server-resolved synthetic account, never tenant or group claims.
-        principal = _PRINCIPALS.get(principal_id) if isinstance(principal_id, str) else None
-        if principal is None:
+        params = _principal_params(principal_id)
+        if params is None:
             return []
-        tenant, groups = principal
-        rows = self._db.execute(
-            _READ, {"tenant": tenant, "groups": canonical_json(groups), "evidence": evidence_id}
-        )
-        result = []
-        for row in rows:
-            chunk = json.loads(row["payload"])
-            metadata = json.loads(row["metadata"])
-            result.append(
-                {
-                    "evidence_id": row["evidence_id"],
-                    "document_id": row["document_id"],
-                    "version_id": row["version_id"],
-                    "title": metadata["title"],
-                    "firmware": metadata["firmware"],
-                    "section": chunk["heading_path"],
-                    "start_line": chunk["start_line"],
-                    "end_line": chunk["end_line"],
-                    "excerpt": chunk["text"],
-                }
-            )
-        return result
+        rows = self._db.execute(_READ, {**params, "evidence": evidence_id})
+        return [_evidence_payload(row) for row in rows]
 
     def candidates(self, principal_id: str):
         """Return active authorized chunks in stable document and ordinal order."""
