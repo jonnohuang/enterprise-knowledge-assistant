@@ -19,8 +19,32 @@ cross-platform toolchain requirement while Phase 0 remains open.
 Application pytest, offline evaluation, continuous dependency advisory checks
 and application Docker build, base image review, non-root execution, health,
 restart and persistence checks are deferred until the EKA 1 entry points land.
-External automatic memory capture remains disabled. Recovery of the reviewed
-nonsecret Claude-mem configuration is separate from readiness.
+EAEP accepted the
+`e5b98a1efe699ce53142b715ed2a1142ae523a12` toolchain baseline on Linux ARM64,
+hosted Linux x64 CI and native macOS ARM64. The earlier macOS status in this
+record describes the alignment run before that acceptance.
+
+For P0.9, `eka-dev` has Claude-mem 17.2.5, the verified frozen Bun plugin
+dependencies, and a marketplace installation built with the recovered lock
+using `npm ci`. Installed marketplace package versions matched that lock.
+The official Tree-sitter CLI 0.26.9 passed integrity and version checks.
+The credential-free worker reported HTTP 200, version 17.2.5, and an
+IPv4 loopback listener on unpublished port 37777 during initial validation.
+Host Terminal confirmed credential provisioning. The seven hooks and static
+MCP server are registered in the EKA checkout with scoped local Git
+exclusions. The capture flag is enabled in the approved EKA instance.
+
+Cloud Chat accepted hook-based capture without an explicit memory write
+and cross-session MCP retrieval of observation `1` and summary `S1`.
+The WAL-aware 17.2.5 snapshot and disposable SQLite restore both passed
+integrity and owner-only permission checks and recovered both records.
+The restore used neither credentials nor external inference. The worker
+reported a configured schedule of 24 hours with seven backups retained
+per the checked settings. Pending vendor onboarding leaves the accepted
+EKA paths operational and defers optional Work View refresh.
+See the [recovery evidence and runbook](CLAUDE-MEM.md#p09-capture-and-recovery-evidence).
+Off-sandbox backup retention was outside the drill. Final EAEP Phase 0
+governance closure remains open.
 
 Next task after EAEP accepts the toolchain alignment and closes Phase 0 is the
 [EKA 1 offline vertical slice](docs/ROADMAP.md), starting with the original
