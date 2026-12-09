@@ -1,13 +1,36 @@
 # Quality gates
 
-At P0.9 verify the approved Python 3.12 patch and uv version in the isolated sandbox, resolve and review dependencies and advisories, then commit the verified uv.lock and exact runtime pin. Record tool versions and supported Linux architectures. Confirm the following lock commands against that installed uv. The starter itself contains no executable application or tests.
+Use the exact Python patch in `.python-version` and uv version in
+`pyproject.toml`. In a sandbox sharing its checkout with macOS, put the Linux
+environment outside the mount, for example with
+`UV_PROJECT_ENVIRONMENT=/tmp/eka-p09/venv`.
 
 ~~~sh
 uv lock --check
 uv sync --locked
 uv run --locked ruff format --check .
 uv run --locked ruff check .
-uv run --locked pytest
 ~~~
 
-P0.9 verifies sandbox isolation, scoped credentials, exact runtime/toolchain, reviewed lock, clean locked installation, scanner operation, credential-free CI bootstrap and an authorized Docker build path. During EKA 1, application pytest, offline evaluation and actual application Docker smoke become mandatory as their entry points land. An empty pytest suite cannot pass. Enable formatting and lint gates as source lands. Set up a reviewed scanner at P0.8 and scan both the working tree and imported history where applicable. Use a synthetic detection smoke fixture outside the repository and exclude only reviewed false positives. Add dependency advisory checks and Docker build, non-root execution, health, restart and volume smoke gates when there is an application entry point. Store measured results with tool and config versions. See [evaluation](docs/EVALUATION.md).
+Review all locked runtime and development pins against a current advisory
+source when resolving or refreshing the lock. Record the tool version and
+results in [project state](PROJECT-STATE.md).
+
+The [Readiness workflow](.github/workflows/readiness.yml) checks the lock,
+installation, Ruff formatting and lint, and Gitleaks on Linux x64. For local
+Gitleaks 8.30.1 scans, use the built-in rules and redact findings.
+
+~~~sh
+gitleaks dir --redact=100 --no-banner <EKA-working-tree>
+gitleaks git --redact=100 --no-banner --log-opts="--all" .
+~~~
+
+In a shared checkout, scan a temporary copy of the EKA working files if
+host-only metadata is also mounted. Keep the synthetic detection fixture
+outside the repository.
+
+The P0.9 scratch build verifies the existing Docker build route. During EKA 1,
+enable `uv run --locked pytest`, offline evaluation and application container
+gates as entry points land. An empty pytest suite exits 5. Application
+container gates cover the pinned base image, build, non-root execution,
+health, restart and persistence. See [evaluation](docs/EVALUATION.md).
