@@ -99,8 +99,8 @@ def _profile(provider):
 class VectorStore(CorpusStore):
     """Operator index builds and trusted server-side searches on a corpus file."""
 
-    def __init__(self, path):
-        super().__init__(path)
+    def __init__(self, path, *, read_only=False):
+        super().__init__(path, read_only=read_only)
         try:
             self._db.create_function(
                 "indexed_key",
@@ -110,7 +110,8 @@ class VectorStore(CorpusStore):
                 ),
                 deterministic=True,
             )
-            self._db.executescript(_SCHEMA)
+            if not read_only:
+                self._db.executescript(_SCHEMA)
         except BaseException:
             self._db.close()
             raise
@@ -176,6 +177,10 @@ class VectorStore(CorpusStore):
             raise IndexUnavailable("No current index for this embedding profile")
         return BuildSnapshot(*row, profile_key)
 
+    def current_build(self, provider: EmbeddingProvider) -> BuildSnapshot:
+        """Require an active build for the configured profile and corpus generation."""
+        return self._current_build(_profile(provider)[1])
+
     def search(
         self,
         principal_id: str,
@@ -234,7 +239,8 @@ class VectorStore(CorpusStore):
         build: BuildSnapshot,
         evidence_ids: tuple[str, ...],
         *,
-        firmware: str | None,
+        firmware: str | None = None,
+        check_firmware: bool = True,
     ):
         """Read the batch under the same current build and authorization snapshot."""
         with self._transaction("BEGIN"):
@@ -243,7 +249,9 @@ class VectorStore(CorpusStore):
             evidence = []
             for evidence_id in evidence_ids:
                 item = self.indexed_evidence(principal_id, evidence_id)
-                if item is None or (item["firmware"] and firmware not in item["firmware"]):
+                if item is None or (
+                    check_firmware and item["firmware"] and firmware not in item["firmware"]
+                ):
                     raise IndexUnavailable("Query evidence is unavailable")
                 evidence.append(item)
             return evidence

@@ -1,0 +1,323 @@
+"""Loopback-only HTTP interface for the synthetic offline demo."""
+
+import json
+import os
+import re
+import sqlite3
+from contextlib import contextmanager
+from dataclasses import dataclass, field, replace
+from hmac import compare_digest
+from ipaddress import ip_address
+from pathlib import Path
+from typing import Annotated, Literal
+from uuid import UUID, uuid4
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic.json_schema import SkipJsonSchema
+from starlette.datastructures import MutableHeaders
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.requests import ClientDisconnect
+
+from .corpus import _principal_params
+from .embeddings import EmbeddingError, OfflineEmbedding
+from .generation import OfflineGeneration
+from .ingest import unique_keys
+from .query import (
+    Evidence,
+    GenerationUnavailable,
+    InvalidGeneration,
+    QueryResult,
+    QueryService,
+    evidence_payload,
+)
+from .retrieval import IndexUnavailable, VectorStore
+
+MAX_BODY = 16 * 1024
+UI = Path(__file__).with_name("ui")
+ERRORS = {
+    401: ("unauthenticated", "A valid demo credential is required."),
+    403: ("forbidden", "Access is denied."),
+    404: ("evidence_unavailable", "Evidence is unavailable."),
+    405: ("method_not_allowed", "This method is unavailable."),
+    413: ("body_too_large", "The request body exceeds 16 KiB."),
+    422: ("invalid_request", "The request does not match the query schema."),
+    429: ("quota_exceeded", "The request quota was exceeded."),
+    502: ("invalid_upstream_response", "The response could not be processed."),
+    503: ("unavailable", "The service is unavailable."),
+    504: ("deadline_exceeded", "The request deadline was exceeded."),
+}
+
+
+class Health(BaseModel):
+    status: Literal["alive"]
+
+
+class Readiness(BaseModel):
+    status: Literal["ready"]
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+
+
+class ErrorEnvelope(BaseModel):
+    request_id: UUID
+    error: ErrorDetail
+
+
+class QueryBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question: Annotated[
+        str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=2000)
+    ]
+    firmware: (
+        Annotated[str, Field(strict=True, min_length=1, max_length=64)] | SkipJsonSchema[None]
+    ) = None
+    request_id: UUID | SkipJsonSchema[None] = None
+
+
+@dataclass(frozen=True)
+class DemoConfig:
+    mode: str
+    database: Path
+    principal_id: str
+    token: str = field(repr=False)
+    allow_read: bool = True
+
+    def __post_init__(self):
+        if (
+            self.mode not in {"demo", "test"}
+            or _principal_params(self.principal_id) is None
+            or not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", self.token)
+        ):
+            raise ValueError(
+                "Explicit offline mode, synthetic principal and runtime token required"
+            )
+
+    @classmethod
+    def from_env(cls):
+        database = os.environ.get("EKA_DATABASE")
+        if not database:
+            raise ValueError("EKA_DATABASE is required")
+        return cls(
+            os.environ.get("EKA_MODE", ""),
+            Path(database).resolve(),
+            os.environ.get("EKA_DEMO_PRINCIPAL", ""),
+            os.environ.get("EKA_DEMO_TOKEN", ""),
+        )
+
+
+def error_response(request, status, headers=None):
+    code, message = ERRORS[status]
+    return JSONResponse(
+        {"request_id": request.state.request_id, "error": {"code": code, "message": message}},
+        status_code=status,
+        headers=headers,
+    )
+
+
+def responses(*statuses):
+    return {
+        status: {"model": ErrorEnvelope, "description": ERRORS[status][1]} for status in statuses
+    }
+
+
+def is_loopback(request):
+    try:
+        return (
+            request.client is not None
+            and ip_address(request.client.host).is_loopback
+            and len(request.headers.getlist("host")) == 1
+            and request.url.hostname in {"localhost", "127.0.0.1", "::1"}
+        )
+    except ValueError:
+        return False
+
+
+@contextmanager
+def service_errors():
+    try:
+        yield
+    except InvalidGeneration:
+        raise HTTPException(502) from None
+    except TimeoutError:
+        raise HTTPException(504) from None
+    except IndexUnavailable, sqlite3.Error, EmbeddingError, GenerationUnavailable:
+        raise HTTPException(503) from None
+
+
+async def read_query(request: Request) -> QueryBody:
+    body = bytearray()
+    try:
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > MAX_BODY:
+                raise HTTPException(413)
+            body.extend(chunk)
+        media_type, *params = request.headers.get("content-type", "").lower().split(";")
+        if media_type.strip() != "application/json" or any(
+            param.strip().replace('"', "") != "charset=utf-8" for param in params
+        ):
+            raise HTTPException(422)
+        # Reject duplicate keys, explicitly supplied nulls and alternate encodings.
+        raw = json.loads(body.decode("utf-8"), object_pairs_hook=unique_keys)
+        if type(raw) is not dict or any(value is None for value in raw.values()):
+            raise HTTPException(422)
+        return QueryBody.model_validate(raw)
+    except ValueError, RecursionError, ClientDisconnect:
+        raise HTTPException(422) from None
+
+
+class LocalHTTPBoundary:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        request = Request(scope)
+        request.state.request_id = str(uuid4())
+        started = False
+
+        async def send_response(message):
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+                headers = MutableHeaders(scope=message)
+                headers["Cache-Control"] = "no-store"
+                headers["X-Content-Type-Options"] = "nosniff"
+                headers["Content-Security-Policy"] = (
+                    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+                    "base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+                )
+            await send(message)
+
+        if not is_loopback(request):
+            await error_response(request, 403)(scope, receive, send_response)
+            return
+        try:
+            await self.app(scope, receive, send_response)
+        except Exception:
+            if started:
+                raise
+            await error_response(request, 503)(scope, receive, send_response)
+
+
+def create_app(config: DemoConfig | None = None):
+    config = config if config is not None else DemoConfig.from_env()
+    embedding = OfflineEmbedding()
+    generator = OfflineGeneration()
+    app = FastAPI(
+        title="Enterprise Knowledge Assistant",
+        version="1.5",
+        docs_url=None,
+        redoc_url=None,
+        telemetry={"tracing": False, "metrics": False, "logs": False, "auto_configure": False},
+    )
+    app.add_middleware(LocalHTTPBoundary)
+    bearer = HTTPBearer(auto_error=False)
+
+    def principal(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]):
+        if (
+            credentials is None
+            or not credentials.credentials.isascii()
+            or not compare_digest(credentials.credentials, config.token)
+        ):
+            raise HTTPException(401, headers={"WWW-Authenticate": "Bearer"})
+        if not config.allow_read:
+            raise HTTPException(403)
+        return config.principal_id
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request, exc):
+        status = exc.status_code if exc.status_code in ERRORS else 503
+        return error_response(request, status, exc.headers)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request, exc):
+        return error_response(request, 422)
+
+    @app.get("/healthz", response_model=Health)
+    def health():
+        return {"status": "alive"}
+
+    @app.get("/readyz", response_model=Readiness, responses=responses(503))
+    def ready():
+        with service_errors(), VectorStore(config.database, read_only=True) as store:
+            store.current_build(embedding)
+        return {"status": "ready"}
+
+    @app.post(
+        "/v1/query",
+        response_model=QueryResult,
+        responses=responses(401, 403, 413, 422, 429, 502, 503, 504),
+        openapi_extra={
+            "requestBody": {
+                "required": True,
+                "content": {"application/json": {"schema": QueryBody.model_json_schema()}},
+            }
+        },
+    )
+    def query(
+        request: Request,
+        account: Annotated[str, Depends(principal)],
+        body: Annotated[QueryBody, Depends(read_query)],
+    ):
+        with service_errors(), VectorStore(config.database, read_only=True) as store:
+            build = store.current_build(embedding)
+            result = QueryService(store, embedding, generator).query(
+                account, body.question, firmware=body.firmware
+            )
+            response = JSONResponse(
+                jsonable_encoder(replace(result, request_id=request.state.request_id))
+            )
+            ids = tuple(item.evidence_id for item in result.evidence)
+            store.revalidate(account, build, ids, firmware=body.firmware)
+        return response
+
+    @app.get(
+        "/v1/evidence/{evidence_id}",
+        response_model=Evidence,
+        responses=responses(401, 403, 404, 422, 503, 504),
+    )
+    def evidence(evidence_id: str, account: Annotated[str, Depends(principal)]):
+        with service_errors(), VectorStore(config.database, read_only=True) as store:
+            try:
+                build = store.current_build(embedding)
+            except IndexUnavailable:
+                raise HTTPException(404) from None
+            row = store.indexed_evidence(account, evidence_id)
+            if row is None:
+                raise HTTPException(404)
+            response = JSONResponse(jsonable_encoder(evidence_payload(row)))
+            try:
+                unchanged = store.revalidate(
+                    account, build, (evidence_id,), check_firmware=False
+                ) == [row]
+            except IndexUnavailable:
+                raise HTTPException(404) from None
+            if not unchanged:
+                raise HTTPException(404)
+        return response
+
+    @app.get("/", include_in_schema=False)
+    def page():
+        return FileResponse(UI / "index.html", media_type="text/html")
+
+    @app.get("/ui.js", include_in_schema=False)
+    def script():
+        return FileResponse(UI / "ui.js", media_type="text/javascript")
+
+    @app.get("/ui.css", include_in_schema=False)
+    def style():
+        return FileResponse(UI / "ui.css", media_type="text/css")
+
+    return app

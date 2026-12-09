@@ -43,6 +43,20 @@ class Evidence:
     url: str
 
 
+def evidence_payload(row) -> Evidence:
+    return Evidence(
+        row["evidence_id"],
+        row["document_id"],
+        row["version_id"],
+        row["title"],
+        tuple(row["section"]),
+        row["start_line"],
+        row["end_line"],
+        row["excerpt"],
+        f"/v1/evidence/{row['evidence_id']}",
+    )
+
+
 @dataclass(frozen=True)
 class QueryResult:
     request_id: str
@@ -158,19 +172,5 @@ class QueryService:
             return QueryResult(request_id, "abstained", (), (), reason)
 
         cited = {key for claim in claims for key in claim.evidence_ids}
-        evidence = tuple(
-            Evidence(
-                row["evidence_id"],
-                row["document_id"],
-                row["version_id"],
-                row["title"],
-                tuple(row["section"]),
-                row["start_line"],
-                row["end_line"],
-                row["excerpt"],
-                f"/v1/evidence/{row['evidence_id']}",
-            )
-            for row in current
-            if row["evidence_id"] in cited
-        )
+        evidence = tuple(evidence_payload(row) for row in current if row["evidence_id"] in cited)
         return QueryResult(request_id, "answered", claims, evidence, None)

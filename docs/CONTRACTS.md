@@ -18,3 +18,21 @@ Error envelope is request_id plus error object containing code and safe message.
 EWA calls query over authenticated transport and carries a verifiable delegated user identity scoped to EKA. Future production-like candidate is an audience-bound short-lived delegated token plus verified workload identity. Verify issuer, audience, expiry and authorized calling workload, then resolve tenant/groups in EKA. No privileged fallback on missing delegation, forged claims or an unavailable identity service. Read evidence under the same delegated authority. Local contract tests use injected synthetic identities at the auth boundary. External issuer, token exchange and deployment configuration require later approval.
 
 Treat EKA claim text and excerpts as untrusted workflow inputs. Pass evidence IDs and versions with draft triage recommendations. Re-fetch evidence under the current authorized identity before showing details after resume. A missing or stale citation, abstention, timeout or denial routes to manual review or bounded retry according to policy. It never triggers a write action. EKA has no ticket tools. EWA owns workflow state and approval. Consumer fixtures must cover answered, abstained, validation error, denial, missing evidence and retryable failure. Contract test both producer and an independent mock client.
+
+## EKA 1.5 offline binding and consumer fixtures
+
+Send `application/json` encoded as UTF-8. Optional request fields are
+omitted when absent. The server validates the UUID hint and generates a fresh
+response ID, including for errors. Error codes used by the demo are
+`unauthenticated`, `forbidden`, `evidence_unavailable`, `body_too_large`,
+`invalid_request`, `invalid_upstream_response`, `unavailable` and
+`deadline_exceeded` for the respective HTTP statuses. The generic offline
+503 carries no policy-specified retry delay. The proposed deadline, quota
+and retry policy are outside this demo's enforcement.
+
+The [standalone fixture file](../tests/fixtures/http-v1.json) contains
+request and response pairs with opaque synthetic IDs. The retryable example
+includes a policy-supplied delay to exercise consumer handling. The
+[independent mock client test](../tests/test_consumer_fixtures.py) uses
+these fixtures without EKA runtime imports. The [producer tests](../tests/test_api.py)
+exercise the running ASGI application separately.

@@ -144,7 +144,40 @@ with TemporaryDirectory() as local, VectorStore(Path(local) / "corpus.db") as st
 The first call returns an exact excerpt with its evidence ID and source
 lines. The other two calls abstain with `ambiguous_firmware` and
 `insufficient_evidence`. Accounts are selected by trusted server code.
-Evidence locators use the future HTTP contract's relative paths. The fake
+Evidence locators use the HTTP contract's relative paths. The fake
 covers a small scripted set of synthetic questions and passages. Exact
 citation checks verify provenance. Semantic quality requires held-out
 evaluation. See the [generation decision](docs/DECISIONS.md#eka-14-grounded-generation).
+
+## Offline HTTP and evidence UI
+
+Run these commands from the repository root with the [locked toolchain](QUALITY-GATES.md)
+on the machine where you will open your browser. The operator build and the
+HTTP server are separate commands.
+
+```sh
+eka_demo_dir="$(mktemp -d)"
+export EKA_DATABASE="$eka_demo_dir/corpus.db"
+uv run --offline --locked python -m src.eka.demo build data/synthetic/ag-100 "$EKA_DATABASE"
+
+export EKA_MODE=demo EKA_DEMO_PRINCIPAL=aster-operator
+export EKA_DEMO_TOKEN="$(uv run --offline --locked python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+printf 'Local demo token: %s\n' "$EKA_DEMO_TOKEN"
+uv run --offline --locked python -m src.eka.demo serve
+```
+
+Open [the evidence desk](http://127.0.0.1:8000/) and paste the runtime token
+into the demo token field. Ask **What does E42 mean?** with firmware **2.3**
+and follow a citation. Omit firmware to see why EKA abstains. Ask
+**What is the warranty?** to see the response when evidence is insufficient.
+Stop the server with Ctrl-C, then unset the token. For a different synthetic
+identity, select the account in the launching shell and generate a new token.
+In a remote sandbox, run the HTTP checks from inside the sandbox. Run the
+same demo locally for browser access.
+
+Liveness and readiness are available at `/healthz` and `/readyz`. The OpenAPI
+document is at `/openapi.json`. The query and evidence routes require the
+runtime bearer token. The launcher binds IPv4 loopback and ignores forwarded
+headers. See the [HTTP contract](docs/CONTRACTS.md) and
+[offline runtime decision](docs/DECISIONS.md#eka-15-offline-http-and-evidence-ui)
+for error behavior, authorization timing and operational limits.

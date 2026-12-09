@@ -1,0 +1,55 @@
+{
+  "answered": {
+    "request": {"method": "POST", "path": "/v1/query", "json": {"question": "What does E42 mean?", "firmware": "2.3"}},
+    "response": {
+      "status": 200,
+      "headers": {"Cache-Control": "no-store"},
+      "json": {
+        "request_id": "cda50e8a-8c90-4faf-a55a-d66c7364eac7",
+        "status": "answered",
+        "claims": [{"text": "Check the current port map.", "evidence_ids": ["sample-evidence"]}],
+        "evidence": [{
+          "evidence_id": "sample-evidence", "document_id": "sample-runbook", "version_id": "sample-version",
+          "title": "Sample runbook", "section": ["Diagnostics", "E42"], "start_line": 5, "end_line": 5,
+          "excerpt": "Check the current port map.", "url": "/v1/evidence/sample-evidence"
+        }],
+        "abstention_reason": null
+      }
+    }
+  },
+  "abstained": {
+    "request": {"method": "POST", "path": "/v1/query", "json": {"question": "What is the warranty?"}},
+    "response": {
+      "status": 200, "headers": {"Cache-Control": "no-store"},
+      "json": {"request_id": "33c98c5f-bf20-4502-ae95-788ecc284501", "status": "abstained", "claims": [], "evidence": [], "abstention_reason": "insufficient_evidence"}
+    }
+  },
+  "validation_error": {
+    "request": {"method": "POST", "path": "/v1/query", "json": {"question": ""}},
+    "response": {
+      "status": 422, "headers": {"Cache-Control": "no-store"},
+      "json": {"request_id": "d55b2196-870e-4ca6-9dec-c48eb05e76ad", "error": {"code": "invalid_request", "message": "The request does not match the query schema."}}
+    }
+  },
+  "denial": {
+    "request": {"method": "POST", "path": "/v1/query", "json": {"question": "What does E42 mean?"}},
+    "response": {
+      "status": 403, "headers": {"Cache-Control": "no-store"},
+      "json": {"request_id": "72dcadc1-e2d5-43a6-ace7-b0dd5a8ce762", "error": {"code": "forbidden", "message": "Access is denied."}}
+    }
+  },
+  "missing_evidence": {
+    "request": {"method": "GET", "path": "/v1/evidence/sample-evidence"},
+    "response": {
+      "status": 404, "headers": {"Cache-Control": "no-store"},
+      "json": {"request_id": "f7d152c4-4b68-4b94-8772-a97d81dc8fca", "error": {"code": "evidence_unavailable", "message": "Evidence is unavailable."}}
+    }
+  },
+  "retryable_failure": {
+    "request": {"method": "POST", "path": "/v1/query", "json": {"question": "What does E42 mean?"}},
+    "response": {
+      "status": 503, "headers": {"Cache-Control": "no-store", "Retry-After": "2"},
+      "json": {"request_id": "d71007da-9d04-4d00-89c5-d5c069c1fc4b", "error": {"code": "unavailable", "message": "The service is unavailable."}}
+    }
+  }
+}

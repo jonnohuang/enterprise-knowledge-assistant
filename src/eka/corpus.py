@@ -165,8 +165,9 @@ def _prepare(root_fd, entry):
 class CorpusStore:
     """Use one instance per connection. Only trusted operator code may write."""
 
-    def __init__(self, path: Path):
-        self._db = sqlite3.connect(path, autocommit=True)
+    def __init__(self, path: Path, *, read_only=False):
+        target = path.resolve().as_uri() + "?mode=ro" if read_only else path
+        self._db = sqlite3.connect(target, uri=read_only, autocommit=True)
         self._db.row_factory = sqlite3.Row
         self._db.create_function(
             "evidence_key",
@@ -176,7 +177,8 @@ class CorpusStore:
         )
         try:
             self._db.execute("PRAGMA foreign_keys = ON")
-            self._db.executescript(_SCHEMA)
+            if not read_only:
+                self._db.executescript(_SCHEMA)
         except BaseException:
             self._db.close()
             raise

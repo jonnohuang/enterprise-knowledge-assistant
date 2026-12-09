@@ -127,5 +127,31 @@ Ruff formatting and lint, and all 91 pytest cases passed. Redacted Gitleaks
 8.30.1 scans reported zero findings in the EKA working source and Git history.
 
 The fake adapters exercise deterministic behavior. Held-out retrieval and
-semantic quality evaluation, hosted inference, HTTP/UI and application
-packaging and deployment require separate handoffs.
+semantic quality evaluation, hosted inference, application packaging and
+deployment remain separate work.
+
+EKA Cloud Chat independently accepted EKA 1.4 at
+[260804e312d4fe74b69292e8cbbc38527c4a6a35](https://github.com/jonnohuang/enterprise-knowledge-assistant/commit/260804e312d4fe74b69292e8cbbc38527c4a6a35).
+Hosted [Readiness run 48425557720](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48425557720)
+passed both jobs, all 91 pytest cases and both redacted secret scans. Remote
+HEAD and the clean working checkout matched this commit before EKA 1.5.
+
+## EKA 1.5 offline HTTP and evidence UI
+
+The [offline launcher](src/eka/demo.py) builds the synthetic corpus as a
+separate operator action and serves the [FastAPI app](src/eka/api.py) on
+loopback. The same-origin page submits a query and re-fetches authorized
+evidence when a user follows a citation. See the
+[offline runtime decision](docs/DECISIONS.md#eka-15-offline-http-and-evidence-ui)
+for boundary checks, residual revocation timing and runtime limits. The
+[standalone v1 fixtures](tests/fixtures/http-v1.json) are available for EWA.
+The lock adds direct declarations for the previously locked Pydantic and
+Starlette packages. All package versions and hashes are preserved.
+
+Linux ARM64 verification passed with CPython 3.14.10 and uv 0.13.13. Locked
+sync, package consistency, lock validation, Ruff format and lint, and all
+135 pytest cases passed, including the 91 EKA 1.4 regressions. A loopback
+Uvicorn smoke test exercised health, readiness, UI assets, OpenAPI, query,
+evidence, authentication, malformed input and chunked oversize rejection.
+Redacted Gitleaks 8.30.1 scans found zero findings in working source and Git
+history. Browser rendering was outside the local smoke test.

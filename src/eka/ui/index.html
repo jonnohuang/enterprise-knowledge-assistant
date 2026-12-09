@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EKA Evidence Desk</title>
+  <link rel="stylesheet" href="/ui.css">
+  <script src="/ui.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p>Enterprise Knowledge Assistant</p>
+      <h1>Evidence desk</h1>
+    </header>
+    <form id="query" autocomplete="off">
+      <label for="credential">Demo access token</label>
+      <input id="credential" type="password" required autocomplete="off" spellcheck="false">
+      <label for="question">Question</label>
+      <textarea id="question" required maxlength="2000" rows="3"
+        placeholder="What does E42 mean?"></textarea>
+      <label for="firmware">Firmware (optional)</label>
+      <div class="controls">
+        <input id="firmware" maxlength="64" placeholder="2.3">
+        <button type="submit">Ask EKA</button>
+      </div>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="result" aria-label="Answer"></section>
+    <section id="source" aria-label="Evidence details" tabindex="-1" hidden></section>
+  </main>
+</body>
+</html>

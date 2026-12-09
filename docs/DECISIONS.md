@@ -150,3 +150,33 @@ A concurrent commit can occur after either check. The response boundary
 cannot revoke what was already passed to a provider or delivered. Hosted
 data handling, semantic quality measurement, deadlines and quotas remain
 separate gates.
+
+## EKA 1.5 offline HTTP and evidence UI
+
+The launcher requires explicit demo or test mode, a SQLite path, a fixed
+synthetic account and a runtime token. The bearer is compared against the
+runtime token and resolves only to that account. The corpus resolves tenant
+and groups. The launcher binds IPv4 loopback with proxy headers and access
+logs disabled. HTTP also checks the peer and Host for loopback. FastAPI telemetry is disabled. Use this
+launcher directly on the local machine with the synthetic corpus. The UI
+keeps the credential in the active page field and fetches evidence again
+when a user follows a citation. It writes question results, excerpts and
+errors using text nodes. The server sends a same-origin content security
+policy and no-store headers.
+
+Operator publication and vector builds run separately. Each HTTP store
+connection is opened read-only and closed in the same worker call. Readiness
+checks that the active index profile matches the offline embedding and the
+store's corpus generation. Liveness checks only that the app responds.
+Queries recheck the build and cited evidence under the resolved principal
+after serialization. Evidence reads also recheck the build and the exact
+authorized record after serialization. Revocation can still commit between
+the final SQLite snapshot and response delivery. Later evidence reads
+apply the current authorization and build.
+
+Authenticated query parsing stops buffering after 16 KiB. Existing top-k
+and context bounds apply. SQLite uses its default busy timeout and concurrent
+requests use framework worker scheduling. There is no EKA-specific
+concurrency cap, request deadline, quota, or automatic retry in this
+increment. The 504 mapping covers a reported timeout at the HTTP service
+boundary. It provides no guarantee that a slow call will be cancelled.
