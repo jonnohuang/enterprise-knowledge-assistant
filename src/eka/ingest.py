@@ -235,33 +235,39 @@ def chunks(text, identity, version_id):
     return result
 
 
-def ingest(root: Path):
-    """Return all validated records or raise without publishing any records."""
+@contextmanager
+def open_manifest(root: Path):
+    """Validate operator metadata before any document body is read."""
     root = root.absolute()
     if ".." in root.parts:
         raise IngestionError("Corpus root must use a direct path")
     try:
         with directory(root.parts[1:]) as root_fd:
             revision, manifest = validate_manifest(read_utf8(root_fd, "manifest.json"))
-            documents = []
-            for entry in manifest:
-                text = read_utf8(root_fd, entry["path"]).replace("\r\n", "\n").replace("\r", "\n")
-                if not text.strip() or "\0" in text:
-                    raise IngestionError("Empty Markdown or NUL in document")
-                content_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
-                version_id = digest([FORMAT_VERSION, entry, content_hash])
-                identity = (entry["tenant_id"], entry["document_id"])
-                records = chunks(text, identity, version_id) if entry["state"] == "active" else []
-                documents.append(
-                    {
-                        **entry,
-                        "content_hash": content_hash,
-                        "version_id": version_id,
-                        "chunks": records,
-                    }
-                )
+            yield root_fd, revision, manifest
     except OSError as exc:
         raise IngestionError("Cannot open the scoped corpus root") from exc
+
+
+def prepare_document(root_fd, entry):
+    text = read_utf8(root_fd, entry["path"]).replace("\r\n", "\n").replace("\r", "\n")
+    if not text.strip() or "\0" in text:
+        raise IngestionError("Empty Markdown or NUL in document")
+    content_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    version_id = digest([FORMAT_VERSION, entry, content_hash])
+    identity = (entry["tenant_id"], entry["document_id"])
+    return {
+        **entry,
+        "content_hash": content_hash,
+        "version_id": version_id,
+        "chunks": chunks(text, identity, version_id) if entry["state"] == "active" else [],
+    }
+
+
+def ingest(root: Path):
+    """Return all validated records or raise without publishing any records."""
+    with open_manifest(root) as (root_fd, revision, manifest):
+        documents = [prepare_document(root_fd, entry) for entry in manifest]
     return {"format_version": FORMAT_VERSION, "manifest_revision": revision, "documents": documents}
 
 

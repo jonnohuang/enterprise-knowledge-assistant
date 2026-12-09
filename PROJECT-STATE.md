@@ -61,16 +61,36 @@ Local gates use CPython 3.14.10 and uv 0.13.13 with a clean offline
 environment created from a writable copy of the existing cache. Locked
 installation and package consistency, lock check, Ruff format and lint,
 and 39 application tests passed. Redacted Gitleaks 8.30.1 scans reported
-zero findings in the EKA source and Git history. Hosted verification for
-the published commit is tracked in the [Readiness workflow](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/workflows/readiness.yml).
+zero findings in the EKA source and Git history. Cloud Chat independently
+accepted EKA 1.1 at
+[7a0ed01af8233c5f34887a91a3f821f35ee4fdcd](https://github.com/jonnohuang/enterprise-knowledge-assistant/commit/7a0ed01af8233c5f34887a91a3f821f35ee4fdcd).
+Remote main matched the accepted commit, and hosted
+[Readiness run 48406882266](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48406882266)
+passed both jobs, including all 39 application tests and both redacted
+Gitleaks scans.
 
 Offline retrieval evaluation, continuous dependency advisory automation,
 and application Docker build, base review, non-root execution, health,
 restart and persistence gates are deferred until their entry points land.
 The existing dependency lock is unchanged.
 
-Next authorized handoff is EKA 1.2. Define transactional corpus publication,
-update and delete semantics, including policy revisions, index generations,
-and stale evidence behavior, before integrating retrieval. EAEP R14 closes
-the prerequisite for the EKA 1 slice. The HTTP and EKA–EWA contracts remain
-as specified.
+## EKA 1.2 corpus persistence and authorization
+
+[CorpusStore](src/eka/corpus.py) persists synthetic document versions, chunks,
+policy revisions and tombstones in local SQLite. Publication commits
+restrictions before body preparation, then atomically publishes prepared
+content and grants if the attempt still owns the write. Authorized reads
+recheck the current generation and tenant/group policy in one statement.
+See the [lifecycle decision](docs/DECISIONS.md#eka-12-corpus-publication)
+and [lifecycle tests](tests/test_corpus.py).
+
+Local Linux ARM64 verification uses the unchanged CPython 3.14.10 and
+uv 0.13.13 pins. Locked sync and package consistency, lock check, Ruff format
+and lint, and all 48 application tests passed, including the 39 ingestion
+regressions. Redacted Gitleaks 8.30.1 working-source and Git-history scans
+reported zero findings. Hosted results are tracked in
+[Readiness](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/workflows/readiness.yml).
+
+This milestone stops at authorized corpus candidate and evidence reads.
+Embedding and index builds, retrieval evaluation, HTTP/UI, application container
+verification and deployment remain future work subject to a separate handoff.

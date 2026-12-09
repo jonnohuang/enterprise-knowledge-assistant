@@ -50,5 +50,40 @@ file if retaining a previous result.
   the version hash. The hostile annotation is preserved as text.
 - `tests/test_ingest.py` covers fixture ingestion, identity, provenance,
   chunk bounds and batch rejection. The snapshot is an offline operator
-  artifact. Persistent publication and query-time authorization are later
-  increments.
+  artifact.
+
+## Local SQLite corpus
+
+The Python entry point is [CorpusStore](src/eka/corpus.py). Run the example
+from the repository root with `uv run --offline --locked python`. It uses a
+temporary SQLite file. For a persistent demo, use a file in a private
+operator-owned directory outside the checkout and reopen that same file.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from src.eka.corpus import CorpusStore
+
+with TemporaryDirectory() as local:
+    db = Path(local) / "corpus.db"
+    with CorpusStore(db) as store:
+        generation = store.publish(
+            Path("data/synthetic/ag-100"), expected_generation=store.generation
+        )
+        item = store.candidates("aster-operator")[0]
+        assert store.evidence("aster-operator", item["evidence_id"]) == item
+        assert store.evidence("partner-operator", item["evidence_id"]) is None
+
+    with CorpusStore(db) as store:
+        assert store.generation == generation
+        store.delete("harbor-lab", item["document_id"], expected_generation=generation)
+        assert store.evidence("aster-operator", item["evidence_id"]) is None
+```
+
+Use trusted operator code for writes and trusted server code to select the
+synthetic account. The fixed accounts are `aster-operator` (Harbor Lab),
+`aster-escalation` (Harbor Lab, `network-oncall`), and `partner-operator`
+(Summit Lab). The account selector is an internal test/demo interface.
+Never forward an account ID from a user request as authenticated identity.
+See the [publication and evidence rules](docs/DECISIONS.md#eka-12-corpus-publication).

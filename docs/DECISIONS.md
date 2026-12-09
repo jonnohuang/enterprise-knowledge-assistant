@@ -14,3 +14,63 @@
 | Open approval | Hosted provider/model pair, handling of inputs, approved quotas, rates and spend ceilings. Project-specific credential mechanism and scanner selection. App/cloud identity issuer and delegation, storage, region, cost, private ingress and cloud accounts. Permanent memory data policy, isolation and recovery. No action on paid or permanent integrations until individually approved. |
 
 Historical reconciliation and course recommendations informed scope and boundary choices. References informed design and no course code, assets or fixtures were copied.
+
+## EKA 1.2 corpus publication
+
+SQLite is the approved local store for the synthetic demo. A document identity
+is the pair `(tenant_id, document_id)` from the trusted manifest. Publication
+upserts listed documents. Omission leaves a document in its current state.
+An explicit deletion retires an existing identity permanently and removes
+its stored versions and chunks. Deletion of an existing tombstone is a no-op
+at the current generation. Superseded documents are ineligible for evidence
+and can be reactivated by a later valid publication.
+
+| Identifier | Semantics |
+| --- | --- |
+| Document version | Hash of the parser/chunker format, normalized body hash, and canonical provenance and applicability metadata (identity, path, title, source label, firmware). Stored chunk IDs bind this version to the tenant, document, format, heading and ordinal. ACL and lifecycle state live outside the version. The EKA 1.1 export keeps its accepted ACL- and state-sensitive snapshot IDs. Storage derives its own version and chunk IDs from the validated input. |
+| Policy revision | Per-document monotonic integer. A new document starts at 1. Each effective visibility change appends a revision, including internal deny-all when appropriate. Content changes alone leave the revision intact. Superseded and deleted identities have effective deny-all. A transition between two states already at deny-all leaves the revision intact. |
+| Publication generation | Persisted store-wide counter, starting at 0. A commit that changes effective visibility, a selected content version, lifecycle state, or identity set advances it once. A single update can advance it twice when both transactions change state. An unchanged replay leaves it intact, even with a different operator manifest label. This is a corpus generation. An embedding-specific index generation is future work. |
+
+The first transaction acquires SQLite's writer lock and compares the caller's
+expected generation. For each existing live identity in the validated
+manifest, it commits the intersection of current and requested visibility.
+A requested supersession has empty visibility. An ACL replacement can revoke
+one group immediately and grant another only after successful preparation.
+The first transaction also advances a persisted attempt counter even when no
+visibility changes. This supersedes in-flight writers that would otherwise
+still match the public generation, including a prepared grant overtaken by a
+restrictive retry.
+
+Preparation reads and parses the bodies outside the write lock using the
+same validated metadata. Keep the operator directory fixed for the run.
+The final transaction checks the attempt counter and atomically publishes
+the prepared versions, chunks, lifecycle states and final policies. A stale
+attempt or failed final commit cannot install content or grants. A failed
+preparation or final commit leaves the previous published content available
+only under the committed policy intersection. Invalid manifests and stale
+initial generations fail before entering this sequence. A deletion commits
+its tombstone and invalidates pending publication in one transaction. A
+manifest that tries to reuse a tombstone fails final publication, while
+any valid restrictions on its other entries remain in force.
+
+Read statements select candidates and evidence from a single SQLite snapshot
+using the fixed server-side account's tenant and groups, the current
+effective policy and the active document version. All unavailable evidence
+returns `None`; a future authenticated HTTP reader maps it to the same 404.
+An evidence ID binds a database namespace, the exact corpus generation and
+the stored chunk ID. Any generation advance expires all previously issued
+IDs, including IDs for unaffected documents. Reopening the same live file
+preserves generation and IDs. Later grants and reactivation cannot resurrect
+an expired ID. A concurrent read that already took its snapshot can finish
+against that snapshot. A later response boundary must recheck the evidence.
+
+Historical versions can occupy space until explicit deletion. Deletion is
+logical removal from SQLite and gives no secure-erasure guarantee for pages
+or backups. Reopening the live database uses SQLite transaction recovery.
+Restoring older backups for serving is outside this increment. Before any
+such restore can serve, reconcile tombstones and revocations against a
+current authority and invalidate earlier evidence IDs. The small-corpus
+baseline uses SQLite serialization for short write transactions, in-memory
+preparation, and an unranked candidate read. Application runtime bounds,
+production identity, backup retention and restore operations belong to later
+milestones.
