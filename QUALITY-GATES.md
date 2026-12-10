@@ -91,5 +91,5 @@ in the [offline acceptance guide](docs/OFFLINE-ACCEPTANCE.md).
 
 The [Offline container acceptance workflow](.github/workflows/offline-container.yml)
 runs the same scripts on a native Ubuntu x64 runner when dispatched on
-`main`. It uses a single ten-minute job with read-only repository permissions,
+`main` or when its workflow file changes on `main`. It uses a single ten-minute job with read-only repository permissions,
 pinned actions and no dependency cache or image publication.
