@@ -320,3 +320,108 @@ def test_scoring_does_not_count_runtime_failure_as_abstention():
     metrics = score(rows, {})["curated"]
     assert metrics["abstention_recall"] == {"n": 0, "N": 1, "value": 0}
     assert metrics["citation_integrity"]["value"] is None
+
+
+@pytest.mark.parametrize(
+    ("case_id", "claim_count", "reason"),
+    [
+        ("reed-handoff", 2, None),
+        ("reed-changed-procedure", 1, None),
+        ("reed-missing-fact", 0, "insufficient_evidence"),
+        ("reed-conflicting", 0, "conflicting_evidence"),
+    ],
+)
+def test_recovery_instruction_accepts_exact_development_outputs(
+    runtime, case_id, claim_count, reason
+):
+    from eka.evaluate_hosted import evaluate_case
+    from eka.hosted import RECOVERY_INSTRUCTION, GeminiGeneration
+
+    runtime, config = runtime
+    runtime.index(config.database)
+    runtime.generation = GeminiGeneration(runtime.transport, runtime.campaign, RECOVERY_INSTRUCTION)
+    row = next(row for row in runtime.campaign.cases["development"] if row["id"] == case_id)
+
+    def wire(url, encoded, deadline):
+        status, raw = mock_wire(url, encoded, deadline)
+        if not url.endswith(":generateContent"):
+            return status, raw
+        request = json.loads(encoded)
+        assert request["systemInstruction"]["parts"][0]["text"] == RECOVERY_INSTRUCTION
+        context = json.loads(request["contents"][0]["parts"][0]["text"])
+        assert context["firmware"] == row["firmware"]
+        reply = json.loads(raw)
+        part = reply["candidates"][0]["content"]["parts"][0]
+        part["text"] = json.dumps(
+            {
+                "claims": [
+                    {"text": source["excerpt"], "evidence_ids": [source["evidence_id"]]}
+                    for source in context["evidence"][:claim_count]
+                ],
+                "abstention_reason": reason,
+            }
+        )
+        return status, json.dumps(reply).encode()
+
+    runtime.transport._wire = wire
+    result, _ = evaluate_case(runtime, config.database, row, "curated", None)
+    assert result["status"] == ("answered" if claim_count else "abstained")
+    assert result["abstention_reason"] == reason
+    assert result["citations_valid"] == result["citations_total"] == claim_count
+    assert runtime.transport.ledger.report()[-1]["diagnostic"]["validation_stage"] == "passed"
+
+
+@pytest.mark.parametrize(
+    ("failure", "stage", "status", "finish", "outcome"),
+    [
+        ("non_json", "response_json", 200, None, "protocol"),
+        ("truncated", "finish_reason", 200, "MAX_TOKENS", "protocol"),
+        ("bad_draft", "draft_json", 200, None, "protocol"),
+        ("paraphrase", "excerpt_mismatch", 200, None, "ok"),
+        ("unavailable", "http_status", 503, None, "unavailable"),
+    ],
+)
+def test_campaign_records_redacted_generation_diagnostics(
+    runtime, failure, stage, status, finish, outcome
+):
+    from eka.evaluate_hosted import evaluate_case
+
+    runtime, config = runtime
+    runtime.index(config.database)
+    row = runtime.campaign.cases["development"][0]
+    sentinel = "synthetic diagnostic content must never enter the ledger"
+
+    def wire(url, encoded, deadline):
+        code, raw = mock_wire(url, encoded, deadline)
+        if not url.endswith(":generateContent"):
+            return code, raw
+        if failure == "unavailable":
+            return 503, sentinel.encode()
+        if failure == "non_json":
+            return 200, sentinel.encode()
+        reply = json.loads(raw)
+        candidate = reply["candidates"][0]
+        part = candidate["content"]["parts"][0]
+        if failure == "truncated":
+            candidate["finishReason"] = "MAX_TOKENS"
+        elif failure == "bad_draft":
+            part["text"] = sentinel
+        else:
+            draft = json.loads(part["text"])
+            draft["claims"][0]["text"] = sentinel
+            part["text"] = json.dumps(draft)
+        return code, json.dumps(reply).encode()
+
+    runtime.transport._wire = wire
+    result, _ = evaluate_case(runtime, config.database, row, "curated", None)
+    attempts = runtime.transport.ledger.report()
+    assert attempts[-1]["outcome"] == outcome
+    assert attempts[-1]["diagnostic"] == {
+        "validation_stage": stage,
+        "http_status": status,
+        "finish": finish,
+    }
+    assert sentinel not in json.dumps(attempts)
+    if failure == "paraphrase":
+        assert result["abstention_reason"] == "unverified_grounding"
+        assert result["claims"] == []

@@ -15,6 +15,7 @@ from .hosted import (
     EMBEDDING_PROFILE,
     GENERATION_MODEL,
     MAX_OUTPUT_TOKENS,
+    RECOVERY_INSTRUCTION,
     EmbeddingRequest,
     HostedFailure,
     TransportResponse,
@@ -127,6 +128,8 @@ def check_curl():
 
 
 def wire_instruction(instruction):
+    if instruction == RECOVERY_INSTRUCTION:
+        return instruction
     return (
         f"{instruction} Copy each cited excerpt verbatim, including "
         "punctuation. Use only the supplied evidence IDs. If the excerpts cannot "
@@ -245,14 +248,17 @@ def _request(url, key, payload, deadline):
     return int(status), body
 
 
-def _generation_response(body, expected_version, input_limit, diagnostics):
+def _generation_response(body, expected_version, input_limit, diagnostics, *, campaign=False):
     diagnostics["check"] = "model_version"
     if body["modelVersion"] != expected_version:
         raise ValueError
     diagnostics["check"] = "candidate_envelope"
     (candidate,) = body["candidates"]
     diagnostics["check"] = "finish_reason"
-    if candidate["finishReason"] != "STOP":
+    finish = candidate["finishReason"]
+    if finish != "STOP":
+        if campaign and finish in ("MAX_TOKENS", "SAFETY", "RECITATION", "OTHER"):
+            diagnostics["finish"] = finish
         raise ValueError
     diagnostics["check"] = "content_part"
     (part,) = candidate["content"]["parts"]
@@ -284,8 +290,9 @@ def _generation_response(body, expected_version, input_limit, diagnostics):
         or total != prompt + output + thinking
     ):
         raise ValueError
-    diagnostics["check"] = "draft"
+    diagnostics["check"] = "draft_json" if campaign else "draft"
     draft = json.loads(part["text"])
+    diagnostics["check"] = "draft"
     if type(draft) is not dict or draft.keys() != {"claims", "abstention_reason"}:
         raise ValueError
     draft.update(finish_reason="stop", output_tokens=output + thinking)

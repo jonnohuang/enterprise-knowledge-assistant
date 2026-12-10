@@ -657,3 +657,74 @@ all inference attempts total 5,601, which is 55 more than the dashboard
 input delta. Individual attribution remains unresolved. No diagnostic
 Gemini requests were made. See the
 [provider reconciliation](evaluation/hosted-r1/evidence/eaep-campaign-r1/provider-reconciliation.json).
+
+### EKA 2.3 recovery engineering checkpoint
+
+Cloud Chat independently reviewed the halt at
+`0195cedb510f9c0ce2484b58d2f138d7a9391efd`. The four measured answerable
+retrieval cases hit all required evidence groups. The six false
+abstentions had `unverified_grounding`, indicating the returned claims
+failed the exact-excerpt check or the model explicitly requested that
+abstention. The report cannot distinguish those possibilities. Two
+`reed-missing-fact` attempts failed protocol validation, with no retained
+stage or drafts. The provider dashboard's one HTTP 503 corroborates the
+final unavailable outcome. Root-cause attribution for the grounding and
+protocol failures remains open.
+
+The offline candidate prompt tells Gemini to copy a complete decoded
+excerpt verbatim into each claim, use one matching citation per claim,
+respect the selected firmware, and return an empty claims array with a
+specific reason for abstention. Focused mocked development tests cover
+multi-source answers, firmware, missing or conflicting evidence, malformed
+responses, and unchanged exact-excerpt rejection. The smoke and R1
+generation instructions remain available separately. Future campaign
+attempts can retain numeric HTTP status, a fixed validation-stage category
+and an allowlisted non-STOP finish reason. The candidate records excerpt
+mismatches without retaining upstream bodies, drafts, headers or thought
+metadata. No raw failure draft retention is proposed at this checkpoint.
+
+R1 live activation is disabled. The read-only preflight confirmed the
+existing halted ledger history, completed index, approved manifest and
+historical development report against their exact hashes. The proposal is
+printed by `python -m src.eka.recovery`. Pass `--verify LEDGER INDEX REPORT`
+to check the frozen files with a read-only SQLite connection. This check
+does not write a recovery record or authorize transport.
+
+| Proposed phase | Attempts | Reserved inference tokens | Reserved nano-USD |
+| --- | ---: | ---: | ---: |
+| Four curated development validation cases | 8 | 10,240 | 5,120,000 |
+| New 40-case development baseline | 240 | 215,040 | 103,936,000 |
+| Frozen 40-case holdout | 240 | 215,040 | 103,936,000 |
+| **Total** | **488** | **440,320** | **212,992,000** |
+
+The total includes 244 count calls and fits the remaining limits with
+202 attempts, 177,920 tokens and 85,824,000 nano-USD of headroom.
+The four-case validation isolates generation on existing curated evidence
+and requires no query embeddings. Skipping it saves eight calls but
+commits a full development run to an untested prompt. This proposal
+includes one configuration, no reindex, no optional corrective round,
+no browser dispatch and zero actual spend. Approve validation first as
+part of the allowance, then require a recorded owner decision on its
+report before a full development run. Freeze the prompt and record the
+development decision before opening holdout. Keep R1 and recovery
+reports separate.
+
+**Pending implementation and approval.** Add the recovery-only ledger
+lane and phase runner behind a new, explicit EAEP authorization binding
+the checked recovery proposal, original ledger identity and execution
+SHA. Add an atomic, append-only recovery activation that preserves R1's
+halt flag and original attempts, caps recovery reservations by phase and
+by the original aggregate ceilings, keeps the existing index read-only,
+and refuses any second activation or replay of a claimed phase. Persist
+new halt reasons, independent configuration and report digests, and
+require the completed preceding phase's report digest before opening the
+next phase. Preserve hard stops and require further EAEP authority after
+another availability failure. Add focused tests for authorization,
+conservation, crash, replay and phase-order failures. Verify current
+quota and Free-tier billing headroom before any approved dispatch.
+Hosted prompt effectiveness remains unmeasured. No Gemini requests were
+made, and the original ledger, index and frozen evaluation artifacts
+were left intact. All 110 focused tests passed, and redacted source
+and history scans reported zero findings. The checkpoint runs through
+[Readiness](.github/workflows/readiness.yml) and the
+[offline container workflow](.github/workflows/offline-container.yml).

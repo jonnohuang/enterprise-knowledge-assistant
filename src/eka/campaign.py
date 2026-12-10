@@ -45,12 +45,7 @@ class LiveAllowance:
 
 
 # Bind the approved manifest to its pre-initialized ledger in a reviewed activation change.
-LIVE_ALLOWANCE: LiveAllowance | None = LiveAllowance(
-    reference="EAEP-2026-12-09-EKA23-CAMPAIGN-R1",
-    manifest_sha256="186399f25de6f65acfacc20eb0f324352f000dc9fbcf745396a7f0c23f8ebbd0",
-    ledger_path=Path("/home/agent/.local/share/eka/eka23-campaign-r1/usage.db"),
-    ledger_id="1e1f3f7007774d43a8bddd206bedb49a",
-)
+LIVE_ALLOWANCE: LiveAllowance | None = None
 
 
 def fixture_hashes(root):

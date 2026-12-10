@@ -63,6 +63,12 @@ CREATE TABLE IF NOT EXISTS attempts (
     elapsed_ms INTEGER,
     outcome TEXT NOT NULL DEFAULT 'unknown'
 );
+CREATE TABLE IF NOT EXISTS generation_diagnostics (
+    attempt_id INTEGER PRIMARY KEY REFERENCES attempts(id),
+    http_status INTEGER,
+    validation_stage TEXT,
+    finish TEXT
+);
 """
 
 
@@ -225,12 +231,22 @@ class UsageLedger:
                 (stage, time(), tokens, cost),
             ).lastrowid
 
-    def finish(self, attempt, elapsed_ms, outcome, input_tokens, output_tokens):
+    def finish(self, attempt, elapsed_ms, outcome, input_tokens, output_tokens, diagnostic=None):
         with closing(self.connect()) as db, db:
             db.execute(
                 "UPDATE attempts SET elapsed_ms=?, outcome=?, input_tokens=?, output_tokens=? WHERE id=?",
                 (elapsed_ms, outcome, input_tokens, output_tokens, attempt),
             )
+            if diagnostic is not None:
+                db.execute(
+                    "INSERT INTO generation_diagnostics VALUES (?, ?, ?, ?)",
+                    (
+                        attempt,
+                        diagnostic.get("status"),
+                        diagnostic.get("check"),
+                        diagnostic.get("finish"),
+                    ),
+                )
 
     def stop(self):
         with closing(self.connect()) as db, db:
@@ -239,7 +255,7 @@ class UsageLedger:
     def report(self, *, after=0):
         with closing(self.connect()) as db:
             db.row_factory = sqlite3.Row
-            return [
+            rows = [
                 dict(row)
                 for row in db.execute(
                     "SELECT id, stage, reserved_tokens, reserved_cost, input_tokens, output_tokens, "
@@ -247,6 +263,25 @@ class UsageLedger:
                     (after,),
                 )
             ]
+            # Historical ledgers predate generation diagnostics.
+            if not db.execute(
+                "SELECT 1 FROM sqlite_master WHERE name='generation_diagnostics' AND type='table'"
+            ).fetchone():
+                return rows
+            diagnostics = {
+                row["attempt_id"]: {
+                    "http_status": row["http_status"],
+                    "validation_stage": row["validation_stage"],
+                    "finish": row["finish"],
+                }
+                for row in db.execute(
+                    "SELECT * FROM generation_diagnostics WHERE attempt_id > ?", (after,)
+                )
+            }
+            for row in rows:
+                if row["id"] in diagnostics:
+                    row["diagnostic"] = diagnostics[row["id"]]
+            return rows
 
 
 class CampaignTransport:
@@ -265,7 +300,9 @@ class CampaignTransport:
         check_curl()
         return cls(ledger, lambda url, data, deadline: _request(url, placeholder, data, deadline))
 
-    def _call(self, model, method, payload, stage, deadline, decode, *, tokens=0, cost=0):
+    def _call(
+        self, model, method, payload, stage, deadline, decode, *, tokens=0, cost=0, diagnostic=None
+    ):
         encoded = json.dumps(payload, separators=(",", ":"))
         if len(encoded) > _MAX_REQUEST_BYTES:
             self.ledger.stop()
@@ -283,12 +320,19 @@ class CampaignTransport:
         input_tokens = output_tokens = None
         try:
             status, raw = self._wire(f"{_ENDPOINT}/models/{model}:{method}", encoded, deadline)
+            if type(status) is not int or not 100 <= status <= 599:
+                raise CampaignFailure("unavailable")
+            if diagnostic is not None:
+                diagnostic["status"] = status
+                diagnostic["check"] = "http_status"
             if monotonic() >= deadline:
                 raise CampaignFailure("timeout")
             if status == 429:
                 raise CampaignFailure("quota")
             if status != 200:
                 raise CampaignFailure("unavailable")
+            if diagnostic is not None:
+                diagnostic["check"] = "response_json"
             result, input_tokens, output_tokens = decode(json.loads(raw))
             if monotonic() >= deadline:
                 raise CampaignFailure("timeout")
@@ -307,7 +351,7 @@ class CampaignTransport:
             raise CampaignFailure(outcome) from None
         finally:
             elapsed = round((monotonic() - started) * 1000)
-            self.ledger.finish(attempt, elapsed, outcome, input_tokens, output_tokens)
+            self.ledger.finish(attempt, elapsed, outcome, input_tokens, output_tokens, diagnostic)
             event(
                 "provider_attempt",
                 stage=stage,
@@ -359,27 +403,37 @@ class CampaignTransport:
                 raise CampaignFailure("security")
             return value, value, None
 
+        diagnostics = {}
+
         def decode(body):
             if embedding:
                 vector = body["embedding"]["values"]
                 normalize(vector, EMBEDDING_PROFILE.dimension)
                 return [vector], None, None
+            diagnostics["check"] = "model_version"
             if type(body) is not dict or body.get("modelVersion") != GENERATION_MODEL:
                 raise CampaignFailure("security")
-            diagnostics = {}
             try:
                 reply, reported_input, reported_output = _generation_response(
-                    body, GENERATION_MODEL, input_limit, diagnostics
+                    body, GENERATION_MODEL, input_limit, diagnostics, campaign=True
                 )
             except ValueError, KeyError, TypeError:
                 if diagnostics.get("check") == "usage":
                     raise CampaignFailure("security") from None
                 raise
             if reported_input != counted:
+                diagnostics["check"] = "count_match"
                 raise CampaignFailure("security")
-            allowed = {item.evidence_id for item in request.data.evidence}
-            if any(set(claim["evidence_ids"]) - allowed for claim in reply["claims"]):
+            allowed = {item.evidence_id: item.excerpt for item in request.data.evidence}
+            if any(set(claim["evidence_ids"]) - allowed.keys() for claim in reply["claims"]):
+                diagnostics["check"] = "citation_scope"
                 raise CampaignFailure("security")
+            if any(
+                allowed[key] != claim["text"]
+                for claim in reply["claims"]
+                for key in claim["evidence_ids"]
+            ):
+                diagnostics["check"] = "excerpt_mismatch"
             return reply, reported_input, reported_output
 
         self.ledger.pace(deadline, self._interval)
@@ -401,5 +455,6 @@ class CampaignTransport:
             decode,
             tokens=input_limit + output_limit,
             cost=cost,
+            diagnostic=None if embedding else diagnostics,
         )
         return TransportResponse(200, body)
