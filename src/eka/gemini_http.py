@@ -175,13 +175,14 @@ def _curl_value(value: str) -> str:
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def _post(url, key, payload, deadline):
+def _request(url, key, payload, deadline):
     config = (
         f"url = {_curl_value(url)}\n"
         'header = "Content-Type: application/json"\n'
         f'header = "x-goog-api-key: {key}"\n'
-        f"data-binary = {_curl_value(payload)}\n"
-    ).encode("ascii")
+    )
+    if payload is not None:
+        config += f"data-binary = {_curl_value(payload)}\n"
     remaining = deadline - monotonic()
     if remaining <= 0:
         raise HostedFailure("timeout")
@@ -206,7 +207,7 @@ def _post(url, key, payload, deadline):
         stderr=subprocess.DEVNULL,
     ) as process:
         try:
-            output, _ = process.communicate(config, timeout=deadline - monotonic())
+            output, _ = process.communicate(config.encode("ascii"), timeout=deadline - monotonic())
         finally:
             # Also runs on Ctrl-C and other BaseExceptions before the context reaps curl.
             if process.poll() is None:
@@ -261,7 +262,7 @@ class GeminiHTTP:
     failure: str | None = field(default=None, init=False)
 
     def __post_init__(self):
-        if not re.fullmatch(r"[A-Za-z0-9_-]{20,128}", self.api_key):
+        if not re.fullmatch(r"(?:[A-Za-z0-9_-]{20,128}|AQ\.[A-Za-z0-9_-]{20,125})", self.api_key):
             raise ValueError("Invalid Gemini API key format")
         if not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", self.expected_generation_version):
             raise ValueError("Invalid expected Gemini model version")
@@ -324,7 +325,7 @@ class GeminiHTTP:
         self._usage.reserve(tokens, output, cost, self.limits.spend)
         if embedding:
             self._usage.embedding_input_reserved += tokens
-        status, raw = _post(
+        status, raw = _request(
             f"{_ENDPOINT}/models/{request.model}:{method}", self.api_key, encoded, deadline
         )
         if status == 429:

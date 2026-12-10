@@ -5,11 +5,12 @@ import subprocess
 import sys
 from dataclasses import replace
 from hashlib import sha256
+from time import monotonic
 
 import pytest
 
 from eka.evaluate_smoke import FIXTURES, evaluate_smoke, load_fixtures
-from eka.gemini_http import LIVE_EMBEDDING_PROFILE, GeminiHTTP, SmokeLimits
+from eka.gemini_http import LIVE_EMBEDDING_PROFILE, GeminiHTTP, SmokeLimits, _request
 from eka.hosted import EMBEDDING_PROFILE, EmbeddingRequest, HostedFailure
 from eka.query import GenerationUnavailable
 
@@ -22,19 +23,20 @@ DOCUMENT = EmbeddingRequest(
 
 
 class Curl:
-    def __init__(self, monkeypatch, respond):
+    def __init__(self, monkeypatch, respond, *, expected_key=KEY):
         self.calls = []
         self.killed = self.reaped = False
         self.command = None
         self.returncode = None
         self.respond = respond
+        self.expected_key = expected_key
         monkeypatch.setattr("eka.gemini_http.subprocess.Popen", self.start)
 
     def start(self, args, *, stdin, stdout, stderr):
         assert stdin == stdout == subprocess.PIPE
         assert stderr == subprocess.DEVNULL
         assert args[:4] == ["curl", "--disable", "--config", "-"]
-        assert KEY not in " ".join(args)
+        assert self.expected_key not in " ".join(args)
         assert "--location" not in args and "--retry" not in args
         assert 0 < float(args[args.index("--max-time") + 1]) <= 5
         assert args[args.index("--max-filesize") + 1] == "65536"
@@ -44,11 +46,11 @@ class Curl:
 
     def communicate(self, config, *, timeout):
         assert 0 < timeout <= 5
-        url, mime, key, payload = [shlex.split(line)[2] for line in config.decode().splitlines()]
+        url, mime, key, *payload = [shlex.split(line)[2] for line in config.decode().splitlines()]
         assert url.startswith("https://generativelanguage.googleapis.com/v1beta/models/")
         assert mime == "Content-Type: application/json"
-        assert key == f"x-goog-api-key: {KEY}"
-        self.calls.append((url, json.loads(payload)))
+        assert key == f"x-goog-api-key: {self.expected_key}"
+        self.calls.append((url, json.loads(payload[0]) if payload else None))
         status, body = self.respond(*self.calls[-1])
         self.returncode = 0
         return json.dumps(body).encode() + f"\n{status}".encode(), None
@@ -109,10 +111,11 @@ def reply(url, payload):
     }
 
 
-def test_smoke_through_real_adapter_boundaries_with_mock_http(monkeypatch):
-    curl = Curl(monkeypatch, reply)
-    transport = GeminiHTTP(KEY, VERSION, LIMITS)
-    assert KEY not in repr(transport)
+@pytest.mark.parametrize("key", ["AIza" + "a" * 35, "AQ." + "a_-" * 16])
+def test_smoke_through_real_adapter_boundaries_with_mock_http(monkeypatch, key):
+    curl = Curl(monkeypatch, reply, expected_key=key)
+    transport = GeminiHTTP(key, VERSION, LIMITS)
+    assert key not in repr(transport)
     assert LIVE_EMBEDDING_PROFILE != EMBEDDING_PROFILE
     assert evaluate_smoke(transport)
     (doc_url, doc), (query_url, query), (generation_url, generation) = curl.calls
@@ -242,10 +245,25 @@ def test_oversize_response_is_rejected(monkeypatch):
     assert curl.reaped
 
 
-def test_credential_and_spend_are_checked_before_dispatch(monkeypatch):
+@pytest.mark.parametrize("prefix", ["AIza", "AQ."])
+@pytest.mark.parametrize(
+    "suffix", [" ", "\t", "\r", "\nheader=unexpected", "\x00", '"', "'", "\\", ".", "=", ";", "#"]
+)
+def test_credential_rejects_unsafe_characters_before_dispatch(monkeypatch, prefix, suffix):
     curl = Curl(monkeypatch, reply)
     with pytest.raises(ValueError, match="^Invalid Gemini API key format$"):
-        GeminiHTTP(KEY + "\nheader=unexpected", VERSION, LIMITS)
+        GeminiHTTP(prefix + "a" * 35 + suffix, VERSION, LIMITS)
+    assert not curl.calls
+
+
+@pytest.mark.parametrize("key", ["AQ." + "a" * 19, "AQ." + "a" * 126, "XX." + "a" * 35])
+def test_authorization_key_requires_prefix_and_bounded_suffix(key):
+    with pytest.raises(ValueError, match="^Invalid Gemini API key format$"):
+        GeminiHTTP(key, VERSION, LIMITS)
+
+
+def test_spend_is_checked_before_dispatch(monkeypatch):
+    curl = Curl(monkeypatch, reply)
     with pytest.raises(ValueError, match="^Approved Gemini spend cap cannot cover the smoke$"):
         replace(LIMITS, spend=1)
     assert not curl.calls
@@ -291,3 +309,13 @@ def test_overlapping_attempt_stops_run_before_second_dispatch(monkeypatch):
     with pytest.raises(HostedFailure, match="^Hosted provider limit$"):
         transport(DOCUMENT, timeout_seconds=5)
     assert len(curl.calls) == 1
+
+
+def test_metadata_get_sends_key_on_private_stdin_without_post_data(monkeypatch):
+    key = "AQ." + "a" * 30
+    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001"
+    metadata = {"name": "models/gemini-embedding-001"}
+    curl = Curl(monkeypatch, lambda *_: (200, metadata), expected_key=key)
+    status, response = _request(url, key, None, monotonic() + 5)
+    assert status == 200 and json.loads(response) == metadata
+    assert curl.calls == [(url, None)]

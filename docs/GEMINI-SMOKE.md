@@ -45,59 +45,134 @@ fresh index.
    uv run --locked python -m src.eka.evaluate_smoke verify
    ```
 
-## Dedicated project and first dispatch
+## Operator preflight
 
-1. After separate EAEP provisioning authorization, create a dedicated Google
-   Cloud project for this synthetic experiment. Import or select it in Google
-   AI Studio. Create a currently supported project-specific Gemini API key
-   restricted to the Generative Language API. Add source restrictions if
-   supported by the approved route. Keep the key in the approved secret store
-   and make it available only to the single operator. Verify approved product,
-   region, data handling and retention, model availability, project quota and
-   model pricing. Billing requires its own authorization. Use the reviewed
-   TLS egress route to `generativelanguage.googleapis.com`.
-   [Gemini API key setup](https://ai.google.dev/gemini-api/docs/api-key) ·
-   [Model availability](https://ai.google.dev/gemini-api/docs/models) ·
-   [Pricing](https://ai.google.dev/gemini-api/docs/pricing)
-2. Obtain EAEP authorization to dispatch for the reviewed commit and fixture
-   digest. Establish trustworthy conservative input-token ceilings for each
-   embedding and for the complete generation request, including instructions,
-   schema, evidence ID and provider framing. Approve the expected model version,
-   upper-bound rates for the applicable tier rounded up to nano-USD per token,
-   and the per-run spend ceiling in nano-USD. Record the measurement basis and
-   pricing with the approval. The runner reserves both embedding ceilings plus
-   the generation input ceiling and 512 output tokens. Reserve spend at those
-   upper bounds before dispatch and retain reservations after failure. A project
-   billing alert is separate from the runner's reservation cap. Leave dispatch
-   pending if trustworthy input bounds, pricing, or model compatibility cannot
-   be established.
-3. From a terminal on the approved private host, use the reviewed commit and
-   run once with a single operator and an immutable corpus and permissions.
-   Set these shell variables from the approval record. Enter the key at the
-   hidden terminal prompt.
+Use the clean replacement commit from the single approved private operator
+host. Confirm the dedicated project is still on the free tier, the key remains
+restricted to the Generative Language API, and the approved spend ceiling is
+zero. Use only the approved TLS route to `generativelanguage.googleapis.com`.
 
-   ```sh
-   uv run --locked python -m src.eka.evaluate_smoke live \
-     --approval "$EAEP_APPROVAL" \
-     --expected-generation-version "$GEMINI_GENERATION_VERSION" \
-     --embedding-input "$EMBED_INPUT_CEILING" \
-     --generation-input "$GEN_INPUT_CEILING" \
-     --embedding-rate "$EMBED_RATE_NANO_USD" \
-     --generation-input-rate "$GEN_INPUT_RATE_NANO_USD" \
-     --generation-output-rate "$GEN_OUTPUT_RATE_NANO_USD" \
-     --spend-cap "$RUN_CAP_NANO_USD"
-   ```
+Obtain EAEP approval for the two authenticated metadata GETs and the three
+synthetic `countTokens` POSTs below before running this block. Metadata sends no
+fixture text. Counting sends only the frozen inputs and a placeholder evidence
+ID. The block performs no embedding or generation. Set `EAEP_APPROVED_SHA` to
+the reviewed preflight commit. The hidden prompt validates key format locally
+before the first network call. It keeps the key out of shell history,
+environment variables, process arguments and output.
 
-4. Save the exit status, fixture digest and redacted usage report with the EAEP
-   record. Generation usage separates reported prompt and output tokens, with
-   thinking tokens included in output. The single-embedding response has no
-   required token counts in this contract. Its report records the reserved
-   ceiling and requires reconciliation against provider-side usage and billing.
-   Stop after the first result and revoke the smoke key under the approved
-   procedure. Review a quota error, timeout, usage or model mismatch, or
-   grounding failure before considering any rerun. Any provider-side effects
-   are outside the reach of local cancellation.
+```sh
+test "$(git rev-parse HEAD)" = "${EAEP_APPROVED_SHA:?}" &&
+test -z "$(git status --porcelain)" &&
+uv run --locked --offline python - <<'PY'
+import json
+import warnings
+from getpass import GetPassWarning, getpass
+from time import monotonic
 
-Mocked HTTP tests establish the client's wire expectations. Live availability,
-the actual version reported by Google, usage and billing reconciliation, and
-observed latency remain first-dispatch checks.
+from src.eka.evaluate_smoke import FIXTURE_DIGEST, load_fixtures
+from src.eka.gemini_http import (
+    LIVE_EMBEDDING_PROFILE, GeminiHTTP, SmokeLimits, _ENDPOINT, _request,
+    _request_payload, check_curl,
+)
+from src.eka.generation import GenerationInput, SourceExcerpt
+from src.eka.hosted import (
+    GENERATION_INSTRUCTION, GENERATION_MODEL, MAX_OUTPUT_TOKENS, GenerationRequest,
+)
+
+try:
+    case = json.loads(load_fixtures()["case.json"])
+    check_curl()
+    limits = SmokeLimits(1024, 4096, 150, 250, 1500, 2100000)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", GetPassWarning)
+        key = getpass("Gemini preflight API key: ")
+    GeminiHTTP(key, GENERATION_MODEL, limits)  # Local format check only.
+except (ValueError, EOFError, GetPassWarning, KeyboardInterrupt):
+    raise SystemExit("Local preflight failed (fixture, curl or key input).") from None
+
+def read_model(model, method="", body=None):
+    try:
+        status, raw = _request(
+            f"{_ENDPOINT}/models/{model}{method}", key,
+            None if body is None else json.dumps(body), monotonic() + 5,
+        )
+        if status == 200:
+            result = json.loads(raw)
+            if isinstance(result, dict):
+                return result
+    except (Exception, KeyboardInterrupt):
+        pass
+    raise SystemExit(f"Preflight failed for {model}{method or ' metadata'}. Stop for review.")
+
+embedding = LIVE_EMBEDDING_PROFILE.name
+for model, method, minimum_input, minimum_output in (
+    (embedding, "embedContent", limits.embedding_input, 0),
+    (GENERATION_MODEL, "generateContent", limits.generation_input, MAX_OUTPUT_TOKENS),
+):
+    info = read_model(model)
+    if (
+        info.get("name") != f"models/{model}"
+        or method not in (info.get("supportedGenerationMethods") or ())
+        or (info.get("inputTokenLimit") or 0) < minimum_input
+        or (minimum_output and (info.get("outputTokenLimit") or 0) < minimum_output)
+    ):
+        raise SystemExit(f"Unexpected model metadata for {model}. Stop for review.")
+    print(model, "metadata version:", json.dumps(info.get("version")))
+
+for label, text in (("document", case["excerpt"]), ("query", case["question"])):
+    result = read_model(embedding, ":countTokens", {"contents": [{"parts": [{"text": text}]}]})
+    count = result.get("totalTokens")
+    if type(count) is not int or not 0 < count <= limits.embedding_input:
+        raise SystemExit(f"Invalid or over-limit {label} token count. Stop for review.")
+    print(label, "tokens:", count)
+
+request = GenerationRequest(
+    GENERATION_MODEL,
+    GENERATION_INSTRUCTION,
+    GenerationInput(case["question"], None, (SourceExcerpt("0" * 64, case["excerpt"]),)),
+    MAX_OUTPUT_TOKENS,
+)
+_, payload = _request_payload(request)
+result = read_model(GENERATION_MODEL, ":countTokens", {
+    "generateContentRequest": {"model": f"models/{GENERATION_MODEL}", **payload},
+})
+count = result.get("totalTokens")
+if type(count) is not int or not 0 < count <= limits.generation_input:
+    raise SystemExit("Invalid or over-limit generation token count. Stop for review.")
+print("generation sample tokens:", count, "fixture SHA-256:", FIXTURE_DIGEST)
+PY
+```
+
+Confirm 768-dimensional output support against Google's embedding documentation.
+Record the exact expected generation response `modelVersion` from provider
+evidence. The metadata `version` is a separate field. Confirm that the approved
+input bounds cover provider framing and every possible 64-character evidence
+ID, since the generation count uses one placeholder. If either model's count
+endpoint is unsupported, including full-request counting for generation, use
+a trustworthy EAEP-reviewed bound for the same model and complete input.
+Keep inference pending if the bounds or exact expected version remain unverified.
+[Metadata](https://ai.google.dev/api/models) · [Embedding](https://ai.google.dev/api/embeddings) · [CountTokens](https://ai.google.dev/api/tokens)
+
+## First dispatch
+
+After separate authorization to dispatch the replacement SHA, set
+`EAEP_APPROVAL`, `EAEP_APPROVED_SHA` and `GEMINI_GENERATION_VERSION` from that
+record. Run once. The runner rechecks curl and the frozen fixture before the
+hidden key prompt.
+
+```sh
+test "$(git rev-parse HEAD)" = "${EAEP_APPROVED_SHA:?}" &&
+test -z "$(git status --porcelain)" &&
+uv run --locked --offline python -m src.eka.evaluate_smoke live \
+  --approval "${EAEP_APPROVAL:?}" \
+  --expected-generation-version "${GEMINI_GENERATION_VERSION:?}" \
+  --embedding-input 1024 --generation-input 4096 \
+  --embedding-rate 150 --generation-input-rate 250 \
+  --generation-output-rate 1500 --spend-cap 2100000
+```
+
+The runner reserves 2,099,200 nano-USD against the 2,100,000 cap, with
+512 generation output tokens. Save the redacted result and reconcile
+embedding usage with provider records. Stop after the first result and
+review any failure before considering a rerun. Retain the development key
+in the approved secret store as authorized by the owner.

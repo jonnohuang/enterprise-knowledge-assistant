@@ -327,3 +327,11 @@ Local verification used uv 0.13.13 and CPython 3.14.10. The lock and installed
 environment checks, Ruff, all 179 tests, both frozen evaluators, and the smoke
 fixture verifier passed. Gitleaks 8.30.1 found no leaks in the scoped source
 snapshot or repository history.
+
+The EKA 2.2 compatibility revision accepts the documented `AQ.` authorization
+key prefix while keeping the original bare-key format and 128-character cap.
+Synthetic tests check both formats through the request boundary and reject
+configuration-injection characters. The operator guide consolidates model
+metadata and token counting in a separately authorized preflight. The owner
+authorized retaining the dedicated development key. Authenticated preflight
+and live dispatch remain pending their applicable authorizations.
