@@ -360,3 +360,27 @@ sends the placeholder only to the pinned Gemini endpoint through the Docker
 proxy. Synthetic tests cover the full mocked request sequence. Live
 credential injection remains unverified until a session receives the
 registered placeholder.
+
+### First hosted Gemini smoke outcome
+
+EAEP amendment `EAEP-2026-12-09-EKA22-GEMINI-SMOKE-01-A2` authorized
+`532b8b719b4a21311c4d8e18fe6e64241fc958fe` in `eka-dev`. The run window
+was 2026-12-09 22:16:06–22:16:13 PST. The fixture digest matched
+`04f0668861a717f82da7ace28d3f2426843264f2e949e5fcb5c99f72767e98c9`.
+The Docker custom-secret route authenticated the five preflight calls.
+Both metadata checks passed. The token counts for the exact requests were
+15 for document embedding, 10 for query embedding and 152 for generation,
+within the approved input ceilings.
+
+Both 768-dimensional embedding calls completed. The sole generation call
+timed out at the five-second deadline without a returned model version,
+usage or answer. The runner stopped after eight provider attempts with no
+retry or fallback. Exact-excerpt grounding and first-response version
+discovery remain unverified.
+
+The runner reserved 6,656 tokens and 2,099,200 nano-USD against the
+2,100,000 nano-USD cap. The embedding preflight counts total 25 input
+tokens. Generation usage and actual spending could not be reconciled
+from the responses. A provider may finish processing a request after it
+times out locally. No further provider requests were made to obtain
+accounting data, and the approved eight-attempt allowance was exhausted.
