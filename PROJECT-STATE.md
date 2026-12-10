@@ -940,3 +940,32 @@ port from the OS. An explicitly requested port stays fixed. The
 launcher uses the selected port for browser access and records it with
 the managed process. The release publishes the reviewed static replay
 through the [GitHub Pages source](docs/PAGES-PREVIEW.md).
+
+## EKA 3.1 retrieval experiment
+
+The development branch starts at the verified EKA main commit
+`2b817e431bf058dcfb288fbd56e22745ed0bca27`. The supplied EAEP reference is
+`2026-12-10-EKA2-R16` at `1969340b55082f5756a4977b2f2e9bbafae2919c`.
+The [experiment report](docs/RETRIEVAL-EXPERIMENT-R1.md) records the EKA 2
+diagnosis, the separately versioned development fixtures, and the measured
+comparison. The historical runs remain reference evidence.
+
+SQLite FTS5 BM25 and reciprocal rank fusion are opt-in through the trusted
+retrieval interface. Sparse builds its transient index from the eligible
+rows of the current build so that ineligible documents affect neither ranks
+nor BM25 statistics. The production path still uses dense retrieval.
+
+On 18 development cases, dense, sparse and RRF found 14/17, 14/17 and 15/17
+required evidence groups. Wrong-device hits were 42/87, 25/76 and 29/87.
+All three had 0/18 cases with authorization violations. The deliberately
+difficult dispatch handoff and warm-up paraphrase remain unresolved.
+The comparison used zero external inference requests and cost $0.
+
+The locked suite passed 307 tests on Linux ARM64, including HTTP v1
+consumer fixtures, API, Quick Start, and the retrieval scope regressions.
+The deterministic v1, v2, hosted-mock and retrieval-only evaluation gates
+passed. Local Chromium checks passed for the mocked hosted demo, offline
+demo and static replay. The non-root offline container build and smoke
+passed.
+An independent comparative holdout and hosted effectiveness remain future
+work. Readiness runs the experimental scope check on the development branch.

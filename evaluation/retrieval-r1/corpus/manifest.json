@@ -1,0 +1,315 @@
+{
+  "revision": "eka31-retrieval-r1",
+  "documents": [
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriole-code",
+      "path": "oriole-code.md",
+      "title": "Oriole fault catalog",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriole-near-code",
+      "path": "oriole-near-code.md",
+      "title": "Oriole service worksheet",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriole-label",
+      "path": "oriole-label.md",
+      "title": "Oriole reject label",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriole-route",
+      "path": "oriole-route.md",
+      "title": "Oriole materials segregation",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriole-reset-42",
+      "path": "oriole-reset-42.md",
+      "title": "Oriole recovery firmware 4.2",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [
+        "4.2"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriole-reset-47",
+      "path": "oriole-reset-47.md",
+      "title": "Oriole recovery firmware 4.7",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [
+        "4.7"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriole-timer",
+      "path": "oriole-timer.md",
+      "title": "Oriole stabilization schedule",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriole-clean",
+      "path": "oriole-clean.md",
+      "title": "Oriole bench maintenance",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriole-power",
+      "path": "oriole-power.md",
+      "title": "Oriole power isolation",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriole-display",
+      "path": "oriole-display.md",
+      "title": "Oriole display reference",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriole-legacy",
+      "path": "oriole-legacy.md",
+      "title": "Oriole retired signal reference",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "superseded"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriole-oncall",
+      "path": "oriole-oncall.md",
+      "title": "Oriole technician inventory",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "groups",
+        "groups": [
+          "network-oncall"
+        ]
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriole-denied",
+      "path": "oriole-denied.md",
+      "title": "Oriole sealed inventory",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "groups",
+        "groups": [
+          "training-audit"
+        ]
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriel-code",
+      "path": "oriel-code.md",
+      "title": "Oriel fault catalog",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriel-label",
+      "path": "oriel-label.md",
+      "title": "Oriel reject label",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriel-route",
+      "path": "oriel-route.md",
+      "title": "Oriel reject routing",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "oriole-queue",
+      "path": "oriole-queue.md",
+      "title": "Oriole dispatch intake",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "linnet-route",
+      "path": "linnet-route.md",
+      "title": "Linnet dispatch container",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "linnet-label",
+      "path": "linnet-label.md",
+      "title": "Linnet dispatch label",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "linnet-reset",
+      "path": "linnet-reset.md",
+      "title": "Linnet gate release",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "linnet-power",
+      "path": "linnet-power.md",
+      "title": "Linnet power isolation",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "kestrel-led",
+      "path": "kestrel-led.md",
+      "title": "Kestrel lamp reference",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "kestrel-clean",
+      "path": "kestrel-clean.md",
+      "title": "Kestrel bench maintenance",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "oriole-code",
+      "path": "summit-oriole-code.md",
+      "title": "Summit Oriole fault catalog",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "summit-dispatch",
+      "path": "summit-dispatch.md",
+      "title": "Summit dispatch reference",
+      "source_label": "EKA 3.1 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    }
+  ]
+}

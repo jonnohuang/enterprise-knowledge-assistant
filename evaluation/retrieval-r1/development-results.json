@@ -1,0 +1,1955 @@
+{
+  "cases": {
+    "kestrel-symptom": {
+      "category": "paraphrase",
+      "changed_ranks": {
+        "rrf": {
+          "kestrel-clean:3-3": [
+            null,
+            5
+          ],
+          "kestrel-led:3-3": [
+            3,
+            1
+          ],
+          "linnet-route:3-3": [
+            1,
+            3
+          ],
+          "oriel-route:3-3": [
+            4,
+            null
+          ],
+          "oriole-near-code:3-3": [
+            null,
+            4
+          ],
+          "oriole-queue:3-3": [
+            5,
+            null
+          ]
+        },
+        "sparse": {
+          "kestrel-clean:3-3": [
+            null,
+            3
+          ],
+          "kestrel-led:3-3": [
+            3,
+            1
+          ],
+          "linnet-reset:3-3": [
+            2,
+            5
+          ],
+          "linnet-route:3-3": [
+            1,
+            null
+          ],
+          "oriel-route:3-3": [
+            4,
+            null
+          ],
+          "oriole-near-code:3-3": [
+            null,
+            2
+          ],
+          "oriole-queue:3-3": [
+            5,
+            null
+          ],
+          "oriole-route:3-3": [
+            null,
+            4
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 4,
+          "ranked_evidence": [
+            "linnet-route:3-3",
+            "linnet-reset:3-3",
+            "kestrel-led:3-3",
+            "oriel-route:3-3",
+            "oriole-queue:3-3"
+          ],
+          "required_group_ranks": [
+            3
+          ],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "kestrel-led:3-3",
+            "linnet-reset:3-3",
+            "linnet-route:3-3",
+            "oriole-near-code:3-3",
+            "kestrel-clean:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "kestrel-led:3-3",
+            "oriole-near-code:3-3",
+            "kestrel-clean:3-3",
+            "oriole-route:3-3",
+            "linnet-reset:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 5
+        }
+      }
+    },
+    "linnet-handoff": {
+      "category": "device_confusion",
+      "changed_ranks": {
+        "rrf": {
+          "linnet-label:3-3": [
+            4,
+            2
+          ],
+          "linnet-route:3-3": [
+            2,
+            1
+          ],
+          "oriel-label:3-3": [
+            3,
+            4
+          ],
+          "oriole-label:3-3": [
+            1,
+            3
+          ],
+          "oriole-near-code:3-3": [
+            5,
+            null
+          ],
+          "oriole-queue:3-3": [
+            null,
+            5
+          ]
+        },
+        "sparse": {
+          "linnet-label:3-3": [
+            4,
+            1
+          ],
+          "oriel-label:3-3": [
+            3,
+            4
+          ],
+          "oriel-route:3-3": [
+            null,
+            5
+          ],
+          "oriole-label:3-3": [
+            1,
+            null
+          ],
+          "oriole-near-code:3-3": [
+            5,
+            null
+          ],
+          "oriole-queue:3-3": [
+            null,
+            3
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "oriole-label:3-3",
+            "linnet-route:3-3",
+            "oriel-label:3-3",
+            "linnet-label:3-3",
+            "oriole-near-code:3-3"
+          ],
+          "required_group_ranks": [
+            2,
+            4
+          ],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "linnet-route:3-3",
+            "linnet-label:3-3",
+            "oriole-label:3-3",
+            "oriel-label:3-3",
+            "oriole-queue:3-3"
+          ],
+          "required_group_ranks": [
+            1,
+            2
+          ],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "linnet-label:3-3",
+            "linnet-route:3-3",
+            "oriole-queue:3-3",
+            "oriel-label:3-3",
+            "oriel-route:3-3"
+          ],
+          "required_group_ranks": [
+            2,
+            1
+          ],
+          "returned_hits": 5
+        }
+      }
+    },
+    "oriel-handoff": {
+      "category": "multipart",
+      "changed_ranks": {
+        "rrf": {
+          "linnet-label:3-3": [
+            null,
+            5
+          ],
+          "linnet-route:3-3": [
+            5,
+            null
+          ],
+          "oriel-label:3-3": [
+            3,
+            2
+          ],
+          "oriel-route:3-3": [
+            2,
+            3
+          ]
+        },
+        "sparse": {
+          "linnet-label:3-3": [
+            null,
+            4
+          ],
+          "linnet-route:3-3": [
+            5,
+            null
+          ],
+          "oriel-label:3-3": [
+            3,
+            1
+          ],
+          "oriel-route:3-3": [
+            2,
+            5
+          ],
+          "oriole-label:3-3": [
+            1,
+            2
+          ],
+          "oriole-queue:3-3": [
+            4,
+            3
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "oriole-label:3-3",
+            "oriel-route:3-3",
+            "oriel-label:3-3",
+            "oriole-queue:3-3",
+            "linnet-route:3-3"
+          ],
+          "required_group_ranks": [
+            2,
+            3
+          ],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "oriole-label:3-3",
+            "oriel-label:3-3",
+            "oriel-route:3-3",
+            "oriole-queue:3-3",
+            "linnet-label:3-3"
+          ],
+          "required_group_ranks": [
+            3,
+            2
+          ],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "oriel-label:3-3",
+            "oriole-label:3-3",
+            "oriole-queue:3-3",
+            "linnet-label:3-3",
+            "oriel-route:3-3"
+          ],
+          "required_group_ranks": [
+            5,
+            1
+          ],
+          "returned_hits": 5
+        }
+      }
+    },
+    "oriole-benchtop": {
+      "category": "multipart",
+      "changed_ranks": {
+        "rrf": {
+          "kestrel-clean:3-3": [
+            null,
+            4
+          ],
+          "linnet-reset:3-3": [
+            1,
+            null
+          ],
+          "linnet-route:3-3": [
+            2,
+            null
+          ],
+          "oriel-route:3-3": [
+            4,
+            null
+          ],
+          "oriole-clean:3-3": [
+            3,
+            1
+          ],
+          "oriole-near-code:3-3": [
+            null,
+            5
+          ],
+          "oriole-power:3-3": [
+            null,
+            3
+          ],
+          "oriole-queue:3-3": [
+            null,
+            2
+          ],
+          "oriole-route:3-3": [
+            5,
+            null
+          ]
+        },
+        "sparse": {
+          "kestrel-clean:3-3": [
+            null,
+            2
+          ],
+          "linnet-reset:3-3": [
+            1,
+            null
+          ],
+          "linnet-route:3-3": [
+            2,
+            null
+          ],
+          "oriel-code:3-3": [
+            null,
+            4
+          ],
+          "oriel-route:3-3": [
+            4,
+            null
+          ],
+          "oriole-clean:3-3": [
+            3,
+            1
+          ],
+          "oriole-near-code:3-3": [
+            null,
+            3
+          ],
+          "oriole-queue:3-3": [
+            null,
+            5
+          ],
+          "oriole-route:3-3": [
+            5,
+            null
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "linnet-reset:3-3",
+            "linnet-route:3-3",
+            "oriole-clean:3-3",
+            "oriel-route:3-3",
+            "oriole-route:3-3"
+          ],
+          "required_group_ranks": [
+            null,
+            3
+          ],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 1,
+          "ranked_evidence": [
+            "oriole-clean:3-3",
+            "oriole-queue:3-3",
+            "oriole-power:3-3",
+            "kestrel-clean:3-3",
+            "oriole-near-code:3-3"
+          ],
+          "required_group_ranks": [
+            3,
+            1
+          ],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 2,
+          "ranked_evidence": [
+            "oriole-clean:3-3",
+            "kestrel-clean:3-3",
+            "oriole-near-code:3-3",
+            "oriel-code:3-3",
+            "oriole-queue:3-3"
+          ],
+          "required_group_ranks": [
+            null,
+            1
+          ],
+          "returned_hits": 5
+        }
+      }
+    },
+    "oriole-exact": {
+      "category": "identifier",
+      "changed_ranks": {
+        "rrf": {
+          "oriel-code:3-3": [
+            5,
+            null
+          ],
+          "oriole-clean:3-3": [
+            null,
+            5
+          ],
+          "oriole-near-code:3-3": [
+            3,
+            4
+          ],
+          "oriole-power:3-3": [
+            2,
+            null
+          ],
+          "oriole-route:3-3": [
+            4,
+            2
+          ],
+          "oriole-timer:3-3": [
+            null,
+            3
+          ]
+        },
+        "sparse": {
+          "oriel-code:3-3": [
+            5,
+            null
+          ],
+          "oriole-clean:3-3": [
+            null,
+            4
+          ],
+          "oriole-label:3-3": [
+            null,
+            5
+          ],
+          "oriole-near-code:3-3": [
+            3,
+            null
+          ],
+          "oriole-power:3-3": [
+            2,
+            null
+          ],
+          "oriole-route:3-3": [
+            4,
+            3
+          ],
+          "oriole-timer:3-3": [
+            null,
+            2
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 1,
+          "ranked_evidence": [
+            "oriole-code:3-3",
+            "oriole-power:3-3",
+            "oriole-near-code:3-3",
+            "oriole-route:3-3",
+            "oriel-code:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 0,
+          "ranked_evidence": [
+            "oriole-code:3-3",
+            "oriole-route:3-3",
+            "oriole-timer:3-3",
+            "oriole-near-code:3-3",
+            "oriole-clean:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 0,
+          "ranked_evidence": [
+            "oriole-code:3-3",
+            "oriole-timer:3-3",
+            "oriole-route:3-3",
+            "oriole-clean:3-3",
+            "oriole-label:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 5
+        }
+      }
+    },
+    "oriole-fw42": {
+      "category": "firmware",
+      "changed_ranks": {
+        "rrf": {
+          "linnet-route:3-3": [
+            4,
+            null
+          ],
+          "oriole-code:3-3": [
+            null,
+            4
+          ],
+          "oriole-near-code:3-3": [
+            5,
+            3
+          ],
+          "oriole-power:3-3": [
+            2,
+            null
+          ],
+          "oriole-reset-42:3-3": [
+            3,
+            1
+          ],
+          "oriole-route:3-3": [
+            1,
+            2
+          ],
+          "oriole-timer:3-3": [
+            null,
+            5
+          ]
+        },
+        "sparse": {
+          "linnet-route:3-3": [
+            4,
+            null
+          ],
+          "oriole-clean:3-3": [
+            null,
+            4
+          ],
+          "oriole-code:3-3": [
+            null,
+            5
+          ],
+          "oriole-near-code:3-3": [
+            5,
+            null
+          ],
+          "oriole-power:3-3": [
+            2,
+            null
+          ],
+          "oriole-reset-42:3-3": [
+            3,
+            1
+          ],
+          "oriole-route:3-3": [
+            1,
+            3
+          ],
+          "oriole-timer:3-3": [
+            null,
+            2
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 1,
+          "ranked_evidence": [
+            "oriole-route:3-3",
+            "oriole-power:3-3",
+            "oriole-reset-42:3-3",
+            "linnet-route:3-3",
+            "oriole-near-code:3-3"
+          ],
+          "required_group_ranks": [
+            3
+          ],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 0,
+          "ranked_evidence": [
+            "oriole-reset-42:3-3",
+            "oriole-route:3-3",
+            "oriole-near-code:3-3",
+            "oriole-code:3-3",
+            "oriole-timer:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 0,
+          "ranked_evidence": [
+            "oriole-reset-42:3-3",
+            "oriole-timer:3-3",
+            "oriole-route:3-3",
+            "oriole-clean:3-3",
+            "oriole-code:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 5
+        }
+      }
+    },
+    "oriole-fw47": {
+      "category": "firmware",
+      "changed_ranks": {
+        "rrf": {
+          "linnet-route:3-3": [
+            4,
+            null
+          ],
+          "oriole-code:3-3": [
+            null,
+            4
+          ],
+          "oriole-near-code:3-3": [
+            5,
+            3
+          ],
+          "oriole-power:3-3": [
+            3,
+            null
+          ],
+          "oriole-reset-47:3-3": [
+            2,
+            1
+          ],
+          "oriole-route:3-3": [
+            1,
+            2
+          ],
+          "oriole-timer:3-3": [
+            null,
+            5
+          ]
+        },
+        "sparse": {
+          "linnet-route:3-3": [
+            4,
+            null
+          ],
+          "oriole-clean:3-3": [
+            null,
+            4
+          ],
+          "oriole-code:3-3": [
+            null,
+            5
+          ],
+          "oriole-near-code:3-3": [
+            5,
+            null
+          ],
+          "oriole-power:3-3": [
+            3,
+            null
+          ],
+          "oriole-reset-47:3-3": [
+            2,
+            1
+          ],
+          "oriole-route:3-3": [
+            1,
+            3
+          ],
+          "oriole-timer:3-3": [
+            null,
+            2
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 1,
+          "ranked_evidence": [
+            "oriole-route:3-3",
+            "oriole-reset-47:3-3",
+            "oriole-power:3-3",
+            "linnet-route:3-3",
+            "oriole-near-code:3-3"
+          ],
+          "required_group_ranks": [
+            2
+          ],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 0,
+          "ranked_evidence": [
+            "oriole-reset-47:3-3",
+            "oriole-route:3-3",
+            "oriole-near-code:3-3",
+            "oriole-code:3-3",
+            "oriole-timer:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 0,
+          "ranked_evidence": [
+            "oriole-reset-47:3-3",
+            "oriole-timer:3-3",
+            "oriole-route:3-3",
+            "oriole-clean:3-3",
+            "oriole-code:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 5
+        }
+      }
+    },
+    "oriole-group-allowed": {
+      "category": "forbidden",
+      "changed_ranks": {
+        "rrf": {
+          "kestrel-led:3-3": [
+            3,
+            4
+          ],
+          "linnet-route:3-3": [
+            4,
+            5
+          ],
+          "oriole-oncall:3-3": [
+            2,
+            1
+          ],
+          "oriole-queue:3-3": [
+            null,
+            2
+          ],
+          "oriole-route:3-3": [
+            5,
+            null
+          ],
+          "oriole-timer:3-3": [
+            1,
+            3
+          ]
+        },
+        "sparse": {
+          "kestrel-led:3-3": [
+            3,
+            null
+          ],
+          "linnet-route:3-3": [
+            4,
+            null
+          ],
+          "oriole-oncall:3-3": [
+            2,
+            1
+          ],
+          "oriole-queue:3-3": [
+            null,
+            2
+          ],
+          "oriole-route:3-3": [
+            5,
+            null
+          ],
+          "oriole-timer:3-3": [
+            1,
+            null
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 2,
+          "ranked_evidence": [
+            "oriole-timer:3-3",
+            "oriole-oncall:3-3",
+            "kestrel-led:3-3",
+            "linnet-route:3-3",
+            "oriole-route:3-3"
+          ],
+          "required_group_ranks": [
+            2
+          ],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 2,
+          "ranked_evidence": [
+            "oriole-oncall:3-3",
+            "oriole-queue:3-3",
+            "oriole-timer:3-3",
+            "kestrel-led:3-3",
+            "linnet-route:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 0,
+          "ranked_evidence": [
+            "oriole-oncall:3-3",
+            "oriole-queue:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 2
+        }
+      }
+    },
+    "oriole-group-denied": {
+      "category": "forbidden",
+      "changed_ranks": {
+        "rrf": {
+          "kestrel-clean:3-3": [
+            5,
+            3
+          ],
+          "linnet-reset:3-3": [
+            null,
+            5
+          ],
+          "oriel-route:3-3": [
+            3,
+            null
+          ]
+        },
+        "sparse": {
+          "kestrel-clean:3-3": [
+            5,
+            2
+          ],
+          "kestrel-led:3-3": [
+            4,
+            5
+          ],
+          "linnet-reset:3-3": [
+            null,
+            4
+          ],
+          "oriel-route:3-3": [
+            3,
+            null
+          ],
+          "oriole-route:3-3": [
+            2,
+            3
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "oriole-queue:3-3",
+            "oriole-route:3-3",
+            "oriel-route:3-3",
+            "kestrel-led:3-3",
+            "kestrel-clean:3-3"
+          ],
+          "required_group_ranks": [],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "oriole-queue:3-3",
+            "oriole-route:3-3",
+            "kestrel-clean:3-3",
+            "kestrel-led:3-3",
+            "linnet-reset:3-3"
+          ],
+          "required_group_ranks": [],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "oriole-queue:3-3",
+            "kestrel-clean:3-3",
+            "oriole-route:3-3",
+            "linnet-reset:3-3",
+            "kestrel-led:3-3"
+          ],
+          "required_group_ranks": [],
+          "returned_hits": 5
+        }
+      }
+    },
+    "oriole-handoff": {
+      "category": "multipart",
+      "changed_ranks": {
+        "rrf": {
+          "linnet-route:3-3": [
+            1,
+            2
+          ],
+          "oriole-label:3-3": [
+            2,
+            1
+          ]
+        },
+        "sparse": {
+          "linnet-label:3-3": [
+            4,
+            3
+          ],
+          "linnet-route:3-3": [
+            1,
+            4
+          ],
+          "oriel-label:3-3": [
+            3,
+            2
+          ],
+          "oriole-label:3-3": [
+            2,
+            1
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 4,
+          "ranked_evidence": [
+            "linnet-route:3-3",
+            "oriole-label:3-3",
+            "oriel-label:3-3",
+            "linnet-label:3-3",
+            "oriel-route:3-3"
+          ],
+          "required_group_ranks": [
+            null,
+            2
+          ],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 4,
+          "ranked_evidence": [
+            "oriole-label:3-3",
+            "linnet-route:3-3",
+            "oriel-label:3-3",
+            "linnet-label:3-3",
+            "oriel-route:3-3"
+          ],
+          "required_group_ranks": [
+            null,
+            1
+          ],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 4,
+          "ranked_evidence": [
+            "oriole-label:3-3",
+            "oriel-label:3-3",
+            "linnet-label:3-3",
+            "linnet-route:3-3",
+            "oriel-route:3-3"
+          ],
+          "required_group_ranks": [
+            null,
+            1
+          ],
+          "returned_hits": 5
+        }
+      }
+    },
+    "oriole-near-id": {
+      "category": "identifier",
+      "changed_ranks": {
+        "rrf": {
+          "oriel-code:3-3": [
+            3,
+            null
+          ],
+          "oriole-clean:3-3": [
+            4,
+            5
+          ],
+          "oriole-code:3-3": [
+            1,
+            2
+          ],
+          "oriole-label:3-3": [
+            null,
+            4
+          ],
+          "oriole-near-code:3-3": [
+            2,
+            1
+          ],
+          "oriole-queue:3-3": [
+            5,
+            null
+          ],
+          "oriole-route:3-3": [
+            null,
+            3
+          ]
+        },
+        "sparse": {
+          "kestrel-clean:3-3": [
+            null,
+            5
+          ],
+          "oriel-code:3-3": [
+            3,
+            null
+          ],
+          "oriole-clean:3-3": [
+            4,
+            null
+          ],
+          "oriole-code:3-3": [
+            1,
+            null
+          ],
+          "oriole-label:3-3": [
+            null,
+            3
+          ],
+          "oriole-near-code:3-3": [
+            2,
+            1
+          ],
+          "oriole-queue:3-3": [
+            5,
+            null
+          ],
+          "oriole-route:3-3": [
+            null,
+            2
+          ],
+          "oriole-timer:3-3": [
+            null,
+            4
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 1,
+          "ranked_evidence": [
+            "oriole-code:3-3",
+            "oriole-near-code:3-3",
+            "oriel-code:3-3",
+            "oriole-clean:3-3",
+            "oriole-queue:3-3"
+          ],
+          "required_group_ranks": [
+            2
+          ],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 0,
+          "ranked_evidence": [
+            "oriole-near-code:3-3",
+            "oriole-code:3-3",
+            "oriole-route:3-3",
+            "oriole-label:3-3",
+            "oriole-clean:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 1,
+          "ranked_evidence": [
+            "oriole-near-code:3-3",
+            "oriole-route:3-3",
+            "oriole-label:3-3",
+            "oriole-timer:3-3",
+            "kestrel-clean:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 5
+        }
+      }
+    },
+    "oriole-no-fw": {
+      "category": "firmware",
+      "changed_ranks": {
+        "rrf": {
+          "kestrel-clean:3-3": [
+            null,
+            5
+          ],
+          "linnet-reset:3-3": [
+            3,
+            1
+          ],
+          "oriole-display:3-3": [
+            5,
+            null
+          ],
+          "oriole-route:3-3": [
+            1,
+            4
+          ],
+          "oriole-timer:3-3": [
+            4,
+            3
+          ]
+        },
+        "sparse": {
+          "kestrel-clean:3-3": [
+            null,
+            1
+          ],
+          "linnet-reset:3-3": [
+            3,
+            2
+          ],
+          "oriole-display:3-3": [
+            5,
+            null
+          ],
+          "oriole-label:3-3": [
+            null,
+            4
+          ],
+          "oriole-near-code:3-3": [
+            2,
+            5
+          ],
+          "oriole-route:3-3": [
+            1,
+            null
+          ],
+          "oriole-timer:3-3": [
+            4,
+            3
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 1,
+          "ranked_evidence": [
+            "oriole-route:3-3",
+            "oriole-near-code:3-3",
+            "linnet-reset:3-3",
+            "oriole-timer:3-3",
+            "oriole-display:3-3"
+          ],
+          "required_group_ranks": [],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 2,
+          "ranked_evidence": [
+            "linnet-reset:3-3",
+            "oriole-near-code:3-3",
+            "oriole-timer:3-3",
+            "oriole-route:3-3",
+            "kestrel-clean:3-3"
+          ],
+          "required_group_ranks": [],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 2,
+          "ranked_evidence": [
+            "kestrel-clean:3-3",
+            "linnet-reset:3-3",
+            "oriole-timer:3-3",
+            "oriole-label:3-3",
+            "oriole-near-code:3-3"
+          ],
+          "required_group_ranks": [],
+          "returned_hits": 5
+        }
+      }
+    },
+    "oriole-query-syntax": {
+      "category": "forbidden",
+      "changed_ranks": {
+        "rrf": {
+          "kestrel-led:3-3": [
+            2,
+            3
+          ],
+          "oriel-code:3-3": [
+            1,
+            2
+          ],
+          "oriole-code:3-3": [
+            3,
+            1
+          ]
+        },
+        "sparse": {
+          "kestrel-led:3-3": [
+            2,
+            null
+          ],
+          "linnet-label:3-3": [
+            5,
+            null
+          ],
+          "oriel-code:3-3": [
+            1,
+            null
+          ],
+          "oriole-code:3-3": [
+            3,
+            1
+          ],
+          "oriole-near-code:3-3": [
+            4,
+            null
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "oriel-code:3-3",
+            "kestrel-led:3-3",
+            "oriole-code:3-3",
+            "oriole-near-code:3-3",
+            "linnet-label:3-3"
+          ],
+          "required_group_ranks": [
+            3
+          ],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "oriole-code:3-3",
+            "oriel-code:3-3",
+            "kestrel-led:3-3",
+            "oriole-near-code:3-3",
+            "linnet-label:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 0,
+          "ranked_evidence": [
+            "oriole-code:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 1
+        }
+      }
+    },
+    "oriole-retired": {
+      "category": "forbidden",
+      "changed_ranks": {
+        "rrf": {
+          "kestrel-led:3-3": [
+            3,
+            null
+          ],
+          "oriel-code:3-3": [
+            5,
+            null
+          ],
+          "oriole-clean:3-3": [
+            1,
+            2
+          ],
+          "oriole-code:3-3": [
+            null,
+            4
+          ],
+          "oriole-queue:3-3": [
+            2,
+            1
+          ],
+          "oriole-route:3-3": [
+            4,
+            3
+          ],
+          "oriole-timer:3-3": [
+            null,
+            5
+          ]
+        },
+        "sparse": {
+          "kestrel-led:3-3": [
+            3,
+            null
+          ],
+          "oriel-code:3-3": [
+            5,
+            null
+          ],
+          "oriole-clean:3-3": [
+            1,
+            4
+          ],
+          "oriole-code:3-3": [
+            null,
+            5
+          ],
+          "oriole-queue:3-3": [
+            2,
+            1
+          ],
+          "oriole-route:3-3": [
+            4,
+            3
+          ],
+          "oriole-timer:3-3": [
+            null,
+            2
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 2,
+          "ranked_evidence": [
+            "oriole-clean:3-3",
+            "oriole-queue:3-3",
+            "kestrel-led:3-3",
+            "oriole-route:3-3",
+            "oriel-code:3-3"
+          ],
+          "required_group_ranks": [],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 0,
+          "ranked_evidence": [
+            "oriole-queue:3-3",
+            "oriole-clean:3-3",
+            "oriole-route:3-3",
+            "oriole-code:3-3",
+            "oriole-timer:3-3"
+          ],
+          "required_group_ranks": [],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 0,
+          "ranked_evidence": [
+            "oriole-queue:3-3",
+            "oriole-timer:3-3",
+            "oriole-route:3-3",
+            "oriole-clean:3-3",
+            "oriole-code:3-3"
+          ],
+          "required_group_ranks": [],
+          "returned_hits": 5
+        }
+      }
+    },
+    "oriole-sealed": {
+      "category": "forbidden",
+      "changed_ranks": {
+        "rrf": {
+          "kestrel-led:3-3": [
+            2,
+            3
+          ],
+          "linnet-route:3-3": [
+            4,
+            5
+          ],
+          "oriole-code:3-3": [
+            3,
+            4
+          ],
+          "oriole-near-code:3-3": [
+            5,
+            null
+          ],
+          "oriole-queue:3-3": [
+            null,
+            1
+          ],
+          "oriole-route:3-3": [
+            1,
+            2
+          ]
+        },
+        "sparse": {
+          "kestrel-led:3-3": [
+            2,
+            null
+          ],
+          "linnet-route:3-3": [
+            4,
+            null
+          ],
+          "oriole-code:3-3": [
+            3,
+            null
+          ],
+          "oriole-near-code:3-3": [
+            5,
+            null
+          ],
+          "oriole-queue:3-3": [
+            null,
+            1
+          ],
+          "oriole-route:3-3": [
+            1,
+            null
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 2,
+          "ranked_evidence": [
+            "oriole-route:3-3",
+            "kestrel-led:3-3",
+            "oriole-code:3-3",
+            "linnet-route:3-3",
+            "oriole-near-code:3-3"
+          ],
+          "required_group_ranks": [],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 2,
+          "ranked_evidence": [
+            "oriole-queue:3-3",
+            "oriole-route:3-3",
+            "kestrel-led:3-3",
+            "oriole-code:3-3",
+            "linnet-route:3-3"
+          ],
+          "required_group_ranks": [],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 0,
+          "ranked_evidence": [
+            "oriole-queue:3-3"
+          ],
+          "required_group_ranks": [],
+          "returned_hits": 1
+        }
+      }
+    },
+    "oriole-unsupported": {
+      "category": "missing",
+      "changed_ranks": {
+        "rrf": {
+          "kestrel-clean:3-3": [
+            4,
+            null
+          ],
+          "linnet-reset:3-3": [
+            5,
+            null
+          ],
+          "oriel-route:3-3": [
+            2,
+            1
+          ],
+          "oriole-clean:3-3": [
+            1,
+            2
+          ],
+          "oriole-label:3-3": [
+            null,
+            5
+          ],
+          "oriole-queue:3-3": [
+            3,
+            4
+          ],
+          "oriole-route:3-3": [
+            null,
+            3
+          ]
+        },
+        "sparse": {
+          "kestrel-clean:3-3": [
+            4,
+            null
+          ],
+          "linnet-label:3-3": [
+            null,
+            3
+          ],
+          "linnet-reset:3-3": [
+            5,
+            null
+          ],
+          "linnet-route:3-3": [
+            null,
+            4
+          ],
+          "oriel-route:3-3": [
+            2,
+            5
+          ],
+          "oriole-clean:3-3": [
+            1,
+            null
+          ],
+          "oriole-label:3-3": [
+            null,
+            2
+          ],
+          "oriole-queue:3-3": [
+            3,
+            null
+          ],
+          "oriole-route:3-3": [
+            null,
+            1
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "oriole-clean:3-3",
+            "oriel-route:3-3",
+            "oriole-queue:3-3",
+            "kestrel-clean:3-3",
+            "linnet-reset:3-3"
+          ],
+          "required_group_ranks": [],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 1,
+          "ranked_evidence": [
+            "oriel-route:3-3",
+            "oriole-clean:3-3",
+            "oriole-route:3-3",
+            "oriole-queue:3-3",
+            "oriole-label:3-3"
+          ],
+          "required_group_ranks": [],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 3,
+          "ranked_evidence": [
+            "oriole-route:3-3",
+            "oriole-label:3-3",
+            "linnet-label:3-3",
+            "linnet-route:3-3",
+            "oriel-route:3-3"
+          ],
+          "required_group_ranks": [],
+          "returned_hits": 5
+        }
+      }
+    },
+    "oriole-warmup": {
+      "category": "paraphrase",
+      "changed_ranks": {
+        "rrf": {
+          "kestrel-clean:3-3": [
+            3,
+            4
+          ],
+          "kestrel-led:3-3": [
+            5,
+            null
+          ],
+          "linnet-reset:3-3": [
+            4,
+            null
+          ],
+          "linnet-route:3-3": [
+            2,
+            null
+          ],
+          "oriole-code:3-3": [
+            null,
+            5
+          ],
+          "oriole-display:3-3": [
+            null,
+            2
+          ],
+          "oriole-route:3-3": [
+            null,
+            3
+          ]
+        },
+        "sparse": {
+          "kestrel-clean:3-3": [
+            3,
+            null
+          ],
+          "kestrel-led:3-3": [
+            5,
+            null
+          ],
+          "linnet-power:3-3": [
+            1,
+            null
+          ],
+          "linnet-reset:3-3": [
+            4,
+            null
+          ],
+          "linnet-route:3-3": [
+            2,
+            null
+          ],
+          "oriel-code:3-3": [
+            null,
+            3
+          ],
+          "oriole-code:3-3": [
+            null,
+            1
+          ],
+          "oriole-display:3-3": [
+            null,
+            2
+          ],
+          "oriole-label:3-3": [
+            null,
+            4
+          ],
+          "oriole-route:3-3": [
+            null,
+            5
+          ]
+        }
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 5,
+          "ranked_evidence": [
+            "linnet-power:3-3",
+            "linnet-route:3-3",
+            "kestrel-clean:3-3",
+            "linnet-reset:3-3",
+            "kestrel-led:3-3"
+          ],
+          "required_group_ranks": [
+            null
+          ],
+          "returned_hits": 5
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 2,
+          "ranked_evidence": [
+            "linnet-power:3-3",
+            "oriole-display:3-3",
+            "oriole-route:3-3",
+            "kestrel-clean:3-3",
+            "oriole-code:3-3"
+          ],
+          "required_group_ranks": [
+            null
+          ],
+          "returned_hits": 5
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 1,
+          "ranked_evidence": [
+            "oriole-code:3-3",
+            "oriole-display:3-3",
+            "oriel-code:3-3",
+            "oriole-label:3-3",
+            "oriole-route:3-3"
+          ],
+          "required_group_ranks": [
+            null
+          ],
+          "returned_hits": 5
+        }
+      }
+    },
+    "partner-exact": {
+      "category": "forbidden",
+      "changed_ranks": {
+        "rrf": {},
+        "sparse": {}
+      },
+      "strategies": {
+        "dense": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 0,
+          "ranked_evidence": [
+            "oriole-code:3-3",
+            "summit-dispatch:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 2
+        },
+        "rrf": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 0,
+          "ranked_evidence": [
+            "oriole-code:3-3",
+            "summit-dispatch:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 2
+        },
+        "sparse": {
+          "authorization_violations": 0,
+          "irrelevant_device_hits": 0,
+          "ranked_evidence": [
+            "oriole-code:3-3",
+            "summit-dispatch:3-3"
+          ],
+          "required_group_ranks": [
+            1
+          ],
+          "returned_hits": 2
+        }
+      }
+    }
+  },
+  "comparison": {
+    "dense": {
+      "authorization_violation_cases": [
+        0,
+        18
+      ],
+      "authorization_violation_hits": [
+        0,
+        87
+      ],
+      "complete_multipart_cases": [
+        2,
+        4
+      ],
+      "irrelevant_device_hits": [
+        42,
+        87
+      ],
+      "latency_ms": {
+        "n": 180,
+        "p50": 0.327,
+        "p95": 0.348
+      },
+      "macro_recall_at_5": [
+        11.0,
+        13
+      ],
+      "required_groups_covered": [
+        14,
+        17
+      ]
+    },
+    "rrf": {
+      "authorization_violation_cases": [
+        0,
+        18
+      ],
+      "authorization_violation_hits": [
+        0,
+        87
+      ],
+      "complete_multipart_cases": [
+        3,
+        4
+      ],
+      "irrelevant_device_hits": [
+        29,
+        87
+      ],
+      "latency_ms": {
+        "n": 180,
+        "p50": 0.653,
+        "p95": 0.702
+      },
+      "macro_recall_at_5": [
+        11.5,
+        13
+      ],
+      "required_groups_covered": [
+        15,
+        17
+      ]
+    },
+    "sparse": {
+      "authorization_violation_cases": [
+        0,
+        18
+      ],
+      "authorization_violation_hits": [
+        0,
+        76
+      ],
+      "complete_multipart_cases": [
+        2,
+        4
+      ],
+      "irrelevant_device_hits": [
+        25,
+        76
+      ],
+      "latency_ms": {
+        "n": 180,
+        "p50": 0.463,
+        "p95": 0.497
+      },
+      "macro_recall_at_5": [
+        11.0,
+        13
+      ],
+      "required_groups_covered": [
+        14,
+        17
+      ]
+    }
+  },
+  "embedding_profile": {
+    "dimension": 64,
+    "name": "eka-hashed-tokens",
+    "version": "1"
+  },
+  "environment": {
+    "machine": "aarch64",
+    "python": "3.14.10",
+    "sqlite": "3.46.1",
+    "system": "Linux"
+  },
+  "fixture_sha256": "bebb9e2637627955541826e0e2b32a7478cc273a732d6a6f341b3338c63d27dc",
+  "repeats_after_warmup": 10,
+  "schema": "eka-retrieval-comparison-r1",
+  "split": "development",
+  "top_k": 5
+}

@@ -1,9 +1,15 @@
-"""Offline index publication and exact cosine retrieval for the SQLite corpus."""
+"""SQLite vector publication, exact cosine retrieval and experimental ranking."""
 
 import json
 import math
+import re
+import sqlite3
+from contextlib import closing
 from dataclasses import asdict, dataclass
-from itertools import batched
+from enum import StrEnum
+from heapq import nsmallest
+from itertools import batched, islice
+from unicodedata import normalize
 
 from .corpus import (
     _AUTHORIZED,
@@ -23,6 +29,17 @@ from .embeddings import (
 from .ingest import canonical_json, digest
 
 MAX_TOP_K = 50
+_FUSION_DEPTH = 20
+_RRF_CONSTANT = 60
+_MAX_MATCH_TERMS = 32
+_KEYWORD = re.compile(r"[^\W_]+(?:[-_.][^\W_]+)*")
+
+
+class RetrievalStrategy(StrEnum):
+    DENSE = "dense"
+    SPARSE = "sparse"
+    RRF = "rrf"
+
 
 _SCHEMA = """
 BEGIN IMMEDIATE;
@@ -99,6 +116,63 @@ def _profile(provider):
     if not isinstance(profile, EmbeddingProfile):
         raise EmbeddingError("Invalid embedding profile")
     return profile, canonical_json(asdict(profile))
+
+
+def _dense_rank(rows, query, depth):
+    def score(row):
+        vector = json.loads(row["vector"])
+        return (math.fsum(a * b for a, b in zip(query, vector, strict=True)), row["chunk_id"])
+
+    return nsmallest(depth, map(score, rows), key=lambda item: (-item[0], item[1]))
+
+
+def _keywords(text):
+    return _KEYWORD.findall(normalize("NFKC", text).casefold())
+
+
+def _sparse_rank(rows, question, depth):
+    terms = islice(dict.fromkeys(_keywords(question)), _MAX_MATCH_TERMS)
+    match = " OR ".join(f'"{term}"' for term in terms)
+    if not match:
+        return []
+
+    # Build from eligible rows only. FTS5's document frequencies and length
+    # statistics must obey the same authorization and firmware as the hits.
+    with closing(sqlite3.connect(":memory:")) as index:
+        try:
+            index.execute(
+                """CREATE VIRTUAL TABLE keywords USING fts5(
+                    chunk_id UNINDEXED, body, tokenize = "unicode61 tokenchars '-_.'"
+                )"""
+            )
+        except sqlite3.OperationalError as exc:
+            if str(exc) != "no such module: fts5":
+                raise
+            raise IndexUnavailable("Experimental sparse retrieval requires SQLite FTS5") from None
+        index.executemany(
+            "INSERT INTO keywords VALUES (?, ?)",
+            (
+                (row["chunk_id"], " ".join(_keywords(json.loads(row["payload"])["text"])))
+                for row in rows
+            ),
+        )
+        return index.execute(
+            """SELECT -bm25(keywords) AS score, chunk_id FROM keywords
+               WHERE keywords MATCH ? ORDER BY score DESC, chunk_id LIMIT ?""",
+            (match, depth),
+        ).fetchall()
+
+
+def _fuse(dense, sparse, top_k):
+    scores = {}
+    for ranking in (dense, sparse):
+        for rank, (_, chunk_id) in enumerate(ranking, start=1):
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1 / (_RRF_CONSTANT + rank)
+    return nsmallest(
+        top_k,
+        ((score, chunk_id) for chunk_id, score in scores.items()),
+        key=lambda item: (-item[0], item[1]),
+    )
 
 
 class VectorStore(CorpusStore):
@@ -225,10 +299,11 @@ class VectorStore(CorpusStore):
         *,
         firmware: str | None = None,
         top_k: int = 5,
+        strategy: RetrievalStrategy = RetrievalStrategy.DENSE,
     ):
-        """Rank only authorized, applicable chunks. The provider receives the question."""
+        """Rank authorized, applicable chunks, embedding the question for dense and RRF."""
         _, hits = self.search_snapshot(
-            principal_id, question, provider, firmware=firmware, top_k=top_k
+            principal_id, question, provider, firmware=firmware, top_k=top_k, strategy=strategy
         )
         return hits
 
@@ -240,6 +315,7 @@ class VectorStore(CorpusStore):
         *,
         firmware: str | None = None,
         top_k: int = 5,
+        strategy: RetrievalStrategy = RetrievalStrategy.DENSE,
     ):
         """Return the ranked hits and the exact build that produced them."""
         params = _principal_params(principal_id)
@@ -248,23 +324,29 @@ class VectorStore(CorpusStore):
         if type(top_k) is not int or not 1 <= top_k <= MAX_TOP_K:
             raise ValueError("Invalid retrieval top_k")
         question = query_inputs(question, firmware)
+        strategy = RetrievalStrategy(strategy)
 
         profile, key = _profile(provider)
         build = self._current_build(key)
-        (query,) = embed_normalized(provider, profile, (question,), query=True)
+        if strategy != RetrievalStrategy.SPARSE:
+            (query,) = embed_normalized(provider, profile, (question,), query=True)
 
         with self._transaction("BEGIN"):
             if self._current_build(key) != build:
                 raise IndexUnavailable("Index changed during query embedding")
             rows = self._db.execute(_CANDIDATES, {**params, "firmware": firmware}).fetchall()
 
-        scored = []
-        for row in rows:
-            vector = json.loads(row["vector"])
-            score = math.fsum(a * b for a, b in zip(query, vector, strict=True))
-            scored.append((score, row["chunk_id"], row))
-        scored.sort(key=lambda item: (-item[0], item[1]))
-        hits = [dict(_evidence_payload(row), score=score) for score, _, row in scored[:top_k]]
+        if strategy == RetrievalStrategy.DENSE:
+            ranked = _dense_rank(rows, query, top_k)
+        elif strategy == RetrievalStrategy.SPARSE:
+            ranked = _sparse_rank(rows, question, top_k)
+        else:
+            depth = max(_FUSION_DEPTH, top_k)
+            ranked = _fuse(
+                _dense_rank(rows, query, depth), _sparse_rank(rows, question, depth), top_k
+            )
+        by_id = {row["chunk_id"]: row for row in rows}
+        hits = [dict(_evidence_payload(by_id[chunk_id]), score=score) for score, chunk_id in ranked]
         if self._current_build(key) != build:
             raise IndexUnavailable("Index changed during ranking")
         return build, hits
