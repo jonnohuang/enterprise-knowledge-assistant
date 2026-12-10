@@ -8,19 +8,27 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 const manifest = JSON.parse(await readFile("evaluation/hosted-r1/campaign.json", "utf8"));
-const caseData = manifest.browser_demo;
+const live = process.env.EKA_PROVIDER === "gemini-development";
+const developmentCases = live
+  ? (await readFile("evaluation/hosted-r1/development.jsonl", "utf8")).trim().split("\n").map(line => JSON.parse(line))
+  : [];
+const caseData = live ? developmentCases.find(row => row.id === "reed-handoff") : manifest.browser_demo;
 const directory = await mkdtemp(join(tmpdir(), "eka-hosted-browser-"));
 const token = randomBytes(32).toString("hex");
-const app = spawn("python", ["-m", "scripts.hosted_browser"], {
-  env: { ...process.env, EKA_BROWSER_WORKDIR: directory, EKA_BROWSER_TOKEN: token },
+const port = live ? Number(process.env.EKA_BROWSER_PORT || 8765) : null;
+const app = spawn(process.env.EKA_PYTHON || "python", live
+  ? ["-m", "src.eka.demo", "serve", "--port", String(port)]
+  : ["-m", "scripts.hosted_browser"], {
+  env: { ...process.env, EKA_BROWSER_WORKDIR: directory, EKA_BROWSER_TOKEN: token,
+    ...(live ? { EKA_MODE: "demo", EKA_DEMO_PRINCIPAL: caseData.principal, EKA_DEMO_TOKEN: token } : {}) },
   stdio: "inherit",
 });
 let chrome;
 let client;
 let snapshot;
 
-async function until(read) {
-  const expires = Date.now() + 20_000;
+async function until(read, timeout = 20_000) {
+  const expires = Date.now() + timeout;
   while (Date.now() < expires) {
     try {
       const value = await read();
@@ -34,15 +42,16 @@ async function until(read) {
 }
 
 try {
-  const appPort = await until(() => readFile(join(directory, "app-port"), "utf8"));
+  const appPort = port ?? await until(() => readFile(join(directory, "app-port"), "utf8"));
   const site = "http://127.0.0.1:" + appPort;
   await until(async () => (await fetch(site + "/readyz")).ok);
   const profile = join(directory, "chrome");
   chrome = spawn(process.env.EKA_CHROME || "google-chrome", [
     "--headless", "--no-sandbox", "--no-first-run", "--disable-background-networking",
     "--disable-component-update", "--disable-sync", "--disable-dev-shm-usage",
+    "--no-proxy-server", "--window-size=1280,1100",
     "--remote-debugging-port=0", "--user-data-dir=" + profile, site,
-  ], { stdio: "ignore" });
+  ], { stdio: "ignore", env: { ...process.env, GEMINI_API_KEY: "" } });
   const chromeFailure = new Promise((_, reject) => chrome.once("error", reject));
   const devtoolsFile = await Promise.race([
     until(() => readFile(join(profile, "DevToolsActivePort"), "utf8")),
@@ -59,7 +68,7 @@ try {
     client.addEventListener("error", reject, { once: true });
   });
   let id = 0;
-  async function evaluate(expression) {
+  async function call(method, params) {
     const current = ++id;
     const reply = await new Promise((resolve, reject) => {
       function onMessage(message) {
@@ -68,17 +77,19 @@ try {
         clearTimeout(timer);
         client.removeEventListener("message", onMessage);
         if (data.error || data.result.exceptionDetails) reject(new Error("Chrome evaluation failed"));
-        else resolve(data.result.result.value);
+        else resolve(data.result);
       }
       const timer = setTimeout(() => {
         client.removeEventListener("message", onMessage);
-        reject(new Error("Chrome evaluation timed out"));
+        reject(new Error("Chrome did not reply to " + method));
       }, 5_000);
       client.addEventListener("message", onMessage);
-      client.send(JSON.stringify({ id: current, method: "Runtime.evaluate",
-        params: { expression, returnByValue: true } }));
+      client.send(JSON.stringify({ id: current, method, params }));
     });
     return reply;
+  }
+  async function evaluate(expression) {
+    return (await call("Runtime.evaluate", { expression, returnByValue: true })).result.value;
   }
   await until(() => evaluate("document.readyState === 'complete' && !!document.querySelector('#query')"));
   const submit = (question, firmware = "") => evaluate(`
@@ -91,7 +102,11 @@ try {
   await submit("Unapproved browser question");
   await until(() => evaluate('document.querySelector("#status").textContent === "Access is denied."'));
   await submit(caseData.question, caseData.firmware);
-  await until(() => evaluate('document.querySelector("#result h2")?.textContent === "Answer"'));
+  const outcome = () => until(() => evaluate(`
+    document.querySelector("#query button").disabled ? null :
+    document.querySelector("#result h2")?.textContent || document.querySelector("#status").textContent
+  `), 65_000);
+  assert.equal(await outcome(), "Answer");
   assert.equal(await evaluate('!!document.querySelector("#result a")'), true);
   await evaluate('document.querySelector("#result a").click()');
   await until(() => evaluate('!document.querySelector("#source").hidden'));
@@ -103,12 +118,37 @@ try {
     claim: document.querySelector("#result p").textContent,
     citation: document.querySelector("#result a").textContent,
     source: document.querySelector("#source blockquote").textContent,
-    evidenceFocus: document.activeElement.id
+    evidenceFocus: document.activeElement.id,
+    claims: Array.from(document.querySelectorAll("#result p"), item => item.textContent)
   })`);
-  if (process.env.EKA_BROWSER_REPORT) {
-    await writeFile(process.env.EKA_BROWSER_REPORT, snapshot + "\n", { flag: "wx" });
+  const evidence = JSON.parse(snapshot);
+  if (live) {
+    assert.equal(evidence.claims.length, 2);
+    if (process.env.EKA_BROWSER_SCREENSHOT) {
+      await evaluate('document.querySelector("#credential").value = ""; true');
+      const screenshot = await call("Page.captureScreenshot", { format: "png" });
+      await writeFile(process.env.EKA_BROWSER_SCREENSHOT, Buffer.from(screenshot.data, "base64"), { flag: "wx" });
+    }
+    const missing = developmentCases.find(row => row.id === "reed-missing-fact");
+    await submit(missing.question, missing.firmware);
+    assert.equal(await outcome(), "No answer");
+    evidence.abstention = await evaluate('document.querySelector("#result p").textContent');
+    assert.equal(evidence.abstention, "No matching evidence was found.");
+    const foreign = process.env.EKA_BROWSER_FOREIGN;
+    if (foreign) {
+      assert.match(foreign, /^[0-9a-f]{64}$/);
+      const denied = await fetch(site + "/v1/evidence/" + foreign, {
+        headers: { Authorization: "Bearer " + token },
+      });
+      assert.equal(denied.status, 404);
+      evidence.foreignEvidence = denied.status;
+    }
   }
-  console.log("Mocked hosted Chrome flow passed (denial, answer, current evidence and focus)");
+  evidence.unapprovedQuestion = 403;
+  if (process.env.EKA_BROWSER_REPORT) {
+    await writeFile(process.env.EKA_BROWSER_REPORT, JSON.stringify(evidence, null, 2) + "\n", { flag: "wx" });
+  }
+  console.log(live ? "Live Gemini browser flow passed" : "Mocked hosted Chrome flow passed");
 } finally {
   client?.close();
   if (chrome) {

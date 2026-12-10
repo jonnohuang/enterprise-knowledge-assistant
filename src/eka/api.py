@@ -27,6 +27,7 @@ from starlette.requests import ClientDisconnect
 
 from .campaign import HOSTED_QUERY_SECONDS, TOP_K, HostedRuntime
 from .corpus import _principal_params
+from .development import DevelopmentRuntime
 from .egress import CampaignFailure
 from .embeddings import EmbeddingError, OfflineEmbedding
 from .generation import OfflineGeneration
@@ -97,12 +98,12 @@ class DemoConfig:
     principal_id: str
     token: str = field(repr=False)
     allow_read: bool = True
-    provider: Literal["offline", "gemini"] = "offline"
+    provider: Literal["offline", "gemini", "gemini-development"] = "offline"
 
     def __post_init__(self):
         if (
             self.mode not in {"demo", "test"}
-            or self.provider not in {"offline", "gemini"}
+            or self.provider not in {"offline", "gemini", "gemini-development"}
             or _principal_params(self.principal_id) is None
             or not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", self.token)
         ):
@@ -284,10 +285,16 @@ class LocalHTTPBoundary:
             request_id.reset(token)
 
 
-def create_app(config: DemoConfig | None = None, *, hosted: HostedRuntime | None = None):
+def create_app(
+    config: DemoConfig | None = None, *, hosted: HostedRuntime | DevelopmentRuntime | None = None
+):
     config = config if config is not None else DemoConfig.from_env()
-    if config.provider == "gemini":
-        hosted = hosted if hosted is not None else HostedRuntime.from_env()
+    if config.provider != "offline":
+        if hosted is None:
+            runtime = (
+                DevelopmentRuntime if config.provider == "gemini-development" else HostedRuntime
+            )
+            hosted = runtime.from_env()
         embedding, generator = hosted.embedding, hosted.generation
     else:
         if hosted is not None:

@@ -187,3 +187,9 @@ for error behavior, authorization timing and operational limits.
 The [offline acceptance and demonstration guide](docs/OFFLINE-ACCEPTANCE.md)
 has the versioned evaluation, container build and smoke commands, and the
 host browser acceptance steps.
+
+## Hosted synthetic development
+
+The [hosted development guide](docs/HOSTED-DEVELOPMENT.md) covers the
+Gemini-backed browser demo, model comparison, and resumable evaluation
+against the existing synthetic index.

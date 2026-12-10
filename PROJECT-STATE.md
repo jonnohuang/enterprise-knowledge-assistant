@@ -851,3 +851,12 @@ no answer or citation outputs for owner review and no owner decision
 was recorded. Hosted quality and owner-reviewed semantic acceptance
 remain unresolved. There was no retry, fallback, new index build or
 browser dispatch. Any further live recovery requires a new EAEP decision.
+
+### EKA 2.3 standing hosted development
+
+Owner authorization `EAEP-2026-12-10-EKA-DEV-STANDING-R1` applies to future
+synthetic development. The [hosted development runtime](docs/HOSTED-DEVELOPMENT.md)
+uses the existing Free-tier Gemini project and completed embedding index
+through the normal FastAPI and browser entry points. It uses a separate
+private usage database and evaluation reports. The earlier campaign and
+recovery evidence remains historical.

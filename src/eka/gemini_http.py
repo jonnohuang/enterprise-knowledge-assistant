@@ -137,7 +137,7 @@ def wire_instruction(instruction):
     )
 
 
-def _request_payload(request):
+def _request_payload(request, *, generation_model=GENERATION_MODEL, selection_schema=None):
     if isinstance(request, EmbeddingRequest):
         if (
             request.model != LIVE_EMBEDDING_PROFILE.name
@@ -154,7 +154,7 @@ def _request_payload(request):
             "outputDimensionality": request.output_dimensionality,
         }
 
-    if request.model != GENERATION_MODEL or request.max_output_tokens != MAX_OUTPUT_TOKENS:
+    if request.model != generation_model or request.max_output_tokens != MAX_OUTPUT_TOKENS:
         raise HostedFailure("limit")
     data = request.data
     context = {
@@ -165,7 +165,15 @@ def _request_payload(request):
         ],
     }
     return "generateContent", {
-        "systemInstruction": {"parts": [{"text": wire_instruction(request.instruction)}]},
+        "systemInstruction": {
+            "parts": [
+                {
+                    "text": request.instruction
+                    if selection_schema is not None
+                    else wire_instruction(request.instruction)
+                }
+            ]
+        },
         "contents": [{"role": "user", "parts": [{"text": json.dumps(context)}]}],
         "generationConfig": {
             "candidateCount": 1,
@@ -173,7 +181,7 @@ def _request_payload(request):
             "maxOutputTokens": request.max_output_tokens,
             "thinkingConfig": {"thinkingLevel": "MINIMAL"},
             "responseMimeType": "application/json",
-            "responseJsonSchema": _DRAFT_SCHEMA,
+            "responseJsonSchema": _DRAFT_SCHEMA if selection_schema is None else selection_schema,
         },
     }
 
@@ -248,7 +256,9 @@ def _request(url, key, payload, deadline):
     return int(status), body
 
 
-def _generation_response(body, expected_version, input_limit, diagnostics, *, campaign=False):
+def _generation_response(
+    body, expected_version, input_limit, diagnostics, *, campaign=False, selection=None
+):
     diagnostics["check"] = "model_version"
     if body["modelVersion"] != expected_version:
         raise ValueError
@@ -293,6 +303,8 @@ def _generation_response(body, expected_version, input_limit, diagnostics, *, ca
     diagnostics["check"] = "draft_json" if campaign else "draft"
     draft = json.loads(part["text"])
     diagnostics["check"] = "draft"
+    if selection is not None:
+        draft = selection(draft)
     if type(draft) is not dict or draft.keys() != {"claims", "abstention_reason"}:
         raise ValueError
     draft.update(finish_reason="stop", output_tokens=output + thinking)

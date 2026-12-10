@@ -82,12 +82,12 @@ def request_timeout_seconds(request: EmbeddingRequest | GenerationRequest) -> fl
 
 
 def _call(transport: GeminiTransport, request: EmbeddingRequest | GenerationRequest) -> object:
-    timeout_seconds = request_timeout_seconds(request)
+    timeout_seconds = getattr(transport, "request_timeout", request_timeout_seconds)(request)
     started = monotonic()
     deadline = provider_deadline.get()
     if deadline is not None:
         # Leave the countTokens call its own five-second budget.
-        count_allowance = 5.0
+        count_allowance = getattr(transport, "count_allowance", 5.0)
         timeout_seconds = min(timeout_seconds, deadline - started - count_allowance)
         if timeout_seconds <= 0:
             raise CampaignFailure("timeout")
@@ -152,13 +152,14 @@ class GeminiGeneration:
     transport: GeminiTransport
     policy: EgressPolicy
     instruction: str = GENERATION_INSTRUCTION
+    model: str = GENERATION_MODEL
 
     def generate(self, request: GenerationInput) -> GenerationDraft:
         self.policy.check_generation(request)
         body = _call(
             self.transport,
             GenerationRequest(
-                GENERATION_MODEL,
+                self.model,
                 self.instruction,
                 request,
                 MAX_OUTPUT_TOKENS,
