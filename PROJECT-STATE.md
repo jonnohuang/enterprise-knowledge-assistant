@@ -524,3 +524,29 @@ counts. The focused tests, Ruff and redacted local scans passed. The
 [proposed review protocol](docs/HOSTED-CAMPAIGN.md#individual-developer-semantic-review)
 distinguishes owner, AI-assisted and independent human review. Gemini
 requests and spend during the correction were both zero.
+
+### EKA 2.3 campaign execution preflight
+
+EAEP conditionally authorized the synthetic hosted campaign under
+`EAEP-2026-12-09-EKA23-CAMPAIGN-R1`. The remote reviewed implementation
+matched `0ecedf7335e66691ae12bb6976c0239f98205ba7`. The approved manifest
+digest matched
+`186399f25de6f65acfacc20eb0f324352f000dc9fbcf745396a7f0c23f8ebbd0`.
+The reviewed SHA passed
+[Readiness](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48493283511)
+and [native Linux x64 container CI](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48493283366).
+
+The persistent campaign ledger was initialized once in `eka-dev` and
+verified with directory mode `0700`, regular-file mode `0600`, runtime
+ownership and zero reservations. The activation binding remains unset.
+Historical Free-tier reconciliation covers the EKA 2.2 smoke only.
+Dispatch is pending current redacted owner evidence for the dedicated
+project's Free-tier billing, quotas, reset schedule, countTokens accounting
+and phase headroom. The authorization preserves the six-second minimum
+spacing, single-request concurrency, 884-attempt ceiling including 442
+count requests, 668,416 reserved inference tokens, 316,198,400 nano-USD
+reservation and zero actual spending. Preflight made zero Gemini requests.
+
+EAEP approved the documented owner-review procedure for owner-reviewed
+engineering acceptance. Report-bound judgments and hosted evidence depend
+on completing the approved live phases.
