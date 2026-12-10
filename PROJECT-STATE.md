@@ -432,7 +432,22 @@ including thinking. The 155 matched its exact preflight generation count.
 Each run's embedding preflight counted 25 input tokens. Across both runs,
 the preflight counts total 362 input tokens, including 50 for embedding and
 312 for generation. The successful run's measured input and reported output
-give a $0.000224 paid-tier equivalent at the approved rates. Experiment 1
-output and A3 dashboard aggregates are unavailable. Actual spend was expected
-to be $0 on the approved Free-tier project. An independent A3 billing total
-has yet to be observed.
+give a $0.000224 paid-tier equivalent at the approved rates.
+
+### EKA 2.2 closure and provider reconciliation
+
+Cloud Chat independently accepted EKA 2.2 at controlled hosted-smoke scope.
+The owner's final Google AI Studio dashboard reconciled all three hosted
+experiments at **24 requests, 539 input tokens** (75 embedding and 464
+generation), **362 output tokens**, and 100% provider-reported success.
+The dedicated project remained on the Free tier. A3 accounted for 16
+requests, 362 input tokens, and 244 output tokens. Subtracting the 118 A2
+output tokens and 121 from the successful A3 run leaves 123 output tokens
+for A3 experiment 1, inferred from the dashboard total.
+
+The paid-tier equivalent at the approved reference rates was $0.00067025
+cumulative and $0.00045150 for A3. Expected actual spending was $0 on the
+Free tier. A separate billing total was not observed.
+
+EKA 2.2 is closed. The persistent Docker sandbox credential is retained.
+A3 execution authorization ended at smoke acceptance.
