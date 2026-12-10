@@ -2,6 +2,7 @@ import json
 import secrets
 
 import pytest
+from test_api import exchange
 from test_hosted_campaign import http
 
 from eka import sample_demo
@@ -52,7 +53,12 @@ def test_user_hosted_sample_builds_once_and_answers_with_current_evidence(
     assert len(requests) == 1
 
     config = DemoConfig(
-        "test", db, "aster-operator", secrets.token_urlsafe(), provider="gemini-sample"
+        "test",
+        db,
+        "aster-operator",
+        secrets.token_urlsafe(),
+        provider="gemini-sample",
+        browser_sessions=True,
     )
     app = create_app(config, hosted=runtime)
     assert http(app, config, "/readyz")[0] == 200
@@ -60,11 +66,27 @@ def test_user_hosted_sample_builds_once_and_answers_with_current_evidence(
     assert status == 200 and len(samples) == 2
     assert http(app, config, "/v1/query", {"question": "An arbitrary question"})[0] == 403
     assert len(requests) == 1
-    status, result = http(app, config, "/v1/query", {"question": samples[0]["question"]})
+    browser = {"X-EKA-Demo": "browser", "Origin": "http://localhost:8000"}
+    assert (
+        exchange(app, "/demo/session?role=aster-escalation", method="POST", headers=browser)[0]
+        == 403
+    )
+    status, headers, raw = exchange(app, "/demo/session", method="POST", headers=browser)
+    assert status == 200 and json.loads(raw)["role"] == "aster-operator"
+    browser["Cookie"] = headers[b"set-cookie"].decode().split(";")[0]
+    status, _, raw = exchange(
+        app,
+        "/demo/query",
+        method="POST",
+        headers={**browser, "Content-Type": "application/json"},
+        chunks=[json.dumps({"question": samples[0]["question"]}).encode()],
+    )
+    result = json.loads(raw)
     assert status == 200 and result["status"] == "answered"
     (citation,) = result["evidence"]
     assert citation["excerpt"] == result["claims"][0]["text"]
-    assert http(app, config, citation["url"]) == (200, citation)
+    status, _, raw = exchange(app, citation["url"].replace("/v1/", "/demo/"), headers=browser)
+    assert status == 200 and json.loads(raw) == citation
     assert [url for url, _ in requests] == [
         f"{model}:embedContent",
         f"{model}:embedContent",

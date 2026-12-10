@@ -905,3 +905,22 @@ Verified initial offline startup, answer and citation navigation, stop,
 and index reuse. A clean checkout with mock Gemini exercised the hosted
 launcher, including credential loading and index reuse across a generation
 model switch. The owner launcher reused the existing sandbox process.
+
+### Browser-first demo and Pages review
+
+Quick Start explicitly enables separate short-lived synthetic browser
+sessions in offline, BYOK and owner sandbox modes. The default remains
+the Harbor support operator. Offline mode includes role switching with a
+restricted escalation scenario. Bearer API calls and live evidence
+authorization retain their separate boundaries. Platform guidance covers
+macOS and Linux, with an unverified WSL2 path and native Windows deferred.
+
+The [static preview guide](docs/PAGES-PREVIEW.md) packages the shared UI
+and versioned offline results as a clearly labeled replay. This
+checkpoint includes rollout instructions for review. Public Pages
+deployment remains pending approval.
+
+Linux verification covered the offline launcher start and stop, Chromium
+sessions for offline and mocked hosted demos, and the static replay served
+under a project subpath. The live Gemini service and native macOS or
+Windows browser startup were outside this checkpoint's verification.

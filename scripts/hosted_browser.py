@@ -2,29 +2,54 @@
 
 import os
 import socket
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import uvicorn
 
+from scripts.build_preview import build
 from src.eka.api import DemoConfig, create_app
 from src.eka.campaign import Campaign, HostedRuntime
 from src.eka.campaign_transport import CampaignTransport, UsageLedger
+from src.eka.embeddings import OfflineEmbedding
 from src.eka.evaluate_hosted import mock_wire
+from src.eka.retrieval import VectorStore
 
 
 def main():
     directory = Path(os.environ["EKA_BROWSER_WORKDIR"])
-    campaign = Campaign()
-    ledger = UsageLedger(directory / "usage.db", campaign)
-    runtime = HostedRuntime(campaign, CampaignTransport(ledger, mock_wire, interval=0))
+    mode = os.getenv("EKA_BROWSER_MODE")
+    if mode == "preview":
+        site = directory / "project"
+        build(site)
+        with ThreadingHTTPServer(
+            ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=directory)
+        ) as server:
+            (directory / "app-port").write_text(str(server.server_port))
+            server.serve_forever()
+        return
+    runtime = None
+    database = directory / "index.db"
+    if mode == "offline":
+        with VectorStore(database) as store:
+            generation = store.publish(
+                Path("data/synthetic/ag-100").resolve(), expected_generation=0
+            )
+            store.build_index(OfflineEmbedding(), expected_generation=generation)
+    else:
+        campaign = Campaign()
+        ledger = UsageLedger(directory / "usage.db", campaign)
+        runtime = HostedRuntime(campaign, CampaignTransport(ledger, mock_wire, interval=0))
+        runtime.index(database)
     config = DemoConfig(
         "test",
-        directory / "index.db",
-        campaign.manifest["browser_demo"]["principal"],
+        database,
+        "aster-operator",
         os.environ["EKA_BROWSER_TOKEN"],
-        provider="gemini",
+        provider="offline" if runtime is None else "gemini",
+        browser_sessions=True,
     )
-    runtime.index(config.database)
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen()

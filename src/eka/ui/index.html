@@ -14,8 +14,14 @@
       <h1>Evidence desk</h1>
     </header>
     <form id="query" autocomplete="off">
-      <label for="credential">Demo access token</label>
-      <input id="credential" type="password" required autocomplete="off" spellcheck="false">
+      <div id="manual-access" hidden>
+        <label for="credential">Demo access token</label>
+        <input id="credential" type="password" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="role-picker" hidden>
+        <label for="demo-role">Demo role</label>
+        <select id="demo-role"></select>
+      </div>
       <div id="sample-picker" hidden>
         <label for="sample">Sample question</label>
         <select id="sample">
@@ -28,7 +34,7 @@
       <label for="firmware">Firmware (optional)</label>
       <div class="controls">
         <input id="firmware" maxlength="64" placeholder="2.3">
-        <button type="submit">Ask EKA</button>
+        <button type="submit" disabled>Ask EKA</button>
       </div>
     </form>
     <p id="status" role="status"></p>

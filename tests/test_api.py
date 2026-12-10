@@ -39,14 +39,15 @@ def exchange(
     async def send(message):
         messages.append(message)
 
+    pathname, _, query_string = path.partition("?")
     scope = {
         "type": "http",
         "asgi": {"version": "3.0", "spec_version": "2.4"},
         "http_version": "1.1",
         "method": method,
         "scheme": "http",
-        "path": path,
-        "query_string": b"",
+        "path": pathname,
+        "query_string": query_string.encode(),
         "client": (peer, 9000),
         "server": ("localhost", 8000),
         "headers": [(b"host", host.encode())]
@@ -495,3 +496,67 @@ def test_active_request_limit_and_body_deadline(monkeypatch):
         assert await exchange_status() == 504
 
     asyncio.run(run())
+
+
+def test_opt_in_browser_roles_preserve_bearer_and_evidence_boundaries(config):
+    marker = {"X-EKA-Demo": "browser"}
+    browser = {**marker, "Origin": "http://localhost:8000"}
+    question = {
+        "question": "Where should I send repeated E42 after a confirmed activation?",
+        "firmware": "2.3",
+    }
+    assert exchange(create_app(config), "/demo/session", headers=marker)[0] == 404
+    app = create_app(replace(config, browser_sessions=True))
+    assert exchange(app, "/demo/session", method="POST", headers=marker)[0] == 403
+    assert (
+        exchange(
+            app,
+            "/demo/session",
+            method="POST",
+            headers={**marker, "Origin": "http://localhost:8080"},
+        )[0]
+        == 403
+    )
+    assert exchange(app, "/demo/session?role=admin", method="POST", headers=browser)[0] == 403
+
+    def login(role=""):
+        status, headers, body = exchange(
+            app, f"/demo/session{role}", method="POST", headers=browser
+        )
+        assert status == 200
+        attributes = headers[b"set-cookie"].decode()
+        assert all(value in attributes for value in ("HttpOnly", "Path=/demo", "SameSite=strict"))
+        return json.loads(body)["role"], attributes.split(";")[0]
+
+    default, operator = login()
+    assert default == "aster-operator"
+
+    def query(cookie, path="/demo/query", headers=None):
+        return exchange(
+            app,
+            path,
+            method="POST",
+            chunks=[json.dumps(question).encode()],
+            headers={
+                **browser,
+                "Content-Type": "application/json",
+                "Cookie": cookie,
+                **(headers or {}),
+            },
+        )
+
+    assert json.loads(query(operator)[2])["status"] == "abstained"
+    _, escalation = login("?role=aster-escalation")
+    status, _, raw = query(escalation)
+    assert status == 200
+    evidence = json.loads(raw)["evidence"][0]
+    browser_evidence = evidence["url"].replace("/v1/", "/demo/")
+    assert exchange(app, browser_evidence, headers={**marker, "Cookie": escalation})[0] == 200
+    assert exchange(app, browser_evidence, headers={**marker, "Cookie": operator})[0] == 404
+    _, partner = login("?role=partner-operator")
+    assert exchange(app, browser_evidence, headers={**marker, "Cookie": partner})[0] == 404
+    assert query(escalation, "/v1/query")[0] == 401
+    assert query(escalation.replace("aster-escalation", "aster-operator"))[0] == 401
+    status, _, raw = query(escalation, "/v1/query", {"Authorization": f"Bearer {config.token}"})
+    assert status == 200
+    assert json.loads(raw)["status"] == "abstained"

@@ -9,10 +9,13 @@ import { setTimeout as delay } from "node:timers/promises";
 
 const manifest = JSON.parse(await readFile("evaluation/hosted-r1/campaign.json", "utf8"));
 const live = process.env.EKA_PROVIDER === "gemini-development";
+const preview = process.env.EKA_BROWSER_MODE === "preview";
+const offline = preview || process.env.EKA_BROWSER_MODE === "offline";
 const developmentCases = live
   ? (await readFile("evaluation/hosted-r1/development.jsonl", "utf8")).trim().split("\n").map(line => JSON.parse(line))
   : [];
-const caseData = live ? developmentCases.find(row => row.id === "reed-handoff") : manifest.browser_demo;
+const caseData = offline ? { question: "What does E42 mean?", firmware: "2.3" }
+  : live ? developmentCases.find(row => row.id === "reed-handoff") : manifest.browser_demo;
 const directory = await mkdtemp(join(tmpdir(), "eka-hosted-browser-"));
 const token = randomBytes(32).toString("hex");
 const port = live ? Number(process.env.EKA_BROWSER_PORT || 8765) : null;
@@ -20,7 +23,8 @@ const app = spawn(process.env.EKA_PYTHON || "python", live
   ? ["-m", "src.eka.demo", "serve", "--port", String(port)]
   : ["-m", "scripts.hosted_browser"], {
   env: { ...process.env, EKA_BROWSER_WORKDIR: directory, EKA_BROWSER_TOKEN: token,
-    ...(live ? { EKA_MODE: "demo", EKA_DEMO_PRINCIPAL: caseData.principal, EKA_DEMO_TOKEN: token } : {}) },
+    ...(live ? { EKA_MODE: "demo", EKA_DEMO_PRINCIPAL: caseData.principal,
+      EKA_DEMO_TOKEN: token, EKA_BROWSER_SESSIONS: "1" } : {}) },
   stdio: "inherit",
 });
 let chrome;
@@ -44,13 +48,14 @@ async function until(read, timeout = 20_000) {
 try {
   const appPort = port ?? await until(() => readFile(join(directory, "app-port"), "utf8"));
   const site = "http://127.0.0.1:" + appPort;
-  await until(async () => (await fetch(site + "/readyz")).ok);
+  const page = site + (preview ? "/project/" : "/");
+  await until(async () => (await fetch(preview ? page : site + "/readyz")).ok);
   const profile = join(directory, "chrome");
   chrome = spawn(process.env.EKA_CHROME || "google-chrome", [
     "--headless", "--no-sandbox", "--no-first-run", "--disable-background-networking",
     "--disable-component-update", "--disable-sync", "--disable-dev-shm-usage",
     "--no-proxy-server", "--window-size=1280,1100",
-    "--remote-debugging-port=0", "--user-data-dir=" + profile, site,
+    "--remote-debugging-port=0", "--user-data-dir=" + profile, page,
   ], { stdio: "ignore", env: { ...process.env, GEMINI_API_KEY: "" } });
   const chromeFailure = new Promise((_, reject) => chrome.once("error", reject));
   const devtoolsFile = await Promise.race([
@@ -60,7 +65,7 @@ try {
   const [browserPort] = devtoolsFile.split("\n");
   const tab = await until(async () => {
     const response = await fetch("http://127.0.0.1:" + browserPort + "/json/list");
-    return (await response.json()).find(item => item.url === site + "/");
+    return (await response.json()).find(item => item.url === page);
   });
   client = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
@@ -93,6 +98,7 @@ try {
   }
   await until(() => evaluate("document.readyState === 'complete' && !!document.querySelector('#query')"));
   await until(() => evaluate('!document.querySelector("#sample-picker").hidden'));
+  assert.equal(await evaluate('document.querySelector("#manual-access").hidden'), true);
   const filled = await evaluate(`(() => {
     const sample = document.querySelector("#sample");
     sample.selectedIndex = 1;
@@ -102,14 +108,15 @@ try {
   })()`);
   assert.equal(filled, true);
   const submit = (question, firmware = "") => evaluate(`
-    document.querySelector("#credential").value = ${JSON.stringify(token)};
     document.querySelector("#question").value = ${JSON.stringify(question)};
     document.querySelector("#firmware").value = ${JSON.stringify(firmware)};
     document.querySelector("#query button").click();
     true;
   `);
-  await submit("Unapproved browser question");
-  await until(() => evaluate('document.querySelector("#status").textContent === "Access is denied."'));
+  if (!offline) {
+    await submit("Unapproved browser question");
+    await until(() => evaluate('document.querySelector("#status").textContent === "Access is denied."'));
+  }
   await submit(caseData.question, caseData.firmware);
   const outcome = () => until(() => evaluate(`
     document.querySelector("#query button").disabled ? null :
@@ -131,10 +138,25 @@ try {
     claims: Array.from(document.querySelectorAll("#result p"), item => item.textContent)
   })`);
   const evidence = JSON.parse(snapshot);
+  if (offline) {
+    const escalation = "Where should I send repeated E42 after a confirmed activation?";
+    assert.equal(await evaluate('document.querySelector("#demo-role").value'), "aster-operator");
+    await submit(escalation, caseData.firmware);
+    assert.equal(await outcome(), "No answer");
+    await evaluate(`(() => {
+      const role = document.querySelector("#demo-role");
+      role.value = "aster-escalation";
+      role.dispatchEvent(new Event("change"));
+    })()`);
+    await until(() => evaluate('!document.querySelector("#query button").disabled'));
+    await submit(escalation, caseData.firmware);
+    assert.equal(await outcome(), "Answer");
+    assert.match(await evaluate('document.querySelector("#result p").textContent'), /Harbor Template Review/);
+    if (preview) assert.equal(await evaluate('document.body.textContent.includes("Static replay")'), true);
+  }
   if (live) {
     assert.equal(evidence.claims.length, 2);
     if (process.env.EKA_BROWSER_SCREENSHOT) {
-      await evaluate('document.querySelector("#credential").value = ""; true');
       const screenshot = await call("Page.captureScreenshot", { format: "png" });
       await writeFile(process.env.EKA_BROWSER_SCREENSHOT, Buffer.from(screenshot.data, "base64"), { flag: "wx" });
     }
@@ -153,11 +175,13 @@ try {
       evidence.foreignEvidence = denied.status;
     }
   }
-  evidence.unapprovedQuestion = 403;
+  if (!offline) evidence.unapprovedQuestion = 403;
   if (process.env.EKA_BROWSER_REPORT) {
     await writeFile(process.env.EKA_BROWSER_REPORT, JSON.stringify(evidence, null, 2) + "\n", { flag: "wx" });
   }
-  console.log(live ? "Live Gemini browser flow passed" : "Mocked hosted Chrome flow passed");
+  console.log(preview ? "Static replay browser flow passed"
+    : offline ? "Offline session browser flow passed"
+    : live ? "Live Gemini browser flow passed" : "Mocked hosted Chrome flow passed");
 } finally {
   client?.close();
   if (chrome) {

@@ -29,8 +29,11 @@ jobs:
           uv run --locked python -m src.eka.evaluate --check
           uv run --locked python -m src.eka.evaluate_v2 --check
           uv run --locked python -m src.eka.evaluate_hosted check
-      - name: Mocked hosted browser
-        run: uv run --locked node scripts/hosted-browser.mjs
+      - name: Browser sessions and static replay
+        run: |
+          uv run --locked node scripts/hosted-browser.mjs
+          EKA_BROWSER_MODE=offline uv run --locked node scripts/hosted-browser.mjs
+          EKA_BROWSER_MODE=preview uv run --locked node scripts/hosted-browser.mjs
 
   secret-scan:
     runs-on: ubuntu-24.04

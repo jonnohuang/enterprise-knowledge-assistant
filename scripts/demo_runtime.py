@@ -183,11 +183,14 @@ def start(record, state, config, port, mode):
                 raise RuntimeError(
                     "EKA is already running with other settings. Run stop-demo.sh first."
                 )
-            if not ready(port):
+            if not record.get("browser_sessions"):
+                stop(record, state)
+            elif not ready(port):
                 raise RuntimeError(
                     "EKA is running but unready. Check the demo log or run stop-demo.sh."
                 )
-            return record["token"]
+            else:
+                return
 
     with socket.socket() as probe:
         probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -206,6 +209,7 @@ def start(record, state, config, port, mode):
         "EKA_MODE": "demo",
         "EKA_DEMO_PRINCIPAL": "aster-operator",
         "EKA_DEMO_TOKEN": token,
+        "EKA_BROWSER_SESSIONS": "1",
     }
     if mode == "offline":
         environment.pop("GEMINI_API_KEY", None)
@@ -228,6 +232,7 @@ def start(record, state, config, port, mode):
         "started": process_start(server.pid),
         "token": token,
         "setup": setup,
+        "browser_sessions": True,
     }
     staged = state.with_suffix(".tmp")
     try:
@@ -236,7 +241,7 @@ def start(record, state, config, port, mode):
         deadline = monotonic() + 25
         while server.poll() is None and monotonic() < deadline:
             if ready(port):
-                return token
+                return
             sleep(0.25)
         raise RuntimeError(f"EKA did not become ready. See {state.with_suffix('.log')}.")
     except BaseException:
@@ -280,8 +285,8 @@ def main():
                     if args.mode == "sandbox"
                     else local_config(args.mode, runtime)
                 )
-                token = start(record, state, config, args.port, args.mode)
-                print(token if args.mode == "sandbox" else f"{args.port} {token}")
+                start(record, state, config, args.port, args.mode)
+                print(args.port)
     except CampaignFailure as exc:
         parser.exit(1, f"EKA Quick Start: Gemini sample setup stopped ({exc.reason}).\n")
     except sqlite3.Error:

@@ -149,14 +149,12 @@ eka_demo_dir="$(mktemp -d)"
 export EKA_DATABASE="$eka_demo_dir/corpus.db"
 uv run --offline --locked python -m src.eka.demo build data/synthetic/ag-100 "$EKA_DATABASE"
 
-export EKA_MODE=demo EKA_DEMO_PRINCIPAL=aster-operator
+export EKA_MODE=demo EKA_DEMO_PRINCIPAL=aster-operator EKA_BROWSER_SESSIONS=1
 export EKA_DEMO_TOKEN="$(uv run --offline --locked python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-printf 'Local demo token: %s\n' "$EKA_DEMO_TOKEN"
 uv run --offline --locked python -m src.eka.demo serve
 ```
 
-Open [the evidence desk](http://127.0.0.1:8000/) and paste the runtime token
-into the demo token field. Ask **What does E42 mean?** with firmware **2.3**
+Open [the evidence desk](http://127.0.0.1:8000/). Ask **What does E42 mean?** with firmware **2.3**
 and follow a citation. Omit firmware to see why EKA abstains. Ask
 **What is the warranty?** to see the response when evidence is insufficient.
 Stop the server with Ctrl-C, then unset the token. For a different synthetic
@@ -170,3 +168,18 @@ runtime bearer token. The launcher binds IPv4 loopback and ignores forwarded
 headers. See the [HTTP contract](CONTRACTS.md) and
 [offline runtime decision](DECISIONS.md#eka-15-offline-http-and-evidence-ui)
 for error behavior, authorization timing and operational limits.
+
+Quick Start enables separate browser routes with a 30-minute synthetic
+session cookie. The server signs it with an in-memory key. A restart
+invalidates existing sessions. The cookie is HttpOnly, SameSite Strict,
+and scoped to `/demo`. Browser POSTs require the exact same origin. Browser
+roles resolve server-side to the existing tenant and group policy, and
+live evidence is revalidated on every read. Offline mode offers three
+synthetic roles. Hosted modes offer their configured operator. The `/v1`
+routes continue to require a bearer token.
+
+Run Quick Start on macOS or Linux. Windows users can try the Linux commands
+in a WSL2 Linux distribution and open the printed localhost URL in Windows.
+This path has not been verified here. Native Windows support is deferred
+because the launcher and corpus ingestion use POSIX locking and
+directory-relative file operations.

@@ -17,9 +17,7 @@ case "${1:-}" in
             --hosted) mode=hosted; shift ;;
             --offline) shift ;;
         esac
-        output=$(local_guest start --mode "$mode" "$@") || exit 1
-        port=${output%% *}
-        token=${output#* }
+        port=$(local_guest start --mode "$mode" "$@") || exit 1
         case "$port" in ''|*[!0-9]*) fail "The launcher did not return a local port." ;; esac
         url="http://127.0.0.1:$port"
         show_demo
@@ -40,7 +38,7 @@ if ! loopback_mapping "$row"; then
     published=yes
 fi
 
-if ! token=$(guest start); then
+if ! guest start >/dev/null; then
     if [ "$published" = yes ] && sbx port unpublish "$sandbox" "127.0.0.1:$port:$port"; then
         rm -f "$mapping"
     fi

@@ -51,6 +51,12 @@ _FIRMWARE_GUIDANCE = (
     "and record the firmware and fault code before selecting a runbook."
 )
 _E42_QUESTIONS = {"what does e42 mean", "what is e42", "e42"}
+ESCALATION_QUESTION = "Where should I send repeated E42 after a confirmed activation?"
+_ESCALATION_PASSAGE = (
+    "Use the synthetic review queue Harbor Template Review when a confirmed activation leaves "
+    "E42 active. Attach the validation reason and the before-and-after revision labels. "
+    "The queue steward compares the last two activation records."
+)
 
 
 class OfflineGeneration:
@@ -59,7 +65,14 @@ class OfflineGeneration:
     def generate(self, request: GenerationInput) -> GenerationDraft:
         claims: list[DraftClaim] = []
         reason: AbstentionReason | None = "insufficient_evidence"
-        if request.question.casefold().rstrip("?") in _E42_QUESTIONS:
+        question = request.question.casefold().rstrip("?")
+        if question == ESCALATION_QUESTION.casefold().rstrip("?"):
+            for item in request.evidence:
+                if item.excerpt == _ESCALATION_PASSAGE:
+                    claims.append({"text": item.excerpt, "evidence_ids": [item.evidence_id]})
+                    reason = None
+                    break
+        elif question in _E42_QUESTIONS:
             matches = {
                 item.excerpt: item.evidence_id
                 for item in reversed(request.evidence)

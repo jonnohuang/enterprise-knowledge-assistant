@@ -8,6 +8,7 @@ const status = document.querySelector("#status");
 const result = document.querySelector("#result");
 const source = document.querySelector("#source");
 const button = form.querySelector("button");
+const role = document.querySelector("#demo-role");
 const reasons = {
   ambiguous_firmware: "Specify the appliance firmware and try again.",
   insufficient_evidence: "No matching evidence was found.",
@@ -15,11 +16,28 @@ const reasons = {
   unverified_grounding: "The answer could not be verified against its sources.",
 };
 let pendingEvidence;
+let browserSession = true;
 
 const sample = document.querySelector("#sample");
-fetch("/demo/samples", { credentials: "omit", cache: "no-store", redirect: "error" })
-  .then(response => response.ok ? response.json() : [])
-  .then(samples => {
+async function initialize() {
+  try {
+    let session;
+    try {
+      session = await request("/demo/session");
+      if (!session.role) session = await request("/demo/session", { method: "POST" });
+    } catch (error) {
+      if (error.status !== 404) throw error;
+      browserSession = false;
+      document.querySelector("#manual-access").hidden = false;
+      token.required = true;
+    }
+    if (session?.roles.length > 1) {
+      for (const item of session.roles) role.add(new Option(item.label, item.id));
+      role.value = session.role;
+      document.querySelector("#role-picker").hidden = false;
+    }
+    const samples = await request("/demo/samples");
+    button.disabled = false;
     if (!samples.length) return;
     for (const item of samples) sample.add(new Option(item.label, String(sample.options.length)));
     question.placeholder = samples[0].question;
@@ -31,8 +49,10 @@ fetch("/demo/samples", { credentials: "omit", cache: "no-store", redirect: "erro
       firmware.value = item.firmware ?? "";
     });
     document.querySelector("#sample-picker").hidden = false;
-  })
-  .catch(() => {});
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
 
 function node(tag, text, parent) {
   const element = document.createElement(tag);
@@ -42,16 +62,23 @@ function node(tag, text, parent) {
 }
 
 async function request(path, options = {}) {
+  if (window.ekaPreview) return window.ekaPreview(path, options);
   const response = await fetch(path, {
     ...options,
     cache: "no-store",
-    credentials: "omit",
+    credentials: browserSession ? "same-origin" : "omit",
     redirect: "error",
-    headers: { ...options.headers, Authorization: "Bearer " + token.value },
+    headers: {
+      ...options.headers,
+      ...(browserSession ? { "X-EKA-Demo": "browser" } : { Authorization: "Bearer " + token.value }),
+    },
   });
   const body = await response.json();
   if (!response.ok) {
-    throw new Error(body.error?.message || "The request failed.");
+    const message = browserSession && response.status === 401
+      ? "Your demo session has expired. Reload the page to continue."
+      : body.error?.message || "The request failed.";
+    throw Object.assign(new Error(message), { status: response.status });
   }
   return body;
 }
@@ -93,26 +120,46 @@ function renderAnswer(body) {
     const links = node("ul", "", result);
     for (const id of claim.evidence_ids) {
       if (!evidence.has(id) || !/^[a-f0-9]{64}$/.test(id)) continue;
-      const path = "/v1/evidence/" + id;
+      const path = (browserSession ? "/demo/evidence/" : "/v1/evidence/") + id;
       const link = node("a", evidence.get(id).title, node("li", "", links));
-      link.href = path;
+      link.href = window.ekaPreview ? "#source" : path;
       link.addEventListener("click", event => showEvidence(event, path));
     }
   }
 }
 
-form.addEventListener("submit", async event => {
-  event.preventDefault();
+function clearAnswer() {
   pendingEvidence?.abort();
   result.replaceChildren();
   source.replaceChildren();
   source.hidden = true;
+}
+
+role.addEventListener("change", async () => {
+  clearAnswer();
+  button.disabled = true;
+  role.disabled = true;
+  try {
+    await request("/demo/session?role=" + encodeURIComponent(role.value), { method: "POST" });
+    status.textContent = "";
+    button.disabled = false;
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    role.disabled = false;
+  }
+});
+
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  clearAnswer();
   const body = { question: question.value.trim() };
   if (firmware.value.trim()) body.firmware = firmware.value.trim();
   button.disabled = true;
+  role.disabled = true;
   status.textContent = "Checking evidence…";
   try {
-    renderAnswer(await request("/v1/query", {
+    renderAnswer(await request(browserSession ? "/demo/query" : "/v1/query", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -122,5 +169,8 @@ form.addEventListener("submit", async event => {
     status.textContent = error.message;
   } finally {
     button.disabled = false;
+    role.disabled = false;
   }
 });
+
+initialize();

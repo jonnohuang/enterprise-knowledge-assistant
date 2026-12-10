@@ -54,14 +54,13 @@ export EKA_DATABASE="$HOME/.local/share/eka/eka23-campaign-r1/index.db"
 export EKA_DEVELOPMENT_STATE="$HOME/.local/share/eka/eka23-development"
 export EKA_PROVIDER=gemini-development
 export EKA_GENERATION_MODEL=gemini-3.1-flash-lite
-export EKA_MODE=demo EKA_DEMO_PRINCIPAL=aster-operator
+export EKA_MODE=demo EKA_DEMO_PRINCIPAL=aster-operator EKA_BROWSER_SESSIONS=1
 EKA_DEMO_TOKEN=$(uv run --locked python -c 'import secrets; print(secrets.token_urlsafe(32))')
 export EKA_DEMO_TOKEN
 uv run --locked python -m src.eka.demo serve
 ```
 
-Open [the local demo](http://127.0.0.1:8000) and enter the runtime's demo
-token. Select firmware `2.1`, ask “A badge came out wrong. What container
+Open [the local demo](http://127.0.0.1:8000). Select firmware `2.1`, ask “A badge came out wrong. What container
 does it go in and what paperwork goes on it?”, and open the citation links.
 Ask “Can I copy the front and back onto one badge in the same job?” with
 the same firmware to see an abstention. The browser accepts exact

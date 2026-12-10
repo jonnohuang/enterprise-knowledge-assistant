@@ -12,9 +12,10 @@ at the repo's pinned version (0.13.13), then run from the checkout:
 ```
 
 The default offline demo builds its sample index on first launch. Open
-[localhost:8000](http://127.0.0.1:8000), paste the printed token, and choose
-a sample question. Stop with `./scripts/stop-demo.sh`. Use `--port 8001`
-if port 8000 is busy.
+[localhost:8000](http://127.0.0.1:8000) and choose a sample question. Try the
+escalation question as a support operator and as an escalation operator.
+Stop with `./scripts/stop-demo.sh`. Use `--port 8001` if port 8000 is busy.
+On Windows, follow the Linux steps in WSL2. Native Windows is deferred.
 
 **Hosted with your own Gemini key.** Export `GEMINI_API_KEY` or copy
 [`.env.example`](.env.example) to `.env` and fill in the key. Run
@@ -26,6 +27,10 @@ training-timer sample. Compatible indexes are reused. Stop with
 `./scripts/start-demo.sh --sandbox` and `./scripts/stop-demo.sh --sandbox`.
 The launcher reuses the sandbox's hosted index and credential and checks
 the forwarded UI through Mac localhost.
+
+**Static browser preview.** Run the recorded, interactive demo locally using
+the [preview instructions](docs/PAGES-PREVIEW.md). It replays checked-in
+synthetic results and is ready for GitHub Pages review.
 
 ## Project guides
 

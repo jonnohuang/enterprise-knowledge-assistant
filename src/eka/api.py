@@ -27,6 +27,7 @@ from starlette.requests import ClientDisconnect
 
 from .campaign import HOSTED_QUERY_SECONDS, TOP_K, HostedRuntime
 from .corpus import _principal_params
+from .demo_session import COOKIE, LIFETIME, OFFLINE_SAMPLES, DemoSessions, require_browser
 from .development import DevelopmentRuntime
 from .egress import CampaignFailure
 from .embeddings import EmbeddingError, OfflineEmbedding
@@ -100,6 +101,7 @@ class DemoConfig:
     token: str = field(repr=False)
     allow_read: bool = True
     provider: Literal["offline", "gemini", "gemini-development", "gemini-sample"] = "offline"
+    browser_sessions: bool = False
 
     def __post_init__(self):
         if (
@@ -123,6 +125,7 @@ class DemoConfig:
             os.environ.get("EKA_DEMO_PRINCIPAL", ""),
             os.environ.get("EKA_DEMO_TOKEN", ""),
             provider=os.environ.get("EKA_PROVIDER", "offline"),
+            browser_sessions=os.environ.get("EKA_BROWSER_SESSIONS") == "1",
         )
 
 
@@ -216,9 +219,9 @@ class LocalHTTPBoundary:
         request.state.request_id = str(uuid4())
         route = (
             "query"
-            if scope["path"] == "/v1/query"
+            if scope["path"] in {"/v1/query", "/demo/query"}
             else "evidence"
-            if scope["path"].startswith("/v1/evidence/")
+            if scope["path"].startswith(("/v1/evidence/", "/demo/evidence/"))
             else "other"
         )
         hosted_query = self.hosted and route == "query"
@@ -294,6 +297,11 @@ def create_app(
     forward_peer: str | None = None,
 ):
     config = config if config is not None else DemoConfig.from_env()
+    sessions = (
+        DemoSessions(config.principal_id, offline=config.provider == "offline")
+        if config.browser_sessions
+        else None
+    )
     if config.provider != "offline":
         if hosted is None:
             runtime = {
@@ -372,6 +380,9 @@ def create_app(
         account: Annotated[str, Depends(principal)],
         body: Annotated[QueryBody, Depends(read_query)],
     ):
+        return run_query(request, account, body)
+
+    def run_query(request, account, body):
         with service_errors(), VectorStore(config.database, read_only=True) as store:
             build = current_build(store)
 
@@ -406,6 +417,9 @@ def create_app(
         responses=responses(401, 403, 404, 422, 503, 504),
     )
     def evidence(evidence_id: str, account: Annotated[str, Depends(principal)]):
+        return read_evidence(account, evidence_id)
+
+    def read_evidence(account, evidence_id):
         with service_errors(), VectorStore(config.database, read_only=True) as store:
             try:
                 build = current_build(store)
@@ -424,6 +438,50 @@ def create_app(
             if not unchanged:
                 raise HTTPException(404)
         return response
+
+    if sessions is not None:
+
+        def browser_principal(request: Request):
+            require_browser(request)
+            account = sessions.identity(request)
+            if account is None:
+                raise HTTPException(401)
+            if not config.allow_read:
+                raise HTTPException(403)
+            return account
+
+        @app.get("/demo/session", include_in_schema=False)
+        def browser_session(request: Request):
+            require_browser(request)
+            return sessions.describe(sessions.identity(request))
+
+        @app.post("/demo/session", include_in_schema=False)
+        def select_role(request: Request, role: str | None = None):
+            require_browser(request)
+            role = role if role is not None else sessions.identity(request) or sessions.default
+            response = JSONResponse(sessions.describe(role))
+            response.set_cookie(
+                COOKIE,
+                sessions.issue(role),
+                max_age=LIFETIME,
+                httponly=True,
+                samesite="strict",
+                secure=request.url.scheme == "https",
+                path="/demo",
+            )
+            return response
+
+        @app.post("/demo/query", include_in_schema=False)
+        def browser_query(
+            request: Request,
+            account: Annotated[str, Depends(browser_principal)],
+            body: Annotated[QueryBody, Depends(read_query)],
+        ):
+            return run_query(request, account, body)
+
+        @app.get("/demo/evidence/{evidence_id}", include_in_schema=False)
+        def browser_evidence(evidence_id: str, account: Annotated[str, Depends(browser_principal)]):
+            return read_evidence(account, evidence_id)
 
     @app.get("/", include_in_schema=False)
     def page():
@@ -461,18 +519,7 @@ def create_app(
                 if case["principal"] == config.principal_id
                 else []
             )
-        return [
-            {
-                "label": "Answer with a citation",
-                "question": "What does E42 mean?",
-                "firmware": "2.3",
-            },
-            {
-                "label": "Abstain when a fact is missing",
-                "question": "What is the warranty?",
-                "firmware": "2.3",
-            },
-        ]
+        return OFFLINE_SAMPLES
 
     @app.get("/ui.js", include_in_schema=False)
     def script():

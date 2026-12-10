@@ -53,11 +53,7 @@ local_guest() {
 }
 
 show_demo() {
-    case "$token" in
-        ''|*[!A-Za-z0-9_-]*) fail "The launcher did not return a valid demo token." ;;
-    esac
-    [ "${#token}" -eq 43 ] || fail "The launcher did not return a valid demo token."
-    printf 'Open %s and paste this demo access token:\n%s\n' "$url" "$token"
+    printf 'Open %s\n' "$url"
     printf 'Select a sample question, then choose Ask EKA.\n'
     if [ "$(uname -s)" = Darwin ]; then
         open -a "Google Chrome" "$url" 2>/dev/null || open "$url" || :
