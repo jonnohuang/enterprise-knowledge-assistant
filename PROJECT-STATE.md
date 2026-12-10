@@ -709,22 +709,90 @@ report before a full development run. Freeze the prompt and record the
 development decision before opening holdout. Keep R1 and recovery
 reports separate.
 
-**Pending implementation and approval.** Add the recovery-only ledger
-lane and phase runner behind a new, explicit EAEP authorization binding
-the checked recovery proposal, original ledger identity and execution
-SHA. Add an atomic, append-only recovery activation that preserves R1's
-halt flag and original attempts, caps recovery reservations by phase and
-by the original aggregate ceilings, keeps the existing index read-only,
-and refuses any second activation or replay of a claimed phase. Persist
-new halt reasons, independent configuration and report digests, and
-require the completed preceding phase's report digest before opening the
-next phase. Preserve hard stops and require further EAEP authority after
-another availability failure. Add focused tests for authorization,
-conservation, crash, replay and phase-order failures. Verify current
-quota and Free-tier billing headroom before any approved dispatch.
-Hosted prompt effectiveness remains unmeasured. No Gemini requests were
-made, and the original ledger, index and frozen evaluation artifacts
-were left intact. All 110 focused tests passed, and redacted source
-and history scans reported zero findings. The checkpoint runs through
-[Readiness](.github/workflows/readiness.yml) and the
-[offline container workflow](.github/workflows/offline-container.yml).
+The offline checkpoint passed all 110 focused tests, redacted source
+and history scans, Readiness and Linux x64 container CI. Cloud Chat
+accepted the checkpoint at `7e45baf4b1296ac43ca24f71d0582f3562116093`.
+
+### EKA 2.3 recovery implementation
+
+The recovery runner uses the completed R1 index through read-only SQLite
+connections. The phase runner checks the exact index digest, checks its
+file identity before dispatch and verifies the active build and corpus.
+An authorization must match the original manifest, index, ledger ID, R1
+history and partial report, and bind the approved recovery proposal to
+one clean execution SHA. Regular R1 dispatch remains disabled.
+
+The original halt flag, slots and attempt history stay intact. The
+recovery runner adds one activation and appends phase claims, outcome
+digests, new attempts and any terminal stop to the same SQLite ledger.
+It reserves against the original aggregate limits, the recovery proposal
+and the current phase. Reservations survive interruption. A claimed
+phase cannot be replayed, including after a crash before its report
+was recorded. Recovery records a terminal halt on availability, quota,
+timeout, security, index integrity or budget failure. The trusted
+operator retains custody of the local ledger, index and reports and
+prevents rollback or duplication.
+
+**Proposed authorization.** Approve proposal SHA-256
+`25489fca0196a130e79ee8332cacc332e1382fc7086f692ac005487a1e3916c2`
+for the existing synthetic-only model pair and Docker custom-secret
+route, six-second pacing, concurrency one, zero retries, zero fallback,
+and zero actual spend. The 488 attempts include 244 count requests,
+80 query embeddings and 164 generation calls. The ceilings are
+440,320 reserved inference tokens and 212,992,000 nano-USD ($0.212992)
+paid-tier equivalent. The proposal leaves 202 attempts, 177,920 tokens
+and 85,824,000 nano-USD of unused original headroom. A single browser
+demonstration after evaluation would fit at four additional attempts,
+2,816 tokens and 1,318,400 nano-USD, but the proposal omits it to keep
+the allowance evaluation-only.
+
+Before activation, EAEP must issue a new reference. A reviewed
+activation successor sets `RECOVERY_REFERENCE` in `src/eka/recovery.py`.
+After CI passes for that clean execution SHA, the trusted owner places
+`recovery-authorization.json` in the existing private campaign directory
+with mode `0600`. Its fields are `reference`, `proposal_sha256` and
+`execution_sha`, matching the authorization, proposal and exact
+activation commit. Retain the existing ledger and index files. Confirm
+current Free-tier billing and quota before each phase. Count all count
+calls against their model and project limits. The validation window
+needs eight generation-model requests. Each full phase needs 80
+embedding-model and 160 generation-model requests, and 240 total if
+there is a shared project cap. Account for other traffic and use a
+verified provider reset between phases when needed.
+
+After authorization, use `python -m src.eka.recovery --phase validation
+--output PATH` for the four curated development cases. The report must
+show both complete expected answers using exact authorized excerpts from
+all required evidence groups, with valid citations and one evidence ID
+per claim. The missing-fact and conflicting-source cases must abstain
+with `insufficient_evidence` and `conflicting_evidence` respectively.
+Any protocol failure or security violation blocks this gate. The owner
+must also confirm correctness and completeness for all four cases in a
+decision JSON with `phase: "validation"`, `reviewer`, `report_sha256`
+and `cases_correct_and_complete` mapping all four frozen case IDs to
+`true`. The development invocation takes that file as `--decision PATH`
+alongside `--phase development --output PATH`.
+
+Before holdout, retain the complete development report, review its
+results and record the configuration freeze. The holdout decision JSON
+has `phase: "development"`, `reviewer`, the exact development
+`report_sha256` and `freeze_configuration_for_holdout: true`. Supply
+it to `--phase holdout --output PATH --decision PATH`. Use a fresh,
+private report path outside the checkout each time. Keep the decision
+files with their reports. Report and decision digests are stored in
+the recovery ledger. Scores remain phase-specific. Use the existing
+report-bound owner review procedure for semantic scoring. If unexpected
+charges or another hard stop occurs, use `python -m src.eka.recovery --stop`
+when recovery is active and preserve the evidence. Any further action
+after a terminal stop requires a new EAEP decision.
+
+**Current state.** The recovery authorization reference is unset.
+Read-only preflight matched the preserved R1 files and no Gemini requests
+were made. Mocked phase testing covers authorization, conservation,
+validation gating, crash/replay, phase order and read-only index reuse.
+Hosted validation, fresh quota and billing evidence, and explicit EAEP
+recovery authorization remain pending.
+
+Local verification passed all 285 tests, including 16 focused recovery
+cases, and redacted working-source and history scans. Read-only preflight
+left the real ledger and index file hashes identical before and after.

@@ -90,7 +90,7 @@ class UsageLedger:
             if row is None or (expected_id is not None and row[0] != expected_id):
                 raise ValueError("Campaign ledger identity mismatch")
             self.ledger_id = row[0]
-            self.require_active(db)
+            self._check_original(db)
 
     @classmethod
     def open_approved(cls, path: Path, campaign, expected_id: str):
@@ -140,15 +140,18 @@ class UsageLedger:
                 raise CampaignFailure("limit") from None
             yield
 
-    def require_active(self, db):
+    def _check_original(self, db, *, halted=0):
         if db.execute(
             "SELECT manifest, ledger_id, halted FROM campaign WHERE id = 1"
         ).fetchone() != (
             self.manifest_hash,
             self.ledger_id,
-            0,
+            halted,
         ):
             raise CampaignFailure("limit")
+
+    def require_active(self, db):
+        self._check_original(db)
 
     def claim(self, slot):
         with closing(self.connect()) as db, db:
@@ -212,27 +215,32 @@ class UsageLedger:
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             self.require_active(db)
-            count, used_tokens, used_cost = db.execute(
-                "SELECT count(*), coalesce(sum(reserved_tokens), 0), coalesce(sum(reserved_cost), 0) "
-                "FROM attempts"
-            ).fetchone()
-            used_stage = db.execute(
-                "SELECT count(*) FROM attempts WHERE stage = ?", (stage,)
-            ).fetchone()[0]
-            if (
-                count >= self.budget["attempts"]
-                or used_stage >= self.budget[stage]
-                or used_tokens + tokens > self.budget["reserved_tokens"]
-                or used_cost + cost > self.budget["reserved_nano_usd"]
-            ):
-                raise CampaignFailure("exhausted")
+            self._check_reservation(db, stage, tokens, cost)
             return db.execute(
                 "INSERT INTO attempts(stage, started, reserved_tokens, reserved_cost) VALUES (?, ?, ?, ?)",
                 (stage, time(), tokens, cost),
             ).lastrowid
 
+    def _check_reservation(self, db, stage, tokens, cost):
+        count, used_tokens, used_cost = db.execute(
+            "SELECT count(*), coalesce(sum(reserved_tokens), 0), coalesce(sum(reserved_cost), 0) "
+            "FROM attempts"
+        ).fetchone()
+        used_stage = db.execute(
+            "SELECT count(*) FROM attempts WHERE stage = ?", (stage,)
+        ).fetchone()[0]
+        if (
+            count >= self.budget["attempts"]
+            or used_stage >= self.budget[stage]
+            or used_tokens + tokens > self.budget["reserved_tokens"]
+            or used_cost + cost > self.budget["reserved_nano_usd"]
+        ):
+            raise CampaignFailure("exhausted")
+
     def finish(self, attempt, elapsed_ms, outcome, input_tokens, output_tokens, diagnostic=None):
         with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            self._check_finish(db, attempt)
             db.execute(
                 "UPDATE attempts SET elapsed_ms=?, outcome=?, input_tokens=?, output_tokens=? WHERE id=?",
                 (elapsed_ms, outcome, input_tokens, output_tokens, attempt),
@@ -248,7 +256,10 @@ class UsageLedger:
                     ),
                 )
 
-    def stop(self):
+    def _check_finish(self, db, attempt):
+        pass
+
+    def stop(self, reason=None):
         with closing(self.connect()) as db, db:
             db.execute("UPDATE campaign SET halted=1")
 
@@ -305,7 +316,7 @@ class CampaignTransport:
     ):
         encoded = json.dumps(payload, separators=(",", ":"))
         if len(encoded) > _MAX_REQUEST_BYTES:
-            self.ledger.stop()
+            self.ledger.stop("security")
             raise CampaignFailure("security")
         guard = dispatch_guard.get()
         if guard is None:
@@ -372,7 +383,7 @@ class CampaignTransport:
                 return self._dispatch(request, timeout_seconds, deadline)
             except CampaignFailure as exc:
                 if exc.reason not in {"limit", "protocol"}:
-                    self.ledger.stop()
+                    self.ledger.stop(exc.reason)
                 raise
 
     def _dispatch(self, request, timeout, deadline):

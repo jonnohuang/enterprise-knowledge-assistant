@@ -145,16 +145,20 @@ def evidence_groups(row, docs):
     return [bool(set(fact["acceptable_evidence"]) & docs) for fact in row["facts"]]
 
 
-def evaluate_case(runtime, database, row, stage, ranked):
+def evaluate_case(runtime, database, row, stage, ranked, *, index_fence=None):
     started = monotonic()
     campaign = runtime.campaign
     case = Case.from_row(row)
     outcome = {"case": case.id, "stage": stage, "answerable": row["answerable"]}
     try:
+        if index_fence is not None:
+            index_fence()
         with VectorStore(database, read_only=True) as store:
             build = campaign.verify_index(store, runtime.embedding)
 
             def guard():
+                if index_fence is not None:
+                    index_fence()
                 if store.current_build(runtime.embedding) != build:
                     raise IndexUnavailable("Index changed before provider dispatch")
 
