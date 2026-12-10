@@ -88,3 +88,8 @@ The application image and smoke run through the approved Docker route.
 They verify non-root startup, liveness, readiness, query, evidence,
 restart, persistence and shutdown. See the commands and browser handoff
 in the [offline acceptance guide](docs/OFFLINE-ACCEPTANCE.md).
+
+The [Offline container acceptance workflow](.github/workflows/offline-container.yml)
+runs the same scripts on a native Ubuntu x64 runner when dispatched on
+`main`. It uses a single ten-minute job with read-only repository permissions,
+pinned actions and no dependency cache or image publication.

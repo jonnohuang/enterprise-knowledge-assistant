@@ -1,0 +1,38 @@
+name: Offline container acceptance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eka-offline-container-acceptance
+  cancel-in-progress: true
+
+jobs:
+  linux-x64:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: '0.13.13'
+          enable-cache: false
+      - name: Build and smoke on native Linux x64
+        shell: bash
+        run: |
+          test "$(uname -m)" = x86_64
+          test "$(docker version --format '{{.Server.Arch}}')" = amd64
+          uv python install
+          uv venv "$RUNNER_TEMP/eka-build"
+          export PATH="$RUNNER_TEMP/eka-build/bin:$PATH"
+          python3.14 -c 'import sys; assert sys.version_info[:3] == (3, 14, 10)'
+          python3.14 -m ensurepip
+          sh scripts/build-image.sh
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' eka:offline)" = linux/amd64
+          sh scripts/smoke-image.sh

@@ -178,7 +178,21 @@ Native Linux ARM64 application build and smoke passed on Docker Engine
 `sha256:2542a6f5a69fe737db105824f6fe5ff29d42d985c7853426d92b1b843d79111c`.
 The smoke verified startup, liveness,
 readiness, query, evidence, denial, stale citations, restart, volume
-persistence and graceful shutdown. Remaining review gates are host browser
-interaction, Linux x64 container execution, and independent Cloud Chat and
-EAEP acceptance. Hosted inference, semantic quality and production deployment
-remain outside the EKA 1 offline milestone.
+persistence and graceful shutdown. This evidence is carried forward for EKA 1
+acceptance.
+
+Cloud Chat independently accepted EKA 1.6 at offline engineering scope at
+[d5d672ca3c7fe750bf563872d67d75568b6a3d9f](https://github.com/jonnohuang/enterprise-knowledge-assistant/commit/d5d672ca3c7fe750bf563872d67d75568b6a3d9f).
+Hosted [Readiness run 48443708529](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48443708529)
+passed both jobs, all 138 pytest cases, and both redacted Gitleaks scans
+with zero leaks. The repository-local Git configuration, resolved identity and
+published commit identify Jonathan Huang
+(`1960282+jonnohuang@users.noreply.github.com`) as both author and committer,
+with Codex credited as co-author.
+
+Browser acceptance awaits Jonathan's host results. EAEP milestone acceptance
+remains open. The frozen holdout retains 2/8 (25%) scripted correctness and
+all baseline failures. Hosted semantic quality and human claim support remain
+unmeasured. Hard worker cancellation, hosted inference and production
+deployment remain outside this milestone. See the
+[acceptance guide](docs/OFFLINE-ACCEPTANCE.md).
