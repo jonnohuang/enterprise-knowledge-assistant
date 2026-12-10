@@ -23,7 +23,7 @@ from .campaign import (
 from .hosted import MAX_OUTPUT_TOKENS, RECOVERY_INSTRUCTION
 
 # A reviewed activation successor must name a new EAEP reference here.
-RECOVERY_REFERENCE: str | None = None
+RECOVERY_REFERENCE: str | None = "EAEP-2026-12-10-EKA23-RECOVERY-R1"
 R1_REFERENCE = "EAEP-2026-12-09-EKA23-CAMPAIGN-R1"
 R1_ROOT = Path("/home/agent/.local/share/eka/eka23-campaign-r1")
 R1_ATTEMPTS = 194
