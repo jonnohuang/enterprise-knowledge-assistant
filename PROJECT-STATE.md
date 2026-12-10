@@ -385,6 +385,15 @@ from the responses. A provider may finish processing a request after it
 times out locally. No further provider requests were made to obtain
 accounting data, and the approved eight-attempt allowance was exhausted.
 
+The owner's Google AI Studio dashboard for the dedicated Free-tier project
+reported eight requests, 177 input tokens (25 embedding and 152 Flash-Lite),
+118 output tokens and a 100% success rate. Request and input-token totals
+reconcile exactly with A2. The provider-reported output and success rate
+support completed generation despite the local timeout. The response version
+and grounding remain unverified. The approved reference rates give a
+paid-tier equivalent of $0.00021875. Expected actual spend is $0 on the Free
+tier. A separate billing total has yet to be observed.
+
 Cloud Chat accepted the A2 authentication, preflight, embeddings, budget
 enforcement and timeout evidence. The scoped timing revision keeps five
 seconds for preflight and embedding, allows 30 seconds for generation and
