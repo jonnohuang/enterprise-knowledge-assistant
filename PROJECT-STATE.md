@@ -400,3 +400,39 @@ seconds for preflight and embedding, allows 30 seconds for generation and
 reports elapsed milliseconds per attempted provider stage. Request ordering,
 cleanup and reservations are unchanged. The next single smoke is ready to
 use the persistent sandbox placeholder once renewal covers the new commit.
+
+### A3 hosted smoke accepted
+
+EAEP amendment `EAEP-2026-12-09-EKA22-GEMINI-SMOKE-01-A3` covered both
+runs in `eka-dev` through the persistent Docker custom-secret route.
+The frozen fixture and request ceilings were unchanged.
+
+| Experiment and code | Window (PST, Dec 9) | Result |
+| --- | --- | --- |
+| 1 · `f41abe07f496a21fa8c4680c7cf7a72ec5e36042` | 22:27:46–22:27:49 | Five preflight checks and both embeddings passed. Generation responded in 826 ms with the expected Flash-Lite identity, but the runner rejected the response and retained no generation usage. The preflight measured 15 document, 10 query and 157 generation input tokens. |
+| 2 · `ffffc99ca2d6d57708f0760201c41fd60bce3d10` | 22:30:15–22:30:25 | Accepted. All five preflight checks and both embeddings passed. `modelVersion` was `gemini-3.1-flash-lite`. The single generation call returned in 8,475 ms and the expected full excerpt and citation passed grounding checks. |
+
+Between runs, a synthetic regression reproduced rejection of Google's
+documented `thoughtSignature` on a final text part. The correction
+validates and discards that opaque metadata and continues strict validation
+of the answer. Experiment 2 confirmed the signature was present. Experiment
+1's original response shape was not retained. The correction passed 102
+focused tests, [Readiness and Gitleaks](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48487749021)
+and [Linux x64 container acceptance](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48487748932).
+[Google response schema](https://github.com/googleapis/googleapis/blob/master/google/ai/generativelanguage/v1beta/content.proto)
+
+The persistent ledger reserved both experiments before dispatch. Aggregate
+use was **2 of 5 experiments, 16 of 40 attempts, 13,312 of 33,280 reserved
+inference tokens, and 4,198,400 of 10,500,000 reserved nano-USD**. Each run
+used five preflight and three inference requests. Dispatch stopped at
+acceptance with no retry or fallback.
+
+Successful-run generation usage was **155 input and 121 output tokens**
+including thinking. The 155 matched its exact preflight generation count.
+Each run's embedding preflight counted 25 input tokens. Across both runs,
+the preflight counts total 362 input tokens, including 50 for embedding and
+312 for generation. The successful run's measured input and reported output
+give a $0.000224 paid-tier equivalent at the approved rates. Experiment 1
+output and A3 dashboard aggregates are unavailable. Actual spend was expected
+to be $0 on the approved Free-tier project. An independent A3 billing total
+has yet to be observed.
