@@ -494,3 +494,33 @@ failures are retained as diagnostics. Semantic support and correctness
 remain unmeasured. The proposed manifest
 SHA-256 is
 `7ee5df84f948720d20271866deda39844e60dfe53b7873da5ecca834d74183e5`.
+
+### EKA 2.3 independent review corrections
+
+Cloud Chat accepted the offline integration direction, frozen benchmark
+structure and campaign totals at `5bf4f0a895c3ada705614f965e5d5d7e2eb6c5ba`
+and identified the pre-activation corrections. The evaluator now claims
+an eligible round before opening or building the index. Live activation
+requires the approved manifest and pre-initialized ledger identity, and
+checks file and directory ownership and permissions before access to the
+credential route. Trusted operators must protect the same ledger from
+deletion, replacement and rollback.
+
+The corrected manifest SHA-256 is
+`186399f25de6f65acfacc20eb0f324352f000dc9fbcf745396a7f0c23f8ebbd0`.
+The aggregate maxima of 884 attempts, 668,416 reserved inference tokens
+and 316,198,400 nano-USD are preserved. The candidate cadence is six seconds
+between all attempts, including countTokens. Split execution at completed
+phase boundaries with one persistent ledger and index. Verify the dedicated
+Free-tier project's available request and token quotas, quota reset and
+billing in the operator console before activation. See the
+[quota window plan](docs/HOSTED-CAMPAIGN.md#project-quota-windows).
+
+The r1 holdout is frozen, source-visible and excluded from tuning. Clean
+historical mock counts and failures are preserved in the
+[redacted aggregate](evaluation/hosted-r1/evidence/mock-6821c42.json). Both
+corrected mock replays matched the historical stage metrics and failure
+counts. The 141 focused tests, Ruff and redacted local scans passed. The
+[proposed review protocol](docs/HOSTED-CAMPAIGN.md#individual-developer-semantic-review)
+distinguishes owner, AI-assisted and independent human review. Gemini
+requests and spend during the correction were both zero.

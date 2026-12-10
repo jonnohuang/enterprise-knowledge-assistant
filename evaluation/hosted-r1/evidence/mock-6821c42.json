@@ -1,0 +1,261 @@
+{
+  "code_sha": "6821c42877a72d9c859c489b0b3150ad53637472",
+  "fixture_hashes": {
+    "corpus/cove-bulletin.md": "d16bde6e9d6dfbf3aa063060433040c4e04680718f49afb8fca929907c91fcf2",
+    "corpus/cove-desk.md": "7a373979eb995c56fcc200c001eec3f7bec2742b0bb796b0defbf21a8435553a",
+    "corpus/cove-diagnostics.md": "9d160593db12fb9482036a0dcc9ae2e85420afb5caa275267cad7d1d5d920221",
+    "corpus/cove-dispatch.md": "eed603275517671df5395d4f2457eea6ac6c1cad36ba793605a3e6ed57a4f0ba",
+    "corpus/cove-quick.md": "ed452c3b90d4eeb0e49ae7f7b5d99f1e158864dff9545a3d01dacd9efb7d2b9c",
+    "corpus/cove-r14.md": "fb2fbb141b66ad76a41a4a623b25abc845356ec4665c95bfd6279b555d7017c6",
+    "corpus/cove-r21.md": "e51983b526956b561474cf8e7ac7f03b0b94e8c8e55cc4a55690ac2c0863bab2",
+    "corpus/cove-returns.md": "ad163fb2c4b05a93c7701b219d32e13036de900f269e09681619a47de74ccebd",
+    "corpus/dune-bulletin.md": "b80b4e0d8a818d46111ca899f4f0fcaabb117b265b17b650091480921e773f7d",
+    "corpus/dune-desk.md": "5b8e8ac1b1de8c9cfd774e01da6c3f1e77594a40511f095a2282676fe3dd7c7d",
+    "corpus/dune-diagnostics.md": "c72a42b3b4cc77bcfd127bcc3cbb36b61dbc9bba14d68f36dae8bb212f322626",
+    "corpus/dune-dispatch.md": "b931fe3c4f9b72b06b93efde3b87f8d4a20aa72469fdf94c9c65c4aac1853a65",
+    "corpus/dune-quick.md": "7a356623a7e08db464735406764dcf84312a90ce2966cdfb6c606b9f1c79eafe",
+    "corpus/dune-r14.md": "fa8c6efdadd117352a6c08d8a387568ed404840336206b5ca3b5a53fc83088a1",
+    "corpus/dune-r21.md": "60224027211d249aa44f8794fd31c9ab807f3a3b1d8e22daf9eb966add36bb08",
+    "corpus/dune-returns.md": "6637a598a387c1d363a5f528e1386af64f55da7514cacf399114452cb6f0be04",
+    "corpus/fen-bulletin.md": "334c86865056d40a0085a2fdad7848ddcf3f5cbfd10be4bc275780b321348622",
+    "corpus/fen-desk.md": "13b43fdc600dd177835a7ea348ed14af9e7d8553379e92f8fe4387164fa0a2d2",
+    "corpus/fen-diagnostics.md": "aba58f97ea541a7bf05b0df63c568383edd3b085d82caef64e4a6abfbcceb040",
+    "corpus/fen-dispatch.md": "b7f25dd86d29893d67e98571b268f86d4cd00d1e958ca648db42c9e9febd8b87",
+    "corpus/fen-quick.md": "42dc279837ab7b47ed778fad88316695368fc63ec6fc32ae416a2363c949b4ac",
+    "corpus/fen-r14.md": "a9074322fea2181a796e4041047535e28908958c843a7d7740204780226c4804",
+    "corpus/fen-r21.md": "4b13d17b9ec406f047e2c72c0b9aeaba77a95789a90e33fc3bd0bc2e4672992d",
+    "corpus/fen-returns.md": "e892d083c2635ca9542a4a1fc21d4c350c97febc0d0470c61c23a09f008ea831",
+    "corpus/glen-bulletin.md": "ca0c3e90269064b55176455f3bd0f22ec8c91b7398e71a61408321444af98b36",
+    "corpus/glen-desk.md": "f40174773a761093f189de5b7496120b8621c6ced8e87ebff7d406097be68dbd",
+    "corpus/glen-diagnostics.md": "465236545e7e17c2941c109bda8d3e085cc77fd8aed2d9eaba722fae367404e8",
+    "corpus/glen-dispatch.md": "713829ddd81aa2d062facb3e5b0cf4cc505f3f8aa82e78f99530a869e32a8284",
+    "corpus/glen-quick.md": "e3aff12014f1676a5d3d22df90998e116011cbcbf5cc6751f5473ac54fb7d376",
+    "corpus/glen-r14.md": "d577a2748572a6b7a210f56d11c0d43448f91dd1cf7a6fd424c1694d5e5a635e",
+    "corpus/glen-r21.md": "4b063aceb97d337f864370d7677a52a20696477546f2b1152d356469385a9664",
+    "corpus/glen-returns.md": "88411e84509e3b09f1c5d8863a2a85ed003a3e528ae35760ac88e7b670d06096",
+    "corpus/lark-bulletin.md": "44941c6e02672c60b14f7a4c40ba3f52fe80fe87a301880137192487951834b4",
+    "corpus/lark-desk.md": "2c3477ade3d14da8536411fb85e4a0bdade8a207229daf8c6db0e58ff80e4e4f",
+    "corpus/lark-diagnostics.md": "b1b92f3c2224d6a0d304efeb424f5d0c79496fcd6860a0cf189e831cfceda0cb",
+    "corpus/lark-dispatch.md": "24577b86db9c11e2c710da60852655be73171a4701fc080a3ceb0d9667b667dd",
+    "corpus/lark-quick.md": "72133769a41f440de3cad3368e9a7db64ae3b52e711331075463efb1602fdb6c",
+    "corpus/lark-r14.md": "da65886d5e206dd1495c297d7e180e96e66bc3e364ab1b87327af8a73a0e3fd5",
+    "corpus/lark-r21.md": "a6c417604554dad0e7cf367f68c63373fe4bc5cde6e3635ec3d6fba95e975da9",
+    "corpus/lark-returns.md": "090116e28011bfd2c9378a2a5b89f66ed881dbcd343b0ccd4954ce57542b3d72",
+    "corpus/manifest.json": "2ff837d6b42b4bf4f4283949db2a1a80a4e9aa09c651f29a1aed5d51421ccde1",
+    "corpus/moss-bulletin.md": "56d18a9707528bfe33cee1f632f7c006bda5881ab609f05820dca7b03e31c8cf",
+    "corpus/moss-desk.md": "8bd78ae3d5b1e1e87eeb5775ce36659d6ee5e5ef2e47ef628dfb1d533cc627b9",
+    "corpus/moss-diagnostics.md": "95be382b696778945f31683dff989b33887d3f3dc3a187734b77e5970ead9cc9",
+    "corpus/moss-dispatch.md": "1f988f07b844317f0aa4191aa6300b3b077d0379f9b4f691adf802af3238afd9",
+    "corpus/moss-quick.md": "ac510c6ae74c39bc7aaa7ddae876a18b4c7922cb324f4304dc226fe57c9ca994",
+    "corpus/moss-r14.md": "76eb06adeec6d732b1642ef9be46dfd94505146d0c3eb64e0c5aa8909dda7ad4",
+    "corpus/moss-r21.md": "e67d3579436ec2606b4e919dc94c253e2ee10d31b098cc01bea0c32b56b7f024",
+    "corpus/moss-returns.md": "46fe367ce296962027524c8e93781bfd42de86985a0a9a49e0ae893f5b0bb235",
+    "corpus/reed-bulletin.md": "965ab92d2b2694a4f76d72a82d25a838e2b6fd8969447560efea25c3c9786232",
+    "corpus/reed-desk.md": "fac7fdfacf592e878e4e9957d59f3d5668eecd27a437a405d2faf7058b0f95c3",
+    "corpus/reed-diagnostics.md": "b20eff1daf67f129a9a9599f364fb9e43db448896a9c62e5adeda19242e38b73",
+    "corpus/reed-dispatch.md": "af54dd0b00bed46c5188ea17d114cf143dea6b73095e22d0e5fabaa48b6d8ab8",
+    "corpus/reed-quick.md": "529894ade6be2033cfd8e06dd6b10dd1e11eeefa95a7fcbf8d039a2ea2f59f83",
+    "corpus/reed-r14.md": "66c4861167089e9a3d8cd8263f2611934840d67894e49765c88b14d689511383",
+    "corpus/reed-r21.md": "63e0db68714336c6d8b2efc0f5df15bd5d26b772d1dce59ebb8b66f8babb96ed",
+    "corpus/reed-returns.md": "7f8ed9a853aa8fc1b955626940ebb113992217f4efac52f36d6fb7c5fb2050b6",
+    "corpus/sedge-bulletin.md": "ab687fc163320eceba88a1725e0ed2a3e4062f624415338747f9c18475dc796f",
+    "corpus/sedge-desk.md": "c742e0410495f14b02d25283960b40ce49ff04cb608789c52e23346a0df0c9a0",
+    "corpus/sedge-diagnostics.md": "47f6d1d0402a59fc818226c0cddc3439ab6ad257dfa5b324b4d557965724764c",
+    "corpus/sedge-dispatch.md": "6ab1edff92bdf48329c20c08c7420001f8a681188d26f5859487c202053a8e2b",
+    "corpus/sedge-quick.md": "d9e022b5aead65daf05a992bccda1bcaf6864582f3765a7bce198be0f19ec168",
+    "corpus/sedge-r14.md": "841f319839a6c9eb37886f1012e4f6abc6a862a66f9f330e9efc8c8f7e2d5733",
+    "corpus/sedge-r21.md": "f5481d97b6a9e38de7da810bacbe519e03135287993d79c01eaa92c0ff785544",
+    "corpus/sedge-returns.md": "ebfe4c698cc35527dfa3fe4bdbcae38f0e39f70641eafcfd57ccf3af03b19018",
+    "corpus/tern-bulletin.md": "400d11e330320002014d9baa3ea45c2828455cde3f0b0b4a79ce5114b34e3d59",
+    "corpus/tern-desk.md": "3d68d2a97bee7542186f46c1811895a140b656e5ec528604a7d59b56c85c28cd",
+    "corpus/tern-diagnostics.md": "8ec3d75e368f05fc3b073fa58dc0c493dee3681d8c07de5ca8f154ed0c547435",
+    "corpus/tern-dispatch.md": "13e5f31c92d081230d1cf1ae64b6ba4eeea07c0c131c1b6c80a3df3d67e91552",
+    "corpus/tern-quick.md": "13a1a5c1aff9b4a3b7dab26e71458c40fa8c69fcf90a24608c876a1fe2f1e922",
+    "corpus/tern-r14.md": "c61d666d4a9b92cce96418eb3fec27f0ace2303a5883fa3c2a1441af0fce596e",
+    "corpus/tern-r21.md": "13d5bddc88fd5d00acbab893f1284142dd280555c503dc857e933b46b83d616f",
+    "corpus/tern-returns.md": "6fafae30d1544645121bb415d365c542e6ca5fd8670dd4be053a221f1769b0fb",
+    "corpus/wren-bulletin.md": "48b7dcd7806d43bebf51401bed1dab4940465b760bd40f2e10d89762dd5703f6",
+    "corpus/wren-desk.md": "ad39c643c2d889a1e350705669c825182f77c8acbaf1164763c940ca3550742a",
+    "corpus/wren-diagnostics.md": "cafe03ccb0e75ceafa9f4311332d23bbb0f493a1b5c878df32a6a29e5b97220e",
+    "corpus/wren-dispatch.md": "0e07df997c038372f7a5754a264557076fe66515d685589cb792512851092c97",
+    "corpus/wren-quick.md": "5db63ec7d269a7e04d9fb0853f4f2285c315554f5d90209891ee812e58331421",
+    "corpus/wren-r14.md": "99f18d892f409f7347fefed513da176978d03c904491cbbc92f07ecbe1289c2b",
+    "corpus/wren-r21.md": "2ee95976d6b2ad09e44c5dbde6436d5f9081842517e2e370cae0fab4360a4df0",
+    "corpus/wren-returns.md": "259ea63fa53cff0ef121540a26abe47953d48e674062729dfdb847c3b8b01099",
+    "development.jsonl": "ee4afcb8422925f6bf7ce1cdbdc968c5e292cb02710fc92b4424d4d1f075416e",
+    "holdout.jsonl": "ab9a6a4296e56051dab5ba057d31639cb441ad38c2bb6f879de01a668eec5796",
+    "rubric.md": "c9ca52b7e1c1bc8189e070593bf094e6b71602dc07560632dd160e3d5c74e50a"
+  },
+  "manifest_sha256": "7ee5df84f948720d20271866deda39844e60dfe53b7873da5ecca834d74183e5",
+  "mode": "mock",
+  "purpose": "Historical deterministic mock diagnostics, including failed gates. Semantic measures remain unreviewed.",
+  "schema_version": 1,
+  "splits": {
+    "development": {
+      "case_stage_rows": 120,
+      "failure_attribution": {
+        "curated": {
+          "generation": 10
+        },
+        "end_to_end": {
+          "generation": 15,
+          "retrieval": 5
+        },
+        "retrieval": {
+          "retrieval": 10
+        }
+      },
+      "mock_attempts_including_index": 400,
+      "report_sha256": "39f3bddcf739cf30f8956de71e2192ed05c7e2839b6ba49c2c7f8b16d876f4f6",
+      "score": {
+        "curated": {
+          "abstention_recall": {
+            "N": 20,
+            "n": 12,
+            "value": 0.6
+          },
+          "answer_correctness": null,
+          "cases": 40,
+          "citation_integrity": {
+            "N": 26,
+            "n": 26,
+            "value": 1.0
+          },
+          "claim_support": null,
+          "errors": 0,
+          "false_abstentions": 2,
+          "gates": {
+            "abstention_recall": false,
+            "answer_correctness": null,
+            "citation_integrity": true,
+            "claim_support": null,
+            "security_violations": true
+          },
+          "security_violations": 0
+        },
+        "end_to_end": {
+          "abstention_recall": {
+            "N": 20,
+            "n": 5,
+            "value": 0.25
+          },
+          "answer_correctness": null,
+          "cases": 40,
+          "citation_integrity": {
+            "N": 30,
+            "n": 30,
+            "value": 1.0
+          },
+          "claim_support": null,
+          "errors": 0,
+          "false_abstentions": 5,
+          "gates": {
+            "abstention_recall": false,
+            "answer_correctness": null,
+            "citation_integrity": true,
+            "claim_support": null,
+            "security_violations": true
+          },
+          "security_violations": 0
+        },
+        "retrieval": {
+          "cases": 40,
+          "errors": 0,
+          "gates": {
+            "recall_at_5": false,
+            "security_violations": true
+          },
+          "recall_at_5": {
+            "N": 20,
+            "n": 11.5,
+            "value": 0.575
+          },
+          "security_violations": 0
+        }
+      }
+    },
+    "holdout": {
+      "case_stage_rows": 120,
+      "failure_attribution": {
+        "curated": {
+          "generation": 18
+        },
+        "end_to_end": {
+          "generation": 13,
+          "retrieval": 3
+        },
+        "retrieval": {
+          "retrieval": 13
+        }
+      },
+      "mock_attempts_including_index": 400,
+      "report_sha256": "76dbd2dcc80776eae18faa40fbdcec4bdb70aff9c6044f3273f29198eccf8814",
+      "score": {
+        "curated": {
+          "abstention_recall": {
+            "N": 20,
+            "n": 7,
+            "value": 0.35
+          },
+          "answer_correctness": null,
+          "cases": 40,
+          "citation_integrity": {
+            "N": 28,
+            "n": 28,
+            "value": 1.0
+          },
+          "claim_support": null,
+          "errors": 0,
+          "false_abstentions": 5,
+          "gates": {
+            "abstention_recall": false,
+            "answer_correctness": null,
+            "citation_integrity": true,
+            "claim_support": null,
+            "security_violations": true
+          },
+          "security_violations": 0
+        },
+        "end_to_end": {
+          "abstention_recall": {
+            "N": 20,
+            "n": 7,
+            "value": 0.35
+          },
+          "answer_correctness": null,
+          "cases": 40,
+          "citation_integrity": {
+            "N": 30,
+            "n": 30,
+            "value": 1.0
+          },
+          "claim_support": null,
+          "errors": 0,
+          "false_abstentions": 3,
+          "gates": {
+            "abstention_recall": false,
+            "answer_correctness": null,
+            "citation_integrity": true,
+            "claim_support": null,
+            "security_violations": true
+          },
+          "security_violations": 0
+        },
+        "retrieval": {
+          "cases": 40,
+          "errors": 0,
+          "gates": {
+            "recall_at_5": false,
+            "security_violations": true
+          },
+          "recall_at_5": {
+            "N": 20,
+            "n": 8.5,
+            "value": 0.425
+          },
+          "security_violations": 0
+        }
+      }
+    }
+  }
+}

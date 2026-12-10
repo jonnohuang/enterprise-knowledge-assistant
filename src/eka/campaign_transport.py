@@ -6,8 +6,10 @@ import sqlite3
 from contextlib import closing, contextmanager
 from fcntl import LOCK_EX, LOCK_NB, flock
 from pathlib import Path
+from stat import S_IMODE, S_ISDIR, S_ISREG
 from subprocess import TimeoutExpired
 from time import monotonic, sleep, time
+from uuid import uuid4
 
 from .campaign import (
     COUNT_TIMEOUT_SECONDS,
@@ -46,6 +48,7 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS campaign (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     manifest TEXT NOT NULL,
+    ledger_id TEXT NOT NULL,
     halted INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS slots (name TEXT PRIMARY KEY);
@@ -64,21 +67,57 @@ CREATE TABLE IF NOT EXISTS attempts (
 
 
 class UsageLedger:
-    def __init__(self, path: Path, campaign, *, create=True):
-        self.path = path.resolve()
+    def __init__(self, path: Path, campaign, *, create=True, expected_id=None):
+        self.path = path.resolve() if expected_id is None else path
         self.manifest_hash = campaign.manifest_hash
         self.budget = campaign.plan()
+        self._file_identity = self._check_private_file() if expected_id is not None else None
         # A crash can consume a reservation, but cannot undo it. Keep the ledger off ephemeral storage.
         with closing(self.connect(create=create)) as db, db:
             if create:
                 db.executescript(_SCHEMA)
                 db.execute(
-                    "INSERT OR IGNORE INTO campaign(id, manifest) VALUES (1, ?)",
-                    (self.manifest_hash,),
+                    "INSERT OR IGNORE INTO campaign(id, manifest, ledger_id) VALUES (1, ?, ?)",
+                    (self.manifest_hash, uuid4().hex),
                 )
+            row = db.execute("SELECT ledger_id FROM campaign WHERE id = 1").fetchone()
+            if row is None or (expected_id is not None and row[0] != expected_id):
+                raise ValueError("Campaign ledger identity mismatch")
+            self.ledger_id = row[0]
             self.require_active(db)
 
+    @classmethod
+    def open_approved(cls, path: Path, campaign, expected_id: str):
+        if not expected_id:
+            raise ValueError("Approved campaign ledger identity is required")
+        return cls(path, campaign, create=False, expected_id=expected_id)
+
+    def _check_private_file(self):
+        try:
+            if not self.path.is_absolute() or self.path.resolve() != self.path:
+                raise ValueError("Campaign ledger path must be absolute and canonical")
+            directory = self.path.parent.lstat()
+            ledger = self.path.lstat()
+        except OSError:
+            raise ValueError("Approved campaign ledger is unavailable") from None
+        uid = os.geteuid()
+        if (
+            not S_ISDIR(directory.st_mode)
+            or directory.st_uid != uid
+            or S_IMODE(directory.st_mode) != 0o700
+            or not S_ISREG(ledger.st_mode)
+            or ledger.st_uid != uid
+            or S_IMODE(ledger.st_mode) != 0o600
+            or ledger.st_nlink != 1
+        ):
+            raise ValueError(
+                "Campaign ledger and directory must be private and owned by the runtime user"
+            )
+        return ledger.st_dev, ledger.st_ino
+
     def connect(self, *, create=False):
+        if self._file_identity is not None and self._check_private_file() != self._file_identity:
+            raise ValueError("Campaign ledger was replaced")
         if create:
             fd = os.open(self.path, os.O_CREAT | os.O_RDWR, 0o600)
             os.close(fd)
@@ -96,8 +135,11 @@ class UsageLedger:
             yield
 
     def require_active(self, db):
-        if db.execute("SELECT manifest, halted FROM campaign").fetchone() != (
+        if db.execute(
+            "SELECT manifest, ledger_id, halted FROM campaign WHERE id = 1"
+        ).fetchone() != (
             self.manifest_hash,
+            self.ledger_id,
             0,
         ):
             raise CampaignFailure("limit")

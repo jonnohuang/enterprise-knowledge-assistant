@@ -25,17 +25,27 @@ from .ingest import canonical_json, open_manifest
 from .retrieval import IndexUnavailable, VectorStore, indexed_evidence_id
 
 FIXTURES = Path(__file__).resolve().parents[2] / "evaluation" / "hosted-r1"
-HOSTED_QUERY_SECONDS = 52
+HOSTED_QUERY_SECONDS = 60
 TOP_K = 5
 PROFILE = EmbeddingProfile(EMBEDDING_PROFILE.name, EMBEDDING_PROFILE.dimension, "hosted-r1")
-# Live activation requires a reviewed change naming the new EAEP approval and manifest hash.
-LIVE_ALLOWANCE: tuple[str, str, Path] | None = None
 RATES = (150, 250, 1500)  # nano-USD, inherited EKA 2.2 planning rates
 EMBED_INPUT = 256
 GEN_INPUT = 2048
 CASE_TIMEOUT_SECONDS = 120
 COUNT_TIMEOUT_SECONDS = 5
-MIN_ATTEMPT_INTERVAL_SECONDS = 4
+MIN_ATTEMPT_INTERVAL_SECONDS = 6
+
+
+@dataclass(frozen=True)
+class LiveAllowance:
+    reference: str
+    manifest_sha256: str
+    ledger_path: Path
+    ledger_id: str
+
+
+# Bind the approved manifest to its pre-initialized ledger in a reviewed activation change.
+LIVE_ALLOWANCE: LiveAllowance | None = None
 
 
 def fixture_hashes(root):
@@ -207,13 +217,23 @@ class HostedRuntime:
         from .campaign_transport import CampaignTransport, UsageLedger
 
         campaign = Campaign(Path(os.environ.get("EKA_CAMPAIGN_ROOT", FIXTURES)))
-        if LIVE_ALLOWANCE is None or campaign.manifest_hash != LIVE_ALLOWANCE[1]:
+        allowance = LIVE_ALLOWANCE
+        if (
+            allowance is None
+            or not allowance.reference
+            or campaign.manifest_hash != allowance.manifest_sha256
+        ):
             raise ValueError("Hosted campaign authorization is required")
-        if campaign.manifest["budget"] != campaign.plan():
-            raise ValueError("Hosted campaign budget is invalid")
+        if (
+            campaign.manifest["budget"] != campaign.plan()
+            or campaign.manifest["limits"]["minimum_attempt_spacing_seconds"]
+            != MIN_ATTEMPT_INTERVAL_SECONDS
+        ):
+            raise ValueError("Hosted campaign budget or cadence is invalid")
         # The proxy placeholder is the only supported credential route.
+        ledger = UsageLedger.open_approved(allowance.ledger_path, campaign, allowance.ledger_id)
         transport = CampaignTransport.live(
-            UsageLedger(LIVE_ALLOWANCE[2], campaign, create=False),
+            ledger,
             os.environ.get("GEMINI_API_KEY", ""),
         )
         return cls(campaign, transport, live=True)

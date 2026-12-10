@@ -349,9 +349,11 @@ retracted, and final application revalidation still applies.
 The campaign uses the bounded curl wire protocol proven in EKA 2.2. Request
 ordering and poison-on-failure for historic smoke runs stay isolated in the
 original smoke transport. The campaign has independent count and inference
-deadlines, a 52-second hosted HTTP envelope, no retry, a durable pre-dispatch
-SQLite ledger, and a local single-campaign lock. Keep the one approved
-ledger and index on a trusted local filesystem. The ledger conservatively
+deadlines, a 60-second hosted HTTP envelope, no retry, a durable pre-dispatch
+SQLite ledger, and a local single-campaign lock. Attempts start at least
+six seconds apart. Activation verifies the approved ledger identity, owner
+and permissions. The operator retains the same ledger and index across
+quota windows and protects them from replacement and rollback. The ledger conservatively
 retains unknown attempts across process loss. A late upstream success cannot
 become a successful HTTP response. Offline HTTP retains its 15-second limits
 and the v1 schemas and fixtures. See the [campaign proposal](HOSTED-CAMPAIGN.md).

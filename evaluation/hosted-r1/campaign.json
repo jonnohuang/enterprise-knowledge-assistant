@@ -112,6 +112,7 @@
     "holdout.jsonl": "ab9a6a4296e56051dab5ba057d31639cb441ad38c2bb6f879de01a668eec5796",
     "rubric.md": "c9ca52b7e1c1bc8189e070593bf094e6b71602dc07560632dd160e3d5c74e50a"
   },
+  "holdout": "frozen, source-visible, excluded from tuning",
   "id": "eka23-hosted-r1",
   "limits": {
     "automatic_retries": 0,
@@ -132,7 +133,7 @@
     "max_request_bytes": 4096,
     "max_response_bytes": 65536,
     "maximum_actual_spend_usd": 0,
-    "minimum_attempt_spacing_seconds": 4,
+    "minimum_attempt_spacing_seconds": 6,
     "provider_concurrency": 1,
     "rate_reference": "EKA 2.2 planning assumptions"
   },
@@ -145,10 +146,48 @@
     "generation_model": "gemini-3.1-flash-lite",
     "generation_timeout_seconds": 30,
     "generation_version": "gemini-3.1-flash-lite",
-    "hosted_http_seconds": 52,
+    "hosted_http_seconds": 60,
     "top_k": 5
   },
   "prompt_sha256": "93a79ced7a66b4ed2a3cb5ffe4a119942e40a339fd285f0ddff4963b5bf46287",
+  "quota_plan": {
+    "count_tokens_charge_to_request_quota": true,
+    "max_attempts_per_rolling_minute": 10,
+    "minimum_available_requests_by_phase": {
+      "browser": {
+        "embedding_model": 2,
+        "generation_model": 2,
+        "project_total": 4
+      },
+      "development_baseline": {
+        "embedding_model": 80,
+        "generation_model": 160,
+        "project_total": 240
+      },
+      "development_corrective": {
+        "embedding_model": 80,
+        "generation_model": 160,
+        "project_total": 240
+      },
+      "entire_campaign": {
+        "embedding_model": 402,
+        "generation_model": 482,
+        "project_total": 884
+      },
+      "holdout": {
+        "embedding_model": 80,
+        "generation_model": 160,
+        "project_total": 240
+      },
+      "index": {
+        "embedding_model": 160,
+        "generation_model": 0,
+        "project_total": 160
+      }
+    },
+    "quota_window_boundary": "between completed phases; reuse the same ledger and index",
+    "status": "project-specific Free-tier quotas, counting rules, quota reset, headroom and billing require owner confirmation before activation"
+  },
   "schema_version": 1,
   "status": "proposed",
   "stop_on": [

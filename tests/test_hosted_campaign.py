@@ -1,17 +1,21 @@
 import json
 import secrets
+from contextlib import closing
 from dataclasses import replace
+from io import StringIO
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 from test_api import exchange
 
-from eka import api, campaign_transport
+from eka import campaign as campaign_module
+from eka import campaign_transport
 from eka.api import DemoConfig, create_app
-from eka.campaign import Campaign, HostedRuntime
+from eka.campaign import MIN_ATTEMPT_INTERVAL_SECONDS, Campaign, HostedRuntime, LiveAllowance
 from eka.campaign_transport import CampaignTransport, UsageLedger
 from eka.egress import CampaignFailure
-from eka.evaluate_hosted import check, mock_wire, score
+from eka.evaluate_hosted import check, evaluate, mock_wire, score
 from eka.retrieval import VectorStore
 
 
@@ -176,7 +180,7 @@ def test_ledger_reservation_round_order_and_exclusivity(runtime):
 
 def test_live_environment_is_closed_before_reading_credential(runtime, monkeypatch):
     _, config = runtime
-    environ = api.os.environ
+    environ = campaign_module.os.environ
 
     class Environment:
         def get(self, key, default=None):
@@ -184,9 +188,108 @@ def test_live_environment_is_closed_before_reading_credential(runtime, monkeypat
             return environ.get(key, default)
 
     with monkeypatch.context() as changes:
-        changes.setattr(api.os, "environ", Environment())
+        changes.setattr(campaign_module, "os", SimpleNamespace(environ=Environment()))
         with pytest.raises(ValueError, match="campaign authorization"):
             create_app(config)
+
+
+def test_early_holdout_cannot_claim_index_or_dispatch(runtime, monkeypatch):
+    runtime, config = runtime
+    ledger = runtime.transport.ledger
+
+    def unexpected_wire(*args):
+        pytest.fail("An ineligible round dispatched to the provider")
+
+    monkeypatch.setattr(runtime.transport, "_wire", unexpected_wire)
+    with StringIO() as report, ledger.operation(), pytest.raises(CampaignFailure):
+        evaluate(runtime, config.database, "holdout", "baseline", report, mock=True)
+
+    assert not config.database.exists()
+    assert ledger.report() == []
+    ledger.claim("index")  # The rejected evaluator did not consume the only index slot.
+
+
+def test_ledger_keeps_attempts_and_completed_rounds_across_quota_windows(runtime, monkeypatch):
+    runtime, _ = runtime
+    ledger = runtime.transport.ledger
+    monkeypatch.setattr(campaign_transport, "time", lambda: 1000)
+    ledger.start_round("development", "baseline")
+    attempt = ledger.reserve("query_embeddings", 256, 38_400)
+    ledger.claim("complete:development:baseline")
+
+    monkeypatch.setattr(campaign_transport, "time", lambda: 1000 + 86_400)
+    reopened = UsageLedger.open_approved(ledger.path, runtime.campaign, ledger.ledger_id)
+    reopened.start_round("holdout", "baseline")
+    with pytest.raises(CampaignFailure):
+        reopened.start_round("development", "baseline")
+    assert reopened.report()[0]["id"] == attempt
+    assert reopened.reserve("query_embeddings", 256, 38_400) == attempt + 1
+
+
+def test_attempt_spacing_uses_the_previous_persisted_reservation(runtime, monkeypatch):
+    runtime, _ = runtime
+    ledger = runtime.transport.ledger
+    calls = []
+    monkeypatch.setattr(campaign_transport, "time", lambda: 1000)
+    ledger.reserve("query_embeddings", 256, 38_400)
+    monkeypatch.setattr(campaign_transport, "time", lambda: 1001)
+    monkeypatch.setattr(campaign_transport, "sleep", calls.append)
+    reopened = UsageLedger.open_approved(ledger.path, runtime.campaign, ledger.ledger_id)
+    reopened.pace(campaign_transport.monotonic() + 10, MIN_ATTEMPT_INTERVAL_SECONDS)
+    assert calls == [5]
+
+
+@pytest.mark.parametrize(
+    "invalid", ["file-mode", "directory-mode", "owner", "identity", "manifest", "symlink"]
+)
+def test_live_activation_rejects_unapproved_ledger_before_reading_credential(
+    runtime, monkeypatch, invalid
+):
+    runtime, _ = runtime
+    ledger = runtime.transport.ledger
+    campaign = runtime.campaign
+    allowance = LiveAllowance(
+        "synthetic-approval", campaign.manifest_hash, ledger.path, ledger.ledger_id
+    )
+    if invalid == "file-mode":
+        ledger.path.chmod(0o640)
+    elif invalid == "directory-mode":
+        ledger.path.parent.chmod(0o750)
+    elif invalid == "owner":
+        monkeypatch.setattr(campaign_transport.os, "geteuid", lambda: ledger.path.stat().st_uid + 1)
+    elif invalid == "identity":
+        allowance = replace(allowance, ledger_id=uuid4().hex)
+    elif invalid == "manifest":
+        with closing(ledger.connect()) as db, db:
+            db.execute("UPDATE campaign SET manifest = ?", ("other manifest",))
+    elif invalid == "symlink":
+        alias = ledger.path.with_name("alias.db")
+        alias.symlink_to(ledger.path)
+        allowance = replace(allowance, ledger_path=alias)
+    monkeypatch.setattr(campaign_module, "LIVE_ALLOWANCE", allowance)
+
+    environ = campaign_module.os.environ
+
+    class Environment:
+        def get(self, key, default=None):
+            assert key != "GEMINI_API_KEY"
+            return environ.get(key, default)
+
+    monkeypatch.setattr(campaign_module, "os", SimpleNamespace(environ=Environment()))
+    with pytest.raises((ValueError, CampaignFailure)):
+        HostedRuntime.from_env()
+
+
+def test_open_approved_ledger_rejects_file_replacement(runtime):
+    runtime, _ = runtime
+    ledger = runtime.transport.ledger
+    opened = UsageLedger.open_approved(ledger.path, runtime.campaign, ledger.ledger_id)
+    ledger.path.rename(ledger.path.with_name("retired.db"))
+    UsageLedger(ledger.path, runtime.campaign)
+    with pytest.raises(ValueError, match="replaced"):
+        opened.report()
+    with pytest.raises(ValueError, match="identity mismatch"):
+        UsageLedger.open_approved(ledger.path, runtime.campaign, ledger.ledger_id)
 
 
 def test_scoring_does_not_count_runtime_failure_as_abstention():
