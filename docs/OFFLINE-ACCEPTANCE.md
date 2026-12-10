@@ -57,8 +57,10 @@ comparison. Preserve failed reports when changing evaluation versions.
 
 Use the existing approved Docker daemon. Run from the repository root with
 uv 0.13.13 and CPython 3.14.10 with pip available as `python3.14 -m pip`.
-The build script stages hash-verified wheels for the native architecture,
-then builds with networking disabled for build steps.
+The build script targets the Docker daemon's Linux architecture (ARM64 or
+AMD64). It stages hash-verified CPython 3.14 Linux or platform-independent
+wheels even when the caller runs macOS, then builds with networking disabled
+for build steps.
 
 ```sh
 sh scripts/build-image.sh

@@ -71,3 +71,28 @@ agreement, adjudicated outcomes, moderation failures and severity. Any
 critical privacy, security or harmful support failure blocks acceptance.
 Use deterministic citation and authorization checks and human semantic
 review. This protocol authorizes no automated semantic validator or judge.
+
+
+### Initial offline v2 pilot
+
+Run `uv run --offline --locked python -m src.eka.evaluate_v2 --check` from the
+repository root. The [pilot fixtures](../evaluation/v2/fixtures.sha256) freeze
+both JSONL splits and six new corpus documents. Development uses workshop
+panel scenarios and holdout uses display beacons. Each split has two answerable
+and two unanswerable cases. This pilot tests the protocol plumbing. It is too
+small and has no independent curator or human labels suitable for a semantic
+quality claim. It will not serve as the larger blinded holdout once it informs
+tuning.
+
+The retrieval pass measures authorized top-five evidence independently.
+The generation pass resolves the curated document list from current authorized
+and firmware-applicable corpus rows, without consulting ranked hits. The pilot
+uses one excerpt per labeled document. Its lexical fixture adapter returns a
+full excerpt when at least three words of four or more letters overlap. The
+rubric requires each literal fact anchor in its labeled document, exact
+citations and abstention for the unanswerable cases. Missing access to a
+curated document or a fact anchor is a fixture error. Readiness checks
+fixture hashes, citation integrity and forbidden retrieval scope. It reports
+per-case failures and raw denominators. The scoring does not establish human
+claim support or generator quality. The v1 evaluator and reference files
+remain in place.

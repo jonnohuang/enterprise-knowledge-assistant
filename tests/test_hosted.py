@@ -1,3 +1,4 @@
+import sqlite3
 from dataclasses import replace
 
 import pytest
@@ -5,7 +6,12 @@ from test_corpus import OPERATOR, PARTNER, edit
 from test_retrieval import local as local
 
 from eka.egress import EgressDenied, SyntheticEgressPolicy
-from eka.embeddings import EmbeddingError, OfflineEmbedding, embed_normalized
+from eka.embeddings import (
+    DocumentEmbeddingInput,
+    EmbeddingError,
+    OfflineEmbedding,
+    embed_normalized,
+)
 from eka.generation import GenerationInput, SourceExcerpt
 from eka.hosted import (
     EMBEDDING_PROFILE,
@@ -60,11 +66,16 @@ def test_task_pair_routes_through_index_and_search(local):
     with VectorStore(path) as store:
         generation = store.publish(root, expected_generation=1)
         # The operator fixture set explicitly includes both synthetic tenants.
-        documents = frozenset(
-            row["excerpt"]
-            for principal in ("aster-escalation", PARTNER)
-            for row in store.candidates(principal)
-        )
+        with sqlite3.connect(path) as db:
+            documents = frozenset(
+                DocumentEmbeddingInput(*row)
+                for row in db.execute(
+                    """SELECT c.chunk_id, p.visibility, json_extract(c.payload, '$.text')
+                       FROM documents d JOIN chunks c ON c.version_id = d.version_id
+                       JOIN policies p USING (tenant_id, document_id)
+                       WHERE d.state = 'active' AND p.revision = d.policy_revision"""
+                )
+            )
         provider = GeminiEmbedding(
             transport, SyntheticEgressPolicy(documents, frozenset({QUESTION}))
         )
@@ -75,7 +86,7 @@ def test_task_pair_routes_through_index_and_search(local):
         store.build_index(provider, expected_generation=generation)
         (document_request,) = transport.calls
         assert document_request.task_type == "RETRIEVAL_DOCUMENT"
-        assert set(document_request.texts) == documents
+        assert set(document_request.texts) == {item.text for item in documents}
         hits = store.search(OPERATOR, QUESTION, provider, firmware="2.3")
         assert hits and hits[0]["score"] == pytest.approx(1.0)
         assert transport.calls[-1] == EmbeddingRequest(
@@ -106,14 +117,15 @@ def test_malformed_vectors_are_rejected_by_shared_embedding_contract(vector):
 def test_policy_denies_canaries_even_if_approved(canary):
     unsafe_question = replace(REQUEST, question=canary)
     unsafe_excerpt = replace(REQUEST, evidence=(replace(SOURCE, excerpt=canary),))
+    document = DocumentEmbeddingInput("a" * 64, "tenant scope", canary)
     policy = replace(
-        generation_policy(unsafe_question, unsafe_excerpt), documents=frozenset({canary})
+        generation_policy(unsafe_question, unsafe_excerpt), documents=frozenset({document})
     )
     transport = Transport(lambda _: pytest.fail("Unexpected transport call"))
     embedding = GeminiEmbedding(transport, policy)
     generator = GeminiGeneration(transport, policy)
     for send in (
-        lambda: embedding.embed((canary,)),
+        lambda: embedding.embed_documents((document,)),
         lambda: embedding.embed_query((canary,)),
         lambda: generator.generate(unsafe_question),
         lambda: generator.generate(unsafe_excerpt),
@@ -202,3 +214,26 @@ def test_query_preserves_current_authorization_and_exact_excerpt_validation(loca
             result = service.query(OPERATOR, QUESTION, firmware="2.3")
             assert result.abstention_reason == "unverified_grounding"
             assert result.evidence == result.claims == ()
+
+
+def test_document_approval_requires_exact_chunk_and_visibility():
+    document = DocumentEmbeddingInput("a" * 64, "tenant scope", SOURCE.excerpt)
+    policy = SyntheticEgressPolicy(documents=frozenset({document}))
+    transport = Transport(lambda _: TransportResponse(200, [[1.0] * 768]))
+    provider = GeminiEmbedding(transport, policy)
+    with pytest.raises(EgressDenied, match="provenance required"):
+        provider.embed((document.text,))
+    for changed in (
+        replace(document, chunk_id="b" * 64),
+        replace(document, visibility="group scope"),
+        replace(document, text="An unapproved version."),
+    ):
+        with pytest.raises(EgressDenied):
+            provider.embed_documents((document, changed))
+    assert transport.calls == []
+    provider.embed_documents((document,))
+    (sent,) = transport.calls
+    assert sent.texts == (document.text,)
+    assert document.text not in repr(sent)
+    assert document.text not in repr(provider)
+    assert "CREDENTIAL_CANARY" not in repr(TransportResponse(429, "CREDENTIAL_CANARY"))

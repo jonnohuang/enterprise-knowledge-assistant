@@ -14,6 +14,7 @@ from .corpus import (
 )
 from .embeddings import (
     MAX_BATCH,
+    DocumentEmbeddingInput,
     EmbeddingError,
     EmbeddingProfile,
     EmbeddingProvider,
@@ -129,7 +130,7 @@ class VectorStore(CorpusStore):
             self._expect(expected_generation)
             rows = self._db.execute(
                 """SELECT c.chunk_id, json_extract(c.payload, '$.text') AS text,
-                          vectors.vector
+                          p.visibility, vectors.vector
                    FROM documents d
                    JOIN chunks c ON c.version_id = d.version_id
                    JOIN policies p ON p.tenant_id = d.tenant_id AND p.document_id = d.document_id
@@ -144,7 +145,15 @@ class VectorStore(CorpusStore):
         prepared = [(row["chunk_id"], row["vector"]) for row in rows if row["vector"] is not None]
         missing = (row for row in rows if row["vector"] is None)
         for batch in batched(missing, MAX_BATCH):
-            vectors = embed_normalized(provider, profile, tuple(row["text"] for row in batch))
+            documents = tuple(
+                DocumentEmbeddingInput(row["chunk_id"], row["visibility"], row["text"])
+                for row in batch
+            )
+            # Catch changes during earlier batches before offering another snapshot to a provider.
+            self._expect(expected_generation)
+            vectors = embed_normalized(
+                provider, profile, tuple(item.text for item in documents), documents=documents
+            )
             prepared.extend(
                 (row["chunk_id"], canonical_json(vector))
                 for row, vector in zip(batch, vectors, strict=True)

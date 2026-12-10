@@ -1,0 +1,82 @@
+{
+  "revision": "eka2-pilot-r1",
+  "documents": [
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "panel-latch",
+      "path": "panel-latch.md",
+      "title": "Panel latch",
+      "source_label": "EKA 2 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "panel-label",
+      "path": "panel-label.md",
+      "title": "Panel label",
+      "source_label": "EKA 2 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "panel-return",
+      "path": "panel-return.md",
+      "title": "Panel return",
+      "source_label": "EKA 2 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "beacon-pairing",
+      "path": "beacon-pairing.md",
+      "title": "Beacon pairing",
+      "source_label": "EKA 2 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "beacon-reset",
+      "path": "beacon-reset.md",
+      "title": "Beacon reset",
+      "source_label": "EKA 2 fictional training equipment",
+      "firmware": [
+        "4.2"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "beacon-oncall",
+      "path": "beacon-oncall.md",
+      "title": "Beacon service shelf",
+      "source_label": "EKA 2 fictional training equipment",
+      "firmware": [],
+      "visibility": {
+        "scope": "groups",
+        "groups": [
+          "network-oncall"
+        ]
+      },
+      "state": "active"
+    }
+  ]
+}

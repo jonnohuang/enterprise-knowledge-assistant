@@ -1,21 +1,20 @@
 """Candidate Gemini adapters for injected, offline mock transports."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from time import monotonic
 from typing import Literal, Protocol, cast
 
-from .egress import EmbeddingPurpose, SyntheticEgressPolicy
-from .embeddings import EmbeddingError, EmbeddingProfile
+from .egress import EgressDenied, SyntheticEgressPolicy
+from .embeddings import DocumentEmbeddingInput, EmbeddingError, EmbeddingProfile
 from .generation import GenerationDraft, GenerationInput
 from .query import InvalidGeneration, _validate_draft
 
 EMBEDDING_PROFILE = EmbeddingProfile(
-    "gemini-embedding-001", 768, "gemini-v1-retrieval-document-query"
+    "gemini-embedding-001", 768, "gemini-v2-retrieval-document-query"
 )
 GENERATION_MODEL = "gemini-3.1-flash-lite"
 TIMEOUT_SECONDS = 5.0
 MAX_OUTPUT_TOKENS = 512
-_TASKS = {"document": "RETRIEVAL_DOCUMENT", "query": "RETRIEVAL_QUERY"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,21 +22,21 @@ class EmbeddingRequest:
     model: str
     task_type: str
     output_dimensionality: int
-    texts: tuple[str, ...]
+    texts: tuple[str, ...] = field(repr=False)
 
 
 @dataclass(frozen=True, slots=True)
 class GenerationRequest:
     model: str
     instruction: str
-    data: GenerationInput
+    data: GenerationInput = field(repr=False)
     max_output_tokens: int
 
 
 @dataclass(frozen=True, slots=True)
 class TransportResponse:
     status: int
-    body: object
+    body: object = field(repr=False)
 
 
 class MockTransport(Protocol):
@@ -82,16 +81,20 @@ class GeminiEmbedding:
         return EMBEDDING_PROFILE
 
     def embed(self, texts: tuple[str, ...]) -> list[list[float]]:
-        return self._embed("document", texts)
+        raise EgressDenied("Synthetic document provenance required")
+
+    def embed_documents(self, documents: tuple[DocumentEmbeddingInput, ...]) -> list[list[float]]:
+        self.policy.check_documents(documents)
+        return self._embed("RETRIEVAL_DOCUMENT", tuple(item.text for item in documents))
 
     def embed_query(self, texts: tuple[str, ...]) -> list[list[float]]:
-        return self._embed("query", texts)
+        self.policy.check_question(texts)
+        return self._embed("RETRIEVAL_QUERY", texts)
 
-    def _embed(self, purpose: EmbeddingPurpose, texts: tuple[str, ...]) -> list[list[float]]:
-        self.policy.check_embedding(purpose, texts)
+    def _embed(self, task_type: str, texts: tuple[str, ...]) -> list[list[float]]:
         body = _call(
             self.transport,
-            EmbeddingRequest(self.profile.name, _TASKS[purpose], self.profile.dimension, texts),
+            EmbeddingRequest(self.profile.name, task_type, self.profile.dimension, texts),
         )
         if (
             type(body) is not list

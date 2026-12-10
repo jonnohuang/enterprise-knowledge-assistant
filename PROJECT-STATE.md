@@ -273,3 +273,37 @@ scoring harness with separately fixed retrieval and curated-evidence
 generation inputs. Repeat the ASGI and container gates in an environment
 that permits the existing runtime checks. Subsequent wire transport and
 hosted experiments require the approvals recorded in the decision.
+
+## EKA 2 offline development branch
+
+EAEP governance v1.5 at `dda29b1042060f664e3699afbaf6fbf7016a48a6` was
+independently verified per the authorized handoff. The reviewed EKA 2.1
+groundwork was published on `codex/eka-2-offline-development` at
+`7e71d6d`. Cloud Chat reported standard macOS pytest at 156/156 and a
+passing frozen evaluator. The host container build had selected a
+macOS pydantic-core wheel.
+
+The corrected build stages hash-locked CPython 3.14 wheels for the Linux
+Docker daemon architecture. ARM64 wheel staging passed against the cached
+wheelhouse. The branch's native x64
+[container workflow](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48470725494)
+passed build and smoke at `a28d8d6`. The corresponding
+[Readiness workflow](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48470725545)
+passed. The workflows run on GitHub for branch verification.
+
+Hosted mock document approval now matches chunk identity, effective
+visibility and exact text. The index passes this provenance only to the
+local policy and uses a fresh profile. Adapter requests and responses
+omit payloads from their object representations. Current authorization
+and exact citation validation remain in the query service. The dispatch
+window after a policy snapshot and the need for independently reviewed
+synthetic provenance remain open for a live pilot.
+
+The initial [v2 pilot](docs/EVALUATION.md#initial-offline-v2-pilot) freezes
+eight cases across two scenario-separated splits and scores retrieval
+and curated generation independently. Both splits returned 2/2 recall,
+2/2 scripted correctness, 2/2 abstentions and 2/2 exact citations, with
+zero forbidden retrieval cases. These are fixture scores. The frozen v1
+evaluator, HTTP v1 fixtures and dependency lock are unchanged. A controlled
+Gemini smoke still requires the approved live transport, runtime budgets,
+credential and data approvals, and wire-level verification.

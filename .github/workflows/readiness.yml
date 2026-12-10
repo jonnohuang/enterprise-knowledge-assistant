@@ -27,6 +27,7 @@ jobs:
           uv run --locked ruff check .
           uv run --locked pytest
           uv run --locked python -m src.eka.evaluate --check
+          uv run --locked python -m src.eka.evaluate_v2 --check
 
   secret-scan:
     runs-on: ubuntu-24.04

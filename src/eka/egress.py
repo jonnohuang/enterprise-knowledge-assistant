@@ -2,13 +2,11 @@
 
 import re
 import unicodedata
-from dataclasses import dataclass
-from typing import Literal
+from dataclasses import dataclass, field
 
-from .embeddings import MAX_BATCH
+from .embeddings import MAX_BATCH, DocumentEmbeddingInput
 from .generation import GenerationInput
 
-EmbeddingPurpose = Literal["document", "query"]
 _BLOCKED = re.compile(
     r"credential.canary|pii.canary|bearer\s+\S|-----begin [\w ]*private key-----|"
     r"[\w.+-]+@[\w.-]+\.[a-z]{2,}|"
@@ -25,17 +23,18 @@ class EgressDenied(ValueError):
 class SyntheticEgressPolicy:
     """Approvals come from trusted fixture code, scoped to one evaluation run."""
 
-    documents: frozenset[str] = frozenset()
-    questions: frozenset[str] = frozenset()
-    generation_requests: frozenset[GenerationInput] = frozenset()
+    documents: frozenset[DocumentEmbeddingInput] = field(default=frozenset(), repr=False)
+    questions: frozenset[str] = field(default=frozenset(), repr=False)
+    generation_requests: frozenset[GenerationInput] = field(default=frozenset(), repr=False)
 
-    def check_embedding(self, purpose: EmbeddingPurpose, texts: tuple[str, ...]) -> None:
-        approved = self.documents if purpose == "document" else self.questions
-        limit = MAX_BATCH if purpose == "document" else 1
-        size = 1200 if purpose == "document" else 2000
-        if not 1 <= len(texts) <= limit or any(
-            not _safe_text(text, size) or text not in approved for text in texts
+    def check_documents(self, documents: tuple[DocumentEmbeddingInput, ...]) -> None:
+        if not 1 <= len(documents) <= MAX_BATCH or any(
+            not _safe_text(item.text, 1200) or item not in self.documents for item in documents
         ):
+            raise EgressDenied("Synthetic egress denied")
+
+    def check_question(self, texts: tuple[str, ...]) -> None:
+        if len(texts) != 1 or not _safe_text(texts[0], 2000) or texts[0] not in self.questions:
             raise EgressDenied("Synthetic egress denied")
 
     def check_generation(self, request: GenerationInput) -> None:

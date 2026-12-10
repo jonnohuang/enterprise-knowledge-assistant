@@ -65,6 +65,7 @@ uv run --locked ruff format --check .
 uv run --locked ruff check .
 uv run --locked pytest
 uv run --locked python -m src.eka.evaluate --check
+uv run --locked python -m src.eka.evaluate_v2 --check
 ~~~
 
 Review all locked runtime and development pins against a current advisory
@@ -91,5 +92,6 @@ in the [offline acceptance guide](docs/OFFLINE-ACCEPTANCE.md).
 
 The [Offline container acceptance workflow](.github/workflows/offline-container.yml)
 runs the same scripts on a native Ubuntu x64 runner when dispatched on
-`main` or when its workflow file changes on `main`. It uses a single ten-minute job with read-only repository permissions,
+`main` or a scoped `codex/eka-2-*` branch, or when a container input changes
+on one of those branches. It uses a single ten-minute job with read-only repository permissions,
 pinned actions and no dependency cache or image publication.

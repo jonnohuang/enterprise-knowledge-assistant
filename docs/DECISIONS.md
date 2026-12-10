@@ -239,7 +239,15 @@ auth lifecycle, deadline behavior and wire-level fixtures before choosing.
 injected in-process test transport. It receives structured records and returns
 normalized mock responses. No URL, credential loader, wire serializer or
 application configuration enables live execution. Document and query
-approvals are independent. Generation requires an exact trusted fixture
+approvals are independent. Document approval binds the exact text, immutable
+chunk identity (including tenant, document and version) and effective
+visibility. The Gemini adapter requires these fields from the trusted
+operator build and removes the identity and policy before dispatch. The
+contextual build profile forces a fresh index after this policy change.
+The fixture operator still establishes synthetic provenance independently
+of the adapter. The build detects corpus changes before subsequent batches
+and at publication. An authorization change after a snapshot can still
+race with dispatch. Generation requires an exact trusted fixture
 approval for the question, firmware and ordered ID/excerpt pairs from one
 scope/build. Approval is cumulative with current application authorization.
 `QueryService` re-reads authorization before constructing the request and

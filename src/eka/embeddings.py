@@ -4,7 +4,7 @@ import hashlib
 import math
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 MAX_BATCH = 64
@@ -24,6 +24,13 @@ class EmbeddingProfile:
             raise ValueError("Invalid embedding dimension")
 
 
+@dataclass(frozen=True, slots=True)
+class DocumentEmbeddingInput:
+    chunk_id: str
+    visibility: str = field(repr=False)
+    text: str = field(repr=False)
+
+
 class EmbeddingProvider(Protocol):
     @property
     def profile(self) -> EmbeddingProfile: ...
@@ -41,14 +48,21 @@ def embed_normalized(
     texts: tuple[str, ...],
     *,
     query: bool = False,
+    documents: tuple[DocumentEmbeddingInput, ...] | None = None,
 ):
     if not 1 <= len(texts) <= MAX_BATCH:
         raise ValueError("Invalid embedding batch size")
     try:
         if provider.profile != profile:
             raise EmbeddingError("Embedding profile changed")
-        embed = getattr(provider, "embed_query", provider.embed) if query else provider.embed
-        vectors = embed(texts)
+        contextual = getattr(provider, "embed_documents", None) if documents is not None else None
+        if contextual is not None:
+            if tuple(item.text for item in documents) != texts:
+                raise EmbeddingError("Embedding document context mismatch")
+            vectors = contextual(documents)
+        else:
+            embed = getattr(provider, "embed_query", provider.embed) if query else provider.embed
+            vectors = embed(texts)
         if provider.profile != profile:
             raise EmbeddingError("Embedding profile changed")
     except Exception:
