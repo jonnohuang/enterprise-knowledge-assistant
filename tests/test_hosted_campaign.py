@@ -189,6 +189,7 @@ def test_live_environment_is_closed_before_reading_credential(runtime, monkeypat
 
     with monkeypatch.context() as changes:
         changes.setattr(campaign_module, "os", SimpleNamespace(environ=Environment()))
+        changes.setattr(campaign_module, "LIVE_ALLOWANCE", None)
         with pytest.raises(ValueError, match="campaign authorization"):
             create_app(config)
 

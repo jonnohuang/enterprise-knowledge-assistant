@@ -550,3 +550,42 @@ reservation and zero actual spending. Preflight made zero Gemini requests.
 EAEP approved the documented owner-review procedure for owner-reviewed
 engineering acceptance. Report-bound judgments and hosted evidence depend
 on completing the approved live phases.
+
+#### Activation evidence
+
+The owner supplied two Google AI Studio captures dated December 9,
+2026 at 11:22 p.m. PST for the dedicated Free-tier project. The rate
+view showed the option to set up billing and these project/model limits.
+
+| Model | RPM | Input TPM | RPD | Observed 28-day peak RPM / TPM / RPD |
+| --- | ---: | ---: | ---: | --- |
+| Gemini Embedding 1 | 100 | 30,000 | 1,000 | 2 / 25 / 6 |
+| Gemini 3.1 Flash Lite | 15 | 250,000 | 500 | 1 / 157 / 3 |
+
+The usage view across all project keys showed 24 historic attempts,
+539 input tokens, 362 output tokens, and 100% success, matching the
+accepted EKA 2.2 reconciliation. All count calls are budgeted against
+their target model and total project attempts. Charge all 24 historic
+requests conservatively to each daily bucket for planning, leaving
+976 embedding-model and 476 Flash Lite requests even if none reset.
+The build, baseline, holdout and demo sum to 322 embedding-model and
+322 Flash Lite requests. These phases fit without assuming a reset.
+An optional corrective round adds 80 and 160 respectively. Before it
+starts, verify remaining Flash Lite quota for that round and the
+unrun phases. Use a confirmed quota reset if needed. The console
+captures contain no separate shared project cap or currency total.
+Free-tier status and the billing setup prompt support zero-spend
+eligibility. Retain billing and usage confirmation after execution.
+
+Source attachment SHA-256 values were
+`8499ba99ab12fa47818d670d9f27690b1481a23def6fb818a58f6d60a408d01a`
+(rate limits) and
+`858e402e3a522aab01737e52fc70011283d61928a0aea9a6db0d548f134ceaa0`
+(usage).
+
+Activation binds the reviewed manifest and EAEP reference to ledger
+`1e1f3f7007774d43a8bddd206bedb49a` at
+`/home/agent/.local/share/eka/eka23-campaign-r1/usage.db`. The existing
+Docker custom-secret route was available, and the ledger held zero
+reservations before activation. Default, test and container CI paths
+remain credential-free.
