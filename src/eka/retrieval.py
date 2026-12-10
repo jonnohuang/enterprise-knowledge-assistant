@@ -79,6 +79,10 @@ class BuildSnapshot:
     profile_key: str
 
 
+def indexed_evidence_id(namespace, corpus_generation, index_generation, chunk_id):
+    return digest(["vector-evidence", namespace, corpus_generation, index_generation, chunk_id])
+
+
 def query_inputs(question: str, firmware: str | None) -> str:
     if not isinstance(question, str) or not 1 <= len(question.strip()) <= 2000:
         raise ValueError("Invalid retrieval question")
@@ -106,9 +110,7 @@ class VectorStore(CorpusStore):
             self._db.create_function(
                 "indexed_key",
                 4,
-                lambda namespace, corpus, build, chunk: digest(
-                    ["vector-evidence", namespace, corpus, build, chunk]
-                ),
+                indexed_evidence_id,
                 deterministic=True,
             )
             if not read_only:

@@ -1,0 +1,15 @@
+{
+  "revision": "eka22-gemini-smoke-r1",
+  "documents": [
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "training-dial",
+      "path": "training-dial.md",
+      "title": "Training dial",
+      "source_label": "EKA fictional training equipment",
+      "firmware": [],
+      "visibility": {"scope": "tenant"},
+      "state": "active"
+    }
+  ]
+}

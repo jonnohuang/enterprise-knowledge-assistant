@@ -1,0 +1,11 @@
+{
+  "id": "start-training-timer",
+  "principal": "aster-operator",
+  "question": "How do I start the fictional Juniper training timer?",
+  "document": "training-dial",
+  "excerpt": "Turn the blue dial to position three to start the fictional Juniper training timer.",
+  "chunk_id": "9065193e5e8b762bfda11be56a90ac912f8859b98fdf13fb0a824773dc631390",
+  "visibility": {
+    "scope": "tenant"
+  }
+}

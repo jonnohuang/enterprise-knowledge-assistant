@@ -1,0 +1,293 @@
+import json
+import shlex
+import shutil
+import subprocess
+import sys
+from dataclasses import replace
+from hashlib import sha256
+
+import pytest
+
+from eka.evaluate_smoke import FIXTURES, evaluate_smoke, load_fixtures
+from eka.gemini_http import LIVE_EMBEDDING_PROFILE, GeminiHTTP, SmokeLimits
+from eka.hosted import EMBEDDING_PROFILE, EmbeddingRequest, HostedFailure
+from eka.query import GenerationUnavailable
+
+KEY = "synthetic-key-for-http-tests"
+VERSION = "gemini-3.1-flash-lite-test"
+LIMITS = SmokeLimits(256, 2048, 100, 250, 1500, 2_000_000)
+DOCUMENT = EmbeddingRequest(
+    LIVE_EMBEDDING_PROFILE.name, "RETRIEVAL_DOCUMENT", 768, ("Synthetic training dial.",)
+)
+
+
+class Curl:
+    def __init__(self, monkeypatch, respond):
+        self.calls = []
+        self.killed = self.reaped = False
+        self.command = None
+        self.returncode = None
+        self.respond = respond
+        monkeypatch.setattr("eka.gemini_http.subprocess.Popen", self.start)
+
+    def start(self, args, *, stdin, stdout, stderr):
+        assert stdin == stdout == subprocess.PIPE
+        assert stderr == subprocess.DEVNULL
+        assert args[:4] == ["curl", "--disable", "--config", "-"]
+        assert KEY not in " ".join(args)
+        assert "--location" not in args and "--retry" not in args
+        assert 0 < float(args[args.index("--max-time") + 1]) <= 5
+        assert args[args.index("--max-filesize") + 1] == "65536"
+        self.command = args
+        self.returncode = None
+        return self
+
+    def communicate(self, config, *, timeout):
+        assert 0 < timeout <= 5
+        url, mime, key, payload = [shlex.split(line)[2] for line in config.decode().splitlines()]
+        assert url.startswith("https://generativelanguage.googleapis.com/v1beta/models/")
+        assert mime == "Content-Type: application/json"
+        assert key == f"x-goog-api-key: {KEY}"
+        self.calls.append((url, json.loads(payload)))
+        status, body = self.respond(*self.calls[-1])
+        self.returncode = 0
+        return json.dumps(body).encode() + f"\n{status}".encode(), None
+
+    def poll(self):
+        return self.returncode
+
+    def kill(self):
+        self.killed = True
+        self.returncode = -9
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.reaped = True
+
+
+def embed_response():
+    return {"embedding": {"values": [3.0] + [0.0] * 767}}
+
+
+def reply(url, payload):
+    if url.endswith(":embedContent"):
+        return 200, embed_response()
+    data = json.loads(payload["contents"][0]["parts"][0]["text"])
+    (source,) = data["evidence"]
+    return 200, {
+        "modelVersion": VERSION,
+        "candidates": [
+            {
+                "finishReason": "STOP",
+                "content": {
+                    "parts": [
+                        {
+                            "text": json.dumps(
+                                {
+                                    "claims": [
+                                        {
+                                            "text": source["excerpt"],
+                                            "evidence_ids": [source["evidence_id"]],
+                                        }
+                                    ],
+                                    "abstention_reason": None,
+                                }
+                            )
+                        }
+                    ]
+                },
+            }
+        ],
+        "usageMetadata": {
+            "promptTokenCount": 150,
+            "candidatesTokenCount": 50,
+            "thoughtsTokenCount": 10,
+            "totalTokenCount": 210,
+        },
+    }
+
+
+def test_smoke_through_real_adapter_boundaries_with_mock_http(monkeypatch):
+    curl = Curl(monkeypatch, reply)
+    transport = GeminiHTTP(KEY, VERSION, LIMITS)
+    assert KEY not in repr(transport)
+    assert LIVE_EMBEDDING_PROFILE != EMBEDDING_PROFILE
+    assert evaluate_smoke(transport)
+    (doc_url, doc), (query_url, query), (generation_url, generation) = curl.calls
+    assert doc_url == query_url
+    assert doc_url.endswith("/gemini-embedding-001:embedContent")
+    assert generation_url.endswith("/gemini-3.1-flash-lite:generateContent")
+    assert doc == {
+        "model": "models/gemini-embedding-001",
+        "content": {
+            "parts": [
+                {
+                    "text": "Turn the blue dial to position three to start the fictional Juniper training timer."
+                }
+            ]
+        },
+        "taskType": "RETRIEVAL_DOCUMENT",
+        "outputDimensionality": 768,
+    }
+    assert query == dict(
+        doc,
+        taskType="RETRIEVAL_QUERY",
+        content={"parts": [{"text": "How do I start the fictional Juniper training timer?"}]},
+    )
+    data = json.loads(generation["contents"][0]["parts"][0]["text"])
+    assert data.keys() == {"question", "firmware", "evidence"}
+    assert data["evidence"][0].keys() == {"evidence_id", "excerpt"}
+    assert data["evidence"][0]["excerpt"] == doc["content"]["parts"][0]["text"]
+    assert len(data["evidence"][0]["evidence_id"]) == 64
+    assert generation["generationConfig"]["maxOutputTokens"] == 512
+    assert generation["generationConfig"]["responseMimeType"] == "application/json"
+    assert generation.keys() == {"systemInstruction", "contents", "generationConfig"}
+    assert transport.usage() == {
+        "attempts": 3,
+        "reserved_tokens": 3072,
+        "reserved_nano_usd": 1_331_200,
+        "embedding_input_reserved": 512,
+        "generation_input_reported": 150,
+        "generation_output_reported": 60,
+    }
+    with pytest.raises(HostedFailure, match="^Hosted provider limit$"):
+        transport(DOCUMENT, timeout_seconds=5)
+    assert len(curl.calls) == 3
+
+
+@pytest.mark.parametrize(
+    "mode", ["missing_usage", "wrong_version", "truncated", "over_usage", "bad_json", "paraphrase"]
+)
+def test_generation_failures_and_exact_grounding(monkeypatch, mode):
+    def respond(url, payload):
+        status, body = reply(url, payload)
+        if not url.endswith(":generateContent"):
+            return status, body
+        candidate = body["candidates"][0]
+        part = candidate["content"]["parts"][0]
+        if mode == "missing_usage":
+            del body["usageMetadata"]
+        elif mode == "wrong_version":
+            body["modelVersion"] = "unexpected"
+        elif mode == "truncated":
+            candidate["finishReason"] = "MAX_TOKENS"
+        elif mode == "over_usage":
+            body["usageMetadata"]["promptTokenCount"] = 3000
+        elif mode == "bad_json":
+            part["text"] = KEY
+        else:
+            part["text"] = part["text"].replace("Turn the blue dial", "Move the blue dial")
+        return status, body
+
+    curl = Curl(monkeypatch, respond)
+    transport = GeminiHTTP(KEY, VERSION, LIMITS)
+    if mode == "paraphrase":
+        assert not evaluate_smoke(transport)
+    else:
+        with pytest.raises(GenerationUnavailable, match="^Generation provider failed$"):
+            evaluate_smoke(transport)
+        assert transport.failure == "unavailable"
+        assert transport.usage()["generation_output_reported"] == 0
+    assert len(curl.calls) == 3
+
+
+@pytest.mark.parametrize(
+    "error, reason",
+    [
+        (429, "quota"),
+        (302, "unavailable"),
+        (500, "unavailable"),
+        (200, "unavailable"),
+        (subprocess.TimeoutExpired(KEY, 5), "timeout"),
+        (KeyboardInterrupt(), None),
+    ],
+)
+def test_failure_keeps_reservation_stops_and_redacts(monkeypatch, error, reason):
+    def respond(*_):
+        if isinstance(error, BaseException):
+            raise error
+        return error, {"providerError": KEY}
+
+    curl = Curl(monkeypatch, respond)
+    transport = GeminiHTTP(KEY, VERSION, LIMITS)
+    if reason:
+        with pytest.raises(HostedFailure, match=f"^Hosted provider {reason}$"):
+            transport(DOCUMENT, timeout_seconds=5)
+    else:
+        with pytest.raises(KeyboardInterrupt):
+            transport(DOCUMENT, timeout_seconds=5)
+    assert curl.reaped
+    assert curl.killed == isinstance(error, BaseException)
+    assert transport.usage()["embedding_input_reserved"] == LIMITS.embedding_input
+    with pytest.raises(HostedFailure, match="^Hosted provider limit$"):
+        transport(DOCUMENT, timeout_seconds=5)
+    assert len(curl.calls) == 1
+
+
+@pytest.mark.parametrize("text", ["x" * 1201, "🟦" * 500])
+def test_oversize_request_is_blocked_before_dispatch(monkeypatch, text):
+    curl = Curl(monkeypatch, reply)
+    transport = GeminiHTTP(KEY, VERSION, LIMITS)
+    with pytest.raises(HostedFailure, match="^Hosted provider limit$"):
+        transport(replace(DOCUMENT, texts=(text,)), timeout_seconds=5)
+    assert not curl.calls and transport.usage()["attempts"] == 0
+
+
+def test_oversize_response_is_rejected(monkeypatch):
+    curl = Curl(monkeypatch, lambda *_: (200, "x" * 65536))
+    with pytest.raises(HostedFailure, match="^Hosted provider unavailable$"):
+        GeminiHTTP(KEY, VERSION, LIMITS)(DOCUMENT, timeout_seconds=5)
+    assert curl.reaped
+
+
+def test_credential_and_spend_are_checked_before_dispatch(monkeypatch):
+    curl = Curl(monkeypatch, reply)
+    with pytest.raises(ValueError, match="^Invalid Gemini API key format$"):
+        GeminiHTTP(KEY + "\nheader=unexpected", VERSION, LIMITS)
+    with pytest.raises(ValueError, match="^Approved Gemini spend cap cannot cover the smoke$"):
+        replace(LIMITS, spend=1)
+    assert not curl.calls
+
+
+def test_fixture_change_fails_even_with_recomputed_checksums(tmp_path):
+    root = shutil.copytree(FIXTURES, tmp_path / "fixtures")
+    case = root / "case.json"
+    old = sha256(case.read_bytes()).hexdigest()
+    case.write_text("{}\n")
+    manifest = root / "fixtures.sha256"
+    manifest.write_text(manifest.read_text().replace(old, sha256(case.read_bytes()).hexdigest()))
+    with pytest.raises(ValueError, match="^Gemini smoke fixture checksum mismatch$"):
+        load_fixtures(root)
+
+
+def test_deadline_terminates_and_reaps_process(monkeypatch):
+    start = subprocess.Popen
+    children = []
+
+    def sleeping_curl(_argv, **kwargs):
+        child = start([sys.executable, "-c", "import time; time.sleep(60)"], **kwargs)
+        children.append(child)
+        return child
+
+    monkeypatch.setattr("eka.gemini_http.subprocess.Popen", sleeping_curl)
+    transport = GeminiHTTP(KEY, VERSION, LIMITS)
+    with pytest.raises(HostedFailure, match="^Hosted provider timeout$"):
+        transport(DOCUMENT, timeout_seconds=0.25)
+    (child,) = children
+    assert child.returncode < 0
+
+
+def test_overlapping_attempt_stops_run_before_second_dispatch(monkeypatch):
+    transport = GeminiHTTP(KEY, VERSION, LIMITS)
+
+    def respond(*_):
+        with pytest.raises(HostedFailure, match="^Hosted provider limit$"):
+            transport(DOCUMENT, timeout_seconds=5)
+        return 200, embed_response()
+
+    curl = Curl(monkeypatch, respond)
+    with pytest.raises(HostedFailure, match="^Hosted provider limit$"):
+        transport(DOCUMENT, timeout_seconds=5)
+    assert len(curl.calls) == 1

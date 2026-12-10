@@ -1,4 +1,4 @@
-"""Candidate Gemini adapters for injected, offline mock transports."""
+"""Gemini adapters for injected provider transports."""
 
 from dataclasses import dataclass, field
 from time import monotonic
@@ -39,23 +39,25 @@ class TransportResponse:
     body: object = field(repr=False)
 
 
-class MockTransport(Protocol):
+class GeminiTransport(Protocol):
     def __call__(
         self, request: EmbeddingRequest | GenerationRequest, *, timeout_seconds: float
     ) -> TransportResponse:
-        """Return a normalized response from an in-process test double."""
+        """Return a normalized response within the supplied deadline."""
 
 
 class HostedFailure(RuntimeError):
-    def __init__(self, reason: Literal["timeout", "quota", "unavailable"]):
+    def __init__(self, reason: Literal["timeout", "quota", "unavailable", "limit"]):
         self.reason = reason
         super().__init__(f"Hosted provider {reason}")
 
 
-def _call(transport: MockTransport, request: EmbeddingRequest | GenerationRequest) -> object:
+def _call(transport: GeminiTransport, request: EmbeddingRequest | GenerationRequest) -> object:
     started = monotonic()
     try:
         response = transport(request, timeout_seconds=TIMEOUT_SECONDS)
+    except HostedFailure:
+        raise
     except TimeoutError:
         raise HostedFailure("timeout") from None
     except Exception:
@@ -73,12 +75,9 @@ def _call(transport: MockTransport, request: EmbeddingRequest | GenerationReques
 
 @dataclass(frozen=True, slots=True)
 class GeminiEmbedding:
-    transport: MockTransport
+    transport: GeminiTransport
     policy: SyntheticEgressPolicy
-
-    @property
-    def profile(self) -> EmbeddingProfile:
-        return EMBEDDING_PROFILE
+    profile: EmbeddingProfile = EMBEDDING_PROFILE
 
     def embed(self, texts: tuple[str, ...]) -> list[list[float]]:
         raise EgressDenied("Synthetic document provenance required")
@@ -110,7 +109,7 @@ class GeminiEmbedding:
 
 @dataclass(frozen=True, slots=True)
 class GeminiGeneration:
-    transport: MockTransport
+    transport: GeminiTransport
     policy: SyntheticEgressPolicy
 
     def generate(self, request: GenerationInput) -> GenerationDraft:

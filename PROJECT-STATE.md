@@ -307,3 +307,23 @@ zero forbidden retrieval cases. These are fixture scores. The frozen v1
 evaluator, HTTP v1 fixtures and dependency lock are unchanged. A controlled
 Gemini smoke still requires the approved live transport, runtime budgets,
 credential and data approvals, and wire-level verification.
+
+## EKA 2.2 Gemini integration
+
+Cloud Chat accepted offline progress at
+`b414a4d4dcddd837508b06c4c9bbd60135ae7156` under EAEP governance v1.5.
+The development branch adds a curl-backed Gemini Developer API transport
+and a single-operator synthetic evaluator. The
+[operator procedure](docs/GEMINI-SMOKE.md) records the alternative considered,
+fixture review, limits, and remaining authorization and usage checks. The
+smoke fixture digest is
+`04f0668861a717f82da7ace28d3f2426843264f2e949e5fcb5c99f72767e98c9`.
+The frozen evaluation datasets, v1 HTTP contract and Python lock continue
+to be checked through their existing gates. Hosted test responses are mocked.
+Live project and key setup, billing decisions, authorization to dispatch,
+and provider-side reconciliation remain pending.
+
+Local verification used uv 0.13.13 and CPython 3.14.10. The lock and installed
+environment checks, Ruff, all 179 tests, both frozen evaluators, and the smoke
+fixture verifier passed. Gitleaks 8.30.1 found no leaks in the scoped source
+snapshot or repository history.

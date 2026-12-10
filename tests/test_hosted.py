@@ -12,6 +12,7 @@ from eka.embeddings import (
     OfflineEmbedding,
     embed_normalized,
 )
+from eka.gemini_http import LIVE_EMBEDDING_PROFILE
 from eka.generation import GenerationInput, SourceExcerpt
 from eka.hosted import (
     EMBEDDING_PROFILE,
@@ -87,6 +88,9 @@ def test_task_pair_routes_through_index_and_search(local):
         (document_request,) = transport.calls
         assert document_request.task_type == "RETRIEVAL_DOCUMENT"
         assert set(document_request.texts) == {item.text for item in documents}
+        with pytest.raises(IndexUnavailable):
+            store.search(OPERATOR, QUESTION, replace(provider, profile=LIVE_EMBEDDING_PROFILE))
+        assert transport.calls == [document_request]
         hits = store.search(OPERATOR, QUESTION, provider, firmware="2.3")
         assert hits and hits[0]["score"] == pytest.approx(1.0)
         assert transport.calls[-1] == EmbeddingRequest(

@@ -318,3 +318,16 @@ without actions. Authorization can change after a snapshot and transport
 cannot retract an accepted payload. A future pilot needs a scoped immutable
 synthetic fixture set and an approved revocation and incident model.
 Mock response shape does not establish real Gemini wire or model behavior.
+
+## EKA 2.2 synthetic Gemini smoke transport
+
+The [smoke procedure](GEMINI-SMOKE.md) records the transport comparison and
+the operator-only execution path. Curl provides fixed-host Developer API
+requests and gives the synchronous adapter a process it can terminate on
+deadline or cancellation. The dedicated evaluator uses a fresh live embedding
+profile and one frozen document and question. It caps the run at three
+attempts, reserves approved input and output ceilings and verifies reported
+generation usage. The operator reconciles reserved embedding usage against
+provider-side records. Preparing this path is within the offline engineering
+authorization. Provisioning and live dispatch require their separate EAEP
+approvals.
