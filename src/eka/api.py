@@ -1,11 +1,11 @@
-"""Loopback-only HTTP interface for the synthetic offline demo."""
+"""Loopback-only HTTP interface for the synthetic demo."""
 
 import json
 import os
 import re
 import sqlite3
 from asyncio import timeout
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from hmac import compare_digest
 from ipaddress import ip_address
@@ -25,7 +25,9 @@ from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import ClientDisconnect
 
+from .campaign import HOSTED_QUERY_SECONDS, TOP_K, HostedRuntime
 from .corpus import _principal_params
+from .egress import CampaignFailure
 from .embeddings import EmbeddingError, OfflineEmbedding
 from .generation import OfflineGeneration
 from .ingest import unique_keys
@@ -95,15 +97,17 @@ class DemoConfig:
     principal_id: str
     token: str = field(repr=False)
     allow_read: bool = True
+    provider: Literal["offline", "gemini"] = "offline"
 
     def __post_init__(self):
         if (
             self.mode not in {"demo", "test"}
+            or self.provider not in {"offline", "gemini"}
             or _principal_params(self.principal_id) is None
             or not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", self.token)
         ):
             raise ValueError(
-                "Explicit offline mode, synthetic principal and runtime token required"
+                "Explicit demo/test mode, provider, synthetic principal and runtime token required"
             )
 
     @classmethod
@@ -116,6 +120,7 @@ class DemoConfig:
             Path(database).resolve(),
             os.environ.get("EKA_DEMO_PRINCIPAL", ""),
             os.environ.get("EKA_DEMO_TOKEN", ""),
+            provider=os.environ.get("EKA_PROVIDER", "offline"),
         )
 
 
@@ -150,6 +155,16 @@ def is_loopback(request):
 def service_errors():
     try:
         yield
+    except CampaignFailure as exc:
+        status = {
+            "forbidden": 403,
+            "limit": 429,
+            "exhausted": 429,
+            "quota": 429,
+            "protocol": 502,
+            "timeout": 504,
+        }.get(exc.reason, 503)
+        raise HTTPException(status) from None
     except InvalidGeneration:
         raise HTTPException(502) from None
     except TimeoutError:
@@ -183,8 +198,9 @@ async def read_query(request: Request) -> QueryBody:
 
 
 class LocalHTTPBoundary:
-    def __init__(self, app):
+    def __init__(self, app, *, hosted=False):
         self.app = app
+        self.hosted = hosted
         self.active = 0
 
     async def __call__(self, scope, receive, send):
@@ -194,7 +210,6 @@ class LocalHTTPBoundary:
 
         request = Request(scope)
         start = monotonic()
-        request.state.deadline = start + DEADLINE_SECONDS
         request.state.request_id = str(uuid4())
         route = (
             "query"
@@ -203,6 +218,9 @@ class LocalHTTPBoundary:
             if scope["path"].startswith("/v1/evidence/")
             else "other"
         )
+        hosted_query = self.hosted and route == "query"
+        duration = HOSTED_QUERY_SECONDS if hosted_query else DEADLINE_SECONDS
+        request.state.deadline = start + duration
         bounded = route != "other"
         status = None
         expired = False
@@ -233,16 +251,22 @@ class LocalHTTPBoundary:
                 await error_response(request, 403)(scope, receive, send_response)
                 return
             if bounded:
-                if self.active >= MAX_ACTIVE:
+                if self.active >= (1 if self.hosted else MAX_ACTIVE):
                     await error_response(request, 429)(scope, receive, send_response)
                     return
                 self.active += 1
                 admitted = True
             try:
-                await self.app(scope, receive, send_response)
+                async with timeout(duration if hosted_query else None):
+                    await self.app(scope, receive, send_response)
                 if expired:
                     expired = False
                     await error_response(request, 504)(scope, receive, send_response)
+            except TimeoutError:
+                if status is not None:
+                    raise
+                expired = False
+                await error_response(request, 504)(scope, receive, send_response)
             except Exception:
                 if status is not None:
                     raise
@@ -260,10 +284,21 @@ class LocalHTTPBoundary:
             request_id.reset(token)
 
 
-def create_app(config: DemoConfig | None = None):
+def create_app(config: DemoConfig | None = None, *, hosted: HostedRuntime | None = None):
     config = config if config is not None else DemoConfig.from_env()
-    embedding = OfflineEmbedding()
-    generator = OfflineGeneration()
+    if config.provider == "gemini":
+        hosted = hosted if hosted is not None else HostedRuntime.from_env()
+        embedding, generator = hosted.embedding, hosted.generation
+    else:
+        if hosted is not None:
+            raise ValueError("Hosted runtime requires explicit Gemini selection")
+        embedding, generator = OfflineEmbedding(), OfflineGeneration()
+
+    def current_build(store):
+        if hosted is not None:
+            return hosted.campaign.verify_index(store, embedding)
+        return store.current_build(embedding)
+
     app = FastAPI(
         title="Enterprise Knowledge Assistant",
         version="1.5",
@@ -271,7 +306,7 @@ def create_app(config: DemoConfig | None = None):
         redoc_url=None,
         telemetry={"tracing": False, "metrics": False, "logs": False, "auto_configure": False},
     )
-    app.add_middleware(LocalHTTPBoundary)
+    app.add_middleware(LocalHTTPBoundary, hosted=hosted is not None)
     bearer = HTTPBearer(auto_error=False)
 
     def principal(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]):
@@ -304,7 +339,7 @@ def create_app(config: DemoConfig | None = None):
     @app.get("/readyz", response_model=Readiness, responses=responses(503))
     def ready():
         with service_errors(), VectorStore(config.database, read_only=True) as store:
-            store.current_build(embedding)
+            current_build(store)
         return {"status": "ready"}
 
     @app.post(
@@ -324,10 +359,26 @@ def create_app(config: DemoConfig | None = None):
         body: Annotated[QueryBody, Depends(read_query)],
     ):
         with service_errors(), VectorStore(config.database, read_only=True) as store:
-            build = store.current_build(embedding)
-            result = QueryService(store, embedding, generator).query(
-                account, body.question, firmware=body.firmware
+            build = current_build(store)
+
+            def guard():
+                if store.current_build(embedding) != build:
+                    raise IndexUnavailable("Index changed before provider dispatch")
+
+            scope = (
+                hosted.browser_query(
+                    account, body.question, body.firmware, build, request.state.deadline, guard
+                )
+                if hosted is not None
+                else nullcontext()
             )
+            service = (
+                QueryService(store, embedding, generator, top_k=TOP_K)
+                if hosted is not None
+                else QueryService(store, embedding, generator)
+            )
+            with scope:
+                result = service.query(account, body.question, firmware=body.firmware)
             response = JSONResponse(
                 jsonable_encoder(replace(result, request_id=request.state.request_id))
             )
@@ -343,7 +394,7 @@ def create_app(config: DemoConfig | None = None):
     def evidence(evidence_id: str, account: Annotated[str, Depends(principal)]):
         with service_errors(), VectorStore(config.database, read_only=True) as store:
             try:
-                build = store.current_build(embedding)
+                build = current_build(store)
             except IndexUnavailable:
                 raise HTTPException(404) from None
             row = store.indexed_evidence(account, evidence_id)

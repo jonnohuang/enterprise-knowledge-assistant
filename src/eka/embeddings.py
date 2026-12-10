@@ -7,6 +7,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from .egress import CampaignFailure
+
 MAX_BATCH = 64
 MAX_DIMENSION = 4096
 
@@ -65,6 +67,8 @@ def embed_normalized(
             vectors = embed(texts)
         if provider.profile != profile:
             raise EmbeddingError("Embedding profile changed")
+    except CampaignFailure:
+        raise
     except Exception:
         raise EmbeddingError("Embedding provider failed") from None
     if not isinstance(vectors, Sequence) or len(vectors) != len(texts):

@@ -126,6 +126,14 @@ def check_curl():
     raise ValueError("Gemini smoke requires curl 8.4 or newer")
 
 
+def wire_instruction(instruction):
+    return (
+        f"{instruction} Copy each cited excerpt verbatim, including "
+        "punctuation. Use only the supplied evidence IDs. If the excerpts cannot "
+        "answer the question, return empty claims and insufficient_evidence."
+    )
+
+
 def _request_payload(request):
     if isinstance(request, EmbeddingRequest):
         if (
@@ -154,15 +162,7 @@ def _request_payload(request):
         ],
     }
     return "generateContent", {
-        "systemInstruction": {
-            "parts": [
-                {
-                    "text": f"{request.instruction} Copy each cited excerpt verbatim, including "
-                    "punctuation. Use only the supplied evidence IDs. If the excerpts cannot "
-                    "answer the question, return empty claims and insufficient_evidence."
-                }
-            ]
-        },
+        "systemInstruction": {"parts": [{"text": wire_instruction(request.instruction)}]},
         "contents": [{"role": "user", "parts": [{"text": json.dumps(context)}]}],
         "generationConfig": {
             "candidateCount": 1,

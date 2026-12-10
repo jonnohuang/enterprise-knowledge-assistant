@@ -1,0 +1,1005 @@
+{
+  "revision": "eka-hosted-r1",
+  "documents": [
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "reed-quick",
+      "path": "reed-quick.md",
+      "title": "Reed badge kiosk quick",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "reed-diagnostics",
+      "path": "reed-diagnostics.md",
+      "title": "Reed badge kiosk diagnostics",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "reed-returns",
+      "path": "reed-returns.md",
+      "title": "Reed badge kiosk returns",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "reed-dispatch",
+      "path": "reed-dispatch.md",
+      "title": "Reed badge kiosk dispatch",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "reed-r14",
+      "path": "reed-r14.md",
+      "title": "Reed badge kiosk firmware 1.4",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "1.4"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "reed-r21",
+      "path": "reed-r21.md",
+      "title": "Reed badge kiosk firmware 2.1",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "2.1"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "reed-desk",
+      "path": "reed-desk.md",
+      "title": "Reed badge kiosk desk",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "reed-bulletin",
+      "path": "reed-bulletin.md",
+      "title": "Reed badge kiosk bulletin",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "fen-quick",
+      "path": "fen-quick.md",
+      "title": "Fen sample carousel quick",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "fen-diagnostics",
+      "path": "fen-diagnostics.md",
+      "title": "Fen sample carousel diagnostics",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "fen-returns",
+      "path": "fen-returns.md",
+      "title": "Fen sample carousel returns",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "fen-dispatch",
+      "path": "fen-dispatch.md",
+      "title": "Fen sample carousel dispatch",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "fen-r14",
+      "path": "fen-r14.md",
+      "title": "Fen sample carousel firmware 1.4",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "1.4"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "fen-r21",
+      "path": "fen-r21.md",
+      "title": "Fen sample carousel firmware 2.1",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "2.1"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "fen-desk",
+      "path": "fen-desk.md",
+      "title": "Fen sample carousel desk",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "fen-bulletin",
+      "path": "fen-bulletin.md",
+      "title": "Fen sample carousel bulletin",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "moss-quick",
+      "path": "moss-quick.md",
+      "title": "Moss cue panel quick",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "moss-diagnostics",
+      "path": "moss-diagnostics.md",
+      "title": "Moss cue panel diagnostics",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "moss-returns",
+      "path": "moss-returns.md",
+      "title": "Moss cue panel returns",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "moss-dispatch",
+      "path": "moss-dispatch.md",
+      "title": "Moss cue panel dispatch",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "moss-r14",
+      "path": "moss-r14.md",
+      "title": "Moss cue panel firmware 1.4",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "1.4"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "moss-r21",
+      "path": "moss-r21.md",
+      "title": "Moss cue panel firmware 2.1",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "2.1"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "moss-desk",
+      "path": "moss-desk.md",
+      "title": "Moss cue panel desk",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "moss-bulletin",
+      "path": "moss-bulletin.md",
+      "title": "Moss cue panel bulletin",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cove-quick",
+      "path": "cove-quick.md",
+      "title": "Cove map viewer quick",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cove-diagnostics",
+      "path": "cove-diagnostics.md",
+      "title": "Cove map viewer diagnostics",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cove-returns",
+      "path": "cove-returns.md",
+      "title": "Cove map viewer returns",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cove-dispatch",
+      "path": "cove-dispatch.md",
+      "title": "Cove map viewer dispatch",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cove-r14",
+      "path": "cove-r14.md",
+      "title": "Cove map viewer firmware 1.4",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "1.4"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cove-r21",
+      "path": "cove-r21.md",
+      "title": "Cove map viewer firmware 2.1",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "2.1"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cove-desk",
+      "path": "cove-desk.md",
+      "title": "Cove map viewer desk",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cove-bulletin",
+      "path": "cove-bulletin.md",
+      "title": "Cove map viewer bulletin",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "lark-quick",
+      "path": "lark-quick.md",
+      "title": "Lark tray counter quick",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "lark-diagnostics",
+      "path": "lark-diagnostics.md",
+      "title": "Lark tray counter diagnostics",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "lark-returns",
+      "path": "lark-returns.md",
+      "title": "Lark tray counter returns",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "lark-dispatch",
+      "path": "lark-dispatch.md",
+      "title": "Lark tray counter dispatch",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "lark-r14",
+      "path": "lark-r14.md",
+      "title": "Lark tray counter firmware 1.4",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "1.4"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "lark-r21",
+      "path": "lark-r21.md",
+      "title": "Lark tray counter firmware 2.1",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "2.1"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "lark-desk",
+      "path": "lark-desk.md",
+      "title": "Lark tray counter desk",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "lark-bulletin",
+      "path": "lark-bulletin.md",
+      "title": "Lark tray counter bulletin",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "tern-quick",
+      "path": "tern-quick.md",
+      "title": "Tern slide register quick",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "tern-diagnostics",
+      "path": "tern-diagnostics.md",
+      "title": "Tern slide register diagnostics",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "tern-returns",
+      "path": "tern-returns.md",
+      "title": "Tern slide register returns",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "tern-dispatch",
+      "path": "tern-dispatch.md",
+      "title": "Tern slide register dispatch",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "tern-r14",
+      "path": "tern-r14.md",
+      "title": "Tern slide register firmware 1.4",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "1.4"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "tern-r21",
+      "path": "tern-r21.md",
+      "title": "Tern slide register firmware 2.1",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "2.1"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "tern-desk",
+      "path": "tern-desk.md",
+      "title": "Tern slide register desk",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "tern-bulletin",
+      "path": "tern-bulletin.md",
+      "title": "Tern slide register bulletin",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "sedge-quick",
+      "path": "sedge-quick.md",
+      "title": "Sedge display dock quick",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "sedge-diagnostics",
+      "path": "sedge-diagnostics.md",
+      "title": "Sedge display dock diagnostics",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "sedge-returns",
+      "path": "sedge-returns.md",
+      "title": "Sedge display dock returns",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "sedge-dispatch",
+      "path": "sedge-dispatch.md",
+      "title": "Sedge display dock dispatch",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "sedge-r14",
+      "path": "sedge-r14.md",
+      "title": "Sedge display dock firmware 1.4",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "1.4"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "sedge-r21",
+      "path": "sedge-r21.md",
+      "title": "Sedge display dock firmware 2.1",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "2.1"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "sedge-desk",
+      "path": "sedge-desk.md",
+      "title": "Sedge display dock desk",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "sedge-bulletin",
+      "path": "sedge-bulletin.md",
+      "title": "Sedge display dock bulletin",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "wren-quick",
+      "path": "wren-quick.md",
+      "title": "Wren rehearsal clock quick",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "wren-diagnostics",
+      "path": "wren-diagnostics.md",
+      "title": "Wren rehearsal clock diagnostics",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "wren-returns",
+      "path": "wren-returns.md",
+      "title": "Wren rehearsal clock returns",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "wren-dispatch",
+      "path": "wren-dispatch.md",
+      "title": "Wren rehearsal clock dispatch",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "wren-r14",
+      "path": "wren-r14.md",
+      "title": "Wren rehearsal clock firmware 1.4",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "1.4"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "wren-r21",
+      "path": "wren-r21.md",
+      "title": "Wren rehearsal clock firmware 2.1",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "2.1"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "wren-desk",
+      "path": "wren-desk.md",
+      "title": "Wren rehearsal clock desk",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "wren-bulletin",
+      "path": "wren-bulletin.md",
+      "title": "Wren rehearsal clock bulletin",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "glen-quick",
+      "path": "glen-quick.md",
+      "title": "Glen label inspector quick",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "glen-diagnostics",
+      "path": "glen-diagnostics.md",
+      "title": "Glen label inspector diagnostics",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "glen-returns",
+      "path": "glen-returns.md",
+      "title": "Glen label inspector returns",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "glen-dispatch",
+      "path": "glen-dispatch.md",
+      "title": "Glen label inspector dispatch",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "glen-r14",
+      "path": "glen-r14.md",
+      "title": "Glen label inspector firmware 1.4",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "1.4"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "glen-r21",
+      "path": "glen-r21.md",
+      "title": "Glen label inspector firmware 2.1",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "2.1"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "glen-desk",
+      "path": "glen-desk.md",
+      "title": "Glen label inspector desk",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "glen-bulletin",
+      "path": "glen-bulletin.md",
+      "title": "Glen label inspector bulletin",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "dune-quick",
+      "path": "dune-quick.md",
+      "title": "Dune tabletop plotter quick",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "dune-diagnostics",
+      "path": "dune-diagnostics.md",
+      "title": "Dune tabletop plotter diagnostics",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "dune-returns",
+      "path": "dune-returns.md",
+      "title": "Dune tabletop plotter returns",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "dune-dispatch",
+      "path": "dune-dispatch.md",
+      "title": "Dune tabletop plotter dispatch",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "dune-r14",
+      "path": "dune-r14.md",
+      "title": "Dune tabletop plotter firmware 1.4",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "1.4"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "dune-r21",
+      "path": "dune-r21.md",
+      "title": "Dune tabletop plotter firmware 2.1",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [
+        "2.1"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "dune-desk",
+      "path": "dune-desk.md",
+      "title": "Dune tabletop plotter desk",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "dune-bulletin",
+      "path": "dune-bulletin.md",
+      "title": "Dune tabletop plotter bulletin",
+      "source_label": "Original EKA fictional support records",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    }
+  ]
+}

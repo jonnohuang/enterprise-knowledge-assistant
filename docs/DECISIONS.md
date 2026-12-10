@@ -331,3 +331,27 @@ generation usage. The operator reconciles reserved embedding usage against
 provider-side records. Preparing this path is within the offline engineering
 authorization. Provisioning and live dispatch require their separate EAEP
 approvals.
+
+## EKA 2.3 campaign-scoped application runtime
+
+FastAPI selects offline or Gemini providers at startup. The hosted path
+has a distinct 768-dimensional profile and checks the exact approved
+index corpus on readiness. Test indexes share the wire contract with
+a separate mock profile. The browser can submit one precisely approved
+principal/question/firmware tuple. The evaluator uses its own frozen case
+scope. Each generation excerpt must match an index-scoped ID and exact
+approved bytes applicable to that principal/version, then pass the shared
+current authorization and exact-excerpt service checks. Count and inference
+both recheck the active build immediately before dispatch. A change after
+that final fence remains possible. Already transmitted evidence cannot be
+retracted, and final application revalidation still applies.
+
+The campaign uses the bounded curl wire protocol proven in EKA 2.2. Request
+ordering and poison-on-failure for historic smoke runs stay isolated in the
+original smoke transport. The campaign has independent count and inference
+deadlines, a 52-second hosted HTTP envelope, no retry, a durable pre-dispatch
+SQLite ledger, and a local single-campaign lock. Keep the one approved
+ledger and index on a trusted local filesystem. The ledger conservatively
+retains unknown attempts across process loss. A late upstream success cannot
+become a successful HTTP response. Offline HTTP retains its 15-second limits
+and the v1 schemas and fixtures. See the [campaign proposal](HOSTED-CAMPAIGN.md).

@@ -451,3 +451,24 @@ Free tier. A separate billing total was not observed.
 
 EKA 2.2 is closed. The persistent Docker sandbox credential is retained.
 A3 execution authorization ended at smoke acceptance.
+
+## EKA 2.3 hosted application and evaluation preparation
+
+Started from accepted EKA 2.2 closure
+`130451f98254f335d601039c1eb40e51f91e10be` under
+`EAEP-2026-12-09-EKA22-ACCEPTED`. The Gemini runtime is wired into
+the FastAPI app and operator CLI with an explicit provider selection,
+a compatible campaign-only vector profile and a persistent budget ledger.
+The standard runtime and CI use offline providers. See the
+[decision](docs/DECISIONS.md#eka-23-campaign-scoped-application-runtime).
+
+The [campaign proposal](docs/HOSTED-CAMPAIGN.md) records the 80-case
+benchmark, reproduction and browser commands, alternate review procedure,
+stop conditions and computed upper allowance of 884 attempts,
+668,416 reserved inference tokens and $0.3161984 paid-tier equivalent.
+Actual provider spending in this assignment is $0. The frozen
+[manifest](evaluation/hosted-r1/campaign.json) includes the source, labels
+and model configuration. Holdout labels are source-visible and have not
+received an independent review. EKA 2.2 A3 does not authorize this run.
+Live activation, provider quotas and billing controls and semantic
+evaluation remain pending separate EAEP approval.

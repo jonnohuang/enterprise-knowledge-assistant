@@ -119,6 +119,28 @@ class VectorStore(CorpusStore):
             self._db.close()
             raise
 
+    def _index_rows(self, key):
+        return self._db.execute(
+            """SELECT c.chunk_id, json_extract(c.payload, '$.text') AS text,
+                      p.visibility, vectors.vector
+               FROM documents d
+               JOIN chunks c ON c.version_id = d.version_id
+               JOIN policies p ON p.tenant_id = d.tenant_id AND p.document_id = d.document_id
+                              AND p.revision = d.policy_revision
+               CROSS JOIN vector_index idx
+               LEFT JOIN vectors ON vectors.chunk_id = c.chunk_id AND idx.profile = ?
+               WHERE d.state = 'active' AND json_extract(p.visibility, '$.scope') != 'deny'
+               ORDER BY c.chunk_id""",
+            (key,),
+        ).fetchall()
+
+    def index_document_inputs(self):
+        """Return exact eligible input provenance for an operator-approved corpus."""
+        return frozenset(
+            DocumentEmbeddingInput(row["chunk_id"], row["visibility"], row["text"])
+            for row in self._index_rows(None)
+        )
+
     def build_index(self, provider: EmbeddingProvider, *, expected_generation: int) -> int:
         """Prepare vectors outside the writer lock and publish a complete index."""
         profile, key = _profile(provider)
@@ -130,23 +152,14 @@ class VectorStore(CorpusStore):
 
         with self._transaction("BEGIN"):
             self._expect(expected_generation)
-            rows = self._db.execute(
-                """SELECT c.chunk_id, json_extract(c.payload, '$.text') AS text,
-                          p.visibility, vectors.vector
-                   FROM documents d
-                   JOIN chunks c ON c.version_id = d.version_id
-                   JOIN policies p ON p.tenant_id = d.tenant_id AND p.document_id = d.document_id
-                                  AND p.revision = d.policy_revision
-                   CROSS JOIN vector_index idx
-                   LEFT JOIN vectors ON vectors.chunk_id = c.chunk_id AND idx.profile = ?
-                   WHERE d.state = 'active' AND json_extract(p.visibility, '$.scope') != 'deny'
-                   ORDER BY c.chunk_id""",
-                (key,),
-            ).fetchall()
+            rows = self._index_rows(key)
 
         prepared = [(row["chunk_id"], row["vector"]) for row in rows if row["vector"] is not None]
         missing = (row for row in rows if row["vector"] is None)
-        for batch in batched(missing, MAX_BATCH):
+        batch_size = getattr(provider, "document_batch_size", MAX_BATCH)
+        if type(batch_size) is not int or not 1 <= batch_size <= MAX_BATCH:
+            raise EmbeddingError("Invalid document batching")
+        for batch in batched(missing, batch_size):
             documents = tuple(
                 DocumentEmbeddingInput(row["chunk_id"], row["visibility"], row["text"])
                 for row in batch

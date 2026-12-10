@@ -1,10 +1,11 @@
 """Gemini adapters for injected provider transports."""
 
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from time import monotonic
 from typing import Literal, Protocol, cast
 
-from .egress import EgressDenied, SyntheticEgressPolicy
+from .egress import CampaignFailure, EgressDenied
 from .embeddings import DocumentEmbeddingInput, EmbeddingError, EmbeddingProfile
 from .generation import GenerationDraft, GenerationInput
 from .query import InvalidGeneration, _validate_draft
@@ -19,6 +20,13 @@ GENERATION_INSTRUCTION = (
 EMBEDDING_TIMEOUT_SECONDS = 5.0
 GENERATION_TIMEOUT_SECONDS = 30.0
 MAX_OUTPUT_TOKENS = 512
+provider_deadline: ContextVar[float | None] = ContextVar("provider_deadline", default=None)
+
+
+class EgressPolicy(Protocol):
+    def check_documents(self, documents: tuple[DocumentEmbeddingInput, ...]) -> None: ...
+    def check_question(self, texts: tuple[str, ...]) -> None: ...
+    def check_generation(self, request: GenerationInput) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,15 +73,25 @@ def request_timeout_seconds(request: EmbeddingRequest | GenerationRequest) -> fl
 def _call(transport: GeminiTransport, request: EmbeddingRequest | GenerationRequest) -> object:
     timeout_seconds = request_timeout_seconds(request)
     started = monotonic()
+    deadline = provider_deadline.get()
+    if deadline is not None:
+        # Leave the countTokens call its own five-second budget.
+        count_allowance = 5.0
+        timeout_seconds = min(timeout_seconds, deadline - started - count_allowance)
+        if timeout_seconds <= 0:
+            raise CampaignFailure("timeout")
     try:
         response = transport(request, timeout_seconds=timeout_seconds)
-    except HostedFailure:
+    except CampaignFailure, HostedFailure:
         raise
     except TimeoutError:
         raise HostedFailure("timeout") from None
     except Exception:
         raise HostedFailure("unavailable") from None
-    if monotonic() - started >= timeout_seconds:
+    # Campaign transport times countTokens and inference separately.
+    if deadline is not None and monotonic() >= deadline:
+        raise CampaignFailure("timeout")
+    if deadline is None and monotonic() - started >= timeout_seconds:
         raise HostedFailure("timeout")
     if type(response) is not TransportResponse or type(response.status) is not int:
         raise HostedFailure("unavailable")
@@ -87,7 +105,7 @@ def _call(transport: GeminiTransport, request: EmbeddingRequest | GenerationRequ
 @dataclass(frozen=True, slots=True)
 class GeminiEmbedding:
     transport: GeminiTransport
-    policy: SyntheticEgressPolicy
+    policy: EgressPolicy
     profile: EmbeddingProfile = EMBEDDING_PROFILE
 
     def embed(self, texts: tuple[str, ...]) -> list[list[float]]:
@@ -121,7 +139,7 @@ class GeminiEmbedding:
 @dataclass(frozen=True, slots=True)
 class GeminiGeneration:
     transport: GeminiTransport
-    policy: SyntheticEgressPolicy
+    policy: EgressPolicy
 
     def generate(self, request: GenerationInput) -> GenerationDraft:
         self.policy.check_generation(request)

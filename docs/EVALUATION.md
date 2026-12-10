@@ -96,3 +96,13 @@ fixture hashes, citation integrity and forbidden retrieval scope. It reports
 per-case failures and raw denominators. The scoring does not establish human
 claim support or generator quality. The v1 evaluator and reference files
 remain in place.
+
+## Hosted r1 candidate benchmark
+
+The [hosted r1 corpus, splits and rubric](../evaluation/hosted-r1/rubric.md)
+are independent of the frozen v1, v2 pilot and Gemini smoke datasets.
+The [campaign guide](HOSTED-CAMPAIGN.md) describes reproduction, exact
+denominators, case review and the proposed execution allowance. The
+benchmark uses the canonical quality floors above. Mock outcomes exercise
+scoring and application behavior. Hosted quality and independent human
+review remain pending.

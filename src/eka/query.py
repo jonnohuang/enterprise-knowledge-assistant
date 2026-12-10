@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Literal, cast
 from uuid import uuid4
 
+from .egress import CampaignFailure
 from .embeddings import EmbeddingProvider
 from .generation import (
     AbstentionReason,
@@ -120,10 +121,13 @@ class QueryService:
         store: VectorStore,
         embedding: EmbeddingProvider,
         generation: GenerationProvider,
+        *,
+        top_k: int = CONTEXT_CHUNKS,
     ):
         self._store = store
         self._embedding = embedding
         self._generation = generation
+        self._top_k = top_k
 
     def query(
         self,
@@ -134,14 +138,18 @@ class QueryService:
     ) -> QueryResult:
         """Run a read-only query for a principal resolved by trusted server code."""
         question = query_inputs(question, firmware)
-        request_id = str(uuid4())
-        with stage("retrieval", top_k=CONTEXT_CHUNKS) as metrics:
+        with stage("retrieval", top_k=self._top_k) as metrics:
             build, hits = self._store.search_snapshot(
-                principal_id, question, self._embedding, firmware=firmware, top_k=CONTEXT_CHUNKS
+                principal_id, question, self._embedding, firmware=firmware, top_k=self._top_k
             )
             metrics["hits"] = len(hits)
             if build is not None:
                 metrics["index_generation"] = build.index_generation
+        return self.answer_from_snapshot(principal_id, question, firmware, build, hits)
+
+    def answer_from_snapshot(self, principal_id, question, firmware, build, hits):
+        """Generate from a trusted ranked or curated snapshot with current authorization."""
+        request_id = str(uuid4())
         if build is None:
             event("query_outcome", result="abstained", reason="insufficient_evidence")
             return QueryResult(request_id, "abstained", (), (), "insufficient_evidence")
@@ -169,6 +177,8 @@ class QueryService:
                 "generation", context_chunks=len(rows), context_chars=CONTEXT_CHARACTERS - remaining
             ):
                 raw = self._generation.generate(request)
+        except CampaignFailure:
+            raise
         except Exception:
             raise GenerationUnavailable("Generation provider failed") from None
 

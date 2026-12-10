@@ -1,11 +1,20 @@
 """Exact fixture approval and canary checks before any transport call."""
 
+from __future__ import annotations
+
 import re
 import unicodedata
+from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
-from .embeddings import MAX_BATCH, DocumentEmbeddingInput
 from .generation import GenerationInput
+
+dispatch_guard: ContextVar[Callable[[], None] | None] = ContextVar("dispatch_guard", default=None)
+
+if TYPE_CHECKING:
+    from .embeddings import DocumentEmbeddingInput
 
 _BLOCKED = re.compile(
     r"credential.canary|pii.canary|bearer\s+\S|-----begin [\w ]*private key-----|"
@@ -28,6 +37,8 @@ class SyntheticEgressPolicy:
     generation_requests: frozenset[GenerationInput] = field(default=frozenset(), repr=False)
 
     def check_documents(self, documents: tuple[DocumentEmbeddingInput, ...]) -> None:
+        from .embeddings import MAX_BATCH
+
         if not 1 <= len(documents) <= MAX_BATCH or any(
             not _safe_text(item.text, 1200) or item not in self.documents for item in documents
         ):
@@ -52,6 +63,14 @@ class SyntheticEgressPolicy:
             or request not in self.generation_requests
         ):
             raise EgressDenied("Synthetic egress denied")
+
+
+class CampaignFailure(RuntimeError):
+    """Redacted outcome propagated across application provider boundaries."""
+
+    def __init__(self, reason: str):
+        self.reason = reason
+        super().__init__("Hosted campaign request failed")
 
 
 def _safe_text(text: str, limit: int) -> bool:

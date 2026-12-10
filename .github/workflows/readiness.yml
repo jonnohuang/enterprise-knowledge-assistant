@@ -28,6 +28,9 @@ jobs:
           uv run --locked pytest
           uv run --locked python -m src.eka.evaluate --check
           uv run --locked python -m src.eka.evaluate_v2 --check
+          uv run --locked python -m src.eka.evaluate_hosted check
+      - name: Mocked hosted browser
+        run: uv run --locked node scripts/hosted-browser.mjs
 
   secret-scan:
     runs-on: ubuntu-24.04
