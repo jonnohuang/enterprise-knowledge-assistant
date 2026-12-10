@@ -1,21 +1,22 @@
 # Enterprise Knowledge Assistant
 
-EKA helps support engineers answer technical questions with evidence they can inspect. The offline vertical slice starts with the operator corpus and deterministic ingestion.
+EKA helps support engineers answer technical questions with evidence they can inspect.
+
+**[Open the browser demo](https://jonnohuang.github.io/enterprise-knowledge-assistant/)** · Static replay of recorded synthetic results.
 
 ## Quick Start
 
-On macOS or Linux, install [uv](https://docs.astral.sh/uv/getting-started/installation/)
-at the repo's pinned version (0.13.13), then run from the checkout:
+From the checkout on macOS or Linux:
 
 ```sh
 ./scripts/start-demo.sh
 ```
 
-The default offline demo builds its sample index on first launch. Open
-[localhost:8000](http://127.0.0.1:8000) and choose a sample question. Try the
-escalation question as a support operator and as an escalation operator.
-Stop with `./scripts/stop-demo.sh`. Use `--port 8001` if port 8000 is busy.
-On Windows, follow the Linux steps in WSL2. Native Windows is deferred.
+The offline demo builds its sample index and opens a browser. If uv needs
+setup, accept the prompt for an isolated, pinned copy. For noninteractive
+setup, add `--prepare-toolchain`. The launcher uses port 8000 when available
+and picks a free port otherwise. Use `--port` to require a specific port.
+Stop with `./scripts/stop-demo.sh`. Windows users can try the Linux path in WSL2.
 
 **Hosted with your own Gemini key.** Export `GEMINI_API_KEY` or copy
 [`.env.example`](.env.example) to `.env` and fill in the key. Run
@@ -28,13 +29,10 @@ training-timer sample. Compatible indexes are reused. Stop with
 The launcher reuses the sandbox's hosted index and credential and checks
 the forwarded UI through Mac localhost.
 
-**Static browser preview.** Run the recorded, interactive demo locally using
-the [preview instructions](docs/PAGES-PREVIEW.md). It replays checked-in
-synthetic results and is ready for GitHub Pages review.
-
 ## Project guides
 
 - [Specification and architecture](docs/SPECIFICATION.md)
+- [Static replay build and publication](docs/PAGES-PREVIEW.md)
 - [HTTP and EWA contract](docs/CONTRACTS.md)
 - [Evaluation and acceptance](docs/EVALUATION.md)
 - [Security requirements](docs/SECURITY.md)

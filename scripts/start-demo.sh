@@ -4,7 +4,7 @@ set -eu
 
 case "${1:-}" in
     --help|-h)
-        printf '%s\n' 'Usage: start-demo.sh [--offline|--hosted] [--port PORT]' \
+        printf '%s\n' 'Usage: start-demo.sh [--offline|--hosted] [--prepare-toolchain] [--port PORT]' \
             '       start-demo.sh --sandbox' 'Offline is the default. Hosted uses Gemini.'
         exit 0
         ;;
@@ -17,6 +17,10 @@ case "${1:-}" in
             --hosted) mode=hosted; shift ;;
             --offline) shift ;;
         esac
+        if [ "${1:-}" = --prepare-toolchain ]; then
+            eka_prepare_toolchain=yes
+            shift
+        fi
         port=$(local_guest start --mode "$mode" "$@") || exit 1
         case "$port" in ''|*[!0-9]*) fail "The launcher did not return a local port." ;; esac
         url="http://127.0.0.1:$port"

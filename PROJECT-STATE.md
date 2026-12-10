@@ -924,3 +924,19 @@ Linux verification covered the offline launcher start and stop, Chromium
 sessions for offline and mocked hosted demos, and the static replay served
 under a project subpath. The live Gemini service and native macOS or
 Windows browser startup were outside this checkpoint's verification.
+
+### EKA 2 release and Mac offline acceptance
+
+On December 10, 2026, the owner verified the three offline scenarios in
+Mac Chrome. Grounded answers and citation inspection, abstention, the
+role-based escalation boundary, and automatic demo authentication worked.
+The Mac run used port 8001 after an earlier listener occupied port 8000.
+The owner's uv 0.9.28 was older than the repository's required 0.13.13.
+
+Quick Start now offers checksum-verified preparation of the pinned
+toolchain under the checkout's ignored `var/toolchain` directory. The
+local demo reserves port 8000 when available and otherwise gets a free
+port from the OS. An explicitly requested port stays fixed. The
+launcher uses the selected port for browser access and records it with
+the managed process. The release publishes the reviewed static replay
+through the [GitHub Pages source](docs/PAGES-PREVIEW.md).

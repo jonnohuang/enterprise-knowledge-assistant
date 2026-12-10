@@ -1,6 +1,7 @@
 """Manage the local or sandbox Quick Start backend."""
 
 import argparse
+import errno
 import json
 import os
 import secrets
@@ -174,64 +175,90 @@ def prepare(database, provider):
         raise RuntimeError("The existing Gemini credential is unavailable in the sandbox.")
 
 
+def reserve_listener(host, port):
+    for candidate in (DEFAULT_PORT, 0) if port is None else (port,):
+        listener = socket.socket()
+        try:
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            listener.bind((host, candidate))
+            listener.listen()
+            return listener
+        except OSError as exc:
+            listener.close()
+            if exc.errno != errno.EADDRINUSE:
+                raise
+    raise RuntimeError(f"Port {port} is in use. Stop its listener or choose another --port.")
+
+
 def start(record, state, config, port, mode):
     model = os.getenv("EKA_GENERATION_MODEL", GENERATION_MODELS[0]) if mode == "hosted" else None
-    setup = [mode, port, config["EKA_DATABASE"], model]
     with managed_process(record) as fd:
         if fd is not None:
-            if mode != "sandbox" and record.get("setup") != setup:
+            active_port = record.get("setup", [None, DEFAULT_PORT])[1]
+            if mode != "sandbox" and (
+                record.get("setup") != [mode, active_port, config["EKA_DATABASE"], model]
+                or port not in (None, active_port)
+            ):
                 raise RuntimeError(
                     "EKA is already running with other settings. Run stop-demo.sh first."
                 )
             if not record.get("browser_sessions"):
                 stop(record, state)
-            elif not ready(port):
+            elif not ready(active_port):
                 raise RuntimeError(
                     "EKA is running but unready. Check the demo log or run stop-demo.sh."
                 )
             else:
-                return
+                return active_port
 
-    with socket.socket() as probe:
-        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            probe.bind(("0.0.0.0" if mode == "sandbox" else "127.0.0.1", port))
-        except OSError:
-            raise RuntimeError(
-                f"Port {port} is in use. Stop its listener or choose --port."
-            ) from None
-    os.environ.update(config)
-    prepare(Path(config["EKA_DATABASE"]), config["EKA_PROVIDER"])
+    host = "0.0.0.0" if mode == "sandbox" else "127.0.0.1"
+    with reserve_listener(host, port) as listener:
+        port = listener.getsockname()[1]
+        os.environ.update(config)
+        prepare(Path(config["EKA_DATABASE"]), config["EKA_PROVIDER"])
 
-    token = secrets.token_urlsafe(32)
-    environment = {
-        **os.environ,
-        "EKA_MODE": "demo",
-        "EKA_DEMO_PRINCIPAL": "aster-operator",
-        "EKA_DEMO_TOKEN": token,
-        "EKA_BROWSER_SESSIONS": "1",
-    }
-    if mode == "offline":
-        environment.pop("GEMINI_API_KEY", None)
-    command = [sys.executable, "-m", "src.eka.demo", "serve", "--port", str(port)]
-    if mode == "sandbox":
-        command += ["--host", "0.0.0.0", "--forward-peer", forward_peer()]
-    with state.with_suffix(".log").open("ab") as log:
-        server = subprocess.Popen(
-            command,
-            cwd=ROOT,
-            env=environment,
-            stdin=subprocess.DEVNULL,
-            stdout=log,
-            stderr=log,
-            start_new_session=True,
-        )
+        token = secrets.token_urlsafe(32)
+        environment = {
+            **os.environ,
+            "EKA_MODE": "demo",
+            "EKA_DEMO_PRINCIPAL": "aster-operator",
+            "EKA_DEMO_TOKEN": token,
+            "EKA_BROWSER_SESSIONS": "1",
+        }
+        if mode == "offline":
+            environment.pop("GEMINI_API_KEY", None)
+        fd = listener.fileno()
+        command = [
+            sys.executable,
+            "-m",
+            "src.eka.demo",
+            "serve",
+            "--host",
+            host,
+            "--port",
+            str(port),
+            "--listener-fd",
+            str(fd),
+        ]
+        if mode == "sandbox":
+            command += ["--forward-peer", forward_peer()]
+        with state.with_suffix(".log").open("ab") as log:
+            server = subprocess.Popen(
+                command,
+                cwd=ROOT,
+                env=environment,
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=log,
+                start_new_session=True,
+                pass_fds=(fd,),
+            )
 
     record = {
         "pid": server.pid,
         "started": process_start(server.pid),
         "token": token,
-        "setup": setup,
+        "setup": [mode, port, config["EKA_DATABASE"], model],
         "browser_sessions": True,
     }
     staged = state.with_suffix(".tmp")
@@ -241,7 +268,7 @@ def start(record, state, config, port, mode):
         deadline = monotonic() + 25
         while server.poll() is None and monotonic() < deadline:
             if ready(port):
-                return
+                return port
             sleep(0.25)
         raise RuntimeError(f"EKA did not become ready. See {state.with_suffix('.log')}.")
     except BaseException:
@@ -258,9 +285,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["start", "stop"])
     parser.add_argument("--mode", choices=["sandbox", "offline", "hosted"], default="sandbox")
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--port", type=int)
     args = parser.parse_args()
-    if not 1024 <= args.port <= 65535 or (args.mode == "sandbox" and args.port != DEFAULT_PORT):
+    if args.mode == "sandbox" and args.port is None:
+        args.port = DEFAULT_PORT
+    if args.port is not None and (
+        not 1024 <= args.port <= 65535 or (args.mode == "sandbox" and args.port != DEFAULT_PORT)
+    ):
         parser.error("Choose a local port from 1024 through 65535 or use sandbox port 8000")
     os.umask(0o077)
     data = Path.home() / ".local" / "share" / "eka"
@@ -285,8 +316,7 @@ def main():
                     if args.mode == "sandbox"
                     else local_config(args.mode, runtime)
                 )
-                start(record, state, config, args.port, args.mode)
-                print(args.port)
+                print(start(record, state, config, args.port, args.mode))
     except CampaignFailure as exc:
         parser.exit(1, f"EKA Quick Start: Gemini sample setup stopped ({exc.reason}).\n")
     except sqlite3.Error:

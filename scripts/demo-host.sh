@@ -5,6 +5,7 @@ url="http://127.0.0.1:$port"
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)
 host_state="$HOME/Library/Application Support/EKA/$sandbox"
 mapping="$host_state/published-$port"
+. "$root/scripts/demo-toolchain.sh"
 
 fail() {
     printf '%s\n' "$*" >&2
@@ -48,8 +49,8 @@ require_sandbox_cli() {
 }
 
 local_guest() {
-    command -v uv >/dev/null 2>&1 || fail "Install uv 0.13.13, then run this command again."
-    (cd "$root" && uv run --locked --no-dev python -m scripts.demo_runtime "$@")
+    resolve_uv || return 1
+    (cd "$root" && "$eka_uv" run --locked --no-dev python -m scripts.demo_runtime "$@")
 }
 
 show_demo() {

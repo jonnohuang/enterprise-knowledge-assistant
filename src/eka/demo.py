@@ -2,6 +2,7 @@
 
 import argparse
 import logging
+import socket
 import sqlite3
 from ipaddress import IPv4Address
 from pathlib import Path
@@ -27,6 +28,7 @@ def main():
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--host", type=IPv4Address, default="127.0.0.1")
     serve.add_argument("--forward-peer", type=IPv4Address)
+    serve.add_argument("--listener-fd", type=int, help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     if args.command == "build":
@@ -61,8 +63,7 @@ def main():
         parser.error("Campaign ledger is unavailable")
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
     logging.getLogger("eka.runtime").setLevel(logging.INFO)
-    uvicorn.run(
-        app,
+    options = dict(
         host=str(args.host),
         port=args.port,
         proxy_headers=False,
@@ -70,6 +71,11 @@ def main():
         timeout_keep_alive=5,
         timeout_graceful_shutdown=5,
     )
+    if args.listener_fd is None:
+        uvicorn.run(app, **options)
+    else:
+        with socket.socket(fileno=args.listener_fd) as listener:
+            uvicorn.Server(uvicorn.Config(app, **options)).run(sockets=[listener])
 
 
 if __name__ == "__main__":
