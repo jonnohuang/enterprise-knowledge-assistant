@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EKA Evidence Desk</title>
+  <link rel="stylesheet" href="ui.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'">
+  <script src="replay.js" defer></script>
+  <script src="ui.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p>Enterprise Knowledge Assistant</p>
+      <h1>Evidence desk</h1>
+      <p><strong>Static replay</strong> of synthetic offline results. Roles illustrate access rules. All replay data is public. No backend or LLM runs here.</p>
+    </header>
+    <form id="query" autocomplete="off">
+      <div id="manual-access" hidden>
+        <label for="credential">Demo access token</label>
+        <input id="credential" type="password" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="role-picker" hidden>
+        <label for="demo-role">Demo role</label>
+        <select id="demo-role"></select>
+      </div>
+      <div id="sample-picker" hidden>
+        <label for="sample">Sample question</label>
+        <select id="sample">
+          <option value="">Choose an example</option>
+        </select>
+      </div>
+      <label for="question">Question</label>
+      <textarea id="question" required maxlength="2000" rows="3"
+        placeholder="What does E42 mean?"></textarea>
+      <label for="firmware">Firmware (optional)</label>
+      <div class="controls">
+        <input id="firmware" maxlength="64" placeholder="2.3">
+        <button type="submit" disabled>Ask EKA</button>
+      </div>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="result" aria-label="Answer"></section>
+    <section id="source" aria-label="Evidence details" tabindex="-1" hidden></section>
+  </main>
+</body>
+</html>
