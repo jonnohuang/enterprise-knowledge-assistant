@@ -31,6 +31,7 @@ from .ingest import canonical_json, digest
 
 MAX_TOP_K = 50
 _FUSION_DEPTH = 20
+_SHALLOW_FUSION_DEPTH = 8
 _RRF_CONSTANT = 60
 _MAX_MATCH_TERMS = 32
 _KEYWORD = re.compile(r"[^\W_]+(?:[-_.][^\W_]+)*")
@@ -330,6 +331,9 @@ class VectorStore(CorpusStore):
         rankings = {
             "dense": dense,
             "sparse": sparse,
+            "rrf_shallow": _fuse(
+                dense[:_SHALLOW_FUSION_DEPTH], sparse[:_SHALLOW_FUSION_DEPTH], _SHALLOW_FUSION_DEPTH
+            ),
             "rrf": _fuse(dense[:_FUSION_DEPTH], sparse[:_FUSION_DEPTH], _FUSION_DEPTH),
             "rrf_deep": _fuse(dense, sparse, MAX_TOP_K),
         }

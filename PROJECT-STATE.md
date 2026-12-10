@@ -983,6 +983,8 @@ from dense's 14/17 to 16/17 and complete multipart cases from 2/4 to 4/4.
 Targeted wrong-device hits fell from 42/85 to 16/85. It recovered the
 dispatch routing excerpt at rank five. The warm-up paraphrase remained
 outside the top five. Clause selection lost one of the recovered groups.
+Expanding fusion from depth eight to 20 recovered two required groups in
+the candidate pool, with top-five coverage unchanged.
 At 10,000 synthetic FTS5 rows, transient construction took 65.468 ms
 median and used 2,949,120 SQLite page bytes.
 

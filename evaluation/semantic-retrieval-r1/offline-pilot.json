@@ -106,6 +106,27 @@
           "oriole-clean:3-3"
         ]
       },
+      "rrf_shallow": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-code:3-3",
+          "oriole-route:3-3",
+          "oriole-timer:3-3",
+          "oriole-near-code:3-3",
+          "oriole-power:3-3"
+        ]
+      },
       "sparse": {
         "group_ranks": [
           1
@@ -234,6 +255,27 @@
           "oriole-timer:3-3"
         ]
       },
+      "rrf_shallow": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-reset-42:3-3",
+          "oriole-route:3-3",
+          "oriole-near-code:3-3",
+          "oriole-code:3-3",
+          "oriole-timer:3-3"
+        ]
+      },
       "sparse": {
         "group_ranks": [
           1
@@ -330,6 +372,23 @@
         "judged_relevant_hits": 0,
         "pool_group_ranks": [],
         "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "oriole-queue:3-3",
+          "oriole-route:3-3",
+          "kestrel-clean:3-3",
+          "kestrel-led:3-3",
+          "linnet-reset:3-3"
+        ]
+      },
+      "rrf_shallow": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 8,
         "targeted_wrong_device_hits": [
           3,
           5
@@ -476,6 +535,29 @@
           "oriel-route:3-3"
         ]
       },
+      "rrf_shallow": {
+        "group_ranks": [
+          null,
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          null,
+          1
+        ],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          4,
+          5
+        ],
+        "top": [
+          "oriole-label:3-3",
+          "linnet-route:3-3",
+          "oriel-label:3-3",
+          "linnet-label:3-3",
+          "oriel-route:3-3"
+        ]
+      },
       "sparse": {
         "group_ranks": [
           null,
@@ -583,6 +665,23 @@
           "oriole-clean:3-3",
           "oriole-route:3-3",
           "oriole-queue:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "rrf_shallow": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriel-route:3-3",
+          "oriole-clean:3-3",
+          "oriole-timer:3-3",
+          "oriole-route:3-3",
           "oriole-label:3-3"
         ]
       },
@@ -708,6 +807,27 @@
           "oriole-route:3-3",
           "kestrel-clean:3-3",
           "oriole-code:3-3"
+        ]
+      },
+      "rrf_shallow": {
+        "group_ranks": [
+          null
+        ],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [
+          null
+        ],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriole-route:3-3",
+          "oriole-queue:3-3",
+          "linnet-power:3-3",
+          "oriole-code:3-3",
+          "oriole-display:3-3"
         ]
       },
       "sparse": {
@@ -919,6 +1039,43 @@
         30
       ]
     },
+    "rrf_shallow": {
+      "complete_multipart": [
+        0,
+        1
+      ],
+      "groups_at_5": [
+        3,
+        5
+      ],
+      "judged_relevant_hits_at_5": [
+        3,
+        20
+      ],
+      "macro_group_recall_at_5": [
+        2.5,
+        4
+      ],
+      "paired_vs_dense": {
+        "gained_at_5": 0,
+        "lost_at_5": 0,
+        "rank_down": 0,
+        "rank_unchanged": 3,
+        "rank_up": 2
+      },
+      "pool_groups": [
+        3,
+        5
+      ],
+      "scope_violations": [
+        0,
+        6
+      ],
+      "targeted_wrong_device_hits_at_5": [
+        9,
+        30
+      ]
+    },
     "sparse": {
       "complete_multipart": [
         0,
@@ -972,48 +1129,48 @@
   "latency_ms": {
     "authorization": {
       "n": 60,
-      "p50": 1.401,
-      "p95": 1.518
+      "p50": 1.491,
+      "p95": 1.739
     },
     "dense_50": {
       "n": 60,
-      "p50": 0.148,
-      "p95": 0.163
+      "p50": 0.156,
+      "p95": 0.176
     },
     "device": {
       "n": 60,
-      "p50": 0.036,
-      "p95": 0.042
+      "p50": 0.04,
+      "p95": 0.053
     },
     "eligible_rows": {
       "n": 60,
-      "p50": 0.103,
-      "p95": 0.118
+      "p50": 0.111,
+      "p95": 0.138
     },
     "fusion_and_evidence": {
       "n": 60,
-      "p50": 0.248,
-      "p95": 0.26
+      "p50": 0.297,
+      "p95": 0.328
     },
     "multipart": {
       "n": 60,
-      "p50": 0.006,
-      "p95": 0.073
+      "p50": 0.007,
+      "p95": 0.087
     },
     "paired_total": {
       "n": 60,
-      "p50": 2.348,
-      "p95": 2.583
+      "p50": 2.545,
+      "p95": 2.905
     },
     "query_embedding": {
       "n": 60,
-      "p50": 0.02,
-      "p95": 0.025
+      "p50": 0.023,
+      "p95": 0.029
     },
     "sparse_50": {
       "n": 60,
-      "p50": 0.326,
-      "p95": 0.388
+      "p50": 0.368,
+      "p95": 0.484
     }
   },
   "provider_attempts": 0,

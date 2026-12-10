@@ -27,7 +27,7 @@ transport's six-second pacing, single in-flight reservation, retry and
 circuit rules. Only exact checksummed fixture data is approved. The
 separate index publishes the eligible materials from the development
 corpus. One active document belongs to an audit group held by none of the
-fixture principals and is excluded from document embedding; the superseded
+fixture principals and is excluded from document embedding. The superseded
 document remains ineligible. Each question is approved for its exact
 principal and firmware, and each retry checks the same current build before
 dispatch. The provider receives approved text and the retrieval task.
@@ -59,7 +59,9 @@ uv run --offline --locked python -m src.eka.evaluate_sparse_scaling
 ```
 
 Dense, BM25 and RRF at depth 20 reproduce the EKA 3.1 top five. Deep RRF
-uses up to 50 candidates per component. The device method adjusts deep
+uses up to 50 candidates per component. A subsequent depth-eight
+diagnostic exercises actual candidate truncation on this small corpus.
+The device method adjusts deep
 RRF ranks by eight places when a single repeated catalog title prefix is
 mentioned in the question. Evidence with an unclassified prefix remains
 eligible. The multipart method adds local clause coverage using up to 12
@@ -80,6 +82,7 @@ development set offline without further parameter changes.
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Dense | 11/13 | 14/17 | 2/4 | 42/85 | 14/62 |
 | BM25 | 11/13 | 14/17 | 2/4 | 25/74 | 14/55 |
+| RRF, 8 per list | 11.5/13 | 15/17 | 3/4 | 28/85 | 15/62 |
 | RRF, 20 per list | 11.5/13 | 15/17 | 3/4 | 29/85 | 15/62 |
 | RRF, 50 per list | 11.5/13 | 15/17 | 3/4 | 29/85 | 15/62 |
 | Deep RRF + device | 12/13 | 16/17 | 4/4 | 16/85 | 16/62 |
@@ -89,8 +92,11 @@ Targeted wrong-device rates count returned excerpts only from cases with
 device-confusion labels. Judged relevant hits use the exact labeled
 evidence anchors and use only answerable cases in the denominator. Other
 hits are unjudged. Macro recall averages group recall over the 13
-answerable cases. All candidate pools contained 17/17 groups and there
-were 0/18 cases with authorization violations for each method. Against
+answerable cases. There were 0/18 cases with authorization violations for
+each method. Depth eight retained 15/17 required groups in its pool.
+Expanding to 20 recovered 17/17 candidate groups with unchanged top-five
+coverage. At most 19 eligible chunks were available for any case, so depth
+50 imposed the same effective limit as 20. Against
 dense, device reranking gained two top-five groups, lost zero, moved
 13/17 group ranks up and four stayed unchanged. The multipart method
 gained one group and lost zero against dense, but lost one group that
@@ -99,7 +105,7 @@ device reranking had recovered. Per-case ranks and pools are recorded in
 
 The Oriole dispatch routing excerpt ranked 13th with dense, seventh with
 BM25, and tenth with either RRF depth. The device signal moved it to fifth.
-The clause stage moved it back to sixth; competing text shared the
+The clause stage moved it back to sixth. Competing text shared the
 question's generic dispatch terms, while the relevant section used
 materials-segregation language. The warm-up excerpt ranked ninth with
 dense, tenth with BM25, eleventh with RRF and seventh with the device
@@ -109,11 +115,11 @@ warm-up miss is a shortlist ordering problem on these fixtures, and its
 behavior under Gemini remains unknown.
 
 On Linux ARM64 with CPython 3.14.10 and SQLite 3.46.1, the full offline
-comparison included 180 samples per stage. It took 2.332/2.435 ms p50/p95
+comparison included 180 samples per stage. It took 2.619/4.230 ms p50/p95
 for all methods together, including full candidate revalidation.
-The local device step took 0.035/0.038 ms and clause selection 0.006/0.075 ms.
-The shared dense and sparse component stages took 0.147/0.160 ms and
-0.316/0.344 ms, respectively. These measurements cover the shared
+The local device step took 0.040/0.074 ms and clause selection 0.007/0.097 ms.
+The shared dense and sparse component stages took 0.158/0.243 ms and
+0.376/0.538 ms, respectively. These measurements cover the shared
 comparison snapshot. Standalone production queries use a different path.
 
 ## Transient FTS5 scaling

@@ -20,7 +20,7 @@ from .hosted import HostedFailure
 from .reranking import device_rank, multipart_rank
 from .retrieval import IndexUnavailable, VectorStore
 
-METHODS = ("dense", "sparse", "rrf", "rrf_deep", "device", "multipart")
+METHODS = ("dense", "sparse", "rrf_shallow", "rrf", "rrf_deep", "device", "multipart")
 
 
 def latency(samples):

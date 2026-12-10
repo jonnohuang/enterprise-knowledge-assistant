@@ -34,6 +34,7 @@ def test_shared_ranking_preserves_comparators_and_reuses_embedding(tmp_path):
             )
             assert build == expected_build
             assert rankings[strategy][:5] == expected
+        assert len(rankings["rrf_shallow"]) == 8 < len(rankings["rrf"])
         assert store.comparison_snapshot({"tenant": "harbor-lab"}, question, embedding) == (
             None,
             {},
@@ -121,7 +122,7 @@ def test_hosted_pilot_reuses_index_and_query_across_strategies(standing, monkeyp
     assert pilot["provider_attempts"] == 29
     assert pilot["attempt_outcomes"] == {"ok": 29}
     assert len(pilot["cases"]) == 6
-    assert all(len(case) == 6 for case in pilot["cases"].values())
+    assert all(len(case) == 7 for case in pilot["cases"].values())
     assert all("CANARY-808.A" not in json.dumps(packet) for _, packet in sent)
     assert all("LEGACY-662" not in json.dumps(packet) for _, packet in sent)
     assert all(url.endswith(":embedContent") for url, _ in sent)
