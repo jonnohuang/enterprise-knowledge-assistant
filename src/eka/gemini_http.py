@@ -3,6 +3,7 @@
 import json
 import re
 import subprocess
+from base64 import b64decode
 from dataclasses import asdict, dataclass, field
 from os import getenv
 from threading import Lock
@@ -244,13 +245,31 @@ def _request(url, key, payload, deadline):
     return int(status), body
 
 
-def _generation_response(body, expected_version, input_limit):
+def _generation_response(body, expected_version, input_limit, diagnostics):
+    diagnostics["check"] = "model_version"
     if body["modelVersion"] != expected_version:
         raise ValueError
+    diagnostics["check"] = "candidate_envelope"
     (candidate,) = body["candidates"]
-    (part,) = candidate["content"]["parts"]
-    if candidate["finishReason"] != "STOP" or set(part) != {"text"}:
+    diagnostics["check"] = "finish_reason"
+    if candidate["finishReason"] != "STOP":
         raise ValueError
+    diagnostics["check"] = "content_part"
+    (part,) = candidate["content"]["parts"]
+    if (
+        type(part) is not dict
+        or type(part.get("text")) is not str
+        or part.keys() - {"text", "thoughtSignature", "thought"}
+        or part.get("thought", False) is not False
+    ):
+        raise ValueError
+    diagnostics["signature_present"] = "thoughtSignature" in part
+    if diagnostics["signature_present"]:
+        diagnostics["check"] = "thought_signature"
+        signature = part["thoughtSignature"]
+        if type(signature) is not str or not b64decode(signature, validate=True):
+            raise ValueError
+    diagnostics["check"] = "usage"
     usage = body["usageMetadata"]
     prompt = usage["promptTokenCount"]
     output = usage["candidatesTokenCount"]
@@ -265,11 +284,13 @@ def _generation_response(body, expected_version, input_limit):
         or total != prompt + output + thinking
     ):
         raise ValueError
+    diagnostics["check"] = "draft"
     draft = json.loads(part["text"])
     if type(draft) is not dict or draft.keys() != {"claims", "abstention_reason"}:
         raise ValueError
     draft.update(finish_reason="stop", output_tokens=output + thinking)
     _validate_draft(draft)
+    diagnostics["check"] = "passed"
     return draft, prompt, output + thinking
 
 
@@ -280,6 +301,7 @@ class GeminiHTTP:
     limits: SmokeLimits
     discover_generation_version: bool = field(default=False, kw_only=True)
     observed_generation_version: str | None = field(default=None, init=False)
+    generation_validation: dict = field(default_factory=dict, init=False)
     _usage: SmokeUsage = field(default_factory=SmokeUsage, init=False)
     _elapsed_ms: dict[str, int] = field(default_factory=dict, init=False)
     _lock: Lock = field(default_factory=Lock, init=False, repr=False)
@@ -382,6 +404,7 @@ class GeminiHTTP:
             normalize(vector, LIVE_EMBEDDING_PROFILE.dimension)
             draft = [vector]
         else:
+            self.generation_validation["check"] = "model_version"
             version = body["modelVersion"]
             expected_version = self.expected_generation_version
             if self.discover_generation_version:
@@ -394,7 +417,7 @@ class GeminiHTTP:
             if version == expected_version:
                 self.observed_generation_version = version
             draft, reported_input, reported_output = _generation_response(
-                body, expected_version, tokens
+                body, expected_version, tokens, self.generation_validation
             )
             self._usage.generation_input_reported += reported_input
             self._usage.generation_output_reported += reported_output

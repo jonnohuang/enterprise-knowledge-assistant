@@ -298,6 +298,7 @@ def main():
                 usage=transport.usage(),
                 inference_elapsed_ms=transport.elapsed_ms(),
                 model_version=transport.observed_generation_version,
+                generation_validation=transport.generation_validation,
             ),
             sort_keys=True,
         )

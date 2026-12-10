@@ -617,3 +617,33 @@ def test_embedding_cannot_use_generation_deadline(monkeypatch):
         transport(DOCUMENT, timeout_seconds=30)
     assert not curl.calls
     assert transport.elapsed_ms() == {}
+
+
+@pytest.mark.parametrize(
+    ("extra", "expected_check"),
+    [
+        ({"thoughtSignature": "c3ludGhldGlj", "thought": False}, "passed"),
+        ({"thoughtSignature": "not base64!"}, "thought_signature"),
+        ({"thoughtSignature": ""}, "thought_signature"),
+        ({"thought": True}, "content_part"),
+        ({"functionCall": {"name": "synthetic"}}, "content_part"),
+    ],
+)
+def test_generation_accepts_only_documented_opaque_metadata(monkeypatch, extra, expected_check):
+    def respond(url, payload):
+        status, body = reply(url, payload)
+        if url.endswith(":generateContent"):
+            body["candidates"][0]["content"]["parts"][0].update(extra)
+        return status, body
+
+    curl = Curl(monkeypatch, respond)
+    transport = GeminiHTTP(KEY, VERSION, LIMITS)
+    if expected_check == "passed":
+        assert evaluate_smoke(transport)
+        assert transport.generation_validation["signature_present"] is True
+    else:
+        with pytest.raises(GenerationUnavailable, match="^Generation provider failed$"):
+            evaluate_smoke(transport)
+    assert transport.generation_validation["check"] == expected_check
+    assert "c3ludGhldGlj" not in repr(transport.generation_validation)
+    assert len(curl.calls) == 3
