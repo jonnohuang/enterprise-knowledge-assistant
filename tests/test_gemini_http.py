@@ -53,7 +53,6 @@ class Curl:
         assert args[:4] == ["curl", "--disable", "--config", "-"]
         assert self.expected_key not in " ".join(args)
         assert "--location" not in args and "--retry" not in args
-        assert 0 < float(args[args.index("--max-time") + 1]) <= 5
         assert args[args.index("--max-filesize") + 1] == "65536"
         self.command = args
         self.commands.append(args)
@@ -61,8 +60,10 @@ class Curl:
         return self
 
     def communicate(self, config, *, timeout):
-        assert 0 < timeout <= 5
         url, mime, key, *payload = [shlex.split(line)[2] for line in config.decode().splitlines()]
+        limit = 30 if url.endswith(":generateContent") else 5
+        assert 0 < timeout <= limit
+        assert 0 < float(self.command[self.command.index("--max-time") + 1]) <= limit
         assert url.startswith("https://generativelanguage.googleapis.com/v1beta/models/")
         assert mime == "Content-Type: application/json"
         assert key == f"x-goog-api-key: {self.expected_key}"
@@ -411,6 +412,18 @@ def test_live_cli_counts_exact_inference_payload_and_discovers_version(
     assert result["status"] == "passed"
     assert result["model_version"] == f"{GENERATION_MODEL}-001"
     assert result["preflight"]["input_tokens"] == {"document": 20, "query": 20, "generation": 150}
+    assert result["preflight"]["elapsed_ms"].keys() == {
+        "gemini-embedding-001_metadata",
+        f"{GENERATION_MODEL}_metadata",
+        "document_count",
+        "query_count",
+        "generation_count",
+    }
+    assert result["inference_elapsed_ms"].keys() == {
+        "RETRIEVAL_DOCUMENT",
+        "RETRIEVAL_QUERY",
+        "generation",
+    }
     assert result["preflight"]["attempts"] + result["usage"]["attempts"] == 8
     assert result["usage"]["reserved_nano_usd"] == 2_099_200
 
@@ -555,3 +568,52 @@ def test_placeholder_is_rejected_for_other_hosts(monkeypatch):
             monotonic() + 5,
         )
     assert not curl.calls
+
+
+@pytest.mark.parametrize(
+    ("generation_seconds", "expected_status"), [(12, "passed"), (30, "timeout")]
+)
+def test_generation_deadline_and_stage_timings(
+    live_cli, monkeypatch, capsys, generation_seconds, expected_status
+):
+    now = 100.0
+    for module in ("eka.evaluate_smoke", "eka.gemini_http", "eka.hosted"):
+        monkeypatch.setattr(f"{module}.monotonic", lambda: now)
+
+    def respond(url, payload):
+        nonlocal now
+        if url.endswith(":generateContent"):
+            now += generation_seconds
+            if expected_status == "timeout":
+                raise subprocess.TimeoutExpired(KEY, 30)
+        else:
+            now += 0.25 if url.endswith(":embedContent") else 1
+        return preflight_reply(url, payload)
+
+    curl = Curl(monkeypatch, respond)
+    with pytest.raises(SystemExit) as exited:
+        main()
+    assert exited.value.code == (0 if expected_status == "passed" else 1)
+    captured = capsys.readouterr()
+    assert KEY not in captured.out + captured.err
+    result = json.loads(captured.out)
+    assert result["status"] == expected_status
+    assert list(result["preflight"]["elapsed_ms"].values()) == [1000] * 5
+    assert result["inference_elapsed_ms"] == {
+        "RETRIEVAL_DOCUMENT": 250,
+        "RETRIEVAL_QUERY": 250,
+        "generation": generation_seconds * 1000,
+    }
+    assert len(curl.calls) == 8
+    assert [float(args[args.index("--max-time") + 1]) for args in curl.commands] == [5] * 7 + [30]
+    assert curl.reaped
+    assert curl.killed == (expected_status == "timeout")
+
+
+def test_embedding_cannot_use_generation_deadline(monkeypatch):
+    curl = Curl(monkeypatch, preflight_reply)
+    transport = GeminiHTTP(KEY, VERSION, LIMITS)
+    with pytest.raises(HostedFailure, match="^Hosted provider limit$"):
+        transport(DOCUMENT, timeout_seconds=30)
+    assert not curl.calls
+    assert transport.elapsed_ms() == {}

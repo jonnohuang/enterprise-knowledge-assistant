@@ -14,10 +14,10 @@ from .hosted import (
     EMBEDDING_PROFILE,
     GENERATION_MODEL,
     MAX_OUTPUT_TOKENS,
-    TIMEOUT_SECONDS,
     EmbeddingRequest,
     HostedFailure,
     TransportResponse,
+    request_timeout_seconds,
 )
 from .query import InvalidGeneration, _validate_draft
 
@@ -281,6 +281,7 @@ class GeminiHTTP:
     discover_generation_version: bool = field(default=False, kw_only=True)
     observed_generation_version: str | None = field(default=None, init=False)
     _usage: SmokeUsage = field(default_factory=SmokeUsage, init=False)
+    _elapsed_ms: dict[str, int] = field(default_factory=dict, init=False)
     _lock: Lock = field(default_factory=Lock, init=False, repr=False)
     _stopped: bool = field(default=False, init=False, repr=False)
     failure: str | None = field(default=None, init=False)
@@ -304,6 +305,9 @@ class GeminiHTTP:
     def usage(self):
         return asdict(self._usage)
 
+    def elapsed_ms(self) -> dict[str, int]:
+        return self._elapsed_ms.copy()
+
     def __call__(self, request, *, timeout_seconds):
         if not self._lock.acquire(blocking=False):
             self._stopped = True
@@ -311,7 +315,7 @@ class GeminiHTTP:
             raise HostedFailure("limit")
         completed = False
         try:
-            if self._stopped or not 0 < timeout_seconds <= TIMEOUT_SECONDS:
+            if self._stopped or not 0 < timeout_seconds <= request_timeout_seconds(request):
                 raise HostedFailure("limit")
             response = self._dispatch(request, monotonic() + timeout_seconds)
             if self._stopped:
@@ -359,9 +363,13 @@ class GeminiHTTP:
         self._usage.reserve(tokens, output, cost, self.limits.spend)
         if embedding:
             self._usage.embedding_input_reserved += tokens
-        status, raw = _request(
-            f"{_ENDPOINT}/models/{request.model}:{method}", self.api_key, encoded, deadline
-        )
+        started = monotonic()
+        try:
+            status, raw = _request(
+                f"{_ENDPOINT}/models/{request.model}:{method}", self.api_key, encoded, deadline
+            )
+        finally:
+            self._elapsed_ms[stage] = round((monotonic() - started) * 1000)
         if status == 429:
             raise HostedFailure("quota")
         if status != 200:

@@ -29,7 +29,6 @@ from .hosted import (
     GENERATION_INSTRUCTION,
     GENERATION_MODEL,
     MAX_OUTPUT_TOKENS,
-    TIMEOUT_SECONDS,
     GeminiEmbedding,
     GeminiGeneration,
     GenerationRequest,
@@ -44,6 +43,7 @@ FIXTURE_DIGEST = "04f0668861a717f82da7ace28d3f2426843264f2e949e5fcb5c99f72767e98
 _FILES = ("case.json", "corpus/manifest.json", "corpus/training-dial.md")
 DISCOVERY_APPROVAL = "EAEP-2026-12-09-EKA22-GEMINI-SMOKE-01-A1"
 APPROVED_LIMITS = SmokeLimits(1024, 4096, 150, 250, 1500, 2_100_000)
+_PREFLIGHT_TIMEOUT_SECONDS = 5.0
 
 
 def load_fixtures(root: Path = FIXTURES) -> dict[str, bytes]:
@@ -61,22 +61,25 @@ def load_fixtures(root: Path = FIXTURES) -> dict[str, bytes]:
 
 
 def _preflight(transport: GeminiHTTP, request: GenerationInput, report: dict):
-    report.update(attempts=0, input_tokens={})
+    report.update(attempts=0, input_tokens={}, elapsed_ms={})
 
     def call(model, operation, body=None):
         report["check"] = operation
         report["attempts"] += 1
         report.pop("http_status", None)
         suffix = "" if body is None else ":countTokens"
+        started = monotonic()
         try:
             status, raw = _request(
                 f"{_ENDPOINT}/models/{model}{suffix}",
                 transport.api_key,
                 None if body is None else json.dumps(body, separators=(",", ":")),
-                monotonic() + TIMEOUT_SECONDS,
+                started + _PREFLIGHT_TIMEOUT_SECONDS,
             )
         except TimeoutExpired:
             raise HostedFailure("timeout") from None
+        finally:
+            report["elapsed_ms"][operation] = round((monotonic() - started) * 1000)
         report["http_status"] = status
         if status != 200:
             raise HostedFailure("quota" if status == 429 else "unavailable")
@@ -293,6 +296,7 @@ def main():
                 status=status,
                 preflight=preflight,
                 usage=transport.usage(),
+                inference_elapsed_ms=transport.elapsed_ms(),
                 model_version=transport.observed_generation_version,
             ),
             sort_keys=True,

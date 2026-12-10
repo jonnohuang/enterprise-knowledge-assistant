@@ -23,8 +23,9 @@ existing uv lock. The SDK source is a cross-check for Gemini wire fields.
 [Official SDK source at the reviewed revision](https://github.com/googleapis/python-genai/tree/4ad3c0e30c856e861cc499c77f94849506cedc40)
 
 The runner sends one document embedding, one query embedding and one generation
-in order. Each attempt has a five-second deadline, a 4 KiB serialized request
-cap and a 64 KiB response cap. It disables curl configuration files and follows
+in order. Preflight and embeddings have five-second deadlines. Generation has
+a 30-second deadline. The inference calls have a 4 KiB serialized request cap
+and a 64 KiB response cap. It disables curl configuration files and follows
 zero redirects. It kills and reaps the child process on an interrupted or
 timed-out wait. Google may still process a request it already received.
 The key goes through a private input pipe and into the `x-goog-api-key`
@@ -98,7 +99,10 @@ request with the evidence ID that will be used for inference. These five
 requests perform no inference. Unsupported counting, invalid metadata, an
 over-limit count or any network failure stops the run before embedding.
 The authorized calls then run in order, up to eight provider attempts in
-total. Each uses a five-second deadline, zero retries and zero fallback.
+total, with five seconds for each metadata, token-counting and embedding
+request and 30 seconds for generation. The runner uses zero retries and zero
+fallback. The redacted report records elapsed milliseconds for each attempted
+request, including the request that timed out.
 The limits remain 1,024 input tokens per embedding, 4,096 generation input
 tokens and 512 output tokens. The maximum reservation is 2,099,200 nano-USD
 against a 2,100,000 cap. Actual spending must remain zero.
@@ -117,3 +121,21 @@ project's usage and billing record for the run window. Record observed usage
 and zero actual spend, or any unavailable provider counters, with the smoke
 result. Retain the development key in the approved secret store. Stop after
 the first result.
+
+
+### Next sandbox smoke
+
+Wait for renewed authorization covering the timing revision and a new
+single run in `eka-dev`. On the authorized commit, start a fresh sandbox
+login shell and use the existing persistent placeholder.
+
+```sh
+uv run --locked --offline python -m src.eka.evaluate_smoke live \
+  --approval EAEP-2026-12-09-EKA22-GEMINI-SMOKE-01-A1 \
+  --confirm-free-tier --discover-generation-version --sandbox-credential
+```
+
+The CLI uses the A1 identifier to select the existing discovery mode. Record
+the renewed execution authorization separately. Retain the redacted timing,
+grounding result and any reported model version and usage. Reconcile project
+usage and charges for the run window before considering any further run.

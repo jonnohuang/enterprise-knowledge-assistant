@@ -21,6 +21,7 @@ from eka.hosted import (
     EmbeddingRequest,
     GeminiEmbedding,
     GeminiGeneration,
+    GenerationRequest,
     HostedFailure,
     TransportResponse,
 )
@@ -38,7 +39,7 @@ class Transport:
         self.calls = []
 
     def __call__(self, request, *, timeout_seconds):
-        assert timeout_seconds == 5.0
+        assert timeout_seconds == (30.0 if isinstance(request, GenerationRequest) else 5.0)
         self.calls.append(request)
         return self.respond(request)
 

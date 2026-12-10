@@ -384,3 +384,10 @@ tokens. Generation usage and actual spending could not be reconciled
 from the responses. A provider may finish processing a request after it
 times out locally. No further provider requests were made to obtain
 accounting data, and the approved eight-attempt allowance was exhausted.
+
+Cloud Chat accepted the A2 authentication, preflight, embeddings, budget
+enforcement and timeout evidence. The scoped timing revision keeps five
+seconds for preflight and embedding, allows 30 seconds for generation and
+reports elapsed milliseconds per attempted provider stage. Request ordering,
+cleanup and reservations are unchanged. The next single smoke is ready to
+use the persistent sandbox placeholder once renewal covers the new commit.
