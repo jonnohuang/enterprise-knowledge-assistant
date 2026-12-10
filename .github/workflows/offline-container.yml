@@ -3,19 +3,27 @@ name: Offline container acceptance
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['.github/workflows/offline-container.yml']
+    branches: [main, 'codex/eka-2-*']
+    paths:
+      - '.github/workflows/offline-container.yml'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'scripts/*-image.sh'
+      - 'src/eka/**'
+      - 'data/synthetic/ag-100/**'
+      - 'pyproject.toml'
+      - 'uv.lock'
 
 permissions:
   contents: read
 
 concurrency:
-  group: eka-offline-container-acceptance
+  group: eka-offline-container-acceptance-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   linux-x64:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/codex/eka-2-')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
