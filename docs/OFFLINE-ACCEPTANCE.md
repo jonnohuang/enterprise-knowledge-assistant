@@ -2,7 +2,8 @@
 
 Scope covers the synthetic corpus, deterministic adapters, HTTP v1, evidence UI
 and the local application container. This is the engineering evidence for
-independent Cloud Chat and EAEP review. Browser acceptance remains open.
+EAEP review. Cloud Chat accepted the offline engineering scope and the host
+browser checks. EAEP formal milestone acceptance remains pending.
 
 ## Evaluation
 
@@ -77,6 +78,24 @@ uv image indexes and installs 14 runtime wheels with hashes from
 [uv.lock](../uv.lock). The image has no bundled corpus database or token.
 
 ## Host browser acceptance
+
+EKA Cloud Chat accepted all five checks from the December 9, 2026 host test,
+based on Jonathan's screenshots and confirmation of keyboard activation.
+Jonathan used Chrome
+158.0.8127.108 (Official Build, ARM64) on macOS 15.8.3 (24H241), with local
+loopback HTTP, offline adapters, and a disposable SQLite database. The
+accepted engineering checkpoint is
+[2efe8cc030ee41954b3dcfdb6cfda5cea7b57865](https://github.com/jonnohuang/enterprise-knowledge-assistant/commit/2efe8cc030ee41954b3dcfdb6cfda5cea7b57865).
+
+| Check | Verified outcome |
+| --- | --- |
+| Cited E42 answer | Firmware 2.3 returned the correct answer with a citation. |
+| Keyboard evidence opening | Tab and Enter opened the citation and showed the correct title, section, line range, and excerpt, with visible focus. |
+| Invalid credential | Access was denied and the previously opened evidence was hidden. |
+| Stale citation | Access was denied after document deletion and index rebuild. |
+| Unsupported warranty question | EKA abstained without fabricated citations. |
+
+### Reproduction
 
 Use the [local launcher](../README.md#offline-http-and-evidence-ui) from a host
 checkout of the reviewed revision and a fresh temporary SQLite database.

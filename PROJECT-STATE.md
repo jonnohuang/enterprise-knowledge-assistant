@@ -202,8 +202,16 @@ The [Readiness run for the workflow commit](https://github.com/jonnohuang/enterp
 also passed. Application source, Dockerfile, scripts, dependency lock, and
 evaluation fixtures and baseline match the accepted EKA 1.6 commit.
 
-Browser acceptance awaits Jonathan's host results. EAEP milestone acceptance
-remains open. The frozen holdout retains 2/8 (25%) scripted correctness and
+EKA Cloud Chat accepted all five host browser checks from the December 9,
+2026 test, based on Jonathan's screenshots and confirmation of keyboard activation.
+The accepted engineering checkpoint is
+[2efe8cc030ee41954b3dcfdb6cfda5cea7b57865](https://github.com/jonnohuang/enterprise-knowledge-assistant/commit/2efe8cc030ee41954b3dcfdb6cfda5cea7b57865).
+Chrome 158.0.8127.108 (Official Build, ARM64) on macOS 15.8.3 (24H241)
+used local loopback HTTP, offline adapters, and a disposable SQLite database.
+The [browser acceptance record](docs/OFFLINE-ACCEPTANCE.md#host-browser-acceptance)
+lists the verified outcomes. EAEP formal milestone acceptance remains pending.
+
+The frozen holdout retains 2/8 (25%) scripted correctness and
 all baseline failures. Hosted semantic quality and human claim support remain
 unmeasured. Hard worker cancellation, hosted inference and production
 deployment remain outside this milestone. See the
