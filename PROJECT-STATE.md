@@ -499,8 +499,8 @@ SHA-256 is
 
 Cloud Chat accepted the offline integration direction, frozen benchmark
 structure and campaign totals at `5bf4f0a895c3ada705614f965e5d5d7e2eb6c5ba`
-and identified the pre-activation corrections. The evaluator now claims
-an eligible round before opening or building the index. Live activation
+and identified the pre-activation corrections. The evaluator now validates
+round eligibility before opening or building the index. Live activation
 requires the approved manifest and pre-initialized ledger identity, and
 checks file and directory ownership and permissions before access to the
 credential route. Trusted operators must protect the same ledger from
@@ -520,7 +520,7 @@ The r1 holdout is frozen, source-visible and excluded from tuning. Clean
 historical mock counts and failures are preserved in the
 [redacted aggregate](evaluation/hosted-r1/evidence/mock-6821c42.json). Both
 corrected mock replays matched the historical stage metrics and failure
-counts. The 141 focused tests, Ruff and redacted local scans passed. The
+counts. The focused tests, Ruff and redacted local scans passed. The
 [proposed review protocol](docs/HOSTED-CAMPAIGN.md#individual-developer-semantic-review)
 distinguishes owner, AI-assisted and independent human review. Gemini
 requests and spend during the correction were both zero.

@@ -151,28 +151,36 @@ class UsageLedger:
             if not db.execute("INSERT OR IGNORE INTO slots VALUES (?)", (slot,)).rowcount:
                 raise CampaignFailure("limit")
 
+    def require_eligible_round(self, split, round_id):
+        with closing(self.connect()) as db:
+            self._eligible_round(db, split, round_id)
+
     def start_round(self, split, round_id):
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            self.require_active(db)
-            slots = {row[0] for row in db.execute("SELECT name FROM slots")}
-            entry = f"start:{split}:{round_id}"
-            if (
-                entry in slots
-                or (split == "holdout" and round_id != "baseline")
-                or (
-                    entry != "start:development:baseline"
-                    and "complete:development:baseline" not in slots
-                )
-                or (split == "development" and "start:holdout:baseline" in slots)
-                or (
-                    split == "holdout"
-                    and "start:development:corrective" in slots
-                    and "complete:development:corrective" not in slots
-                )
-            ):
-                raise CampaignFailure("limit")
+            entry = self._eligible_round(db, split, round_id)
             db.execute("INSERT INTO slots VALUES (?)", (entry,))
+
+    def _eligible_round(self, db, split, round_id):
+        self.require_active(db)
+        slots = {row[0] for row in db.execute("SELECT name FROM slots")}
+        entry = f"start:{split}:{round_id}"
+        if (
+            entry in slots
+            or (split == "holdout" and round_id != "baseline")
+            or (
+                entry != "start:development:baseline"
+                and "complete:development:baseline" not in slots
+            )
+            or (split == "development" and "start:holdout:baseline" in slots)
+            or (
+                split == "holdout"
+                and "start:development:corrective" in slots
+                and "complete:development:corrective" not in slots
+            )
+        ):
+            raise CampaignFailure("limit")
+        return entry
 
     @contextmanager
     def exclusive(self):

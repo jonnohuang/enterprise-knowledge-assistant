@@ -169,7 +169,7 @@ further authorization.
 3. Using one persistent corpus database, run the development baseline
    with `python -m src.eka.evaluate_hosted run --mode live --split development
    --database PATH --output NEW_REPORT` after activation. The runner indexes
-   once, after recording the round's eligibility. If the build and first
+   once, after validating the round's eligibility. If the build and first
    round need separate quota windows, use `python -m src.eka.demo
    build-hosted PATH` in the build window and start development after reset
    against the same database and ledger. The default server uses offline adapters.

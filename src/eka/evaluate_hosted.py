@@ -334,7 +334,7 @@ def evaluate(runtime, database, split, round_id, output, *, mock=False):
     dirty = bool(subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"]))
     if dirty and not mock:
         raise ValueError("Live evaluation requires a clean tracked checkout")
-    ledger.start_round(split, round_id)
+    ledger.require_eligible_round(split, round_id)
     start = monotonic()
     write_event(
         output,
@@ -369,6 +369,7 @@ def evaluate(runtime, database, split, round_id, output, *, mock=False):
             "attempts": ledger.report(after=index_start),
         },
     )
+    ledger.start_round(split, round_id)
     rows = []
     stop = False
     for row in campaign.cases[split]:

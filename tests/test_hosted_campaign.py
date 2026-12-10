@@ -209,6 +209,20 @@ def test_early_holdout_cannot_claim_index_or_dispatch(runtime, monkeypatch):
     ledger.claim("index")  # The rejected evaluator did not consume the only index slot.
 
 
+def test_local_index_error_leaves_an_eligible_round_available(runtime):
+    runtime, config = runtime
+    ledger = runtime.transport.ledger
+    with VectorStore(config.database) as store:
+        store.publish(runtime.campaign.root / "corpus", expected_generation=0)
+
+    with StringIO() as report, ledger.operation():
+        with pytest.raises(ValueError, match="fresh or compatible database"):
+            evaluate(runtime, config.database, "development", "baseline", report, mock=True)
+        ledger.require_eligible_round("development", "baseline")
+
+    assert ledger.report() == []
+
+
 def test_ledger_keeps_attempts_and_completed_rounds_across_quota_windows(runtime, monkeypatch):
     runtime, _ = runtime
     ledger = runtime.transport.ledger
