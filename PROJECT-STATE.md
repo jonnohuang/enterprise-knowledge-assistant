@@ -351,3 +351,12 @@ its newly created private workspace before opening the corpus and reports
 fixed local preparation stages without exception text. The existing A1
 runner was also verified with the physical temp path as a workaround.
 Provider usage reconciliation remains pending the first network attempt.
+
+The owner registered a sandbox-scoped Gemini custom secret for `eka-dev`
+on Docker Sandboxes v0.55.0. The running session and a fresh login shell
+both lacked the placeholder. The proxy gateway was reachable with network
+access. The runner now supports an explicit sandbox credential mode and
+sends the placeholder only to the pinned Gemini endpoint through the Docker
+proxy. Synthetic tests cover the full mocked request sequence. Live
+credential injection remains unverified until a session receives the
+registered placeholder.

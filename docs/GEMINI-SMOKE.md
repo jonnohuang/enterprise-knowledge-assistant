@@ -59,6 +59,29 @@ uv run --locked --offline python -m src.eka.evaluate_smoke live \
   --confirm-free-tier --discover-generation-version
 ```
 
+### Docker Sandbox credential
+
+Custom-secret registration binds the replacement to a host and header at the
+proxy. For an existing session whose `GEMINI_API_KEY` is absent, reattach to
+the sandbox with the generated placeholder in the session environment. From
+a private Bash session on the host, paste the registration's placeholder at
+the hidden read prompt. Use the sandbox name of the registered binding.
+
+```bash
+( read -rs -p 'Registered sandbox placeholder: ' GEMINI_API_KEY &&
+  export GEMINI_API_KEY &&
+  sbx run --name eka-dev -e GEMINI_API_KEY )
+```
+
+In the attached session, use the authorized smoke command with
+`--sandbox-credential`. This mode accepts only the Docker placeholder from
+`GEMINI_API_KEY` and requires the configured Docker HTTPS proxy to reach the
+fixed Gemini API endpoint. The placeholder goes in the scoped
+`x-goog-api-key` header through curl's stdin. It stays out of repository
+files and command arguments. [Docker custom secrets](https://docs.docker.com/ai/sandboxes/configuration/credentials/#custom-secrets) · [Session environment](https://docs.docker.com/ai/sandboxes/usage/#set-environment-variables)
+
+### Execution and reconciliation
+
 The runner checks the fixture and curl locally. It resolves the private
 temporary workspace before publishing the corpus. A
 `local_preparation_failed` result gives the failing step in

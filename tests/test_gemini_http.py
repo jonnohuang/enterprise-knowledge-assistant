@@ -18,7 +18,13 @@ from eka.evaluate_smoke import (
     load_fixtures,
     main,
 )
-from eka.gemini_http import LIVE_EMBEDDING_PROFILE, GeminiHTTP, SmokeLimits, _request
+from eka.gemini_http import (
+    LIVE_EMBEDDING_PROFILE,
+    SANDBOX_PLACEHOLDER_PREFIX,
+    GeminiHTTP,
+    SmokeLimits,
+    _request,
+)
 from eka.hosted import EMBEDDING_PROFILE, GENERATION_MODEL, EmbeddingRequest, HostedFailure
 from eka.query import GenerationUnavailable
 
@@ -33,6 +39,7 @@ DOCUMENT = EmbeddingRequest(
 class Curl:
     def __init__(self, monkeypatch, respond, *, expected_key=KEY):
         self.calls = []
+        self.commands = []
         self.killed = self.reaped = False
         self.command = None
         self.returncode = None
@@ -49,6 +56,7 @@ class Curl:
         assert 0 < float(args[args.index("--max-time") + 1]) <= 5
         assert args[args.index("--max-filesize") + 1] == "65536"
         self.command = args
+        self.commands.append(args)
         self.returncode = None
         return self
 
@@ -489,3 +497,61 @@ def test_cli_reports_local_failure_stage_without_dispatch(
     assert result["status"] == "local_preparation_failed"
     assert result["preflight"] == {"local_check": check}
     assert result["usage"]["attempts"] == 0
+
+
+def test_sandbox_cli_uses_placeholder_and_pins_proxy(live_cli, monkeypatch, capsys):
+    key = SANDBOX_PLACEHOLDER_PREFIX + "synthetic_" + "x" * 24
+    proxy = "http://gateway.docker.internal:8080"
+    monkeypatch.setenv("GEMINI_API_KEY", key)
+    monkeypatch.setenv("https_proxy", proxy)
+    monkeypatch.setenv("NO_PROXY", "*")
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
+    monkeypatch.setattr("eka.evaluate_smoke.getpass", lambda *_: pytest.fail("Unexpected prompt"))
+    monkeypatch.setattr(sys, "argv", [*sys.argv, "--sandbox-credential"])
+    curl = Curl(monkeypatch, preflight_reply, expected_key=key)
+    with pytest.raises(SystemExit) as exited:
+        main()
+    assert exited.value.code == 0
+    output = capsys.readouterr()
+    assert key not in output.out + output.err
+    assert json.loads(output.out)["status"] == "passed"
+    assert len(curl.calls) == 8
+    for args in curl.commands:
+        assert args[args.index("--proxy") + 1] == proxy
+        assert args[args.index("--noproxy") + 1] == ""
+
+
+@pytest.mark.parametrize("value", [None, "AQ." + "x" * 25, SANDBOX_PLACEHOLDER_PREFIX + "a\n"])
+def test_sandbox_cli_fails_without_valid_placeholder(live_cli, monkeypatch, capsys, value):
+    if value is None:
+        monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    else:
+        monkeypatch.setenv("GEMINI_API_KEY", value)
+    monkeypatch.setattr(sys, "argv", [*sys.argv, "--sandbox-credential"])
+    curl = Curl(monkeypatch, preflight_reply)
+    with pytest.raises(SystemExit) as exited:
+        main()
+    assert exited.value.code == 1 and not curl.calls
+    captured = capsys.readouterr()
+    assert "placeholder" in captured.err
+    assert value is None or value not in captured.err
+
+
+@pytest.mark.parametrize("proxy", ["", "http://other.internal:8080"])
+def test_placeholder_requires_docker_gateway(monkeypatch, proxy):
+    monkeypatch.setenv("https_proxy", proxy)
+    monkeypatch.delenv("HTTPS_PROXY", raising=False)
+    with pytest.raises(ValueError, match="^Docker sandbox HTTPS proxy is unavailable$"):
+        GeminiHTTP(SANDBOX_PLACEHOLDER_PREFIX + "x" * 24, VERSION, LIMITS)
+
+
+def test_placeholder_is_rejected_for_other_hosts(monkeypatch):
+    curl = Curl(monkeypatch, preflight_reply)
+    with pytest.raises(HostedFailure, match="^Hosted provider unavailable$"):
+        _request(
+            "https://example.invalid/v1beta/models/test",
+            SANDBOX_PLACEHOLDER_PREFIX + "x",
+            None,
+            monotonic() + 5,
+        )
+    assert not curl.calls

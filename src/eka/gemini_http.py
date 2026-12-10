@@ -4,8 +4,10 @@ import json
 import re
 import subprocess
 from dataclasses import asdict, dataclass, field
+from os import getenv
 from threading import Lock
 from time import monotonic
+from urllib.parse import urlsplit
 
 from .embeddings import EmbeddingError, EmbeddingProfile, normalize
 from .hosted import (
@@ -25,6 +27,7 @@ LIVE_EMBEDDING_PROFILE = EmbeddingProfile(
     "gemini-developer-v1beta-retrieval-smoke-r1",
 )
 _ENDPOINT = "https://generativelanguage.googleapis.com/v1beta"
+SANDBOX_PLACEHOLDER_PREFIX = "sbx-cs-"
 _MAX_REQUEST_BYTES = 4096
 _MAX_RESPONSE_BYTES = 65536
 _MAX_ATTEMPTS = 3
@@ -175,7 +178,25 @@ def _curl_value(value: str) -> str:
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def _sandbox_proxy() -> str:
+    proxy = getenv("https_proxy") or getenv("HTTPS_PROXY", "")
+    try:
+        parsed = urlsplit(proxy)
+        if re.fullmatch(r"https?://gateway\.docker\.internal(?::[0-9]{1,5})?/?", proxy) and (
+            parsed.port is None or parsed.port > 0
+        ):
+            return proxy
+    except ValueError:
+        pass
+    raise ValueError("Docker sandbox HTTPS proxy is unavailable")
+
+
 def _request(url, key, payload, deadline):
+    proxy_args = []
+    if key.startswith(SANDBOX_PLACEHOLDER_PREFIX):
+        if not url.startswith(f"{_ENDPOINT}/models/"):
+            raise HostedFailure("unavailable")
+        proxy_args = ["--proxy", _sandbox_proxy(), "--noproxy", ""]
     config = (
         f"url = {_curl_value(url)}\n"
         'header = "Content-Type: application/json"\n'
@@ -194,6 +215,7 @@ def _request(url, key, payload, deadline):
             "-",
             "--proto",
             "=https",
+            *proxy_args,
             "--max-time",
             f"{max(0.001, remaining):.3f}",
             "--max-filesize",
@@ -264,7 +286,12 @@ class GeminiHTTP:
     failure: str | None = field(default=None, init=False)
 
     def __post_init__(self):
-        if not re.fullmatch(r"(?:[A-Za-z0-9_-]{20,128}|AQ\.[A-Za-z0-9_-]{20,125})", self.api_key):
+        if self.api_key.startswith(SANDBOX_PLACEHOLDER_PREFIX):
+            suffix = self.api_key.removeprefix(SANDBOX_PLACEHOLDER_PREFIX)
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,121}", suffix):
+                raise ValueError("Invalid Docker sandbox credential placeholder")
+            _sandbox_proxy()
+        elif not re.fullmatch(r"(?:[A-Za-z0-9_-]{20,128}|AQ\.[A-Za-z0-9_-]{20,125})", self.api_key):
             raise ValueError("Invalid Gemini API key format")
         if self.discover_generation_version:
             if self.expected_generation_version is not None:

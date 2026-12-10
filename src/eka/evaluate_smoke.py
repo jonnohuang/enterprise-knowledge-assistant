@@ -6,6 +6,7 @@ import sys
 import warnings
 from getpass import GetPassWarning, getpass
 from hashlib import sha256
+from os import getenv
 from pathlib import Path
 from subprocess import TimeoutExpired
 from tempfile import TemporaryDirectory
@@ -16,6 +17,7 @@ from .embeddings import DocumentEmbeddingInput
 from .gemini_http import (
     _ENDPOINT,
     LIVE_EMBEDDING_PROFILE,
+    SANDBOX_PLACEHOLDER_PREFIX,
     GeminiHTTP,
     SmokeLimits,
     _request,
@@ -210,6 +212,7 @@ def main():
     version.add_argument("--expected-generation-version")
     version.add_argument("--discover-generation-version", action="store_true")
     live.add_argument("--confirm-free-tier", action="store_true", required=True)
+    live.add_argument("--sandbox-credential", action="store_true")
     live.add_argument("--embedding-input", type=int, default=APPROVED_LIMITS.embedding_input)
     live.add_argument("--generation-input", type=int, default=APPROVED_LIMITS.generation_input)
     live.add_argument("--embedding-rate", type=int, default=APPROVED_LIMITS.embedding_rate)
@@ -231,8 +234,8 @@ def main():
         return
 
     try:
-        if not args.approval.strip() or not sys.stdin.isatty():
-            raise ValueError("An EAEP approval reference and interactive terminal are required")
+        if not args.approval.strip():
+            raise ValueError("An EAEP approval reference is required")
         limits = SmokeLimits(
             args.embedding_input,
             args.generation_input,
@@ -246,14 +249,24 @@ def main():
         ):
             raise ValueError("Gemini first-smoke approval or limits mismatch")
         check_curl()
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", GetPassWarning)
-            transport = GeminiHTTP(
-                getpass("Gemini smoke API key: "),
-                args.expected_generation_version,
-                limits,
-                discover_generation_version=args.discover_generation_version,
-            )
+        if args.sandbox_credential:
+            key = getenv("GEMINI_API_KEY", "")
+            if not key.startswith(SANDBOX_PLACEHOLDER_PREFIX):
+                raise ValueError(
+                    "GEMINI_API_KEY must contain a Docker sandbox credential placeholder"
+                )
+        else:
+            if not sys.stdin.isatty():
+                raise ValueError("An interactive terminal is required")
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", GetPassWarning)
+                key = getpass("Gemini smoke API key: ")
+        transport = GeminiHTTP(
+            key,
+            args.expected_generation_version,
+            limits,
+            discover_generation_version=args.discover_generation_version,
+        )
     except EOFError, GetPassWarning, KeyboardInterrupt:
         parser.exit(1, "Gemini credential input cancelled or unavailable.\n")
     except ValueError as exc:
