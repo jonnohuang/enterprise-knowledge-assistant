@@ -5,11 +5,12 @@
   "post_run_billing_prompt": "Set up billing",
   "expected_actual_spend_usd": 0,
   "observed_actual_spend_usd": null,
-  "usage_dashboard_success_rate_percent": 100,
+  "provider_errors": {"503 ServiceUnavailable": 1},
   "dashboard_totals_all_keys": {
     "pre_run": {"requests": 24, "input_tokens": 539, "output_tokens": 362},
-    "post_run": {"requests": 217, "input_tokens": 6085, "output_tokens": 1612},
-    "delta": {"requests": 193, "input_tokens": 5546, "output_tokens": 1250}
+    "post_run_initial": {"requests": 217, "input_tokens": 6085, "output_tokens": 1612},
+    "post_run": {"requests": 218, "input_tokens": 6085, "output_tokens": 1612},
+    "delta": {"requests": 194, "input_tokens": 5546, "output_tokens": 1250}
   },
   "application_ledger": {
     "attempts": 194,
@@ -20,7 +21,7 @@
     "unavailable_attempt_id": 194
   },
   "comparison": {
-    "ledger_attempts_above_dashboard_delta": 1,
+    "ledger_attempts_above_dashboard_delta": 0,
     "counted_input_above_dashboard_input_delta": 55,
     "dashboard_input_delta_above_matched_inference_input": 1056,
     "dashboard_output_delta_above_matched_generation_output": 96
@@ -31,6 +32,8 @@
   },
   "owner_capture_sha256": {
     "usage_2026-12-09_23-46-46_PST": "def49433021a1921daf8476da785bcfcb1a0fed36587cec13165659faaca0160",
-    "rate_limit_2026-12-09_23-47-35_PST": "f1bbb4d6fcbebf6723d5d7ad5482d382c5b6138993550a1c296a6e98a1340781"
+    "rate_limit_2026-12-09_23-47-35_PST": "f1bbb4d6fcbebf6723d5d7ad5482d382c5b6138993550a1c296a6e98a1340781",
+    "usage_2026-12-09_23-52-13_PST": "ff6a45a2270c13804e6ed85dd783981cff892debfab9f62fdb2d202654e187b0",
+    "rate_limit_2026-12-09_23-52-26_PST": "cdf5ce0bc75a62efc29a49b41bebb8d97493fdd5aa9e7158560b6fa6a4308e3f"
   }
 }

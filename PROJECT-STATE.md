@@ -635,17 +635,19 @@ remain unresolved. Live browser evidence was not generated.
 
 #### Provider reconciliation after the stop
 
-The owner's December 9, 2026 captures at 11:46:46 and 11:47:35 p.m. PST
-showed the dedicated project at Free tier with the option to set up
-billing. Expected actual spend is $0 under that observed tier. The
-captures do not display a currency total. The all-keys dashboard
-increased from 24 to 217 requests, from 539 to 6,085 input tokens and
-from 362 to 1,612 output tokens. The campaign deltas are therefore
-193 requests, 5,546 input tokens and 1,250 output tokens. The local
-ledger retained 194 attempts. The one-attempt difference is unresolved
-at request level. The dashboard shows 100% success for the requests
-it reports. Its aggregate cannot identify the last unavailable attempt
-or account individually for the locally rejected response shapes.
+The owner's December 9, 2026 captures showed the dedicated project at
+Free tier with the option to set up billing. Expected actual spend is $0
+under that observed tier. The captures do not display a currency total.
+The 11:46:46 p.m. PST usage snapshot showed 217 requests. By 11:52:13
+p.m. PST the dashboard showed 218 requests, including one
+`503 ServiceUnavailable`, with input and output totals unchanged at
+6,085 and 1,612. Subtracting the pre-run snapshot gives 194 requests,
+5,546 input tokens and 1,250 output tokens. The request total reconciles
+with all 194 ledger attempts. The dashboard 503 corroborates the
+application's final `unavailable` outcome, though the aggregate view
+has no request ID linking the two. The 11:52:26 p.m. PST rate-limit
+capture still showed Free tier, with both models below their displayed
+rate and daily caps.
 
 Matched completed inference accounts for 4,490 input tokens, including
 completed embeddings inferred from their exact counts, and 1,154
