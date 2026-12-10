@@ -1,0 +1,68 @@
+{
+  "machine": "aarch64",
+  "python": "3.14.10",
+  "runs": [
+    {
+      "chunks": 25,
+      "construction_ms": {
+        "n": 7,
+        "p50": 0.294,
+        "p95": 0.359
+      },
+      "match_top_5_ms": {
+        "n": 7,
+        "p50": 0.04,
+        "p95": 0.046
+      },
+      "source_utf8_bytes": 4085,
+      "sqlite_page_bytes": 32768
+    },
+    {
+      "chunks": 250,
+      "construction_ms": {
+        "n": 7,
+        "p50": 1.719,
+        "p95": 1.746
+      },
+      "match_top_5_ms": {
+        "n": 7,
+        "p50": 0.172,
+        "p95": 0.179
+      },
+      "source_utf8_bytes": 40910,
+      "sqlite_page_bytes": 69632
+    },
+    {
+      "chunks": 2500,
+      "construction_ms": {
+        "n": 7,
+        "p50": 16.026,
+        "p95": 16.138
+      },
+      "match_top_5_ms": {
+        "n": 7,
+        "p50": 1.581,
+        "p95": 1.631
+      },
+      "source_utf8_bytes": 409180,
+      "sqlite_page_bytes": 499712
+    },
+    {
+      "chunks": 10000,
+      "construction_ms": {
+        "n": 7,
+        "p50": 65.468,
+        "p95": 66.067
+      },
+      "match_top_5_ms": {
+        "n": 7,
+        "p50": 6.463,
+        "p95": 7.106
+      },
+      "source_utf8_bytes": 1636730,
+      "sqlite_page_bytes": 2949120
+    }
+  ],
+  "schema": "eka-fts5-transient-scaling-r1",
+  "sqlite": "3.46.1"
+}

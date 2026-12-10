@@ -1,0 +1,30 @@
+{
+  "approved_document_chunks": 23,
+  "authorization": "EAEP-2026-12-10-EKA-DEV-STANDING-R1",
+  "embedding_profile": {
+    "dimension": 768,
+    "name": "gemini-embedding-001",
+    "version": "hosted-r1"
+  },
+  "environment": {
+    "machine": "aarch64",
+    "python": "3.14.10",
+    "sqlite": "3.46.1",
+    "system": "Linux"
+  },
+  "excluded_active_documents": 1,
+  "fixture_sha256": "bebb9e2637627955541826e0e2b32a7478cc273a732d6a6f341b3338c63d27dc",
+  "minimum_attempts": 29,
+  "planned_cases": 6,
+  "provider_attempts": 0,
+  "quota_before": {
+    "daily_limit": 280,
+    "day_pacific": "2026-12-10",
+    "remaining": 7,
+    "used": 273
+  },
+  "schema": "eka-semantic-retrieval-r1",
+  "split": "pilot",
+  "stop_reason": "insufficient_daily_allowance",
+  "top_k": 5
+}

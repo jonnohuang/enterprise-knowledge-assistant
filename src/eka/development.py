@@ -119,7 +119,7 @@ def selection_draft(draft, request):
 class DevelopmentUsage:
     """Durable reservations shared by local browser and evaluation processes."""
 
-    def __init__(self, directory, *, daily_limit=280, interval=6.0):
+    def __init__(self, directory, *, daily_limit=280, interval=6.0, require_existing=False):
         if type(daily_limit) is not int or not 1 <= daily_limit <= 280 or not 0 <= interval <= 6:
             raise ValueError("Invalid hosted development limits")
         # Leave 220 attempts of the standing cap for prior traffic on the transition day.
@@ -128,7 +128,10 @@ class DevelopmentUsage:
         if directory.stat().st_uid != os.getuid() or S_IMODE(directory.stat().st_mode) != 0o700:
             raise ValueError("Development state requires an owner-only directory")
         self.path = directory / "development-usage.sqlite3"
-        descriptor = os.open(self.path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        flags = os.O_RDWR | os.O_NOFOLLOW
+        if not require_existing:
+            flags |= os.O_CREAT
+        descriptor = os.open(self.path, flags, 0o600)
         os.close(descriptor)
         if self.path.stat().st_uid != os.getuid() or S_IMODE(self.path.stat().st_mode) != 0o600:
             raise ValueError("Development usage requires an owner-only file")
@@ -226,6 +229,7 @@ class DevelopmentTransport:
         expected_version=None,
         embedding_profile=PROFILE,
         allow_document_embeddings=False,
+        on_reservation=None,
     ):
         if model not in MODELS:
             raise ValueError("Unsupported development Gemini model")
@@ -235,6 +239,29 @@ class DevelopmentTransport:
         self.version = expected_version
         self.embedding_profile = embedding_profile
         self.allow_document_embeddings = allow_document_embeddings
+        self.on_reservation = on_reservation
+
+    @classmethod
+    def from_env(cls, *, expected_version=None, existing_state=None, **options):
+        credential = os.environ.get("GEMINI_API_KEY", "")
+        if not re.fullmatch(r"sbx-cs-[A-Za-z0-9_-]{1,121}", credential):
+            raise ValueError("The existing Docker Gemini credential is required")
+        _sandbox_proxy()
+        check_curl()
+        directory = existing_state or os.environ.get("EKA_DEVELOPMENT_STATE")
+        if not directory:
+            raise ValueError("EKA_DEVELOPMENT_STATE is required")
+        usage = DevelopmentUsage(
+            directory,
+            daily_limit=int(os.environ.get("EKA_DAILY_ATTEMPTS", "280")),
+            require_existing=existing_state is not None,
+        )
+
+        def wire(url, data, deadline):
+            return _request(url, credential, data, deadline)
+
+        model = os.environ.get("EKA_GENERATION_MODEL", GENERATION_MODEL)
+        return cls(usage, wire, model, expected_version=expected_version, **options)
 
     def probe(self):
         """Check the requested model's availability in the existing project."""
@@ -296,6 +323,8 @@ class DevelopmentTransport:
         diagnostics = {}
         outcome = "interrupted"
         try:
+            if self.on_reservation is not None:
+                self.on_reservation(attempt)
             suffix = f":{method}" if method else ""
             wire_deadline = min(deadline, monotonic() + (8 if method != "generateContent" else 14))
             status, raw = self.wire(f"{_ENDPOINT}/models/{model}{suffix}", encoded, wire_deadline)
@@ -369,23 +398,7 @@ class DevelopmentRuntime:
 
     @classmethod
     def from_env(cls, *, expected_version=None):
-        credential = os.environ.get("GEMINI_API_KEY", "")
-        if not re.fullmatch(r"sbx-cs-[A-Za-z0-9_-]{1,121}", credential):
-            raise ValueError("The existing Docker Gemini credential is required")
-        _sandbox_proxy()
-        check_curl()
-        directory = os.environ.get("EKA_DEVELOPMENT_STATE")
-        if not directory:
-            raise ValueError("EKA_DEVELOPMENT_STATE is required")
-        usage = DevelopmentUsage(
-            directory, daily_limit=int(os.environ.get("EKA_DAILY_ATTEMPTS", "280"))
-        )
-
-        def wire(url, data, deadline):
-            return _request(url, credential, data, deadline)
-
-        model = os.environ.get("EKA_GENERATION_MODEL", GENERATION_MODEL)
-        return cls(DevelopmentTransport(usage, wire, model, expected_version=expected_version))
+        return cls(DevelopmentTransport.from_env(expected_version=expected_version))
 
     def browser_query(self, principal, question, firmware, build, deadline, guard):
         for record in self.campaign.cases["development"]:

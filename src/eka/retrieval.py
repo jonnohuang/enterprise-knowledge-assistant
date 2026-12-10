@@ -4,11 +4,12 @@ import json
 import math
 import re
 import sqlite3
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import asdict, dataclass
 from enum import StrEnum
 from heapq import nsmallest
 from itertools import batched, islice
+from time import perf_counter_ns
 from unicodedata import normalize
 
 from .corpus import (
@@ -130,12 +131,8 @@ def _keywords(text):
     return _KEYWORD.findall(normalize("NFKC", text).casefold())
 
 
-def _sparse_rank(rows, question, depth):
-    terms = islice(dict.fromkeys(_keywords(question)), _MAX_MATCH_TERMS)
-    match = " OR ".join(f'"{term}"' for term in terms)
-    if not match:
-        return []
-
+@contextmanager
+def _sparse_index(chunks):
     # Build from eligible rows only. FTS5's document frequencies and length
     # statistics must obey the same authorization and firmware as the hits.
     with closing(sqlite3.connect(":memory:")) as index:
@@ -151,16 +148,27 @@ def _sparse_rank(rows, question, depth):
             raise IndexUnavailable("Experimental sparse retrieval requires SQLite FTS5") from None
         index.executemany(
             "INSERT INTO keywords VALUES (?, ?)",
-            (
-                (row["chunk_id"], " ".join(_keywords(json.loads(row["payload"])["text"])))
-                for row in rows
-            ),
+            ((chunk_id, " ".join(_keywords(text))) for chunk_id, text in chunks),
         )
-        return index.execute(
-            """SELECT -bm25(keywords) AS score, chunk_id FROM keywords
+        yield index
+
+
+def _sparse_matches(index, match, depth):
+    return index.execute(
+        """SELECT -bm25(keywords) AS score, chunk_id FROM keywords
                WHERE keywords MATCH ? ORDER BY score DESC, chunk_id LIMIT ?""",
-            (match, depth),
-        ).fetchall()
+        (match, depth),
+    ).fetchall()
+
+
+def _sparse_rank(rows, question, depth):
+    terms = islice(dict.fromkeys(_keywords(question)), _MAX_MATCH_TERMS)
+    match = " OR ".join(f'"{term}"' for term in terms)
+    if not match:
+        return []
+    chunks = ((row["chunk_id"], json.loads(row["payload"])["text"]) for row in rows)
+    with _sparse_index(chunks) as index:
+        return _sparse_matches(index, match, depth)
 
 
 def _fuse(dense, sparse, top_k):
@@ -173,6 +181,11 @@ def _fuse(dense, sparse, top_k):
         ((score, chunk_id) for chunk_id, score in scores.items()),
         key=lambda item: (-item[0], item[1]),
     )
+
+
+def _ranked_evidence(rows, ranking):
+    by_id = {row["chunk_id"]: row for row in rows}
+    return [dict(_evidence_payload(by_id[chunk_id]), score=score) for score, chunk_id in ranking]
 
 
 class VectorStore(CorpusStore):
@@ -291,6 +304,50 @@ class VectorStore(CorpusStore):
         """Require an active build for the configured profile and corpus generation."""
         return self._current_build(_profile(provider)[1])
 
+    def _candidate_rows(self, build, params, firmware):
+        with self._transaction("BEGIN"):
+            if self._current_build(build.profile_key) != build:
+                raise IndexUnavailable("Index changed during query embedding")
+            return self._db.execute(_CANDIDATES, {**params, "firmware": firmware}).fetchall()
+
+    def comparison_snapshot(self, principal_id, question, provider, *, firmware=None):
+        """Rank up to 50 candidates per strategy with one query embedding and SQL snapshot."""
+        params = _principal_params(principal_id)
+        if params is None:
+            return None, {}, {}
+        question = query_inputs(question, firmware)
+        profile, key = _profile(provider)
+        build = self._current_build(key)
+        start = perf_counter_ns()
+        (query,) = embed_normalized(provider, profile, (question,), query=True)
+        embedded = perf_counter_ns()
+        rows = self._candidate_rows(build, params, firmware)
+        selected = perf_counter_ns()
+        dense = _dense_rank(rows, query, MAX_TOP_K)
+        dense_done = perf_counter_ns()
+        sparse = _sparse_rank(rows, question, MAX_TOP_K)
+        sparse_done = perf_counter_ns()
+        rankings = {
+            "dense": dense,
+            "sparse": sparse,
+            "rrf": _fuse(dense[:_FUSION_DEPTH], sparse[:_FUSION_DEPTH], _FUSION_DEPTH),
+            "rrf_deep": _fuse(dense, sparse, MAX_TOP_K),
+        }
+        results = {name: _ranked_evidence(rows, ranked) for name, ranked in rankings.items()}
+        if self._current_build(key) != build:
+            raise IndexUnavailable("Index changed during ranking")
+        return (
+            build,
+            results,
+            {
+                "query_embedding": embedded - start,
+                "eligible_rows": selected - embedded,
+                "dense_50": dense_done - selected,
+                "sparse_50": sparse_done - dense_done,
+                "fusion_and_evidence": perf_counter_ns() - sparse_done,
+            },
+        )
+
     def search(
         self,
         principal_id: str,
@@ -331,10 +388,7 @@ class VectorStore(CorpusStore):
         if strategy != RetrievalStrategy.SPARSE:
             (query,) = embed_normalized(provider, profile, (question,), query=True)
 
-        with self._transaction("BEGIN"):
-            if self._current_build(key) != build:
-                raise IndexUnavailable("Index changed during query embedding")
-            rows = self._db.execute(_CANDIDATES, {**params, "firmware": firmware}).fetchall()
+        rows = self._candidate_rows(build, params, firmware)
 
         if strategy == RetrievalStrategy.DENSE:
             ranked = _dense_rank(rows, query, top_k)
@@ -345,8 +399,7 @@ class VectorStore(CorpusStore):
             ranked = _fuse(
                 _dense_rank(rows, query, depth), _sparse_rank(rows, question, depth), top_k
             )
-        by_id = {row["chunk_id"]: row for row in rows}
-        hits = [dict(_evidence_payload(by_id[chunk_id]), score=score) for score, chunk_id in ranked]
+        hits = _ranked_evidence(rows, ranked)
         if self._current_build(key) != build:
             raise IndexUnavailable("Index changed during ranking")
         return build, hits

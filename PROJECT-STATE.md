@@ -969,3 +969,28 @@ demo and static replay. The non-root offline container build and smoke
 passed.
 An independent comparative holdout and hosted effectiveness remain future
 work. Readiness runs the experimental scope check on the development branch.
+
+## EKA 3.2 semantic retrieval and reranking
+
+The [EKA 3.2 experiment](docs/SEMANTIC-RETRIEVAL-R1.md) continues from accepted
+development commit `ad128ab6d418d023188cd98e97738e9b0a59b4d6`. It shares one
+query embedding across the paired rankings and compares a bounded device
+signal and clause selection on the existing retrieval-r1 development set.
+The experiment leaves dense as the application default.
+
+On 18 offline development cases, device-aware RRF improved required groups
+from dense's 14/17 to 16/17 and complete multipart cases from 2/4 to 4/4.
+Targeted wrong-device hits fell from 42/85 to 16/85. It recovered the
+dispatch routing excerpt at rank five. The warm-up paraphrase remained
+outside the top five. Clause selection lost one of the recovered groups.
+At 10,000 synthetic FTS5 rows, transient construction took 65.468 ms
+median and used 2,949,120 SQLite page bytes.
+
+The standing Gemini ledger preflight stopped with 7/280 Pacific-day
+attempts remaining and a 29-attempt minimum for the complete paired pilot.
+It made zero provider calls, incurred zero inference spend, and left the
+existing hosted index and shared ledger intact. Actual hosted effectiveness
+remains open. The locked local suite passed 313 tests, including the
+standing-path transport mock, quota denial, stale-build regression and
+HTTP v1 consumer contract. Chromium and the ARM64 offline container smoke
+passed. Readiness runs the comparative evaluator in offline mode.
