@@ -1,0 +1,36 @@
+{
+  "authorization": "EAEP-2026-12-09-EKA23-CAMPAIGN-R1",
+  "execution_sha": "a95eba61fbb8ba07ebd99f35f2cb7d84ab786bca",
+  "observed_tier": "Free tier",
+  "post_run_billing_prompt": "Set up billing",
+  "expected_actual_spend_usd": 0,
+  "observed_actual_spend_usd": null,
+  "usage_dashboard_success_rate_percent": 100,
+  "dashboard_totals_all_keys": {
+    "pre_run": {"requests": 24, "input_tokens": 539, "output_tokens": 362},
+    "post_run": {"requests": 217, "input_tokens": 6085, "output_tokens": 1612},
+    "delta": {"requests": 193, "input_tokens": 5546, "output_tokens": 1250}
+  },
+  "application_ledger": {
+    "attempts": 194,
+    "count_token_requests": 97,
+    "input_tokens_counted_before_inference": 5601,
+    "matched_completed_inference_input_tokens": 4490,
+    "matched_completed_generation_output_tokens": 1154,
+    "unavailable_attempt_id": 194
+  },
+  "comparison": {
+    "ledger_attempts_above_dashboard_delta": 1,
+    "counted_input_above_dashboard_input_delta": 55,
+    "dashboard_input_delta_above_matched_inference_input": 1056,
+    "dashboard_output_delta_above_matched_generation_output": 96
+  },
+  "observed_peak_model_usage": {
+    "gemini-embedding-001": {"rpm": 5, "input_tpm": 127, "rpd": 92},
+    "gemini-3.1-flash-lite": {"rpm": 3, "input_tpm_display": "1.28K", "rpd": 14}
+  },
+  "owner_capture_sha256": {
+    "usage_2026-12-09_23-46-46_PST": "def49433021a1921daf8476da785bcfcb1a0fed36587cec13165659faaca0160",
+    "rate_limit_2026-12-09_23-47-35_PST": "f1bbb4d6fcbebf6723d5d7ad5482d382c5b6138993550a1c296a6e98a1340781"
+  }
+}

@@ -620,8 +620,8 @@ The count calls measured 1,546 document, 91 query and 3,964 generation
 input tokens. Eight accepted generation replies reported 2,853 input
 and 1,154 output tokens including thinking. The three failed generation
 replies have no validated usage. The pre-dispatch console showed Free
-tier and the option to set up billing. A post-execution provider usage
-and billing capture has been requested for reconciliation.
+tier and the option to set up billing. Post-execution captures confirmed
+the same tier and setup option.
 
 The [partial development report](evaluation/hosted-r1/evidence/eaep-campaign-r1/development-partial.jsonl)
 retains all 17 stage outcomes. Partial macro recall@5 was 4/4.
@@ -632,3 +632,26 @@ stages. This incomplete run does not establish quality acceptance.
 The [report-bound owner worksheet](evaluation/hosted-r1/evidence/eaep-campaign-r1/owner-review-pending.json)
 contains blank judgments. Owner scoring and complete hosted evaluation
 remain unresolved. Live browser evidence was not generated.
+
+#### Provider reconciliation after the stop
+
+The owner's December 9, 2026 captures at 11:46:46 and 11:47:35 p.m. PST
+showed the dedicated project at Free tier with the option to set up
+billing. Expected actual spend is $0 under that observed tier. The
+captures do not display a currency total. The all-keys dashboard
+increased from 24 to 217 requests, from 539 to 6,085 input tokens and
+from 362 to 1,612 output tokens. The campaign deltas are therefore
+193 requests, 5,546 input tokens and 1,250 output tokens. The local
+ledger retained 194 attempts. The one-attempt difference is unresolved
+at request level. The dashboard shows 100% success for the requests
+it reports. Its aggregate cannot identify the last unavailable attempt
+or account individually for the locally rejected response shapes.
+
+Matched completed inference accounts for 4,490 input tokens, including
+completed embeddings inferred from their exact counts, and 1,154
+validated generation output tokens. The dashboard delta includes an
+additional 1,056 input and 96 output tokens. The pre-dispatch counts for
+all inference attempts total 5,601, which is 55 more than the dashboard
+input delta. Individual attribution remains unresolved. No diagnostic
+Gemini requests were made. See the
+[provider reconciliation](evaluation/hosted-r1/evidence/eaep-campaign-r1/provider-reconciliation.json).
