@@ -3,6 +3,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import replace
 from hashlib import sha256
 from time import monotonic
@@ -346,8 +347,8 @@ def preflight_reply(url, payload):
     return status, body
 
 
-def test_live_cli_counts_exact_inference_payload_and_discovers_version(monkeypatch, capsys):
-    curl = Curl(monkeypatch, preflight_reply)
+@pytest.fixture
+def live_cli(monkeypatch):
     monkeypatch.setattr(
         sys,
         "argv",
@@ -363,6 +364,19 @@ def test_live_cli_counts_exact_inference_payload_and_discovers_version(monkeypat
     monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
     monkeypatch.setattr("eka.evaluate_smoke.getpass", lambda _: KEY)
     monkeypatch.setattr("eka.evaluate_smoke.check_curl", lambda: None)
+
+
+def test_live_cli_counts_exact_inference_payload_and_discovers_version(
+    live_cli, monkeypatch, capsys, tmp_path
+):
+    # macOS temp paths can traverse /var -> /private/var.
+    actual = tmp_path / "private" / "var"
+    actual.mkdir(parents=True)
+    alias = tmp_path / "var"
+    alias.symlink_to(actual, target_is_directory=True)
+    (alias / "folders").mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(alias / "folders"))
+    curl = Curl(monkeypatch, preflight_reply)
     with pytest.raises(SystemExit) as exited:
         main()
     assert exited.value.code == 0
@@ -443,3 +457,35 @@ def test_discovery_rejects_absent_or_unexpected_model_version(monkeypatch, versi
         evaluate_smoke(transport, preflight={})
     assert transport.observed_generation_version is None
     assert len(curl.calls) == 8
+
+
+@pytest.mark.parametrize(
+    ("target", "check"),
+    [
+        ("TemporaryDirectory", "workspace"),
+        ("VectorStore.__init__", "database"),
+        ("VectorStore.publish", "corpus_publication"),
+        ("VectorStore.candidates", "corpus_authorization"),
+        ("VectorStore.next_indexed_evidence_id", "evidence_id"),
+        ("SyntheticEgressPolicy.check_generation", "egress_policy"),
+    ],
+)
+def test_cli_reports_local_failure_stage_without_dispatch(
+    live_cli, monkeypatch, capsys, target, check
+):
+    def fail(*args, **kwargs):
+        raise RuntimeError(f"Private local failure: {KEY}")
+
+    monkeypatch.setattr(f"eka.evaluate_smoke.{target}", fail)
+    curl = Curl(monkeypatch, preflight_reply)
+    with pytest.raises(SystemExit) as exited:
+        main()
+    assert exited.value.code == 1
+    assert not curl.calls
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert KEY not in captured.out
+    result = json.loads(captured.out)
+    assert result["status"] == "local_preparation_failed"
+    assert result["preflight"] == {"local_check": check}
+    assert result["usage"]["attempts"] == 0

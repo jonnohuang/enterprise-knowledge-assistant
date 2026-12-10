@@ -138,23 +138,32 @@ def _preflight(transport: GeminiHTTP, request: GenerationInput, report: dict):
 def evaluate_smoke(transport: GeminiHTTP, *, preflight: dict | None = None):
     if transport.discover_generation_version and preflight is None:
         raise ValueError("Gemini discovery requires preflight")
+    preparation = preflight if preflight is not None else {}
+    preparation["local_check"] = "fixture"
     files = load_fixtures()
     case = json.loads(files["case.json"])
     principal, question = case["principal"], case["question"]
+    preparation["local_check"] = "workspace"
     with TemporaryDirectory(prefix="eka-gemini-smoke-") as directory:
-        root = Path(directory) / "corpus"
+        # Only canonicalize the private workspace we just created. Ingestion still
+        # checks every component of the corpus path and rejects symlinks in it.
+        root = Path(directory).resolve(strict=True) / "corpus"
         root.mkdir()
         for name in _FILES[1:]:
             (root / Path(name).name).write_bytes(files[name])
         db = root.parent / "smoke.db"
+        preparation["local_check"] = "database"
         with VectorStore(db) as store:
+            preparation["local_check"] = "corpus_publication"
             generation = store.publish(root, expected_generation=0)
+            preparation["local_check"] = "corpus_authorization"
             (row,) = store.candidates(principal)
             if row["document_id"] != case["document"] or row["excerpt"] != case["excerpt"]:
                 raise ValueError("Unexpected Gemini smoke corpus")
             document = DocumentEmbeddingInput(
                 case["chunk_id"], canonical_json(case["visibility"]), case["excerpt"]
             )
+            preparation["local_check"] = "evidence_id"
             evidence_id = store.next_indexed_evidence_id(
                 document.chunk_id, expected_generation=generation
             )
@@ -166,9 +175,11 @@ def evaluate_smoke(transport: GeminiHTTP, *, preflight: dict | None = None):
             )
             embedding = GeminiEmbedding(transport, policy, profile=LIVE_EMBEDDING_PROFILE)
             if preflight is not None:
+                preflight["local_check"] = "egress_policy"
                 policy.check_documents((document,))
                 policy.check_question((question,))
                 policy.check_generation(request)
+                del preflight["local_check"]
                 _preflight(transport, request, preflight)
             store.build_index(embedding, expected_generation=generation)
             build = store.current_build(embedding)
@@ -256,9 +267,12 @@ def main():
     except HostedFailure as exc:
         status = exc.reason
     except Exception:
-        status = transport.failure or (
-            "preflight_failed" if preflight.get("check") != "passed" else "failed"
-        )
+        if "local_check" in preflight:
+            status = "local_preparation_failed"
+        else:
+            status = transport.failure or (
+                "preflight_failed" if preflight.get("check") != "passed" else "failed"
+            )
     print(
         json.dumps(
             dict(

@@ -59,7 +59,17 @@ uv run --locked --offline python -m src.eka.evaluate_smoke live \
   --confirm-free-tier --discover-generation-version
 ```
 
-The runner checks the fixture and curl locally. It then makes two model metadata
+The runner checks the fixture and curl locally. It resolves the private
+temporary workspace before publishing the corpus. A
+`local_preparation_failed` result gives the failing step in
+`preflight.local_check` without logging exception text or paths.
+
+The original A1 commit `6ff07fc` needs a physical temp path on macOS. From
+that commit, set the physical path for this process by prefixing the command
+above with `TMPDIR="$eka_tmp"` after
+`eka_tmp=$(cd -P "${TMPDIR:-/tmp}" && pwd -P)` succeeds.
+
+The runner then makes two model metadata
 GETs and three synthetic `countTokens` POSTs, counting the exact generation
 request with the evidence ID that will be used for inference. These five
 requests perform no inference. Unsupported counting, invalid metadata, an

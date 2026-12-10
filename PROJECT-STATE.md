@@ -342,3 +342,12 @@ runner now counts the exact generation request and proceeds only after both
 metadata checks and all three token counts pass. Model version discovery is
 limited to A1's single generation response. Authenticated execution and
 provider usage and zero-spend reconciliation await the private operator run.
+
+The operator's first A1 CLI attempt at `6ff07fc` failed during local preparation
+with zero provider attempts. A mocked replay reproduced the same report
+when the system temp directory had a symlinked ancestor, as with macOS
+`/var`. Secure corpus publication refused that path. The runner now resolves
+its newly created private workspace before opening the corpus and reports
+fixed local preparation stages without exception text. The existing A1
+runner was also verified with the physical temp path as a workaround.
+Provider usage reconciliation remains pending the first network attempt.
