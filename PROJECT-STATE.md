@@ -796,3 +796,58 @@ recovery authorization remain pending.
 Local verification passed all 285 tests, including 16 focused recovery
 cases, and redacted working-source and history scans. Read-only preflight
 left the real ledger and index file hashes identical before and after.
+
+### EKA 2.3 recovery execution outcome
+
+EAEP grant `EAEP-2026-12-10-EKA23-RECOVERY-R1` bound proposal
+`25489fca0196a130e79ee8332cacc332e1382fc7086f692ac005487a1e3916c2`
+to clean execution SHA `e8a715d2c82a319c77306612d257c86c670d8486`.
+[Readiness and secret scanning](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48611146299)
+and [native Linux x64 container CI](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48611146206)
+passed before dispatch. The activation used the documented owner-only
+`0600` grant. The original R1 halt and the first 194 attempts passed
+read-only history verification after recovery. The completed index,
+frozen manifest and historical partial development report matched their
+approved digests.
+
+The owner's December 10, 2026 pre-dispatch captures at 10:02:24 and
+10:02:56 a.m. PST showed the dedicated Free-tier project with a billing
+setup option, 218 all-keys requests, 6,085 input tokens and 1,612 output
+tokens. The Flash Lite limits were 15 RPM, 250,000 input TPM and 500
+RPD. The eight-call validation window fit even when all 218 historic
+requests were charged to its daily quota. The budget counted every
+`countTokens` call as a request. The captures establish Free-tier
+eligibility. Expected actual spend is $0 and a billed currency total
+has not been independently observed.
+
+Validation stopped on December 10, 2026 at 10:03:33 a.m. PST. Attempt
+195 successfully counted 258 input tokens for the first curated case,
+`reed-changed-procedure`. Generation attempt 196 returned HTTP
+`503 ServiceUnavailable` and the ledger recorded a terminal
+`unavailable` halt. The attempts started 6.007905 seconds apart.
+Recovery retained two attempts, 2,560 reserved inference tokens and
+1,280,000 nano-USD ($0.00128) paid-tier equivalent. Cumulative R1 and
+recovery reservations are 196 attempts, 52,736 tokens and 18,662,400
+nano-USD ($0.0186624).
+
+The [post-stop provider reconciliation](evaluation/hosted-r1/evidence/eaep-recovery-r1/provider-reconciliation.json)
+records the 10:04 a.m. PST captures. The dedicated project still showed
+Free tier and the option to set up billing, supporting $0 expected spend.
+The captures show no charged currency total. All-keys usage rose from
+218 to 219 requests and from 6,085 to 6,336 input tokens, with output
+unchanged at 1,612. The dashboard delta is one request and 251 input
+tokens. At capture it remained one request below the ledger, and the
+input delta differed by seven tokens from the exact count response of
+258. The dashboard still showed one historical 503 error. The recovery
+503 is directly recorded on local generation attempt 196. The aggregate
+dashboard snapshot does not identify either recovery request individually.
+
+The [partial validation report](evaluation/hosted-r1/evidence/eaep-recovery-r1/validation-partial.jsonl)
+has SHA-256 `0df4bf09ec325d974bc6a332ff0a81f9d0b9dc493fa55d921fa06e9032f96f97`.
+The [ledger summary](evaluation/hosted-r1/evidence/eaep-recovery-r1/ledger-summary.json)
+records one failed case and an ineligible phase. The remaining three
+validation cases, development and holdout were unstarted. There were
+no answer or citation outputs for owner review and no owner decision
+was recorded. Hosted quality and owner-reviewed semantic acceptance
+remain unresolved. There was no retry, fallback, new index build or
+browser dispatch. Any further live recovery requires a new EAEP decision.

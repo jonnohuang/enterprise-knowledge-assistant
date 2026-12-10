@@ -1,0 +1,32 @@
+{
+  "all_keys_delta": {
+    "input_tokens": 251,
+    "output_tokens": 0,
+    "requests": 1
+  },
+  "all_keys_post_run": {
+    "input_tokens": 6336,
+    "output_tokens": 1612,
+    "requests": 219
+  },
+  "all_keys_pre_run": {
+    "input_tokens": 6085,
+    "output_tokens": 1612,
+    "requests": 218
+  },
+  "billing_prompt_post_run": "Set up billing",
+  "capture_sha256": {
+    "limits_2026-12-10_10-04-22_PST": "ffbca60985c08fcf6334babc2c583b5a2154114e0a91a7c5970f8eeb2ee921b5",
+    "usage_2026-12-10_10-04-36_PST": "d2ae4ebb5aeb8fbce2f246e5c761b051fb2260aa49e6baa25f7b5e06e80d9d55"
+  },
+  "count_endpoint_input_tokens": 258,
+  "count_endpoint_input_tokens_above_dashboard_delta": 7,
+  "dashboard_503_errors_post_run": 1,
+  "dashboard_503_errors_pre_run": 1,
+  "expected_actual_spend_usd": 0,
+  "ledger_http_status_for_attempt_196": 503,
+  "ledger_recovery_attempts": 2,
+  "observed_actual_spend_usd": null,
+  "provider_attempts_below_ledger": 1,
+  "tier_post_run": "Free tier"
+}

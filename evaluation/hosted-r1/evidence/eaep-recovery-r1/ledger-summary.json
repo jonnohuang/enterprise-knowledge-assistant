@@ -1,0 +1,89 @@
+{
+  "activation": {
+    "execution_sha": "e8a715d2c82a319c77306612d257c86c670d8486",
+    "proposal_digest": "25489fca0196a130e79ee8332cacc332e1382fc7086f692ac005487a1e3916c2",
+    "reference": "EAEP-2026-12-10-EKA23-RECOVERY-R1"
+  },
+  "attempts": [
+    {
+      "elapsed_ms": 148,
+      "http_status": null,
+      "id": 195,
+      "input_tokens": 258,
+      "outcome": "ok",
+      "output_tokens": null,
+      "reserved_cost": 0,
+      "reserved_tokens": 0,
+      "stage": "token_counts",
+      "started_utc": "2026-12-10T18:03:19.066735+00:00",
+      "validation_stage": null
+    },
+    {
+      "elapsed_ms": 8306,
+      "http_status": 503,
+      "id": 196,
+      "input_tokens": null,
+      "outcome": "unavailable",
+      "output_tokens": null,
+      "reserved_cost": 1280000,
+      "reserved_tokens": 2560,
+      "stage": "generations",
+      "started_utc": "2026-12-10T18:03:25.074640+00:00",
+      "validation_stage": "http_status"
+    }
+  ],
+  "cumulative_usage": {
+    "attempts": 196,
+    "reserved_nano_usd": 18662400,
+    "reserved_tokens": 52736
+  },
+  "ledger": {
+    "ledger_id": "1e1f3f7007774d43a8bddd206bedb49a",
+    "r1_halted": 1
+  },
+  "minimum_recovery_spacing_seconds": 6.007905,
+  "owner_phase_decisions": [],
+  "phases": [
+    {
+      "decision_digest": null,
+      "name": "validation",
+      "start_after": 194
+    }
+  ],
+  "pre_dispatch_dashboard": {
+    "all_keys": {
+      "input_tokens": 6085,
+      "output_tokens": 1612,
+      "requests": 218
+    },
+    "billing_prompt": "Set up billing",
+    "capture_sha256": {
+      "limits_2026-12-10_10-02-56_PST": "47eeb267f13cb0bd21d844a476f5902f8b3d8815c2265adcb3a4b9f309a149c9",
+      "usage_2026-12-10_10-02-24_PST": "b29294608398161f6ce6808ae21c0b3ba05e891d92433325bad861222554b12c"
+    },
+    "embedding": {
+      "input_tpm": 30000,
+      "rpd": 1000,
+      "rpm": 100
+    },
+    "flash_lite": {
+      "input_tpm": 250000,
+      "rpd": 500,
+      "rpm": 15
+    },
+    "tier": "Free tier"
+  },
+  "recovery_reserved_nano_usd": 1280000,
+  "recovery_reserved_tokens": 2560,
+  "results": [
+    {
+      "eligible": 0,
+      "phase": "validation",
+      "report_digest": "0df4bf09ec325d974bc6a332ff0a81f9d0b9dc493fa55d921fa06e9032f96f97"
+    }
+  ],
+  "stop": {
+    "last_attempt": 196,
+    "reason": "unavailable"
+  }
+}
