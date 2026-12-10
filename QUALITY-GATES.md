@@ -64,6 +64,7 @@ uv sync --locked
 uv run --locked ruff format --check .
 uv run --locked ruff check .
 uv run --locked pytest
+uv run --locked python -m src.eka.evaluate --check
 ~~~
 
 Review all locked runtime and development pins against a current advisory
@@ -71,7 +72,7 @@ source when resolving or refreshing the lock. Record the tool version and
 results in [project state](PROJECT-STATE.md).
 
 The [Readiness workflow](.github/workflows/readiness.yml) checks the lock,
-installation, Ruff formatting and lint, application pytest, and Gitleaks on Linux x64. For local
+installation, Ruff formatting and lint, application pytest, deterministic offline evaluation and Gitleaks on Linux x64. For local
 Gitleaks 8.30.1 scans, use the built-in rules and redact findings.
 
 ~~~sh
@@ -83,7 +84,7 @@ In a shared checkout, scan a temporary copy of the EKA working files if
 host-only metadata is also mounted. Keep the synthetic detection fixture
 outside the repository.
 
-The P0.9 scratch build verifies the existing Docker build route. Enable offline evaluation and
-application container gates as their entry points land. Application
-container gates cover the pinned base image, build, non-root execution,
-health, restart and persistence. See [evaluation](docs/EVALUATION.md).
+The application image and smoke run through the approved Docker route.
+They verify non-root startup, liveness, readiness, query, evidence,
+restart, persistence and shutdown. See the commands and browser handoff
+in the [offline acceptance guide](docs/OFFLINE-ACCEPTANCE.md).

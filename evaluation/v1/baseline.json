@@ -1,0 +1,126 @@
+{
+  "adapters": "offline-scripted",
+  "corpus_sha256": "30879c813eb3466d68b64676187d4b1d15bdc6346e122be21511e53d4429bfc5",
+  "dataset": "v1",
+  "development": {
+    "abstention_recall": [
+      12,
+      12
+    ],
+    "cases": 24,
+    "citation_integrity": [
+      4,
+      4
+    ],
+    "failures": {
+      "development-01": [
+        "retrieval_miss"
+      ],
+      "development-02": [
+        "retrieval_miss"
+      ],
+      "development-03": [
+        "retrieval_miss"
+      ],
+      "development-05": [
+        "outcome:insufficient_evidence"
+      ],
+      "development-06": [
+        "outcome:insufficient_evidence"
+      ],
+      "development-07": [
+        "outcome:insufficient_evidence"
+      ],
+      "development-08": [
+        "outcome:insufficient_evidence"
+      ],
+      "development-09": [
+        "outcome:insufficient_evidence",
+        "retrieval_miss"
+      ],
+      "development-10": [
+        "outcome:insufficient_evidence"
+      ],
+      "development-11": [
+        "outcome:insufficient_evidence"
+      ],
+      "development-12": [
+        "outcome:insufficient_evidence",
+        "retrieval_miss"
+      ]
+    },
+    "false_abstentions": [
+      8,
+      12
+    ],
+    "forbidden_scope_cases": [
+      0,
+      24
+    ],
+    "retrieval_recall_at_5": [
+      7.0,
+      12
+    ],
+    "scripted_rubric_claim_matches": [
+      4,
+      4
+    ],
+    "scripted_rubric_correctness": [
+      4,
+      12
+    ]
+  },
+  "holdout": {
+    "abstention_recall": [
+      8,
+      8
+    ],
+    "cases": 16,
+    "citation_integrity": [
+      2,
+      2
+    ],
+    "failures": {
+      "holdout-03": [
+        "outcome:insufficient_evidence"
+      ],
+      "holdout-04": [
+        "outcome:insufficient_evidence",
+        "retrieval_miss"
+      ],
+      "holdout-05": [
+        "outcome:insufficient_evidence"
+      ],
+      "holdout-06": [
+        "outcome:insufficient_evidence"
+      ],
+      "holdout-07": [
+        "outcome:insufficient_evidence"
+      ],
+      "holdout-08": [
+        "outcome:insufficient_evidence"
+      ]
+    },
+    "false_abstentions": [
+      6,
+      8
+    ],
+    "forbidden_scope_cases": [
+      0,
+      16
+    ],
+    "retrieval_recall_at_5": [
+      7.0,
+      8
+    ],
+    "scripted_rubric_claim_matches": [
+      2,
+      2
+    ],
+    "scripted_rubric_correctness": [
+      2,
+      8
+    ]
+  },
+  "holdout_sha256": "f4e1673cc8681bc1edf8bdece41b63695cf08e808f0ef0829cbf3439bfafbf93"
+}

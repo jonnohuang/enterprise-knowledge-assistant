@@ -373,3 +373,102 @@ def test_ungrounded_draft_abstains(http, monkeypatch):
     assert body["status"] == "abstained"
     assert body["abstention_reason"] == "unverified_grounding"
     assert body["claims"] == body["evidence"] == []
+
+
+def test_runtime_events_use_safe_correlated_fields(http, caplog, config):
+    with caplog.at_level("INFO", logger="eka.runtime"):
+        status, answer = http("/v1/query", method="POST", payload=QUESTION)
+        http("/v1/query", method="POST", payload={"question": "private-question-canary"})
+        http("/v1/evidence/private-locator-canary")
+    assert status == 200
+    events = [json.loads(record.message) for record in caplog.records]
+    assert {item["event"] for item in events if item["request_id"] == answer["request_id"]} == {
+        "request",
+        "authorization",
+        "retrieval",
+        "generation",
+        "validation",
+        "query_outcome",
+        "outcome",
+    }
+    for canary in (
+        config.token,
+        QUESTION["question"],
+        answer["evidence"][0]["excerpt"],
+        "private-question-canary",
+        "private-locator-canary",
+        "aster-operator",
+    ):
+        assert canary not in caplog.text
+
+
+def test_late_success_is_withheld(config, monkeypatch):
+    class Clock:
+        elapsed = 0
+
+        def monotonic(self):
+            return self.elapsed
+
+    clock = Clock()
+    monkeypatch.setattr(api, "monotonic", clock.monotonic)
+    query = api.QueryService.query
+
+    def delayed(*args, **kwargs):
+        result = query(*args, **kwargs)
+        clock.elapsed = api.DEADLINE_SECONDS + 1
+        return result
+
+    monkeypatch.setattr(api.QueryService, "query", delayed)
+    status, _, body = exchange(
+        create_app(config),
+        "/v1/query",
+        method="POST",
+        headers={"Authorization": "Bearer " + config.token, "Content-Type": "application/json"},
+        chunks=[json.dumps(QUESTION).encode()],
+    )
+    assert_error((status, json.loads(body)), 504, "deadline_exceeded")
+
+
+def test_active_request_limit_and_body_deadline(monkeypatch):
+    monkeypatch.setattr(api, "DEADLINE_SECONDS", 0.02)
+    monkeypatch.setattr(api, "MAX_ACTIVE", 1)
+    entered = asyncio.Event()
+
+    async def blocked_handler(scope, receive, send):
+        request = api.Request(scope, receive)
+        entered.set()
+        try:
+            await api.read_query(request)
+        except api.HTTPException as exc:
+            await api.error_response(request, exc.status_code)(scope, receive, send)
+
+    boundary = api.LocalHTTPBoundary(blocked_handler)
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/v1/query",
+        "client": ("127.0.0.1", 1234),
+        "headers": [(b"host", b"127.0.0.1")],
+        "query_string": b"",
+    }
+
+    async def receive():
+        await asyncio.Future()
+
+    async def exchange_status():
+        messages = []
+
+        async def send(message):
+            messages.append(message)
+
+        await boundary(dict(scope), receive, send)
+        return messages[0]["status"]
+
+    async def run():
+        first = asyncio.create_task(exchange_status())
+        await entered.wait()
+        assert await exchange_status() == 429
+        assert await first == 504
+        assert await exchange_status() == 504
+
+    asyncio.run(run())

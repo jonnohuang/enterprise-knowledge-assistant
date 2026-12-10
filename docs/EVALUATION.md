@@ -15,3 +15,12 @@ Use self-authored synthetic documents and JSONL cases versioned with corpus mani
 CI merge gates use deterministic fake adapters, known-vector retrieval, contract cases and state transitions. Hosted quality runs are explicit later gates with approval and pinned provider/model/config where supported. Do not score missing denominators as passes. Calibrate any LLM judge against independently human-reviewed samples, report agreement and disagreements and use it as supplemental quality feedback. Security and authorization remain deterministic. Keep prompts, rubrics, raw synthetic failure examples and redacted aggregate results reproducible.
 
 After the vector baseline passes, compare keyword-only (SQLite FTS5 candidate), vector and reciprocal-rank-fusion hybrid retrieval at identical k, authorization, corpus, generator and query set. Evaluate reranking as a separate paired experiment on the selected retriever with fixed candidate depth and measured cost. Tune on development only. Freeze metrics, improvement thresholds, quality tolerance and operational limits before opening the comparative holdout. Use a fresh held-out split after results influence tuning. Adopt only when deterministic security and authorization gates and all core gates pass and either (1) quality improves meaningfully within the predefined operational limits or (2) quality stays within the predefined tolerance and latency, cost or maintainability improves meaningfully. Predefine how each claimed gain will be measured. Report actual counts and denominators, paired improvements and regressions, paired effect estimates and uncertainty where supportable, sample-size limitations and representative failures. Retain the baseline when the comparison is inconclusive.
+
+## Offline v1 baseline
+
+The [acceptance report](OFFLINE-ACCEPTANCE.md#evaluation) records the frozen
+splits, reproduction command, actual scores and failures. CI runs the
+deterministic runner and checks citation integrity and forbidden scope.
+Quality thresholds above apply to the corresponding measures when a
+qualified adapter and human review are available. Mock fixture results
+exercise application behavior and expose retrieval and scripted coverage gaps.

@@ -180,3 +180,33 @@ requests use framework worker scheduling. There is no EKA-specific
 concurrency cap, request deadline, quota, or automatic retry in this
 increment. The 504 mapping covers a reported timeout at the HTTP service
 boundary. It provides no guarantee that a slow call will be cancelled.
+
+## EKA 1.6 offline acceptance
+
+The local runtime admits four concurrent query and evidence requests per
+application event loop in the single-worker launcher. Excess requests receive
+429 without an advertised retry delay. The 15-second request budget bounds
+awaiting query body data and suppresses successful results that reach the
+response boundary after expiry, returning 504 when the worker yields. A
+blocking SQLite operation or synchronous adapter may run through the deadline
+and hold its slot until it returns. This release provides no hard worker
+cancellation, socket admission cap, per-principal quota or retry. Readiness
+and liveness have separate routes outside the query/evidence concurrency cap.
+Uvicorn uses five-second keepalive and graceful shutdown waits for ASGI
+requests. These settings do not bound arbitrary synchronous worker shutdown.
+
+The launcher emits local JSON events for request, authorization, retrieval,
+generation, validation and outcome. Events correlate via server-generated
+request IDs. They carry fixed route and outcome categories, status, timings,
+and stage counts including index generation and context size. They omit
+questions, excerpts, IDs for principals and evidence, firmware, headers,
+provider exception text and credentials. Access logging and FastAPI telemetry
+remain disabled. Hosted budgets, adapter timeouts, cancellation, trace export
+and retention policy require a later approved integration.
+
+The Docker image keeps the launcher on container loopback. Smoke requests
+enter the namespace with Docker exec. The operator build writes SQLite in its
+own volume while the corpus bind is read-only. Serving uses a read-only view
+of that volume and a read-only root with dropped capabilities. The wheel
+staging and pinned multi-platform bases support a native rebuild. Runtime
+acceptance evidence is for Linux ARM64. See the [acceptance guide](OFFLINE-ACCEPTANCE.md).

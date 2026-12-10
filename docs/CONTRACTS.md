@@ -27,8 +27,10 @@ response ID, including for errors. Error codes used by the demo are
 `unauthenticated`, `forbidden`, `evidence_unavailable`, `body_too_large`,
 `invalid_request`, `invalid_upstream_response`, `unavailable` and
 `deadline_exceeded` for the respective HTTP statuses. The generic offline
-503 carries no policy-specified retry delay. The proposed deadline, quota
-and retry policy are outside this demo's enforcement.
+503 carries no policy-specified retry delay. EKA 1.6 applies a single-worker concurrency limit and reports 429 when
+the query/evidence routes are full. The demo enforces body-read and response
+deadline checks. See [runtime limits](DECISIONS.md#eka-16-offline-acceptance)
+for timing guarantees and deferred quota and retry policy.
 
 The [standalone fixture file](../tests/fixtures/http-v1.json) contains
 request and response pairs with opaque synthetic IDs. The retryable example

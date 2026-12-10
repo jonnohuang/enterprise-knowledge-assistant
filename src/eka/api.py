@@ -4,11 +4,13 @@ import json
 import os
 import re
 import sqlite3
+from asyncio import timeout
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from hmac import compare_digest
 from ipaddress import ip_address
 from pathlib import Path
+from time import monotonic
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
@@ -36,7 +38,10 @@ from .query import (
     evidence_payload,
 )
 from .retrieval import IndexUnavailable, VectorStore
+from .telemetry import event, request_id
 
+DEADLINE_SECONDS = 15
+MAX_ACTIVE = 4
 MAX_BODY = 16 * 1024
 UI = Path(__file__).with_name("ui")
 ERRORS = {
@@ -156,10 +161,11 @@ def service_errors():
 async def read_query(request: Request) -> QueryBody:
     body = bytearray()
     try:
-        async for chunk in request.stream():
-            if len(body) + len(chunk) > MAX_BODY:
-                raise HTTPException(413)
-            body.extend(chunk)
+        async with timeout(max(0, request.state.deadline - monotonic())):
+            async for chunk in request.stream():
+                if len(body) + len(chunk) > MAX_BODY:
+                    raise HTTPException(413)
+                body.extend(chunk)
         media_type, *params = request.headers.get("content-type", "").lower().split(";")
         if media_type.strip() != "application/json" or any(
             param.strip().replace('"', "") != "charset=utf-8" for param in params
@@ -170,6 +176,8 @@ async def read_query(request: Request) -> QueryBody:
         if type(raw) is not dict or any(value is None for value in raw.values()):
             raise HTTPException(422)
         return QueryBody.model_validate(raw)
+    except TimeoutError:
+        raise HTTPException(504) from None
     except ValueError, RecursionError, ClientDisconnect:
         raise HTTPException(422) from None
 
@@ -177,6 +185,7 @@ async def read_query(request: Request) -> QueryBody:
 class LocalHTTPBoundary:
     def __init__(self, app):
         self.app = app
+        self.active = 0
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -184,13 +193,29 @@ class LocalHTTPBoundary:
             return
 
         request = Request(scope)
+        start = monotonic()
+        request.state.deadline = start + DEADLINE_SECONDS
         request.state.request_id = str(uuid4())
-        started = False
+        route = (
+            "query"
+            if scope["path"] == "/v1/query"
+            else "evidence"
+            if scope["path"].startswith("/v1/evidence/")
+            else "other"
+        )
+        bounded = route != "other"
+        status = None
+        expired = False
 
         async def send_response(message):
-            nonlocal started
+            nonlocal status, expired
+            if expired:
+                return
             if message["type"] == "http.response.start":
-                started = True
+                if bounded and message["status"] < 400 and monotonic() >= request.state.deadline:
+                    expired = True
+                    return
+                status = message["status"]
                 headers = MutableHeaders(scope=message)
                 headers["Cache-Control"] = "no-store"
                 headers["X-Content-Type-Options"] = "nosniff"
@@ -200,15 +225,39 @@ class LocalHTTPBoundary:
                 )
             await send(message)
 
-        if not is_loopback(request):
-            await error_response(request, 403)(scope, receive, send_response)
-            return
+        token = request_id.set(request.state.request_id)
+        event("request", route=route)
+        admitted = False
         try:
-            await self.app(scope, receive, send_response)
-        except Exception:
-            if started:
-                raise
-            await error_response(request, 503)(scope, receive, send_response)
+            if not is_loopback(request):
+                await error_response(request, 403)(scope, receive, send_response)
+                return
+            if bounded:
+                if self.active >= MAX_ACTIVE:
+                    await error_response(request, 429)(scope, receive, send_response)
+                    return
+                self.active += 1
+                admitted = True
+            try:
+                await self.app(scope, receive, send_response)
+                if expired:
+                    expired = False
+                    await error_response(request, 504)(scope, receive, send_response)
+            except Exception:
+                if status is not None:
+                    raise
+                expired = False
+                await error_response(request, 503)(scope, receive, send_response)
+        finally:
+            if admitted:
+                self.active -= 1
+            event(
+                "outcome",
+                route=route,
+                status=status,
+                elapsed_ms=round((monotonic() - start) * 1000),
+            )
+            request_id.reset(token)
 
 
 def create_app(config: DemoConfig | None = None):
@@ -231,9 +280,12 @@ def create_app(config: DemoConfig | None = None):
             or not credentials.credentials.isascii()
             or not compare_digest(credentials.credentials, config.token)
         ):
+            event("authorization", outcome="unauthenticated")
             raise HTTPException(401, headers={"WWW-Authenticate": "Bearer"})
         if not config.allow_read:
+            event("authorization", outcome="forbidden")
             raise HTTPException(403)
+        event("authorization", outcome="allowed")
         return config.principal_id
 
     @app.exception_handler(StarletteHTTPException)

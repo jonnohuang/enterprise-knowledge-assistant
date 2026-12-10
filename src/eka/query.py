@@ -12,6 +12,7 @@ from .generation import (
     SourceExcerpt,
 )
 from .retrieval import VectorStore, query_inputs
+from .telemetry import event, stage
 
 CONTEXT_CHUNKS = 8
 CONTEXT_CHARACTERS = 6000
@@ -134,10 +135,15 @@ class QueryService:
         """Run a read-only query for a principal resolved by trusted server code."""
         question = query_inputs(question, firmware)
         request_id = str(uuid4())
-        build, hits = self._store.search_snapshot(
-            principal_id, question, self._embedding, firmware=firmware, top_k=CONTEXT_CHUNKS
-        )
+        with stage("retrieval", top_k=CONTEXT_CHUNKS) as metrics:
+            build, hits = self._store.search_snapshot(
+                principal_id, question, self._embedding, firmware=firmware, top_k=CONTEXT_CHUNKS
+            )
+            metrics["hits"] = len(hits)
+            if build is not None:
+                metrics["index_generation"] = build.index_generation
         if build is None:
+            event("query_outcome", result="abstained", reason="insufficient_evidence")
             return QueryResult(request_id, "abstained", (), (), "insufficient_evidence")
 
         selected = []
@@ -149,6 +155,7 @@ class QueryService:
                 remaining -= size
         rows = self._store.revalidate(principal_id, build, tuple(selected), firmware=firmware)
         if not rows:
+            event("query_outcome", result="abstained", reason="insufficient_evidence")
             return QueryResult(request_id, "abstained", (), (), "insufficient_evidence")
 
         sources = {row["evidence_id"]: row["excerpt"] for row in rows}
@@ -158,16 +165,27 @@ class QueryService:
             tuple(SourceExcerpt(key, excerpt) for key, excerpt in sources.items()),
         )
         try:
-            raw = self._generation.generate(request)
+            with stage(
+                "generation", context_chunks=len(rows), context_chars=CONTEXT_CHARACTERS - remaining
+            ):
+                raw = self._generation.generate(request)
         except Exception:
             raise GenerationUnavailable("Generation provider failed") from None
 
-        claims, reason = _validate_draft(raw)
-        if any(sources.get(key) != claim.text for claim in claims for key in claim.evidence_ids):
-            reason = "unverified_grounding"
+        with stage("validation") as metrics:
+            claims, reason = _validate_draft(raw)
+            if any(
+                sources.get(key) != claim.text for claim in claims for key in claim.evidence_ids
+            ):
+                reason = "unverified_grounding"
 
-        # Recheck all context, including evidence that may have informed an abstention.
-        current = self._store.revalidate(principal_id, build, tuple(selected), firmware=firmware)
+            # Recheck all context, including evidence that may have informed an abstention.
+            current = self._store.revalidate(
+                principal_id, build, tuple(selected), firmware=firmware
+            )
+            metrics["grounding"] = reason or "cited"
+            metrics["claims"] = len(claims)
+        event("query_outcome", result="abstained" if reason else "answered", reason=reason)
         if reason is not None:
             return QueryResult(request_id, "abstained", (), (), reason)
 

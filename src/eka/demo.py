@@ -1,6 +1,7 @@
 """Trusted operator build command and loopback demo launcher."""
 
 import argparse
+import logging
 from pathlib import Path
 
 import uvicorn
@@ -31,7 +32,17 @@ def main():
         app = create_app(DemoConfig.from_env())
     except ValueError as exc:
         parser.error(str(exc))
-    uvicorn.run(app, host="127.0.0.1", port=args.port, proxy_headers=False, access_log=False)
+    logging.basicConfig(level=logging.WARNING, format="%(message)s")
+    logging.getLogger("eka.runtime").setLevel(logging.INFO)
+    uvicorn.run(
+        app,
+        host="127.0.0.1",
+        port=args.port,
+        proxy_headers=False,
+        access_log=False,
+        timeout_keep_alive=5,
+        timeout_graceful_shutdown=5,
+    )
 
 
 if __name__ == "__main__":

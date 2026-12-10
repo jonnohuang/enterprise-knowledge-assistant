@@ -181,3 +181,9 @@ runtime bearer token. The launcher binds IPv4 loopback and ignores forwarded
 headers. See the [HTTP contract](docs/CONTRACTS.md) and
 [offline runtime decision](docs/DECISIONS.md#eka-15-offline-http-and-evidence-ui)
 for error behavior, authorization timing and operational limits.
+
+## EKA 1 acceptance
+
+The [offline acceptance and demonstration guide](docs/OFFLINE-ACCEPTANCE.md)
+has the versioned evaluation, container build and smoke commands, and the
+host browser acceptance steps.

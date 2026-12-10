@@ -155,3 +155,30 @@ Uvicorn smoke test exercised health, readiness, UI assets, OpenAPI, query,
 evidence, authentication, malformed input and chunked oversize rejection.
 Redacted Gitleaks 8.30.1 scans found zero findings in working source and Git
 history. Browser rendering was outside the local smoke test.
+
+EKA Cloud Chat independently accepted EKA 1.5 at HTTP implementation scope at
+[fcf7918301baeef17cbf1d6aa0c8e6aed4814539](https://github.com/jonnohuang/enterprise-knowledge-assistant/commit/fcf7918301baeef17cbf1d6aa0c8e6aed4814539).
+Hosted [Readiness run 48428055555](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48428055555)
+passed both jobs, all 135 pytest cases and both redacted secret scans.
+This evidence comes from the authorized Cloud Chat handoff.
+
+## EKA 1.6 offline acceptance
+
+The [acceptance report and demonstration guide](docs/OFFLINE-ACCEPTANCE.md)
+records the frozen balanced evaluation, measured results and browser
+handoff. Offline evaluation runs in Readiness. All 138 local pytest cases
+passed, including the EKA–EWA HTTP v1 regressions, telemetry redaction,
+concurrency rejection and deadline checks. CPython 3.14.10 / uv 0.13.13
+locked sync, package consistency, Ruff and deterministic evaluation passed.
+The dependency pins are unchanged. See the [runtime decision](docs/DECISIONS.md#eka-16-offline-acceptance)
+for the limits of the single-worker offline runtime.
+
+Native Linux ARM64 application build and smoke passed on Docker Engine
+29.10.1 via the existing route. The smoke-tested image ID is
+`sha256:2542a6f5a69fe737db105824f6fe5ff29d42d985c7853426d92b1b843d79111c`.
+The smoke verified startup, liveness,
+readiness, query, evidence, denial, stale citations, restart, volume
+persistence and graceful shutdown. Remaining review gates are host browser
+interaction, Linux x64 container execution, and independent Cloud Chat and
+EAEP acceptance. Hosted inference, semantic quality and production deployment
+remain outside the EKA 1 offline milestone.
