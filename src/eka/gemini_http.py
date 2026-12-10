@@ -254,8 +254,10 @@ def _generation_response(body, expected_version, input_limit):
 @dataclass(slots=True)
 class GeminiHTTP:
     api_key: str = field(repr=False)
-    expected_generation_version: str
+    expected_generation_version: str | None
     limits: SmokeLimits
+    discover_generation_version: bool = field(default=False, kw_only=True)
+    observed_generation_version: str | None = field(default=None, init=False)
     _usage: SmokeUsage = field(default_factory=SmokeUsage, init=False)
     _lock: Lock = field(default_factory=Lock, init=False, repr=False)
     _stopped: bool = field(default=False, init=False, repr=False)
@@ -264,7 +266,12 @@ class GeminiHTTP:
     def __post_init__(self):
         if not re.fullmatch(r"(?:[A-Za-z0-9_-]{20,128}|AQ\.[A-Za-z0-9_-]{20,125})", self.api_key):
             raise ValueError("Invalid Gemini API key format")
-        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", self.expected_generation_version):
+        if self.discover_generation_version:
+            if self.expected_generation_version is not None:
+                raise ValueError("Gemini discovery requires no expected version")
+        elif self.expected_generation_version is None or not re.fullmatch(
+            r"[A-Za-z0-9_.-]{1,128}", self.expected_generation_version
+        ):
             raise ValueError("Invalid expected Gemini model version")
 
     def usage(self):
@@ -340,8 +347,19 @@ class GeminiHTTP:
             normalize(vector, LIVE_EMBEDDING_PROFILE.dimension)
             draft = [vector]
         else:
+            version = body["modelVersion"]
+            expected_version = self.expected_generation_version
+            if self.discover_generation_version:
+                if type(version) is not str or not re.fullmatch(
+                    re.escape(GENERATION_MODEL) + r"(?:-[0-9]{1,12}(?:[.-][0-9]{1,12}){0,3})?",
+                    version,
+                ):
+                    raise ValueError("Unexpected Gemini discovery version")
+                expected_version = version
+            if version == expected_version:
+                self.observed_generation_version = version
             draft, reported_input, reported_output = _generation_response(
-                body, self.expected_generation_version, tokens
+                body, expected_version, tokens
             )
             self._usage.generation_input_reported += reported_input
             self._usage.generation_output_reported += reported_output

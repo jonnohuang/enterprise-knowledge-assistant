@@ -335,3 +335,10 @@ configuration-injection characters. The operator guide consolidates model
 metadata and token counting in a separately authorized preflight. The owner
 authorized retaining the dedicated development key. Authenticated preflight
 and live dispatch remain pending their applicable authorizations.
+
+EAEP amendment `EAEP-2026-12-09-EKA22-GEMINI-SMOKE-01-A1` authorizes the first
+smoke at the reviewed compatibility commit or its scoped successor. The
+runner now counts the exact generation request and proceeds only after both
+metadata checks and all three token counts pass. Model version discovery is
+limited to A1's single generation response. Authenticated execution and
+provider usage and zero-spend reconciliation await the private operator run.

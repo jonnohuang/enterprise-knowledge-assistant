@@ -9,9 +9,16 @@ from time import monotonic
 
 import pytest
 
-from eka.evaluate_smoke import FIXTURES, evaluate_smoke, load_fixtures
+from eka.evaluate_smoke import (
+    APPROVED_LIMITS,
+    DISCOVERY_APPROVAL,
+    FIXTURES,
+    evaluate_smoke,
+    load_fixtures,
+    main,
+)
 from eka.gemini_http import LIVE_EMBEDDING_PROFILE, GeminiHTTP, SmokeLimits, _request
-from eka.hosted import EMBEDDING_PROFILE, EmbeddingRequest, HostedFailure
+from eka.hosted import EMBEDDING_PROFILE, GENERATION_MODEL, EmbeddingRequest, HostedFailure
 from eka.query import GenerationUnavailable
 
 KEY = "synthetic-key-for-http-tests"
@@ -319,3 +326,120 @@ def test_metadata_get_sends_key_on_private_stdin_without_post_data(monkeypatch):
     status, response = _request(url, key, None, monotonic() + 5)
     assert status == 200 and json.loads(response) == metadata
     assert curl.calls == [(url, None)]
+
+
+def preflight_reply(url, payload):
+    name = url.rsplit("/", 1)[-1]
+    if payload is None:
+        method = "embedContent" if "embedding" in name else "generateContent"
+        return 200, {
+            "name": f"models/{name}",
+            "supportedGenerationMethods": [method],
+            "inputTokenLimit": 8192,
+            "outputTokenLimit": 1024,
+        }
+    if url.endswith(":countTokens"):
+        return 200, {"totalTokens": 150 if GENERATION_MODEL in url else 20}
+    status, body = reply(url, payload)
+    if url.endswith(":generateContent"):
+        body["modelVersion"] = f"{GENERATION_MODEL}-001"
+    return status, body
+
+
+def test_live_cli_counts_exact_inference_payload_and_discovers_version(monkeypatch, capsys):
+    curl = Curl(monkeypatch, preflight_reply)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "smoke",
+            "live",
+            "--approval",
+            DISCOVERY_APPROVAL,
+            "--discover-generation-version",
+            "--confirm-free-tier",
+        ],
+    )
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr("eka.evaluate_smoke.getpass", lambda _: KEY)
+    monkeypatch.setattr("eka.evaluate_smoke.check_curl", lambda: None)
+    with pytest.raises(SystemExit) as exited:
+        main()
+    assert exited.value.code == 0
+    assert [url.rsplit("/", 1)[-1] for url, _ in curl.calls] == [
+        "gemini-embedding-001",
+        GENERATION_MODEL,
+        "gemini-embedding-001:countTokens",
+        "gemini-embedding-001:countTokens",
+        f"{GENERATION_MODEL}:countTokens",
+        "gemini-embedding-001:embedContent",
+        "gemini-embedding-001:embedContent",
+        f"{GENERATION_MODEL}:generateContent",
+    ]
+    payloads = [payload for _, payload in curl.calls]
+    assert payloads[2]["contents"] == [payloads[5]["content"]]
+    assert payloads[3]["contents"] == [payloads[6]["content"]]
+    assert payloads[4]["generateContentRequest"] == {
+        "model": f"models/{GENERATION_MODEL}",
+        **payloads[7],
+    }
+    output = capsys.readouterr().out
+    assert KEY not in output
+    result = json.loads(output)
+    assert result["status"] == "passed"
+    assert result["model_version"] == f"{GENERATION_MODEL}-001"
+    assert result["preflight"]["input_tokens"] == {"document": 20, "query": 20, "generation": 150}
+    assert result["preflight"]["attempts"] + result["usage"]["attempts"] == 8
+    assert result["usage"]["reserved_nano_usd"] == 2_099_200
+
+
+@pytest.mark.parametrize("failure_at", [1, 2, 3, 4, 5])
+def test_preflight_failure_stops_before_inference(monkeypatch, failure_at):
+    calls = 0
+
+    def respond(url, payload):
+        nonlocal calls
+        calls += 1
+        if calls == failure_at:
+            return 403, {"error": KEY}
+        return preflight_reply(url, payload)
+
+    curl = Curl(monkeypatch, respond)
+    transport = GeminiHTTP(KEY, None, APPROVED_LIMITS, discover_generation_version=True)
+    preflight = {}
+    with pytest.raises(HostedFailure, match="^Hosted provider unavailable$"):
+        evaluate_smoke(transport, preflight=preflight)
+    assert preflight["attempts"] == len(curl.calls) == failure_at
+    assert transport.usage()["attempts"] == 0
+    assert KEY not in repr(preflight)
+
+
+@pytest.mark.parametrize("value", [None, True, 0, 4097])
+def test_generation_count_must_be_valid_and_within_ceiling(monkeypatch, value):
+    def respond(url, payload):
+        if url.endswith(f"{GENERATION_MODEL}:countTokens"):
+            return 200, {"totalTokens": value}
+        return preflight_reply(url, payload)
+
+    curl = Curl(monkeypatch, respond)
+    transport = GeminiHTTP(KEY, None, APPROVED_LIMITS, discover_generation_version=True)
+    with pytest.raises(ValueError, match="Invalid Gemini preflight input token count"):
+        evaluate_smoke(transport, preflight={})
+    assert len(curl.calls) == 5
+    assert transport.usage()["attempts"] == 0
+
+
+@pytest.mark.parametrize("version", [None, "unrelated-model", GENERATION_MODEL + "-image"])
+def test_discovery_rejects_absent_or_unexpected_model_version(monkeypatch, version):
+    def respond(url, payload):
+        status, body = preflight_reply(url, payload)
+        if url.endswith(":generateContent"):
+            body["modelVersion"] = version
+        return status, body
+
+    curl = Curl(monkeypatch, respond)
+    transport = GeminiHTTP(KEY, None, APPROVED_LIMITS, discover_generation_version=True)
+    with pytest.raises(GenerationUnavailable):
+        evaluate_smoke(transport, preflight={})
+    assert transport.observed_generation_version is None
+    assert len(curl.calls) == 8

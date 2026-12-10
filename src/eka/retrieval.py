@@ -177,6 +177,18 @@ class VectorStore(CorpusStore):
             self._db.executemany("INSERT INTO vectors VALUES (?, ?)", prepared)
             return build[0]
 
+    def next_indexed_evidence_id(self, chunk_id: str, *, expected_generation: int) -> str:
+        """Preview the next index's evidence ID for a private, single-writer run."""
+        row = self._db.execute(
+            """SELECT indexed_key(pub.namespace, pub.generation, idx.generation + 1, ?)
+               FROM publication pub CROSS JOIN vector_index idx
+               WHERE pub.generation = ?""",
+            (chunk_id, expected_generation),
+        ).fetchone()
+        if row is None:
+            raise PublicationConflict("Corpus generation changed")
+        return row[0]
+
     def _current_build(self, profile_key):
         row = self._db.execute(
             """SELECT pub.namespace, pub.generation, idx.generation FROM vector_index idx

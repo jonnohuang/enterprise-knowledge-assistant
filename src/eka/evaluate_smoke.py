@@ -7,20 +7,41 @@ import warnings
 from getpass import GetPassWarning, getpass
 from hashlib import sha256
 from pathlib import Path
+from subprocess import TimeoutExpired
 from tempfile import TemporaryDirectory
+from time import monotonic
 
 from .egress import SyntheticEgressPolicy
 from .embeddings import DocumentEmbeddingInput
-from .gemini_http import LIVE_EMBEDDING_PROFILE, GeminiHTTP, SmokeLimits, check_curl
+from .gemini_http import (
+    _ENDPOINT,
+    LIVE_EMBEDDING_PROFILE,
+    GeminiHTTP,
+    SmokeLimits,
+    _request,
+    _request_payload,
+    check_curl,
+)
 from .generation import GenerationInput, SourceExcerpt
-from .hosted import GeminiEmbedding, GeminiGeneration, GeminiTransport
+from .hosted import (
+    GENERATION_INSTRUCTION,
+    GENERATION_MODEL,
+    MAX_OUTPUT_TOKENS,
+    TIMEOUT_SECONDS,
+    GeminiEmbedding,
+    GeminiGeneration,
+    GenerationRequest,
+    HostedFailure,
+)
 from .ingest import canonical_json
 from .query import QueryService
-from .retrieval import VectorStore, indexed_evidence_id
+from .retrieval import VectorStore
 
 FIXTURES = Path(__file__).resolve().parents[2] / "evaluation" / "gemini-smoke"
 FIXTURE_DIGEST = "04f0668861a717f82da7ace28d3f2426843264f2e949e5fcb5c99f72767e98c9"
 _FILES = ("case.json", "corpus/manifest.json", "corpus/training-dial.md")
+DISCOVERY_APPROVAL = "EAEP-2026-12-09-EKA22-GEMINI-SMOKE-01-A1"
+APPROVED_LIMITS = SmokeLimits(1024, 4096, 150, 250, 1500, 2_100_000)
 
 
 def load_fixtures(root: Path = FIXTURES) -> dict[str, bytes]:
@@ -37,7 +58,86 @@ def load_fixtures(root: Path = FIXTURES) -> dict[str, bytes]:
     raise ValueError("Gemini smoke fixture checksum mismatch")
 
 
-def evaluate_smoke(transport: GeminiTransport):
+def _preflight(transport: GeminiHTTP, request: GenerationInput, report: dict):
+    report.update(attempts=0, input_tokens={})
+
+    def call(model, operation, body=None):
+        report["check"] = operation
+        report["attempts"] += 1
+        report.pop("http_status", None)
+        suffix = "" if body is None else ":countTokens"
+        try:
+            status, raw = _request(
+                f"{_ENDPOINT}/models/{model}{suffix}",
+                transport.api_key,
+                None if body is None else json.dumps(body, separators=(",", ":")),
+                monotonic() + TIMEOUT_SECONDS,
+            )
+        except TimeoutExpired:
+            raise HostedFailure("timeout") from None
+        report["http_status"] = status
+        if status != 200:
+            raise HostedFailure("quota" if status == 429 else "unavailable")
+        return json.loads(raw)
+
+    embedding = LIVE_EMBEDDING_PROFILE.name
+    limits = transport.limits
+    for model, method, input_limit, output_limit in (
+        (embedding, "embedContent", limits.embedding_input, 0),
+        (GENERATION_MODEL, "generateContent", limits.generation_input, MAX_OUTPUT_TOKENS),
+    ):
+        info = call(model, f"{model}_metadata")
+        methods = info["supportedGenerationMethods"]
+        if (
+            info["name"] != f"models/{model}"
+            or type(methods) is not list
+            or method not in methods
+            or type(info["inputTokenLimit"]) is not int
+            or info["inputTokenLimit"] < input_limit
+            or (
+                output_limit
+                and (
+                    type(info["outputTokenLimit"]) is not int
+                    or info["outputTokenLimit"] < output_limit
+                )
+            )
+        ):
+            raise ValueError("Unexpected model metadata")
+
+    _, payload = _request_payload(
+        GenerationRequest(GENERATION_MODEL, GENERATION_INSTRUCTION, request, MAX_OUTPUT_TOKENS)
+    )
+    (source,) = request.evidence
+    for label, model, body, limit in (
+        (
+            "document",
+            embedding,
+            {"contents": [{"parts": [{"text": source.excerpt}]}]},
+            limits.embedding_input,
+        ),
+        (
+            "query",
+            embedding,
+            {"contents": [{"parts": [{"text": request.question}]}]},
+            limits.embedding_input,
+        ),
+        (
+            "generation",
+            GENERATION_MODEL,
+            {"generateContentRequest": {"model": f"models/{GENERATION_MODEL}", **payload}},
+            limits.generation_input,
+        ),
+    ):
+        count = call(model, f"{label}_count", body)["totalTokens"]
+        if type(count) is not int or not 0 < count <= limit:
+            raise ValueError("Invalid Gemini preflight input token count")
+        report["input_tokens"][label] = count
+    report["check"] = "passed"
+
+
+def evaluate_smoke(transport: GeminiHTTP, *, preflight: dict | None = None):
+    if transport.discover_generation_version and preflight is None:
+        raise ValueError("Gemini discovery requires preflight")
     files = load_fixtures()
     case = json.loads(files["case.json"])
     principal, question = case["principal"], case["question"]
@@ -55,27 +155,28 @@ def evaluate_smoke(transport: GeminiTransport):
             document = DocumentEmbeddingInput(
                 case["chunk_id"], canonical_json(case["visibility"]), case["excerpt"]
             )
-            questions = frozenset({question})
-            embedding = GeminiEmbedding(
-                transport,
-                SyntheticEgressPolicy(documents=frozenset({document}), questions=questions),
-                profile=LIVE_EMBEDDING_PROFILE,
+            evidence_id = store.next_indexed_evidence_id(
+                document.chunk_id, expected_generation=generation
             )
+            request = GenerationInput(question, None, (SourceExcerpt(evidence_id, document.text),))
+            policy = SyntheticEgressPolicy(
+                documents=frozenset({document}),
+                questions=frozenset({question}),
+                generation_requests=frozenset({request}),
+            )
+            embedding = GeminiEmbedding(transport, policy, profile=LIVE_EMBEDDING_PROFILE)
+            if preflight is not None:
+                policy.check_documents((document,))
+                policy.check_question((question,))
+                policy.check_generation(request)
+                _preflight(transport, request, preflight)
             store.build_index(embedding, expected_generation=generation)
             build = store.current_build(embedding)
         with VectorStore(db, read_only=True) as store:
-            evidence_id = indexed_evidence_id(
-                build.namespace, build.corpus_generation, build.index_generation, document.chunk_id
-            )
             store.revalidate(principal, build, (evidence_id,))
-            request = GenerationInput(question, None, (SourceExcerpt(evidence_id, document.text),))
-            provider = GeminiGeneration(
-                transport,
-                SyntheticEgressPolicy(
-                    questions=questions, generation_requests=frozenset({request})
-                ),
+            result = QueryService(store, embedding, GeminiGeneration(transport, policy)).query(
+                principal, question
             )
-            result = QueryService(store, embedding, provider).query(principal, question)
         return (
             result.status == "answered"
             and len(result.claims) == 1
@@ -90,15 +191,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="mode")
     commands.add_parser("verify", help="Verify frozen fixture bytes locally.")
-    live = commands.add_parser("live", help="Run once after EAEP authorization to dispatch.")
-    live.add_argument("--approval", required=True, help="EAEP authorization-to-dispatch reference.")
-    live.add_argument("--expected-generation-version", required=True)
-    live.add_argument("--embedding-input", type=int, required=True)
-    live.add_argument("--generation-input", type=int, required=True)
-    live.add_argument("--embedding-rate", type=int, required=True)
-    live.add_argument("--generation-input-rate", type=int, required=True)
-    live.add_argument("--generation-output-rate", type=int, required=True)
-    live.add_argument("--spend-cap", type=int, required=True, help="Approved cap in nano-USD.")
+    live = commands.add_parser(
+        "live", help="Run authorized preflight and conditional inference once."
+    )
+    live.add_argument("--approval", required=True)
+    version = live.add_mutually_exclusive_group(required=True)
+    version.add_argument("--expected-generation-version")
+    version.add_argument("--discover-generation-version", action="store_true")
+    live.add_argument("--confirm-free-tier", action="store_true", required=True)
+    live.add_argument("--embedding-input", type=int, default=APPROVED_LIMITS.embedding_input)
+    live.add_argument("--generation-input", type=int, default=APPROVED_LIMITS.generation_input)
+    live.add_argument("--embedding-rate", type=int, default=APPROVED_LIMITS.embedding_rate)
+    live.add_argument(
+        "--generation-input-rate", type=int, default=APPROVED_LIMITS.generation_input_rate
+    )
+    live.add_argument(
+        "--generation-output-rate", type=int, default=APPROVED_LIMITS.generation_output_rate
+    )
+    live.add_argument("--spend-cap", type=int, default=APPROVED_LIMITS.spend)
     args = parser.parse_args()
     try:
         load_fixtures()
@@ -120,24 +230,47 @@ def main():
             args.generation_output_rate,
             args.spend_cap,
         )
+        if (args.approval == DISCOVERY_APPROVAL and limits != APPROVED_LIMITS) or (
+            args.discover_generation_version and args.approval != DISCOVERY_APPROVAL
+        ):
+            raise ValueError("Gemini first-smoke approval or limits mismatch")
         check_curl()
         with warnings.catch_warnings():
             warnings.simplefilter("error", GetPassWarning)
             transport = GeminiHTTP(
-                getpass("Gemini smoke API key: "), args.expected_generation_version, limits
+                getpass("Gemini smoke API key: "),
+                args.expected_generation_version,
+                limits,
+                discover_generation_version=args.discover_generation_version,
             )
     except EOFError, GetPassWarning, KeyboardInterrupt:
         parser.exit(1, "Gemini credential input cancelled or unavailable.\n")
     except ValueError as exc:
         parser.exit(1, f"{exc}\n")
 
+    preflight = {}
     try:
-        status = "passed" if evaluate_smoke(transport) else "integrity_failed"
+        status = "passed" if evaluate_smoke(transport, preflight=preflight) else "integrity_failed"
     except KeyboardInterrupt:
         status = "cancelled"
+    except HostedFailure as exc:
+        status = exc.reason
     except Exception:
-        status = transport.failure or "failed"
-    print(json.dumps(dict(report, status=status, usage=transport.usage()), sort_keys=True))
+        status = transport.failure or (
+            "preflight_failed" if preflight.get("check") != "passed" else "failed"
+        )
+    print(
+        json.dumps(
+            dict(
+                report,
+                status=status,
+                preflight=preflight,
+                usage=transport.usage(),
+                model_version=transport.observed_generation_version,
+            ),
+            sort_keys=True,
+        )
+    )
     sys.exit(0 if status == "passed" else 1)
 
 
