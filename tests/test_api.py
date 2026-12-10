@@ -17,7 +17,9 @@ CORPUS = Path("data/synthetic/ag-100")
 QUESTION = {"question": "What does E42 mean?", "firmware": "2.3"}
 
 
-def exchange(app, path, *, method="GET", headers=None, chunks=(), peer="127.0.0.1"):
+def exchange(
+    app, path, *, method="GET", headers=None, chunks=(), peer="127.0.0.1", host="localhost:8000"
+):
     """Drive the ASGI boundary without an additional HTTP client dependency."""
     request_chunks = iter(chunks)
     messages = []
@@ -47,7 +49,7 @@ def exchange(app, path, *, method="GET", headers=None, chunks=(), peer="127.0.0.
         "query_string": b"",
         "client": (peer, 9000),
         "server": ("localhost", 8000),
-        "headers": [(b"host", b"localhost:8000")]
+        "headers": [(b"host", host.encode())]
         + [(name.lower().encode(), value.encode()) for name, value in (headers or {}).items()],
     }
     asyncio.run(asyncio.wait_for(app(scope, receive, send), timeout=5))
@@ -213,6 +215,27 @@ def test_local_boundary_and_configuration(config, monkeypatch):
     monkeypatch.setenv("EKA_MODE", "production")
     with pytest.raises(ValueError):
         create_app()
+
+
+def test_forwarding_peer_preserves_host_and_bearer_checks(config):
+    peer = "192.0.2.2"
+    app = create_app(config, forward_peer=peer)
+    assert exchange(app, "/healthz", peer=peer, host="127.0.0.1:8000")[0] == 200
+    assert exchange(app, "/readyz", peer=peer)[0] == 200
+    assert exchange(app, "/", peer=peer)[0] == 200
+    assert exchange(app, "/healthz", peer=peer, host="external.example")[0] == 403
+    assert exchange(app, "/healthz", peer=peer, headers={"Host": "localhost"})[0] == 403
+    assert exchange(app, "/healthz", peer="192.0.2.3", headers={"X-Forwarded-For": peer})[0] == 403
+    assert exchange(app, "/v1/evidence/missing", peer=peer)[0] == 401
+    assert (
+        exchange(
+            app,
+            "/v1/evidence/missing",
+            peer=peer,
+            headers={"Authorization": f"Bearer {config.token}"},
+        )[0]
+        == 404
+    )
 
 
 def evidence_for(config, principal, document):

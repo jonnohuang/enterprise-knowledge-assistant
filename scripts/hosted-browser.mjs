@@ -92,6 +92,15 @@ try {
     return (await call("Runtime.evaluate", { expression, returnByValue: true })).result.value;
   }
   await until(() => evaluate("document.readyState === 'complete' && !!document.querySelector('#query')"));
+  await until(() => evaluate('!document.querySelector("#sample-picker").hidden'));
+  const filled = await evaluate(`(() => {
+    const sample = document.querySelector("#sample");
+    sample.selectedIndex = 1;
+    sample.dispatchEvent(new Event("change"));
+    return document.querySelector("#question").value === ${JSON.stringify(caseData.question)}
+      && document.querySelector("#firmware").value === ${JSON.stringify(caseData.firmware)};
+  })()`);
+  assert.equal(filled, true);
   const submit = (question, firmware = "") => evaluate(`
     document.querySelector("#credential").value = ${JSON.stringify(token)};
     document.querySelector("#question").value = ${JSON.stringify(question)};

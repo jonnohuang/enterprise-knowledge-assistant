@@ -140,11 +140,11 @@ def responses(*statuses):
     }
 
 
-def is_loopback(request):
+def is_local_request(request, forward_peer=None):
     try:
         return (
             request.client is not None
-            and ip_address(request.client.host).is_loopback
+            and (ip_address(request.client.host).is_loopback or request.client.host == forward_peer)
             and len(request.headers.getlist("host")) == 1
             and request.url.hostname in {"localhost", "127.0.0.1", "::1"}
         )
@@ -199,9 +199,10 @@ async def read_query(request: Request) -> QueryBody:
 
 
 class LocalHTTPBoundary:
-    def __init__(self, app, *, hosted=False):
+    def __init__(self, app, *, hosted=False, forward_peer=None):
         self.app = app
         self.hosted = hosted
+        self.forward_peer = forward_peer
         self.active = 0
 
     async def __call__(self, scope, receive, send):
@@ -248,7 +249,7 @@ class LocalHTTPBoundary:
         event("request", route=route)
         admitted = False
         try:
-            if not is_loopback(request):
+            if not is_local_request(request, self.forward_peer):
                 await error_response(request, 403)(scope, receive, send_response)
                 return
             if bounded:
@@ -286,7 +287,10 @@ class LocalHTTPBoundary:
 
 
 def create_app(
-    config: DemoConfig | None = None, *, hosted: HostedRuntime | DevelopmentRuntime | None = None
+    config: DemoConfig | None = None,
+    *,
+    hosted: HostedRuntime | DevelopmentRuntime | None = None,
+    forward_peer: str | None = None,
 ):
     config = config if config is not None else DemoConfig.from_env()
     if config.provider != "offline":
@@ -313,7 +317,7 @@ def create_app(
         redoc_url=None,
         telemetry={"tracing": False, "metrics": False, "logs": False, "auto_configure": False},
     )
-    app.add_middleware(LocalHTTPBoundary, hosted=hosted is not None)
+    app.add_middleware(LocalHTTPBoundary, hosted=hosted is not None, forward_peer=forward_peer)
     bearer = HTTPBearer(auto_error=False)
 
     def principal(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]):
@@ -421,6 +425,49 @@ def create_app(
     @app.get("/", include_in_schema=False)
     def page():
         return FileResponse(UI / "index.html", media_type="text/html")
+
+    @app.get("/demo/samples", include_in_schema=False)
+    def samples():
+        if isinstance(hosted, DevelopmentRuntime):
+            labels = {
+                "reed-handoff": "Answer with two sources",
+                "reed-missing-fact": "Abstain when a fact is missing",
+                "reed-conflicting": "Abstain when sources disagree",
+            }
+            return [
+                {
+                    "label": labels[row["id"]],
+                    "question": row["question"],
+                    "firmware": row["firmware"],
+                }
+                for row in hosted.campaign.cases["development"]
+                if row["id"] in labels and row["principal"] == config.principal_id
+            ]
+        if hosted is not None:
+            case = hosted.campaign.manifest["browser_demo"]
+            return (
+                [
+                    {
+                        "label": "Answer with a citation",
+                        "question": case["question"],
+                        "firmware": case["firmware"],
+                    }
+                ]
+                if case["principal"] == config.principal_id
+                else []
+            )
+        return [
+            {
+                "label": "Answer with a citation",
+                "question": "What does E42 mean?",
+                "firmware": "2.3",
+            },
+            {
+                "label": "Abstain when a fact is missing",
+                "question": "What is the warranty?",
+                "firmware": "2.3",
+            },
+        ]
 
     @app.get("/ui.js", include_in_schema=False)
     def script():

@@ -99,7 +99,7 @@ accepted engineering checkpoint is
 
 ### Reproduction
 
-Use the [local launcher](../README.md#offline-http-and-evidence-ui) from a host
+Use the [local launcher](LOCAL-DEVELOPMENT.md#offline-http-and-evidence-ui) from a host
 checkout of the reviewed revision and a fresh temporary SQLite database.
 Open [the loopback evidence desk](http://127.0.0.1:8000/) and run these checks.
 

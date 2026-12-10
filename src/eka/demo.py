@@ -3,6 +3,7 @@
 import argparse
 import logging
 import sqlite3
+from ipaddress import IPv4Address
 from pathlib import Path
 
 import uvicorn
@@ -24,6 +25,8 @@ def main():
     hosted_build.add_argument("database", type=Path)
     serve = commands.add_parser("serve")
     serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--host", type=IPv4Address, default="127.0.0.1")
+    serve.add_argument("--forward-peer", type=IPv4Address)
     args = parser.parse_args()
 
     if args.command == "build":
@@ -46,7 +49,12 @@ def main():
         return
 
     try:
-        app = create_app(DemoConfig.from_env())
+        if not args.host.is_loopback and args.forward_peer is None:
+            parser.error("A non-loopback demo listener requires an explicit --forward-peer")
+        app = create_app(
+            DemoConfig.from_env(),
+            forward_peer=str(args.forward_peer) if args.forward_peer else None,
+        )
     except (CampaignFailure, ValueError) as exc:
         parser.error(str(exc))
     except sqlite3.Error:
@@ -55,7 +63,7 @@ def main():
     logging.getLogger("eka.runtime").setLevel(logging.INFO)
     uvicorn.run(
         app,
-        host="127.0.0.1",
+        host=str(args.host),
         port=args.port,
         proxy_headers=False,
         access_log=False,

@@ -16,6 +16,22 @@ const reasons = {
 };
 let pendingEvidence;
 
+const sample = document.querySelector("#sample");
+fetch("/demo/samples", { credentials: "omit", cache: "no-store", redirect: "error" })
+  .then(response => response.ok ? response.json() : [])
+  .then(samples => {
+    if (!samples.length) return;
+    for (const item of samples) sample.add(new Option(item.label, String(sample.options.length)));
+    sample.addEventListener("change", () => {
+      if (!sample.selectedIndex) return;
+      const item = samples[sample.selectedIndex - 1];
+      question.value = item.question;
+      firmware.value = item.firmware ?? "";
+    });
+    document.querySelector("#sample-picker").hidden = false;
+  })
+  .catch(() => {});
+
 function node(tag, text, parent) {
   const element = document.createElement(tag);
   element.textContent = text;

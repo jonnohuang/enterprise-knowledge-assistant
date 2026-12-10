@@ -11,8 +11,8 @@ h1 { font: 3rem/1.1 "Instrument Serif", Georgia, serif; margin: .25rem 0 1.75rem
 form, #source { padding: 1.25rem; background: #fffdf8; border: 1px solid #aebdb6; border-radius: .5rem; }
 label { display: block; font-weight: 650; margin: .75rem 0 .25rem; }
 label:first-child { margin-top: 0; }
-input, textarea, button { font: inherit; box-sizing: border-box; }
-input, textarea { padding: .55rem .7rem; width: 100%; border: 1px solid #657c72; border-radius: .3rem; }
+input, select, textarea, button { font: inherit; box-sizing: border-box; }
+input, select, textarea { padding: .55rem .7rem; width: 100%; border: 1px solid #657c72; border-radius: .3rem; }
 textarea { resize: vertical; }
 .controls { display: flex; flex-wrap: wrap; gap: .75rem; }
 .controls input { flex: 1 1 8rem; min-width: 0; }

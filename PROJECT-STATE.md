@@ -51,7 +51,7 @@ Off-sandbox backup retention was outside the drill.
   2.3 guidance, a group-restricted runbook and a hostile annotation.
 - [Ingestion implementation](src/eka/ingest.py) validates the operator manifest
   and scoped file reads before returning a snapshot. See the [commands and
-  snapshot rules](README.md#offline-ingestion).
+  snapshot rules](docs/LOCAL-DEVELOPMENT.md#offline-ingestion).
 - [Ingestion tests](tests/test_ingest.py) exercise the shipped corpus,
   determinism, version changes, line provenance, malformed metadata, unsafe
   filesystem inputs and late batch failure through the CLI. Pytest now runs
@@ -879,3 +879,15 @@ abstentions and 18/20 complete and relevant answers in a single engineering
 review. The [handoff](docs/HOSTED-DEVELOPMENT.md#frozen-holdout) records
 the semantic failures, circuit recovery, and priorities for the next
 development set.
+
+### Mac Quick Start
+
+The Mac localhost mapping forwards to the sandbox network interface. The
+old listener was bound only to sandbox loopback, and Mac curl reported a
+reset before HTTP. The [Quick Start](README.md#quick-start-on-mac) uses an
+IPv4 wildcard listener in `eka-dev` and an explicit Mac localhost mapping.
+The HTTP boundary accepts only loopback peers and the configured sandbox
+gateway, with the existing localhost Host and bearer checks. The launcher
+checks health, readiness, and the UI over Mac localhost before opening
+Chrome. The sandbox listener and HTTP boundaries passed verification.
+Mac browser acceptance awaits the owner's launch.

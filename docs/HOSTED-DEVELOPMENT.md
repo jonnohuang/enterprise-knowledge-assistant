@@ -7,6 +7,16 @@ billing disabled and use the existing sandbox-provided `GEMINI_API_KEY`.
 Use a single shared development state directory and start with one server
 worker. The service listens on loopback.
 
+For Mac access, use the [Quick Start](../README.md#quick-start-on-mac).
+It publishes Mac IPv4 localhost and binds the backend on the sandbox's
+IPv4 interfaces. In this mode, EKA accepts the sandbox's exact IPv4 gateway
+peer in addition to loopback. Requests still need a single localhost Host
+header, and query and evidence routes require the same demo bearer token.
+Uvicorn ignores forwarded headers. Startup checks health, readiness and
+the UI over the forwarded Mac connection before opening the browser.
+Sandbox process details and the redacted server log are under
+`~/.local/share/eka/quick-start` inside `eka-dev`.
+
 ```sh
 export EKA_DATABASE="$HOME/.local/share/eka/eka23-campaign-r1/index.db"
 export EKA_DEVELOPMENT_STATE="$HOME/.local/share/eka/eka23-development"
