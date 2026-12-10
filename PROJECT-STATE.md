@@ -472,3 +472,25 @@ and model configuration. Holdout labels are source-visible and have not
 received an independent review. EKA 2.2 A3 does not authorize this run.
 Live activation, provider quotas and billing controls and semantic
 evaluation remain pending separate EAEP approval.
+
+Implementation `6821c42877a72d9c859c489b0b3150ad53637472` passed
+[Readiness](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48491377212)
+with 249 tests, the mocked Chrome query and evidence flow, the frozen
+evaluators and both redacted Gitleaks scans. The
+[native Linux x64 container workflow](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48491377169)
+passed build and smoke. Local Docker daemon access was unavailable. Local
+pinned lock, clean offline sync, dependency consistency, Ruff, pytest,
+benchmark and Gitleaks checks passed. Remote main matched the established
+EKA 1 baseline `d7d10b2eab40f804e5e8e1509293970b4c8b25cd`. The historical
+evaluation fixtures, HTTP consumer fixtures and dependency lock are
+byte-identical to the EKA 2.2 closure.
+
+A clean-checkout mock replay completed all 120 stage outcomes per split.
+Mock macro recall@5 was 57.5% (11.5/20 case-equivalents) on development and
+42.5% (8.5/20) on holdout. Holdout abstention recall was 35% (7/20) in
+each generation stage, and citation integrity was 28/28 in curated
+generation and 30/30 end to end. The mock retrieval and abstention
+failures are retained as diagnostics. Semantic support and correctness
+remain unmeasured. The proposed manifest
+SHA-256 is
+`7ee5df84f948720d20271866deda39844e60dfe53b7873da5ecca834d74183e5`.
