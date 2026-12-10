@@ -208,5 +208,6 @@ The Docker image keeps the launcher on container loopback. Smoke requests
 enter the namespace with Docker exec. The operator build writes SQLite in its
 own volume while the corpus bind is read-only. Serving uses a read-only view
 of that volume and a read-only root with dropped capabilities. The wheel
-staging and pinned multi-platform bases support a native rebuild. Runtime
-acceptance evidence is for Linux ARM64. See the [acceptance guide](OFFLINE-ACCEPTANCE.md).
+staging and pinned multi-platform bases support a native rebuild. See [project state](../PROJECT-STATE.md#eka-16-offline-acceptance) for ARM64
+and x64 runtime evidence and the [acceptance guide](OFFLINE-ACCEPTANCE.md)
+for reproduction commands.

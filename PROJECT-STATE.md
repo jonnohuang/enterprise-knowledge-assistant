@@ -190,6 +190,18 @@ published commit identify Jonathan Huang
 (`1960282+jonnohuang@users.noreply.github.com`) as both author and committer,
 with Codex credited as co-author.
 
+Native Linux x64 application build and smoke passed in 38 seconds on the
+standard Ubuntu runner in [Offline container acceptance run 48445060384](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48445060384)
+at workflow commit `4799648b8f6f5d71a0f783eb40c1a45697b7a566`. The smoke-tested
+Linux AMD64 image ID is
+`sha256:71ec218345d5bd0d85995b176abf4e5286c2a8d5fb19877f1bdf8e36c7ef6566`.
+The job used the same hash-locked build and smoke scripts as ARM64 and
+confirmed non-root execution, loopback HTTP, readiness, cited query and
+evidence, denial, stale citations, restart, volume persistence and SIGTERM.
+The [Readiness run for the workflow commit](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48445060257)
+also passed. Application source, Dockerfile, scripts, dependency lock, and
+evaluation fixtures and baseline match the accepted EKA 1.6 commit.
+
 Browser acceptance awaits Jonathan's host results. EAEP milestone acceptance
 remains open. The frozen holdout retains 2/8 (25%) scripted correctness and
 all baseline failures. Hosted semantic quality and human claim support remain
