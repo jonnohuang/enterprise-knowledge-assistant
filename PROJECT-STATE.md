@@ -589,3 +589,46 @@ Activation binds the reviewed manifest and EAEP reference to ledger
 Docker custom-secret route was available, and the ledger held zero
 reservations before activation. Default, test and container CI paths
 remain credential-free.
+
+#### Execution outcome
+
+Execution used clean activation SHA
+`a95eba61fbb8ba07ebd99f35f2cb7d84ab786bca` after
+[Readiness](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48495377380)
+and [native Linux x64 container CI](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48495377452)
+passed. Requests ran from December 9, 2026 at 11:25:51 p.m. PST through
+11:45:27 p.m. PST. The ledger recorded a minimum interval of 6.001
+seconds between reservations. One campaign index was published and reused.
+
+| Phase | Outcome | Provider attempts |
+| --- | --- | ---: |
+| Index | Complete. 80 token counts and 80 document embeddings succeeded. | 160 |
+| Development baseline | Partial. Six retrieval, six curated generation and five end-to-end stage outcomes. The ledger halted on generation attempt 194. | 34 |
+| Development corrective, holdout and browser | Unstarted. | 0 |
+
+The final generation attempt is classified `unavailable`. The redacted
+ledger does not expose its upstream HTTP status or response body. Two
+earlier generation responses had protocol errors. The ledger is halted
+and retains all reservations. There were no retries, reindexing, fallback,
+or diagnostic Gemini requests after the stop. Holdout labels and corpus
+were preserved.
+
+The [ledger summary](evaluation/hosted-r1/evidence/eaep-campaign-r1/ledger-summary.json)
+records 194 attempts including 97 count calls, 50,176 reserved inference
+tokens and 17,382,400 nano-USD ($0.0173824) reserved paid-tier equivalent.
+The count calls measured 1,546 document, 91 query and 3,964 generation
+input tokens. Eight accepted generation replies reported 2,853 input
+and 1,154 output tokens including thinking. The three failed generation
+replies have no validated usage. The pre-dispatch console showed Free
+tier and the option to set up billing. A post-execution provider usage
+and billing capture has been requested for reconciliation.
+
+The [partial development report](evaluation/hosted-r1/evidence/eaep-campaign-r1/development-partial.jsonl)
+retains all 17 stage outcomes. Partial macro recall@5 was 4/4.
+Curated and end-to-end abstention recall were 0/2 and 0/1 respectively,
+with runtime errors retained in the denominators. Both returned citations
+resolved (2/2) and no security violation was recorded in the observed
+stages. This incomplete run does not establish quality acceptance.
+The [report-bound owner worksheet](evaluation/hosted-r1/evidence/eaep-campaign-r1/owner-review-pending.json)
+contains blank judgments. Owner scoring and complete hosted evaluation
+remain unresolved. Live browser evidence was not generated.

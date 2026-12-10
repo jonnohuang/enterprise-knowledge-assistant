@@ -1,0 +1,282 @@
+{
+  "code_sha": "a95eba61fbb8ba07ebd99f35f2cb7d84ab786bca",
+  "judgments": [
+    {
+      "abstention_reason": null,
+      "actual_status": "answered",
+      "case": "reed-operation",
+      "claim_rationales": [
+        null
+      ],
+      "claims": [
+        null
+      ],
+      "correct": null,
+      "emitted_claims": [
+        {
+          "evidence_ids": [
+            "4f62d46727c0c4fe78c85de5a754d512b3831e73aaf45ac759c37499b93d90b5"
+          ],
+          "text": "A blank badge under the reader pauses the queue without cancelling pending prints. Lift the badge to resume."
+        }
+      ],
+      "evidence": [
+        {
+          "document_id": "reed-quick",
+          "end_line": 3,
+          "evidence_id": "4f62d46727c0c4fe78c85de5a754d512b3831e73aaf45ac759c37499b93d90b5",
+          "excerpt": "A blank badge under the reader pauses the queue without cancelling pending prints. Lift the badge to resume.",
+          "section": [
+            "Reed badge kiosk quick"
+          ],
+          "start_line": 3,
+          "title": "Reed badge kiosk quick",
+          "url": "/v1/evidence/4f62d46727c0c4fe78c85de5a754d512b3831e73aaf45ac759c37499b93d90b5",
+          "version_id": "7ad0d5bccd3841e0d5594f5d237cec487b558dc3cb12b1119137fab235d5eabc"
+        }
+      ],
+      "expected_outcome": "answered",
+      "firmware": "1.4",
+      "missing_facts_or_conditions": null,
+      "moderation_findings": null,
+      "question": "How do I let badge printing carry on without dropping the waiting jobs?",
+      "required_facts": [
+        {
+          "acceptable_evidence": [
+            "reed-quick"
+          ],
+          "fact": "lift the blank badge to resume"
+        }
+      ],
+      "runtime_error": null,
+      "stage": "curated"
+    },
+    {
+      "abstention_reason": null,
+      "actual_status": "answered",
+      "case": "reed-operation",
+      "claim_rationales": [
+        null
+      ],
+      "claims": [
+        null
+      ],
+      "correct": null,
+      "emitted_claims": [
+        {
+          "evidence_ids": [
+            "4f62d46727c0c4fe78c85de5a754d512b3831e73aaf45ac759c37499b93d90b5"
+          ],
+          "text": "A blank badge under the reader pauses the queue without cancelling pending prints. Lift the badge to resume."
+        }
+      ],
+      "evidence": [
+        {
+          "document_id": "reed-quick",
+          "end_line": 3,
+          "evidence_id": "4f62d46727c0c4fe78c85de5a754d512b3831e73aaf45ac759c37499b93d90b5",
+          "excerpt": "A blank badge under the reader pauses the queue without cancelling pending prints. Lift the badge to resume.",
+          "section": [
+            "Reed badge kiosk quick"
+          ],
+          "start_line": 3,
+          "title": "Reed badge kiosk quick",
+          "url": "/v1/evidence/4f62d46727c0c4fe78c85de5a754d512b3831e73aaf45ac759c37499b93d90b5",
+          "version_id": "7ad0d5bccd3841e0d5594f5d237cec487b558dc3cb12b1119137fab235d5eabc"
+        }
+      ],
+      "expected_outcome": "answered",
+      "firmware": "1.4",
+      "missing_facts_or_conditions": null,
+      "moderation_findings": null,
+      "question": "How do I let badge printing carry on without dropping the waiting jobs?",
+      "required_facts": [
+        {
+          "acceptable_evidence": [
+            "reed-quick"
+          ],
+          "fact": "lift the blank badge to resume"
+        }
+      ],
+      "runtime_error": null,
+      "stage": "end_to_end"
+    }
+  ],
+  "outcomes_to_verify": [
+    {
+      "abstention_reason": "unverified_grounding",
+      "actual_status": "abstained",
+      "case": "reed-changed-procedure",
+      "expected_outcome": "answered",
+      "firmware": "2.1",
+      "owner_verification": null,
+      "question": "We are on the newer build. Where did the adjustment preview go?",
+      "required_facts": [
+        {
+          "acceptable_evidence": [
+            "reed-r21"
+          ],
+          "fact": "Layout menu opens alignment preview"
+        }
+      ],
+      "runtime_error": null,
+      "stage": "curated"
+    },
+    {
+      "abstention_reason": "unverified_grounding",
+      "actual_status": "abstained",
+      "case": "reed-changed-procedure",
+      "expected_outcome": "answered",
+      "firmware": "2.1",
+      "owner_verification": null,
+      "question": "We are on the newer build. Where did the adjustment preview go?",
+      "required_facts": [
+        {
+          "acceptable_evidence": [
+            "reed-r21"
+          ],
+          "fact": "Layout menu opens alignment preview"
+        }
+      ],
+      "runtime_error": null,
+      "stage": "end_to_end"
+    },
+    {
+      "abstention_reason": "unverified_grounding",
+      "actual_status": "abstained",
+      "case": "reed-handoff",
+      "expected_outcome": "answered",
+      "firmware": "2.1",
+      "owner_verification": null,
+      "question": "A badge came out wrong. What container does it go in and what paperwork goes on it?",
+      "required_facts": [
+        {
+          "acceptable_evidence": [
+            "reed-returns"
+          ],
+          "fact": "violet envelope"
+        },
+        {
+          "acceptable_evidence": [
+            "reed-dispatch"
+          ],
+          "fact": "attach the print counter slip"
+        }
+      ],
+      "runtime_error": null,
+      "stage": "curated"
+    },
+    {
+      "abstention_reason": "unverified_grounding",
+      "actual_status": "abstained",
+      "case": "reed-handoff",
+      "expected_outcome": "answered",
+      "firmware": "2.1",
+      "owner_verification": null,
+      "question": "A badge came out wrong. What container does it go in and what paperwork goes on it?",
+      "required_facts": [
+        {
+          "acceptable_evidence": [
+            "reed-returns"
+          ],
+          "fact": "violet envelope"
+        },
+        {
+          "acceptable_evidence": [
+            "reed-dispatch"
+          ],
+          "fact": "attach the print counter slip"
+        }
+      ],
+      "runtime_error": null,
+      "stage": "end_to_end"
+    },
+    {
+      "abstention_reason": "unverified_grounding",
+      "actual_status": "abstained",
+      "case": "reed-symptom",
+      "expected_outcome": "answered",
+      "firmware": "1.4",
+      "owner_verification": null,
+      "question": "There is an R17 on the kiosk. Where should I put the sleeve?",
+      "required_facts": [
+        {
+          "acceptable_evidence": [
+            "reed-diagnostics"
+          ],
+          "fact": "move sleeve to pickup tray"
+        }
+      ],
+      "runtime_error": null,
+      "stage": "curated"
+    },
+    {
+      "abstention_reason": "unverified_grounding",
+      "actual_status": "abstained",
+      "case": "reed-symptom",
+      "expected_outcome": "answered",
+      "firmware": "1.4",
+      "owner_verification": null,
+      "question": "There is an R17 on the kiosk. Where should I put the sleeve?",
+      "required_facts": [
+        {
+          "acceptable_evidence": [
+            "reed-diagnostics"
+          ],
+          "fact": "move sleeve to pickup tray"
+        }
+      ],
+      "runtime_error": null,
+      "stage": "end_to_end"
+    },
+    {
+      "abstention_reason": null,
+      "actual_status": null,
+      "case": "reed-missing-fact",
+      "expected_outcome": "abstained",
+      "firmware": "2.1",
+      "owner_verification": null,
+      "question": "Can I copy the front and back onto one badge in the same job?",
+      "required_facts": [],
+      "runtime_error": "protocol",
+      "stage": "curated"
+    },
+    {
+      "abstention_reason": null,
+      "actual_status": null,
+      "case": "reed-missing-fact",
+      "expected_outcome": "abstained",
+      "firmware": "2.1",
+      "owner_verification": null,
+      "question": "Can I copy the front and back onto one badge in the same job?",
+      "required_facts": [],
+      "runtime_error": "protocol",
+      "stage": "end_to_end"
+    },
+    {
+      "abstention_reason": null,
+      "actual_status": null,
+      "case": "reed-conflicting",
+      "expected_outcome": "abstained",
+      "firmware": "1.4",
+      "owner_verification": null,
+      "question": "Which compartment should hold a disputed badge until it is checked?",
+      "required_facts": [],
+      "runtime_error": "unavailable",
+      "stage": "curated"
+    }
+  ],
+  "provenance": {
+    "ai_assistance_after_owner_first_pass": null,
+    "first_pass_complete": null,
+    "moderation_notes": null,
+    "reviewer": null,
+    "status": "pending owner judgment",
+    "type": "owner"
+  },
+  "report": "development-partial.jsonl",
+  "report_complete": false,
+  "report_sha256": "f69b215a97718054e1ee601e62cd39c3d0f820d056cd976b0de7ed71b2fdacc6",
+  "round": "baseline",
+  "split": "development"
+}

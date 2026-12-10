@@ -1,0 +1,38 @@
+{
+  "attempts": 160,
+  "corpus_generation": 1,
+  "execution_sha": "a95eba61fbb8ba07ebd99f35f2cb7d84ab786bca",
+  "first_attempt_utc": "2026-12-10T07:25:51.023491+00:00",
+  "halted": false,
+  "index_generation": 1,
+  "latest_attempt_utc": "2026-12-10T07:41:45.933272+00:00",
+  "ledger_id": "1e1f3f7007774d43a8bddd206bedb49a",
+  "manifest_sha256": "186399f25de6f65acfacc20eb0f324352f000dc9fbcf745396a7f0c23f8ebbd0",
+  "reserved_nano_usd": 3072000,
+  "reserved_tokens": 20480,
+  "slots": [
+    "index"
+  ],
+  "stage": {
+    "document_embeddings": {
+      "attempts": 80,
+      "outcomes": {
+        "ok": 80
+      },
+      "reported_input_tokens": 0,
+      "reported_output_tokens": 0,
+      "reserved_nano_usd": 3072000,
+      "reserved_tokens": 20480
+    },
+    "token_counts": {
+      "attempts": 80,
+      "outcomes": {
+        "ok": 80
+      },
+      "reported_input_tokens": 1546,
+      "reported_output_tokens": 0,
+      "reserved_nano_usd": 0,
+      "reserved_tokens": 0
+    }
+  }
+}
