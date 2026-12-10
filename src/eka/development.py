@@ -217,13 +217,24 @@ class DevelopmentTransport:
     def request_timeout(request):
         return 25 if isinstance(request, EmbeddingRequest) else 34
 
-    def __init__(self, usage, wire, model, *, expected_version=None):
+    def __init__(
+        self,
+        usage,
+        wire,
+        model,
+        *,
+        expected_version=None,
+        embedding_profile=PROFILE,
+        allow_document_embeddings=False,
+    ):
         if model not in MODELS:
             raise ValueError("Unsupported development Gemini model")
         self.usage = usage
         self.wire = wire
         self.model = model
         self.version = expected_version
+        self.embedding_profile = embedding_profile
+        self.allow_document_embeddings = allow_document_embeddings
 
     def probe(self):
         """Check the requested model's availability in the existing project."""
@@ -236,12 +247,17 @@ class DevelopmentTransport:
         if guard is None or deadline is None:
             raise CampaignFailure("forbidden")
         embedding = isinstance(request, EmbeddingRequest)
-        if embedding and request.task_type != "RETRIEVAL_QUERY":
+        if (
+            embedding
+            and request.task_type != "RETRIEVAL_QUERY"
+            and not self.allow_document_embeddings
+        ):
             raise CampaignFailure("forbidden")
         method, data = _request_payload(
             request,
             generation_model=self.model,
             selection_schema=None if embedding else selection_schema(request.data),
+            embedding_profile=self.embedding_profile,
         )
         encoded = json.dumps(data, separators=(",", ":"))
         if len(encoded) > 12_288:
@@ -304,7 +320,7 @@ class DevelopmentTransport:
                 result = True
             elif isinstance(request, EmbeddingRequest):
                 vector = body["embedding"]["values"]
-                normalize(vector, PROFILE.dimension)
+                normalize(vector, request.output_dimensionality)
                 result = TransportResponse(200, [vector])
             else:
                 diagnostics["check"] = "model_version"
@@ -348,7 +364,7 @@ class DevelopmentRuntime:
     def __init__(self, transport, catalog=None):
         self.campaign = catalog if catalog is not None else Campaign()
         self.transport = transport
-        self.embedding = GeminiEmbedding(transport, self.campaign, PROFILE)
+        self.embedding = GeminiEmbedding(transport, self.campaign, transport.embedding_profile)
         self.generation = GeminiGeneration(transport, self.campaign, INSTRUCTION, transport.model)
 
     @classmethod

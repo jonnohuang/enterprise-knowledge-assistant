@@ -1,5 +1,36 @@
 # EKA hosted development
 
+## Public hosted demo
+
+Use macOS or Linux with the [pinned uv version](../QUALITY-GATES.md) and
+curl 8.4 or later. Copy [`.env.example`](../.env.example) to `.env` and
+set `GEMINI_API_KEY` to your own Gemini Developer API key. You can also export
+the key in your environment. Exported values take precedence over the local
+`.env`, which is Git-ignored.
+
+```sh
+./scripts/start-demo.sh --hosted
+./scripts/stop-demo.sh
+```
+
+The first launch embeds one included training-timer document. The browser
+offers a supported question and a missing-fact example. The demo sends only
+the included synthetic sample plus its predefined questions to Gemini.
+Requests use your project's quota and billing settings.
+
+| Setting | Supported values |
+| --- | --- |
+| `EKA_EMBEDDING_MODEL` | `gemini-embedding-001` (default), `gemini-embedding-2` |
+| `EKA_EMBEDDING_DIMENSIONS` | `768` (default), `1536`, `3072` |
+| `EKA_GENERATION_MODEL` | `gemini-3.1-flash-lite` (default), `gemini-3.5-flash-lite` |
+| `EKA_DAILY_ATTEMPTS` | Daily request cap for the local demo, default `60` |
+
+Restart after changing settings. The launcher keeps one index per embedding
+model and dimension in the checkout's ignored `var/quick-start/` directory.
+Generation model changes reuse the compatible index.
+
+## Owner sandbox runtime and evaluation
+
 The FastAPI demo uses the existing Free-tier Gemini project and completed
 `gemini-embedding-001` index. EAEP standing authorization
 `EAEP-2026-12-10-EKA-DEV-STANDING-R1` covers synthetic development. Keep
@@ -7,7 +38,8 @@ billing disabled and use the existing sandbox-provided `GEMINI_API_KEY`.
 Use a single shared development state directory and start with one server
 worker. The service listens on loopback.
 
-For Mac access, use the [Quick Start](../README.md#quick-start-on-mac).
+For Mac access, use `./scripts/start-demo.sh --sandbox` and
+`./scripts/stop-demo.sh --sandbox`. See the [Quick Start](../README.md#quick-start).
 It publishes Mac IPv4 localhost and binds the backend on the sandbox's
 IPv4 interfaces. In this mode, EKA accepts the sandbox's exact IPv4 gateway
 peer in addition to loopback. Requests still need a single localhost Host

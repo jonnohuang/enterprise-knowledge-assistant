@@ -2,25 +2,30 @@
 
 EKA helps support engineers answer technical questions with evidence they can inspect. The offline vertical slice starts with the operator corpus and deterministic ingestion.
 
-## Quick Start on Mac
+## Quick Start
 
-From the EKA checkout, with Docker Sandboxes and the existing `eka-dev` sandbox:
+On macOS or Linux, install [uv](https://docs.astral.sh/uv/getting-started/installation/)
+at the repo's pinned version (0.13.13), then run from the checkout:
 
 ```sh
 ./scripts/start-demo.sh
 ```
 
-Paste the printed demo token into Chrome, choose a sample question, and select
-**Ask EKA**. The launcher checks the application through Mac localhost before
-opening [EKA](http://127.0.0.1:8000).
+The default offline demo builds its sample index on first launch. Open
+[localhost:8000](http://127.0.0.1:8000), paste the printed token, and choose
+a sample question. Stop with `./scripts/stop-demo.sh`. Use `--port 8001`
+if port 8000 is busy.
 
-```sh
-./scripts/stop-demo.sh
-```
+**Hosted with your own Gemini key.** Export `GEMINI_API_KEY` or copy
+[`.env.example`](.env.example) to `.env` and fill in the key. Run
+`./scripts/start-demo.sh --hosted`. The first launch embeds the included
+training-timer sample. Compatible indexes are reused. Stop with
+`./scripts/stop-demo.sh`. See [hosted settings](docs/HOSTED-DEVELOPMENT.md#public-hosted-demo).
 
-The stop command removes forwarding created by Quick Start and leaves any
-pre-existing mapping available. For an offline run outside Quick Start, see
-[local development](docs/LOCAL-DEVELOPMENT.md#offline-http-and-evidence-ui).
+**Existing owner sandbox.** On the Mac with `eka-dev`, use
+`./scripts/start-demo.sh --sandbox` and `./scripts/stop-demo.sh --sandbox`.
+The launcher reuses the sandbox's hosted index and credential and checks
+the forwarded UI through Mac localhost.
 
 ## Project guides
 

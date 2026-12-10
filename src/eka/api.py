@@ -41,6 +41,7 @@ from .query import (
     evidence_payload,
 )
 from .retrieval import IndexUnavailable, VectorStore
+from .sample_demo import SampleRuntime
 from .telemetry import event, request_id
 
 DEADLINE_SECONDS = 15
@@ -98,12 +99,12 @@ class DemoConfig:
     principal_id: str
     token: str = field(repr=False)
     allow_read: bool = True
-    provider: Literal["offline", "gemini", "gemini-development"] = "offline"
+    provider: Literal["offline", "gemini", "gemini-development", "gemini-sample"] = "offline"
 
     def __post_init__(self):
         if (
             self.mode not in {"demo", "test"}
-            or self.provider not in {"offline", "gemini", "gemini-development"}
+            or self.provider not in {"offline", "gemini", "gemini-development", "gemini-sample"}
             or _principal_params(self.principal_id) is None
             or not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", self.token)
         ):
@@ -295,9 +296,11 @@ def create_app(
     config = config if config is not None else DemoConfig.from_env()
     if config.provider != "offline":
         if hosted is None:
-            runtime = (
-                DevelopmentRuntime if config.provider == "gemini-development" else HostedRuntime
-            )
+            runtime = {
+                "gemini": HostedRuntime,
+                "gemini-development": DevelopmentRuntime,
+                "gemini-sample": SampleRuntime,
+            }[config.provider]
             hosted = runtime.from_env()
         embedding, generator = hosted.embedding, hosted.generation
     else:
@@ -430,6 +433,8 @@ def create_app(
     def samples():
         if isinstance(hosted, DevelopmentRuntime):
             labels = {
+                "timer-start": "Start the training timer",
+                "timer-abstain": "Abstain when a fact is missing",
                 "reed-handoff": "Answer with two sources",
                 "reed-missing-fact": "Abstain when a fact is missing",
                 "reed-conflicting": "Abstain when sources disagree",

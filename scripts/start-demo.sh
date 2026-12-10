@@ -2,6 +2,32 @@
 set -eu
 . "$(dirname -- "$0")/demo-host.sh"
 
+case "${1:-}" in
+    --help|-h)
+        printf '%s\n' 'Usage: start-demo.sh [--offline|--hosted] [--port PORT]' \
+            '       start-demo.sh --sandbox' 'Offline is the default. Hosted uses Gemini.'
+        exit 0
+        ;;
+    --sandbox)
+        [ "$#" -eq 1 ] || fail "Use start-demo.sh --sandbox without additional options."
+        ;;
+    *)
+        mode=offline
+        case "${1:-}" in
+            --hosted) mode=hosted; shift ;;
+            --offline) shift ;;
+        esac
+        output=$(local_guest start --mode "$mode" "$@") || exit 1
+        port=${output%% *}
+        token=${output#* }
+        case "$port" in ''|*[!0-9]*) fail "The launcher did not return a local port." ;; esac
+        url="http://127.0.0.1:$port"
+        show_demo
+        exit 0
+        ;;
+esac
+require_sandbox_cli
+
 row=$(sandbox_row) || fail "Could not find the existing $sandbox sandbox. Open it in Docker Sandboxes and retry."
 umask 077
 mkdir -p "$host_state"
@@ -20,11 +46,6 @@ if ! token=$(guest start); then
     fi
     fail "EKA could not start in $sandbox. See the sandbox message above."
 fi
-case "$token" in
-    ''|*[!A-Za-z0-9_-]*) fail "The sandbox did not return a valid demo token." ;;
-esac
-[ "${#token}" -eq 43 ] || fail "The sandbox did not return a valid demo token."
-
 attempts=0
 local_get() {
     curl --noproxy '*' --fail --silent --max-time 2 "$url$1"
@@ -38,7 +59,4 @@ until [ "$(local_get /healthz)" = '{"status":"alive"}' ] &&
 done
 printf 'Verified EKA health, readiness and browser page through Mac localhost.\n'
 
-printf 'Open %s and paste this demo access token:\n%s\n' "$url" "$token"
-printf 'Select a sample question, then choose Ask EKA.\n'
-open -a "Google Chrome" "$url" 2>/dev/null || open "$url" ||
-    printf 'Open %s in your browser.\n' "$url"
+show_demo

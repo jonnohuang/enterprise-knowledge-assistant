@@ -884,10 +884,24 @@ development set.
 
 The Mac localhost mapping forwards to the sandbox network interface. The
 old listener was bound only to sandbox loopback, and Mac curl reported a
-reset before HTTP. The [Quick Start](README.md#quick-start-on-mac) uses an
+reset before HTTP. The [Quick Start](README.md#quick-start) uses an
 IPv4 wildcard listener in `eka-dev` and an explicit Mac localhost mapping.
 The HTTP boundary accepts only loopback peers and the configured sandbox
 gateway, with the existing localhost Host and bearer checks. The launcher
 checks health, readiness, and the UI over Mac localhost before opening
 Chrome. The sandbox listener and HTTP boundaries passed verification.
 Mac browser acceptance awaits the owner's launch.
+
+### Public Quick Start
+
+The [Quick Start](README.md#quick-start) defaults to local offline fixtures,
+with optional user-key Gemini and explicit `--sandbox` modes. Offline and
+user-key indexes stay in the checkout's ignored, owner-only `var/quick-start`
+directory. A hosted index is scoped to the embedding model and dimension,
+and switching the generation model reuses it. Owner sandbox mode continues
+to use its existing private state and index.
+
+Verified initial offline startup, answer and citation navigation, stop,
+and index reuse. A clean checkout with mock Gemini exercised the hosted
+launcher, including credential loading and index reuse across a generation
+model switch. The owner launcher reused the existing sandbox process.

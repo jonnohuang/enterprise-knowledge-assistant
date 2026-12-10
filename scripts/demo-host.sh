@@ -1,4 +1,4 @@
-# Shared Mac-side Quick Start functions.
+# Shared Quick Start functions.
 sandbox=eka-dev
 port=8000
 url="http://127.0.0.1:$port"
@@ -13,8 +13,8 @@ fail() {
 
 guest() {
     sbx exec "$sandbox" bash -l -c '
-        if [ -f "$1/scripts/demo_sandbox.py" ]; then cd "$1" || exit 1; fi
-        if [ ! -f scripts/demo_sandbox.py ]; then
+        if [ -f "$1/scripts/demo_runtime.py" ]; then cd "$1" || exit 1; fi
+        if [ ! -f scripts/demo_runtime.py ]; then
             echo "Use an EKA checkout in eka-dev that includes the Quick Start scripts." >&2
             exit 1
         fi
@@ -27,7 +27,7 @@ guest() {
             echo "The existing EKA Python environment is missing in eka-dev." >&2
             exit 1
         fi
-        exec "$python" scripts/demo_sandbox.py "$2"
+        exec "$python" -m scripts.demo_runtime "$2"
     ' eka-quick-start "$root" "$1"
 }
 
@@ -42,4 +42,26 @@ loopback_mapping() {
     return 1
 }
 
-command -v sbx >/dev/null 2>&1 || fail "Run this on the Mac with the Docker Sandboxes CLI (sbx) installed."
+require_sandbox_cli() {
+    command -v sbx >/dev/null 2>&1 ||
+        fail "Run --sandbox on the Mac with the Docker Sandboxes CLI (sbx) installed."
+}
+
+local_guest() {
+    command -v uv >/dev/null 2>&1 || fail "Install uv 0.13.13, then run this command again."
+    (cd "$root" && uv run --locked --no-dev python -m scripts.demo_runtime "$@")
+}
+
+show_demo() {
+    case "$token" in
+        ''|*[!A-Za-z0-9_-]*) fail "The launcher did not return a valid demo token." ;;
+    esac
+    [ "${#token}" -eq 43 ] || fail "The launcher did not return a valid demo token."
+    printf 'Open %s and paste this demo access token:\n%s\n' "$url" "$token"
+    printf 'Select a sample question, then choose Ask EKA.\n'
+    if [ "$(uname -s)" = Darwin ]; then
+        open -a "Google Chrome" "$url" 2>/dev/null || open "$url" || :
+    elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1; then
+        xdg-open "$url" >/dev/null 2>&1 || :
+    fi
+}

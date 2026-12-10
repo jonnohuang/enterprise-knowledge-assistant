@@ -22,6 +22,8 @@ fetch("/demo/samples", { credentials: "omit", cache: "no-store", redirect: "erro
   .then(samples => {
     if (!samples.length) return;
     for (const item of samples) sample.add(new Option(item.label, String(sample.options.length)));
+    question.placeholder = samples[0].question;
+    firmware.placeholder = samples[0].firmware ?? "";
     sample.addEventListener("change", () => {
       if (!sample.selectedIndex) return;
       const item = samples[sample.selectedIndex - 1];

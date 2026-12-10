@@ -137,22 +137,39 @@ def wire_instruction(instruction):
     )
 
 
-def _request_payload(request, *, generation_model=GENERATION_MODEL, selection_schema=None):
+def _request_payload(
+    request,
+    *,
+    generation_model=GENERATION_MODEL,
+    selection_schema=None,
+    embedding_profile=LIVE_EMBEDDING_PROFILE,
+):
     if isinstance(request, EmbeddingRequest):
         if (
-            request.model != LIVE_EMBEDDING_PROFILE.name
-            or request.output_dimensionality != LIVE_EMBEDDING_PROFILE.dimension
+            request.model != embedding_profile.name
+            or request.output_dimensionality != embedding_profile.dimension
             or request.task_type not in {"RETRIEVAL_DOCUMENT", "RETRIEVAL_QUERY"}
             or len(request.texts) != 1
             or not 1 <= len(request.texts[0]) <= 1200
         ):
             raise HostedFailure("limit")
-        return "embedContent", {
+        text = request.texts[0]
+        payload = {
             "model": f"models/{request.model}",
-            "content": {"parts": [{"text": request.texts[0]}]},
             "taskType": request.task_type,
             "outputDimensionality": request.output_dimensionality,
         }
+        if request.model == "gemini-embedding-2":
+            # Embedding 2 expresses retrieval tasks in the text rather than taskType.
+            prefix = (
+                "task: search result | query: "
+                if request.task_type == "RETRIEVAL_QUERY"
+                else "title: none | text: "
+            )
+            text = prefix + text
+            del payload["taskType"]
+        payload["content"] = {"parts": [{"text": text}]}
+        return "embedContent", payload
 
     if request.model != generation_model or request.max_output_tokens != MAX_OUTPUT_TOKENS:
         raise HostedFailure("limit")

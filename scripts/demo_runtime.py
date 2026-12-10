@@ -1,0 +1,294 @@
+"""Manage the local or sandbox Quick Start backend."""
+
+import argparse
+import json
+import os
+import secrets
+import signal
+import socket
+import sqlite3
+import subprocess
+import sys
+from contextlib import contextmanager
+from fcntl import LOCK_EX, flock
+from http.client import HTTPConnection, HTTPException
+from pathlib import Path
+from time import monotonic, sleep
+
+from src.eka.egress import CampaignFailure
+from src.eka.embeddings import OfflineEmbedding
+from src.eka.retrieval import IndexUnavailable, VectorStore
+from src.eka.sample_demo import GENERATION_MODELS, SampleRuntime, sample_profile
+
+DEFAULT_PORT = 8000
+ROOT = Path(__file__).resolve().parents[1]
+HOSTED_SETTINGS = {
+    "GEMINI_API_KEY",
+    "EKA_EMBEDDING_MODEL",
+    "EKA_EMBEDDING_DIMENSIONS",
+    "EKA_GENERATION_MODEL",
+    "EKA_DAILY_ATTEMPTS",
+}
+
+
+def process_start(pid):
+    if sys.platform != "linux":
+        result = subprocess.run(
+            ["ps", "-p", str(pid), "-o", "lstart=", "-o", "stat="],
+            env={**os.environ, "LC_ALL": "C", "TZ": "UTC"},
+            capture_output=True,
+            text=True,
+        )
+        fields = result.stdout.strip().rsplit(maxsplit=1)
+        return (
+            fields[0]
+            if result.returncode == 0 and len(fields) == 2 and "Z" not in fields[1]
+            else None
+        )
+    try:
+        fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+        if fields[0] != "Z":
+            return fields[19]
+    except FileNotFoundError:
+        pass
+    return None
+
+
+@contextmanager
+def managed_process(record):
+    if record is None or record["started"] is None:
+        yield None
+        return
+    pid = record["pid"]
+    if sys.platform != "linux":
+        yield pid if process_start(pid) == record["started"] else None
+        return
+    try:
+        fd = os.pidfd_open(pid)
+    except ProcessLookupError:
+        yield None
+        return
+    try:
+        running = process_start(pid) == record["started"]
+        yield fd if running else None
+    finally:
+        os.close(fd)
+
+
+def stop(record, state):
+    with managed_process(record) as fd:
+        if fd is not None:
+            try:
+                if sys.platform == "linux":
+                    signal.pidfd_send_signal(fd, signal.SIGTERM)
+                else:
+                    os.kill(fd, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            deadline = monotonic() + 10
+            while process_start(record["pid"]) == record["started"]:
+                if monotonic() >= deadline:
+                    raise RuntimeError(
+                        "The EKA demo is still shutting down. Run stop-demo.sh again."
+                    )
+                sleep(0.2)
+    state.unlink(missing_ok=True)
+
+
+def ready(port):
+    for endpoint, expected in [("/healthz", "alive"), ("/readyz", "ready")]:
+        connection = HTTPConnection("127.0.0.1", port, timeout=1)
+        try:
+            connection.request("GET", endpoint)
+            response = connection.getresponse()
+            if response.status != 200 or json.loads(response.read(256)) != {"status": expected}:
+                return False
+        except OSError, HTTPException, ValueError:
+            return False
+        finally:
+            connection.close()
+    return True
+
+
+def forward_peer():
+    route = subprocess.run(
+        ["ip", "-j", "-4", "route", "show", "default", "dev", "eth0"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    gateways = {entry["gateway"] for entry in json.loads(route.stdout) if "gateway" in entry}
+    if len(gateways) != 1:
+        raise RuntimeError("Could not identify the sandbox's IPv4 forwarding peer on eth0.")
+    (peer,) = gateways
+    return peer
+
+
+def load_settings():
+    settings = ROOT / ".env"
+    if not settings.is_file():
+        return
+    for number, raw in enumerate(settings.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        name, separator, value = line.removeprefix("export ").partition("=")
+        if not separator:
+            raise ValueError(f"Expected NAME=value on .env line {number}")
+        name = name.strip()
+        if name in HOSTED_SETTINGS:
+            value = value.strip()
+            if value[:1] in ("'", '"') and value[-1:] == value[:1]:
+                value = value[1:-1]
+            os.environ.setdefault(name, value)
+
+
+def local_config(mode, state):
+    if mode == "offline":
+        return {"EKA_PROVIDER": "offline", "EKA_DATABASE": str(state / "offline.db")}
+    load_settings()
+    profile = sample_profile()
+    return {
+        "EKA_PROVIDER": "gemini-sample",
+        "EKA_DATABASE": str(state / f"{profile.name}-{profile.dimension}.db"),
+        "EKA_DEVELOPMENT_STATE": str(state / "usage"),
+    }
+
+
+def prepare(database, provider):
+    if provider == "gemini-sample":
+        SampleRuntime.from_env().prepare(database)
+    elif provider == "offline":
+        with VectorStore(database) as store:
+            generation = store.publish(
+                ROOT / "data" / "synthetic" / "ag-100", expected_generation=store.generation
+            )
+            embedding = OfflineEmbedding()
+            try:
+                store.current_build(embedding)
+            except IndexUnavailable:
+                store.build_index(embedding, expected_generation=generation)
+    elif not database.is_file():
+        raise RuntimeError("The existing sandbox hosted index is missing.")
+    elif not os.getenv("GEMINI_API_KEY"):
+        raise RuntimeError("The existing Gemini credential is unavailable in the sandbox.")
+
+
+def start(record, state, config, port, mode):
+    model = os.getenv("EKA_GENERATION_MODEL", GENERATION_MODELS[0]) if mode == "hosted" else None
+    setup = [mode, port, config["EKA_DATABASE"], model]
+    with managed_process(record) as fd:
+        if fd is not None:
+            if mode != "sandbox" and record.get("setup") != setup:
+                raise RuntimeError(
+                    "EKA is already running with other settings. Run stop-demo.sh first."
+                )
+            if not ready(port):
+                raise RuntimeError(
+                    "EKA is running but unready. Check the demo log or run stop-demo.sh."
+                )
+            return record["token"]
+
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(("0.0.0.0" if mode == "sandbox" else "127.0.0.1", port))
+        except OSError:
+            raise RuntimeError(
+                f"Port {port} is in use. Stop its listener or choose --port."
+            ) from None
+    os.environ.update(config)
+    prepare(Path(config["EKA_DATABASE"]), config["EKA_PROVIDER"])
+
+    token = secrets.token_urlsafe(32)
+    environment = {
+        **os.environ,
+        "EKA_MODE": "demo",
+        "EKA_DEMO_PRINCIPAL": "aster-operator",
+        "EKA_DEMO_TOKEN": token,
+    }
+    if mode == "offline":
+        environment.pop("GEMINI_API_KEY", None)
+    command = [sys.executable, "-m", "src.eka.demo", "serve", "--port", str(port)]
+    if mode == "sandbox":
+        command += ["--host", "0.0.0.0", "--forward-peer", forward_peer()]
+    with state.with_suffix(".log").open("ab") as log:
+        server = subprocess.Popen(
+            command,
+            cwd=ROOT,
+            env=environment,
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=log,
+            start_new_session=True,
+        )
+
+    record = {
+        "pid": server.pid,
+        "started": process_start(server.pid),
+        "token": token,
+        "setup": setup,
+    }
+    staged = state.with_suffix(".tmp")
+    try:
+        staged.write_text(json.dumps(record), encoding="utf-8")
+        staged.replace(state)
+        deadline = monotonic() + 25
+        while server.poll() is None and monotonic() < deadline:
+            if ready(port):
+                return token
+            sleep(0.25)
+        raise RuntimeError(f"EKA did not become ready. See {state.with_suffix('.log')}.")
+    except BaseException:
+        if server.poll() is None:
+            stop(record, state)
+        else:
+            state.unlink(missing_ok=True)
+        raise
+    finally:
+        staged.unlink(missing_ok=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["start", "stop"])
+    parser.add_argument("--mode", choices=["sandbox", "offline", "hosted"], default="sandbox")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    args = parser.parse_args()
+    if not 1024 <= args.port <= 65535 or (args.mode == "sandbox" and args.port != DEFAULT_PORT):
+        parser.error("Choose a local port from 1024 through 65535 or use sandbox port 8000")
+    os.umask(0o077)
+    data = Path.home() / ".local" / "share" / "eka"
+    runtime = data / "quick-start" if args.mode == "sandbox" else ROOT / "var" / "quick-start"
+    try:
+        runtime.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if runtime.stat().st_uid != os.getuid() or runtime.stat().st_mode & 0o077:
+            raise RuntimeError("The EKA Quick Start directory must be owner-only.")
+        state = runtime / "demo.json"
+        with (runtime / "demo.lock").open("a") as lock:
+            flock(lock, LOCK_EX)
+            record = json.loads(state.read_text()) if state.exists() else None
+            if args.action == "stop":
+                stop(record, state)
+            else:
+                config = (
+                    {
+                        "EKA_PROVIDER": "gemini-development",
+                        "EKA_DATABASE": str(data / "eka23-campaign-r1" / "index.db"),
+                        "EKA_DEVELOPMENT_STATE": str(data / "eka23-development"),
+                    }
+                    if args.mode == "sandbox"
+                    else local_config(args.mode, runtime)
+                )
+                token = start(record, state, config, args.port, args.mode)
+                print(token if args.mode == "sandbox" else f"{args.port} {token}")
+    except CampaignFailure as exc:
+        parser.exit(1, f"EKA Quick Start: Gemini sample setup stopped ({exc.reason}).\n")
+    except sqlite3.Error:
+        parser.exit(1, "EKA Quick Start: could not open the local demo database.\n")
+    except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as exc:
+        parser.exit(1, f"EKA Quick Start: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()
