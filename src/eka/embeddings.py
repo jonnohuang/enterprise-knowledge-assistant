@@ -36,14 +36,19 @@ class EmbeddingError(ValueError):
 
 
 def embed_normalized(
-    provider: EmbeddingProvider, profile: EmbeddingProfile, texts: tuple[str, ...]
+    provider: EmbeddingProvider,
+    profile: EmbeddingProfile,
+    texts: tuple[str, ...],
+    *,
+    query: bool = False,
 ):
     if not 1 <= len(texts) <= MAX_BATCH:
         raise ValueError("Invalid embedding batch size")
     try:
         if provider.profile != profile:
             raise EmbeddingError("Embedding profile changed")
-        vectors = provider.embed(texts)
+        embed = getattr(provider, "embed_query", provider.embed) if query else provider.embed
+        vectors = embed(texts)
         if provider.profile != profile:
             raise EmbeddingError("Embedding profile changed")
     except Exception:

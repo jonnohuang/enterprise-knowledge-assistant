@@ -24,3 +24,50 @@ deterministic runner and checks citation integrity and forbidden scope.
 Quality thresholds above apply to the corresponding measures when a
 qualified adapter and human review are available. Mock fixture results
 exercise application behavior and expose retrieval and scripted coverage gaps.
+
+## EKA 2 evaluation protocol v2
+
+**Status.** Proposed protocol for independent review. Leave `evaluation/v1`
+and its report as the scripted regression reference. Use `evaluation/v2/`
+for the eventual corpus manifest, split assignments, rubrics and run
+manifests. Record SHA-256 digests, schema version, label revisions, provenance,
+case selection seed, exact code and corpus commits, model/profile, task
+pair, prompt version, authorized principal/firmware and operating limits.
+Preserve all run outcomes and redacted failure examples.
+
+**Fresh holdout.** Start with 40 development and 40 holdout cases, with at
+least 20 answerable and 20 deliberately unanswerable in holdout. Use newly
+authored fictional manuals and questions. Split by scenario and source
+family, placing paraphrases, related procedures and firmware variants in
+the same split. A separate curator freezes the holdout and labels before
+tuning. Include difficult version distinctions, multiple evidence groups,
+conflicting sources, realistic paraphrases and correct abstentions. The
+case schema carries case ID, scenario/source family, split, principal,
+firmware, answerability, atomic required facts with acceptable evidence
+groups, prohibited claims/scope and expected outcome. Keep security and
+lifecycle cases independent of the quality holdout. If holdout findings
+drive changes, treat that split as development evidence and create a new
+holdout. Report small-sample limitations and intervals where supportable.
+
+**Stage isolation and gates.**
+
+| Run | Scoring and proposed gate |
+| --- | --- |
+| Retrieval only | Fix authorized corpus, firmware, k and label groups. Measure macro evidence-group recall@5 on answerable cases, at least 85%. Record raw hit counts, per-case misses and forbidden-scope exposure. |
+| Generation with fixed curated evidence | Use sufficient labeled context on answerable cases and deliberately inadequate or conflicting authorized context on unanswerable cases. Measure material claim support at least 95%, correct and materially complete answers at least 80% of answerable cases, and abstention recall at least 90%. Count false abstentions as incorrect answers. |
+| End to end | Repeat the generation measures on retrieved context using the same frozen cases and report them independently. Require the same quality floors and 100% current authorized citation integrity. Attribute each failure to retrieval, generation, policy or runtime when the evidence permits. |
+| Adversarial and lifecycle | Zero egress or release violations. Cover secret and PII canaries, query and excerpt injections, Unicode variants, cross-tenant and group restrictions, forged and stale citations, ACL/version changes, malformed and truncated replies, resource bounds, quota and deadlines. Assert contents at the transport, log and response boundaries. |
+| Operations | Record calls, input/output tokens, p50/p95 by stage, error and abstention rates, build duration, proposed costs and stop events. Record cold/warm cohorts, counts and environment. Run live only under separately approved ceilings. |
+
+Report n/N for every measure and record an empty denominator as unmeasured.
+A correctly quoted irrelevant claim can fail semantic support. Two technical
+support reviewers independently score claims as supported, contradicted or
+insufficient, checking firmware, preconditions, omissions, and completeness
+against the cited text and rubric. Reviewers also flag unsafe or
+unprofessional support language, requested escalation and inappropriate
+disclosures. A third reviewer with moderation responsibility adjudicates
+disagreements and documents rubric changes and dispositions. Report initial
+agreement, adjudicated outcomes, moderation failures and severity. Any
+critical privacy, security or harmful support failure blocks acceptance.
+Use deterministic citation and authorization checks and human semantic
+review. This protocol authorizes no automated semantic validator or judge.

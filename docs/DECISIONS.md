@@ -211,3 +211,102 @@ of that volume and a read-only root with dropped capabilities. The wheel
 staging and pinned multi-platform bases support a native rebuild. See [project state](../PROJECT-STATE.md#eka-16-offline-acceptance) for ARM64
 and x64 runtime evidence and the [acceptance guide](OFFLINE-ACCEPTANCE.md)
 for reproduction commands.
+
+## EKA 2.1 candidate hosted adapters
+
+**Status.** Proposed hosted architecture. EAEP checkpoint
+`2026-12-09-EKA1-R15`, EAEP commit `13d3d1efbf259949237d0a07ffa5ed4c0253bf5b`
+and accepted EKA baseline `d7d10b2eab40f804e5e8e1509293970b4c8b25cd`
+come from the authorized handoff. The approved work is offline mock execution.
+
+**Decision and alternatives.** Keep SQLite, the current retrieval and
+generation contracts, and the offline defaults. Exercise a candidate Gemini
+pair behind two injected adapter boundaries. `gemini-embedding-001` uses
+768 dimensions with `RETRIEVAL_DOCUMENT` for chunks and `RETRIEVAL_QUERY`
+for questions. The profile version binds both task settings. Changes to the
+model, dimension, tasks, preprocessing, or observed embedding mapping require
+a new profile and a rebuilt and atomically published index. `gemini-3.1-flash-lite`
+is the candidate generator. Both IDs and configurations still need verification
+against the approved product and API before any live trial. The scripted
+adapters provide a free, reproducible baseline. Local semantic models would
+keep content local and introduce model artifacts and runtime dependencies.
+Keyword or hybrid retrieval is a separate experiment. An SDK and a thin
+HTTP client are both possible future transports. Evaluate SDK dependencies,
+auth lifecycle, deadline behavior and wire-level fixtures before choosing.
+
+**Trust boundaries.** Start at [Hosted adapters](../src/eka/hosted.py) and
+[synthetic egress policy](../src/eka/egress.py). The adapters accept only an
+injected in-process test transport. It receives structured records and returns
+normalized mock responses. No URL, credential loader, wire serializer or
+application configuration enables live execution. Document and query
+approvals are independent. Generation requires an exact trusted fixture
+approval for the question, firmware and ordered ID/excerpt pairs from one
+scope/build. Approval is cumulative with current application authorization.
+`QueryService` re-reads authorization before constructing the request and
+again before releasing a response. Tests may build both fictional tenants
+as a trusted operator. Any future hosted build needs independently approved
+synthetic provenance and exact document inputs. Exclude real user input,
+real/redistribution-cleared material, credentials and personal data from
+all hosted experiments. Keep tenant, identity, ACL information and source
+paths in EKA. Treat questions and excerpt strings as data. Send no tools,
+external actions, URLs for fetching, or conversation history. Reject the
+whole request on policy failure.
+
+**Exact excerpts and semantic claim support.** Retain the current exact
+excerpt check and final authorization fence. Design future semantic support
+as a distinct experimental path. Decompose candidate answers into atomic
+material claims with citation IDs. Deterministically resolve each citation
+to the exact, current, authorized excerpt and applicable firmware and flag
+missing, stale, cross-scope and fabricated citations before review. Assess
+entailment, contradictions, applicability and omitted qualifiers independently
+using the v2 human rubric. A paraphrase without verified support remains
+an abstention under the current runtime rule. Any future runtime acceptance
+rule requires separate design and approval. Use no model judge in this
+increment. See the [v2 protocol](EVALUATION.md#eka-2-evaluation-protocol-v2).
+
+**Proposed hosted operating limits.** For a separately authorized synthetic
+pilot, start with one dedicated worker and one in-flight provider call, at
+most one query embedding and one generation per question, at most 64 chunks
+per build batch, 10 provider calls/minute and 100 total attempts per run.
+Cap inputs at 2,048 tokens per embedding item, 8,192 tokens per embedding
+request or generation request, and cap generation output at 512 tokens.
+Reserve up to 100,000 total tokens per run including generated tokens.
+These are proposed ceilings, subject to approved latency, usage and spend
+limits, with fixture text and context also bounded locally. Count all
+attempts and reserve budget before sending. Include prompts and provider
+framing in token measurement. Missing trustworthy token counts, budget or
+cost estimates block live calls. Use a five-second total per-call deadline
+within the existing 15-second query envelope, a bounded response body and
+hard transport cancellation. Zero automatic retries and zero fallback for
+the initial pilot. Quota, timeout, provider errors and malformed bodies
+fail closed. Disable egress and require operator review on any scope,
+canary, injection containment or integrity failure, credential anomaly,
+unexpected model/version, missing usage, first quota response, first
+timeout or upstream failure, or a budget/rate/spend ceiling. Record only
+redacted categorical events and counters. The mock checks output token
+count, fixed outcomes and elapsed time once the transport returns. A mock
+that ignores its timeout can still block.
+
+**Credential isolation and approval gates.** Give only the future isolated
+transport process access to a minimally scoped project-specific runtime
+identity from an approved secret mechanism. Prefer workload identity where
+supported. Avoid personal credentials, browser keys, default credential
+discovery, shared mounts and logs containing headers or raw bodies. Scope
+outbound access to the reviewed endpoint. Define rotation, revocation,
+operator shutdown, redacted usage reconciliation and incident ownership.
+EAEP must approve provider product and region, retention/training terms,
+data scope, identity and credential mechanism, egress controls, quota and
+spend limits, wire transport and deployment separately before live execution.
+Cloud Chat independently reviews the offline change first. Repository
+publication, project/credential provisioning and live experiments require
+separate authorization.
+
+**Residual risks.** Canary detection covers a narrow set of strings.
+Trusted fixture approval is the primary control and needs independently
+verified provenance. Arbitrary approvals from caller input would defeat it.
+Neither canaries nor exact citations establish semantic safety, and prompt
+injection may evade pattern checks. Restrict inputs and keep the transport
+without actions. Authorization can change after a snapshot and transport
+cannot retract an accepted payload. A future pilot needs a scoped immutable
+synthetic fixture set and an approved revocation and incident model.
+Mock response shape does not establish real Gemini wire or model behavior.

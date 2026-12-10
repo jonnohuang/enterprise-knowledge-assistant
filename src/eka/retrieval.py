@@ -215,7 +215,7 @@ class VectorStore(CorpusStore):
 
         profile, key = _profile(provider)
         build = self._current_build(key)
-        (query,) = embed_normalized(provider, profile, (question,))
+        (query,) = embed_normalized(provider, profile, (question,), query=True)
 
         with self._transaction("BEGIN"):
             if self._current_build(key) != build:

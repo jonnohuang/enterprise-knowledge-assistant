@@ -216,3 +216,60 @@ all baseline failures. Hosted semantic quality and human claim support remain
 unmeasured. Hard worker cancellation, hosted inference and production
 deployment remain outside this milestone. See the
 [acceptance guide](docs/OFFLINE-ACCEPTANCE.md).
+
+## EKA 2.1 offline hosted groundwork
+
+The authorized handoff identifies EAEP checkpoint `2026-12-09-EKA1-R15`,
+EAEP commit `13d3d1efbf259949237d0a07ffa5ed4c0253bf5b` and accepted EKA
+baseline `d7d10b2eab40f804e5e8e1509293970b4c8b25cd`. Local `main` and the
+cached `origin/main` matched the accepted baseline. The EAEP object is
+absent from the local EKA repository. The remote lookup failed because
+`gateway.docker.internal` could not resolve.
+
+The [candidate decision](docs/DECISIONS.md#eka-21-candidate-hosted-adapters)
+records provider isolation, a distinct embedding profile, pre-egress approvals,
+proposed operational limits and approval gates. The
+[v2 protocol](docs/EVALUATION.md#eka-2-evaluation-protocol-v2) defines
+independent retrieval, generation and end-to-end studies and a separate human
+semantic review protocol. The current query service retains its exact excerpt
+check and both authorization fences.
+
+The review covers these eight files.
+
+- `src/eka/embeddings.py` and `src/eka/retrieval.py`
+- `src/eka/egress.py` and `src/eka/hosted.py`
+- `tests/test_hosted.py`
+- `docs/DECISIONS.md`, `docs/EVALUATION.md` and `PROJECT-STATE.md`
+
+Read `embed_normalized` and `VectorStore.search_snapshot` to see the optional
+query embedding hook. Read `SyntheticEgressPolicy` and the Gemini adapters to
+follow exact fixture approval, mock request typing, deadline and quota outcomes,
+and response checks. Then read `QueryService.query` for evidence revalidation
+and exact claim acceptance. `tests/test_hosted.py` shows how to inject a
+recording transport without credentials or network setup.
+
+CPython 3.14.10, uv 0.13.13 and Ruff 0.17.6 passed offline locked sync,
+lock validation, formatting and lint. The 18 new tests and six HTTP v1
+consumer fixture tests passed. Excluding the HTTP ASGI test module,
+115 tests passed. The unmodified pytest command returned 99 passed and
+39 failed on the baseline (203.38 s), and 117 passed and 39 failed on the
+changed tree (198.16 s). All 39 failures were in the ASGI module. Local socket-pair send returned `EPERM`, so asyncio
+worker completions did not wake the event loop and the affected HTTP tests
+timed out. A supplemental pytest launcher outside the checkout capped the
+default selector wait at 10 ms to let worker completions progress under
+that restriction. With this launcher, the archived baseline passed all
+138 cases in 2.83 s and the changed tree passed all 156 in 2.97 s.
+The launcher changed neither application source nor sandbox permissions.
+The Docker daemon returned permission denied on
+`/var/run/docker.sock`, blocking container build and smoke verification here.
+The frozen evaluation matches its baseline including the original holdout
+digest and scores. The dependency lock and HTTP v1 fixture are byte-identical
+to the accepted baseline. Redacted Gitleaks 8.30.1 checks reported zero leaks
+in scoped working files and Git history.
+
+Independent Cloud Chat review is pending. A next bounded task is to author
+and hash the fresh synthetic v2 splits and rubric, then build an offline
+scoring harness with separately fixed retrieval and curated-evidence
+generation inputs. Repeat the ASGI and container gates in an environment
+that permits the existing runtime checks. Subsequent wire transport and
+hosted experiments require the approvals recorded in the decision.
