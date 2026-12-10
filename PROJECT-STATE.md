@@ -860,3 +860,22 @@ uses the existing Free-tier Gemini project and completed embedding index
 through the normal FastAPI and browser entry points. It uses a separate
 private usage database and evaluation reports. The earlier campaign and
 recovery evidence remains historical.
+
+Runtime checkpoint `2bcbde8f9e8bfd59ebdbd1ab36608b0444baebc9` passed
+[Readiness](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48616792083)
+and
+[native Linux x64 container acceptance](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48616792216).
+The live browser passed answer, citation, abstention and authorization
+checks. The [browser record](evaluation/hosted-development/evidence/browser.json)
+captures the rendered result. The six-case pilot selected Gemini 3.1
+Flash-Lite. The provider configuration was frozen after the 40-case
+development evaluation and before the separate holdout.
+
+Both 40-case splits completed under the standing allowance. The
+[evaluation evidence](evaluation/hosted-development/evidence/summary.json)
+records the freeze, model comparison, quality measures, and 261 hosted
+request attempts. Holdout exact citations were 27/27, with 19/20 expected
+abstentions and 18/20 complete and relevant answers in a single engineering
+review. The [handoff](docs/HOSTED-DEVELOPMENT.md#frozen-holdout) records
+the semantic failures, circuit recovery, and priorities for the next
+development set.

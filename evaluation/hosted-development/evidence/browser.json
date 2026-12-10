@@ -1,0 +1,14 @@
+{
+  "heading": "Answer",
+  "claim": "Returns containing misprinted badges belong in a violet envelope. Mark the envelope as training stock.",
+  "citation": "Reed badge kiosk returns",
+  "source": "Returns containing misprinted badges belong in a violet envelope. Mark the envelope as training stock.",
+  "evidenceFocus": "source",
+  "claims": [
+    "Returns containing misprinted badges belong in a violet envelope. Mark the envelope as training stock.",
+    "For inventory, attach the print counter slip to the envelope before placing it in the returns cubby."
+  ],
+  "abstention": "No matching evidence was found.",
+  "foreignEvidence": 404,
+  "unapprovedQuestion": 403
+}

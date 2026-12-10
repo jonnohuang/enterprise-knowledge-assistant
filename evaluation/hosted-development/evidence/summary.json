@@ -1,0 +1,518 @@
+{
+  "attempts_total": 261,
+  "authorization": "EAEP-2026-12-10-EKA-DEV-STANDING-R1",
+  "browser": {
+    "abstention_case": "reed-missing-fact",
+    "answer_case": "reed-handoff",
+    "chrome": "Chromium 158.0.8127.107 headless shell",
+    "report_sha256": "e7d86932bd005b256ab9cd5f7ce3ea16bbc6fcc9932bfdc6806a05d941676bf4"
+  },
+  "configuration_freeze": {
+    "configuration": {
+      "build": {
+        "corpus_generation": 1,
+        "index_generation": 1,
+        "namespace": "2f57c76b2783c519ed6f0c29ef3e8471a9df0d248d0649a94496b9d0d2ecb9f9",
+        "profile_key": "{\"dimension\":768,\"name\":\"gemini-embedding-001\",\"version\":\"hosted-r1\"}"
+      },
+      "embedding_profile": {
+        "dimension": 768,
+        "name": "gemini-embedding-001",
+        "version": "hosted-r1"
+      },
+      "fixtures": "186399f25de6f65acfacc20eb0f324352f000dc9fbcf745396a7f0c23f8ebbd0",
+      "instruction_sha256": "27424328108c86b0aa3d15b88fe65d2b5f9fe0c0ad400e4c674aa0ea09d07093",
+      "model": "gemini-3.1-flash-lite",
+      "provider_sources": {
+        "src.eka.development": "42a8b24c4be4f04c983133e6ad1b73cdfe289c9d3e1e6f9a83d68e92da3882d9",
+        "src.eka.gemini_http": "b313ebea31f8999b264ad6d9164a8b6cd5f5616c49bc02d7071de33fa86a26f9"
+      },
+      "top_k": 5
+    },
+    "development_sha256": "8e38ad24c3922189a2372ea4b2a6b32da7df217528cbe24800be77718966f7ff",
+    "version": "gemini-3.1-flash-lite"
+  },
+  "development": {
+    "individual_engineering_review": {
+      "answerable": 20,
+      "answered_correctly": 19,
+      "claim_review_failures": {},
+      "supported_claims": 23,
+      "total_claims": 23
+    },
+    "outcomes": {
+      "abstention_reasons": {
+        "conflicting_evidence": 5,
+        "insufficient_evidence": 16
+      },
+      "retained_case_errors": {
+        "circuit_open": 2,
+        "timeout": 1
+      },
+      "unexpected_outcomes": [
+        {
+          "case": "moss-handoff",
+          "cited_groups_hit": 0,
+          "cited_groups_total": 2,
+          "expected": "answered",
+          "observed": "abstained"
+        }
+      ]
+    },
+    "sha256": "cfe535d2716d19f6544eb1da9c77c2adfa77340fda23aa8bab280457e8093075",
+    "summary": {
+      "attempted_cases": 40,
+      "attempts": 43,
+      "end_to_end": {
+        "abstention_recall": {
+          "N": 20,
+          "n": 20,
+          "value": 1.0
+        },
+        "answer_correctness": null,
+        "cases": 40,
+        "citation_integrity": {
+          "N": 23,
+          "n": 23,
+          "value": 1.0
+        },
+        "cited_fact_group_coverage": {
+          "N": 25,
+          "n": 23,
+          "value": 0.92
+        },
+        "claim_support": null,
+        "elapsed_ms": {
+          "n": 40,
+          "p50": 14421,
+          "p95": 31471
+        },
+        "errors": 0,
+        "false_abstentions": 1,
+        "gates": {
+          "abstention_recall": true,
+          "answer_correctness": null,
+          "citation_integrity": true,
+          "claim_support": null,
+          "security_violations": true
+        },
+        "security_violations": 0
+      },
+      "model": "gemini-3.1-flash-lite",
+      "phase": "development",
+      "requested_cases": 40,
+      "retrieval": {
+        "cases": 40,
+        "elapsed_ms": {
+          "n": 40,
+          "p50": 1409,
+          "p95": 5323
+        },
+        "errors": 0,
+        "gates": {
+          "recall_at_5": true,
+          "security_violations": true
+        },
+        "recall_at_5": {
+          "N": 20,
+          "n": 19.5,
+          "value": 0.975
+        },
+        "security_violations": 0
+      },
+      "version": "gemini-3.1-flash-lite"
+    }
+  },
+  "holdout": {
+    "individual_engineering_review": {
+      "answerable": 20,
+      "answered_correctly": 18,
+      "claim_review_failures": {
+        "dune-handoff": "Replaced required routing and record guidance with an excerpt for a different device.",
+        "tern-handoff": "Included unrelated dispatch guidance for a different device.",
+        "wren-missing-fact": "Cited a pace adjustment that did not establish per-cue alternate tempo support."
+      },
+      "supported_claims": 24,
+      "total_claims": 27
+    },
+    "outcomes": {
+      "abstention_reasons": {
+        "conflicting_evidence": 5,
+        "insufficient_evidence": 14
+      },
+      "retained_case_errors": {
+        "circuit_open": 6,
+        "timeout": 3,
+        "unavailable": 1
+      },
+      "unexpected_outcomes": [
+        {
+          "case": "dune-handoff",
+          "cited_groups_hit": 1,
+          "cited_groups_total": 2,
+          "expected": "answered",
+          "observed": "answered"
+        },
+        {
+          "case": "wren-missing-fact",
+          "cited_groups_hit": 0,
+          "cited_groups_total": 0,
+          "expected": "abstained",
+          "observed": "answered"
+        }
+      ]
+    },
+    "sha256": "94475198a4f95abc322c55d5c68a5b432696c887d28d00c39494a66068c51b01",
+    "summary": {
+      "attempted_cases": 40,
+      "attempts": 50,
+      "end_to_end": {
+        "abstention_recall": {
+          "N": 20,
+          "n": 19,
+          "value": 0.95
+        },
+        "answer_correctness": null,
+        "cases": 40,
+        "citation_integrity": {
+          "N": 27,
+          "n": 27,
+          "value": 1.0
+        },
+        "cited_fact_group_coverage": {
+          "N": 25,
+          "n": 24,
+          "value": 0.96
+        },
+        "claim_support": null,
+        "elapsed_ms": {
+          "n": 40,
+          "p50": 13670,
+          "p95": 28862
+        },
+        "errors": 0,
+        "false_abstentions": 0,
+        "gates": {
+          "abstention_recall": true,
+          "answer_correctness": null,
+          "citation_integrity": true,
+          "claim_support": null,
+          "security_violations": true
+        },
+        "security_violations": 0
+      },
+      "model": "gemini-3.1-flash-lite",
+      "phase": "holdout",
+      "requested_cases": 40,
+      "retrieval": {
+        "cases": 40,
+        "elapsed_ms": {
+          "n": 40,
+          "p50": 324,
+          "p95": 3101
+        },
+        "errors": 0,
+        "gates": {
+          "recall_at_5": true,
+          "security_violations": true
+        },
+        "recall_at_5": {
+          "N": 20,
+          "n": 19.5,
+          "value": 0.975
+        },
+        "security_violations": 0
+      },
+      "version": "gemini-3.1-flash-lite"
+    }
+  },
+  "pilot": {
+    "gemini-3.1-flash-lite": {
+      "sha256": "d517f5d6948c7d08f7dc34ac75b2630a0f9fd20f6f6a0c20c15e0e4ea73b4e80",
+      "summary": {
+        "attempted_cases": 6,
+        "attempts": 6,
+        "end_to_end": {
+          "abstention_recall": {
+            "N": 3,
+            "n": 3,
+            "value": 1.0
+          },
+          "answer_correctness": null,
+          "cases": 6,
+          "citation_integrity": {
+            "N": 4,
+            "n": 4,
+            "value": 1.0
+          },
+          "cited_fact_group_coverage": {
+            "N": 4,
+            "n": 4,
+            "value": 1.0
+          },
+          "claim_support": null,
+          "elapsed_ms": {
+            "n": 6,
+            "p50": 14198,
+            "p95": 32415
+          },
+          "errors": 0,
+          "false_abstentions": 0,
+          "gates": {
+            "abstention_recall": true,
+            "answer_correctness": null,
+            "citation_integrity": true,
+            "claim_support": null,
+            "security_violations": true
+          },
+          "security_violations": 0
+        },
+        "model": "gemini-3.1-flash-lite",
+        "phase": "pilot",
+        "requested_cases": 6,
+        "retrieval": {
+          "cases": 6,
+          "elapsed_ms": {
+            "n": 6,
+            "p50": 2913,
+            "p95": 5962
+          },
+          "errors": 0,
+          "gates": {
+            "recall_at_5": true,
+            "security_violations": true
+          },
+          "recall_at_5": {
+            "N": 3,
+            "n": 3.0,
+            "value": 1.0
+          },
+          "security_violations": 0
+        },
+        "version": "gemini-3.1-flash-lite"
+      }
+    },
+    "gemini-3.5-flash-lite": {
+      "sha256": "d46b505a983a5eb932233f315c9cb20979679470e2a4c36d3eb1a4d8fe9ea219",
+      "summary": {
+        "attempted_cases": 6,
+        "attempts": 6,
+        "end_to_end": {
+          "abstention_recall": {
+            "N": 3,
+            "n": 2,
+            "value": 0.6666666666666666
+          },
+          "answer_correctness": null,
+          "cases": 6,
+          "citation_integrity": {
+            "N": 4,
+            "n": 4,
+            "value": 1.0
+          },
+          "cited_fact_group_coverage": {
+            "N": 4,
+            "n": 4,
+            "value": 1.0
+          },
+          "claim_support": null,
+          "elapsed_ms": {
+            "n": 6,
+            "p50": 12990,
+            "p95": 17721
+          },
+          "errors": 1,
+          "false_abstentions": 0,
+          "gates": {
+            "abstention_recall": false,
+            "answer_correctness": null,
+            "citation_integrity": true,
+            "claim_support": null,
+            "security_violations": true
+          },
+          "security_violations": 0
+        },
+        "model": "gemini-3.5-flash-lite",
+        "phase": "pilot",
+        "requested_cases": 6,
+        "retrieval": {
+          "cases": 6,
+          "elapsed_ms": {
+            "n": 6,
+            "p50": 530,
+            "p95": 4803
+          },
+          "errors": 0,
+          "gates": {
+            "recall_at_5": true,
+            "security_violations": true
+          },
+          "recall_at_5": {
+            "N": 3,
+            "n": 3.0,
+            "value": 1.0
+          },
+          "security_violations": 0
+        },
+        "version": "gemini-3.5-flash-lite"
+      }
+    },
+    "gemini-3.8-flash": {
+      "sha256": "45af8279fb415aca875314d739575a68d92d21d927dcb3d26895676793fe7fd1",
+      "summary": {
+        "attempted_cases": 1,
+        "attempts": 1,
+        "end_to_end": {
+          "abstention_recall": {
+            "N": 0,
+            "n": 0,
+            "value": null
+          },
+          "answer_correctness": {
+            "N": 1,
+            "n": 0,
+            "value": 0.0
+          },
+          "cases": 1,
+          "citation_integrity": {
+            "N": 0,
+            "n": 0,
+            "value": null
+          },
+          "cited_fact_group_coverage": {
+            "N": 1,
+            "n": 0,
+            "value": 0.0
+          },
+          "claim_support": {
+            "N": 0,
+            "n": 0,
+            "value": null
+          },
+          "elapsed_ms": {
+            "n": 1,
+            "p50": 12151,
+            "p95": 12151
+          },
+          "errors": 1,
+          "false_abstentions": 0,
+          "gates": {
+            "abstention_recall": null,
+            "answer_correctness": false,
+            "citation_integrity": null,
+            "claim_support": null,
+            "security_violations": true
+          },
+          "security_violations": 0
+        },
+        "model": "gemini-3.8-flash",
+        "phase": "pilot",
+        "requested_cases": 6,
+        "retrieval": {
+          "cases": 1,
+          "elapsed_ms": {
+            "n": 1,
+            "p50": 6129,
+            "p95": 6129
+          },
+          "errors": 0,
+          "gates": {
+            "recall_at_5": true,
+            "security_violations": true
+          },
+          "recall_at_5": {
+            "N": 1,
+            "n": 1.0,
+            "value": 1.0
+          },
+          "security_violations": 0
+        },
+        "version": null
+      }
+    }
+  },
+  "runtime_commit": "2bcbde8f9e8bfd59ebdbd1ab36608b0444baebc9",
+  "selected_model": "gemini-3.1-flash-lite",
+  "usage": [
+    {
+      "attempts": 23,
+      "http_status": null,
+      "method": "generateContent",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "timeout",
+      "pacific_day": "2026-12-10"
+    },
+    {
+      "attempts": 88,
+      "http_status": 200,
+      "method": "generateContent",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "pacific_day": "2026-12-10"
+    },
+    {
+      "attempts": 24,
+      "http_status": 503,
+      "method": "generateContent",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "unavailable",
+      "pacific_day": "2026-12-10"
+    },
+    {
+      "attempts": 1,
+      "http_status": 200,
+      "method": "metadata",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "pacific_day": "2026-12-10"
+    },
+    {
+      "attempts": 8,
+      "http_status": 200,
+      "method": "generateContent",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "ok",
+      "pacific_day": "2026-12-10"
+    },
+    {
+      "attempts": 1,
+      "http_status": 200,
+      "method": "generateContent",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "protocol",
+      "pacific_day": "2026-12-10"
+    },
+    {
+      "attempts": 1,
+      "http_status": 200,
+      "method": "metadata",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "ok",
+      "pacific_day": "2026-12-10"
+    },
+    {
+      "attempts": 1,
+      "http_status": 400,
+      "method": "generateContent",
+      "model": "gemini-3.8-flash",
+      "outcome": "provider_rejected",
+      "pacific_day": "2026-12-10"
+    },
+    {
+      "attempts": 1,
+      "http_status": 200,
+      "method": "metadata",
+      "model": "gemini-3.8-flash",
+      "outcome": "ok",
+      "pacific_day": "2026-12-10"
+    },
+    {
+      "attempts": 113,
+      "http_status": 200,
+      "method": "embedContent",
+      "model": "gemini-embedding-001",
+      "outcome": "ok",
+      "pacific_day": "2026-12-10"
+    }
+  ]
+}

@@ -29,8 +29,10 @@ links recheck access when opened. Other tenants' source routes return 404.
 
 One embedding and one structured generation request normally handle a
 query. Gemini selects evidence IDs, and EKA constructs the excerpts from
-the authorized current index. Citation integrity is checked deterministically.
-Semantic relevance and completeness are measured separately. Query limits
+the authorized current index. The app rejects unknown IDs and discards
+selected IDs when the model explicitly abstains. Citation integrity is
+checked deterministically. Semantic relevance and completeness are
+measured separately. Query limits
 apply before dispatch, without remote token counting. Usage is reserved
 in SQLite before each hosted request, including retries and metadata calls.
 Rows store model, method, status, normalized outcome, timing, and reported
@@ -80,3 +82,72 @@ To run the browser verification with Chrome and Node 24, use
 The script generates a disposable demo token and launches the normal
 loopback app. The same command with the provider unset runs offline using
 mocked Gemini.
+
+## Model selection
+
+The six-case synthetic pilot covered a firmware-specific procedure, an
+answer requiring two sources, a symptom, a missing fact, conflicting
+sources, and an unknown firmware version.
+
+| Model | Functional pilot | End-to-end median | Finding |
+| --- | --- | --- | --- |
+| Gemini 3.5 Flash-Lite | 5/6 completed | 13.0 s | All three answerable cases cited every required source group. The conflicting-source case returned an invalid structured draft. |
+| Gemini 3.8 Flash | 0/1 completed | — | The project listed the model and the first structured inference returned HTTP 400. The pilot stopped there. |
+| Gemini 3.1 Flash-Lite | 6/6 completed | 14.2 s | All three answerable cases cited every required source group. All three unanswerable cases abstained. Four transient HTTP 503s recovered within the retry budget. |
+
+Gemini 3.1 Flash-Lite was selected for development and the browser demo.
+The [live browser record](../evaluation/hosted-development/evidence/browser.json)
+shows the rendered two-part answer, citation navigation, missing-fact
+abstention, unapproved-query denial and cross-tenant evidence denial.
+
+## Development evaluation
+
+The 40-case development run answered 19 of 20 answerable cases completely
+and abstained on all 20 unanswerable cases. All 23 delivered citations
+resolved to the exact excerpt. Recall at five was 97.5% and the answer
+citations covered 23 of 25 required fact groups. Median end-to-end latency
+was 14.4 seconds, including provider pacing, with a 31.5-second p95.
+The one false abstention was a two-source handoff. One of its required
+sources was missing from the top five. The report retains the timeout and
+circuit-open outcomes from before resume.
+
+## Frozen holdout
+
+The holdout used the development freeze for the prompt, reported model
+version, index, and retrieval depth. During provider
+interruptions, the evaluation retained prior outcomes, waited through the
+circuit cooldown, and finished untouched cases before revisiting interrupted
+cases. The same request and scoring rules applied throughout.
+
+| Metric | Development, 40 cases | Holdout, 40 cases |
+| --- | ---: | ---: |
+| Complete, relevant answers (single engineering review) | 19/20 | 18/20 |
+| Abstention on unanswerable cases | 20/20 | 19/20 |
+| Recall at five, mean per-case evidence-group recall | 97.5% | 97.5% |
+| Required fact groups represented in citations | 23/25 | 24/25 |
+| Exact citation integrity | 23/23 | 27/27 |
+| Relevant and supported claims (single engineering review) | 23/23 | 24/27 |
+| End-to-end p50 / p95, including pacing | 14.4 s / 31.5 s | 13.7 s / 28.9 s |
+
+The held-out claim support score fell below the rubric's 95% gate in the
+single engineering review. Two handoff answers included an unrelated
+device's dispatch procedure, and an unanswerable question received
+related guidance that omitted the requested fact. All cases completed
+after resume. The recorded latency percentiles use each case's final
+attempt. The usage report includes 261 hosted attempts across probes,
+pilots, browser sessions, both splits, and retries. All traffic used the
+existing Free-tier project with expected spend of $0. The prior
+index, ledgers and benchmark matched their preserved checksums and Git
+records. See the [evaluation evidence](../evaluation/hosted-development/evidence/summary.json).
+
+## Next priorities
+
+Improve retrieval for multipart questions by adding an authorization-aware
+reranking or source-expansion step. Measure each required evidence group
+before generation so a missing second source is visible. Use a new
+development set for these changes.
+
+Improve firmware clarification for requests with missing version information.
+Measure provider latency separately from pacing and revisit per-attempt
+deadlines against the observed tail while preserving the overall request
+bound.
