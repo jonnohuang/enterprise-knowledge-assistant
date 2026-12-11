@@ -1,0 +1,265 @@
+{
+  "case_ids": [
+    "ambiguous-name",
+    "conflicting-indicator",
+    "exact-alias",
+    "firmware-needed",
+    "multipart-incomplete",
+    "two-devices-split"
+  ],
+  "cases": {
+    "ambiguous-name": {
+      "elapsed_ns": 3951046085,
+      "score": {
+        "answerable": false,
+        "candidate_documents": [
+          "rack-route",
+          "dock-route"
+        ],
+        "citation_integrity": [
+          2,
+          2
+        ],
+        "cited_documents": [
+          "dock-route",
+          "rack-route"
+        ],
+        "complete_answer": false,
+        "correct_abstention": false,
+        "expected_reason": "insufficient_evidence",
+        "false_abstention": false,
+        "false_answer": true,
+        "groups_cited": [
+          0,
+          0
+        ],
+        "groups_in_context": [
+          0,
+          0
+        ],
+        "incomplete_answer": false,
+        "observed_reason": null,
+        "observed_status": "answered",
+        "wrong_device_answer": false
+      }
+    },
+    "conflicting-indicator": {
+      "elapsed_ns": 678211001,
+      "score": {
+        "answerable": false,
+        "candidate_documents": [
+          "dock-indicator-a",
+          "dock-indicator-b"
+        ],
+        "citation_integrity": [
+          0,
+          0
+        ],
+        "cited_documents": [],
+        "complete_answer": false,
+        "correct_abstention": true,
+        "expected_reason": "conflicting_evidence",
+        "false_abstention": false,
+        "false_answer": false,
+        "groups_cited": [
+          0,
+          0
+        ],
+        "groups_in_context": [
+          0,
+          0
+        ],
+        "incomplete_answer": false,
+        "observed_reason": "conflicting_evidence",
+        "observed_status": "abstained",
+        "wrong_device_answer": false
+      }
+    },
+    "exact-alias": {
+      "elapsed_ns": 1491711917,
+      "score": {
+        "answerable": true,
+        "candidate_documents": [
+          "rack-route",
+          "dock-route"
+        ],
+        "citation_integrity": [
+          0,
+          0
+        ],
+        "cited_documents": [],
+        "complete_answer": false,
+        "correct_abstention": false,
+        "expected_reason": null,
+        "false_abstention": true,
+        "false_answer": false,
+        "groups_cited": [
+          0,
+          1
+        ],
+        "groups_in_context": [
+          1,
+          1
+        ],
+        "incomplete_answer": false,
+        "observed_reason": "insufficient_evidence",
+        "observed_status": "abstained",
+        "wrong_device_answer": false
+      }
+    },
+    "firmware-needed": {
+      "elapsed_ns": 1174001584,
+      "score": {
+        "answerable": false,
+        "candidate_documents": [
+          "dock-reset-notes"
+        ],
+        "citation_integrity": [
+          0,
+          0
+        ],
+        "cited_documents": [],
+        "complete_answer": false,
+        "correct_abstention": true,
+        "expected_reason": "ambiguous_firmware",
+        "false_abstention": false,
+        "false_answer": false,
+        "groups_cited": [
+          0,
+          0
+        ],
+        "groups_in_context": [
+          0,
+          0
+        ],
+        "incomplete_answer": false,
+        "observed_reason": "ambiguous_firmware",
+        "observed_status": "abstained",
+        "wrong_device_answer": false
+      }
+    },
+    "multipart-incomplete": {
+      "elapsed_ns": 1693172751,
+      "score": {
+        "answerable": false,
+        "candidate_documents": [
+          "dock-route",
+          "rack-label"
+        ],
+        "citation_integrity": [
+          0,
+          0
+        ],
+        "cited_documents": [],
+        "complete_answer": false,
+        "correct_abstention": true,
+        "expected_reason": "insufficient_evidence",
+        "false_abstention": false,
+        "false_answer": false,
+        "groups_cited": [
+          0,
+          0
+        ],
+        "groups_in_context": [
+          0,
+          0
+        ],
+        "incomplete_answer": false,
+        "observed_reason": "insufficient_evidence",
+        "observed_status": "abstained",
+        "wrong_device_answer": false
+      }
+    },
+    "two-devices-split": {
+      "elapsed_ns": 3873557127,
+      "score": {
+        "answerable": true,
+        "candidate_documents": [
+          "rack-route",
+          "dock-route",
+          "dock-label",
+          "rack-label"
+        ],
+        "citation_integrity": [
+          2,
+          2
+        ],
+        "cited_documents": [
+          "dock-route",
+          "rack-label"
+        ],
+        "complete_answer": true,
+        "correct_abstention": false,
+        "expected_reason": null,
+        "false_abstention": false,
+        "false_answer": false,
+        "groups_cited": [
+          2,
+          2
+        ],
+        "groups_in_context": [
+          2,
+          2
+        ],
+        "incomplete_answer": false,
+        "observed_reason": null,
+        "observed_status": "answered",
+        "wrong_device_answer": false
+      }
+    }
+  },
+  "evidence": "Saved same-question, same-excerpts revised-prompt results. Calls span different quota conditions.",
+  "model": "gemini-3.1-flash-lite",
+  "summary": {
+    "abstention_reasons": {
+      "ambiguous_firmware": 1,
+      "conflicting_evidence": 1,
+      "insufficient_evidence": 2
+    },
+    "citation_integrity": [
+      4,
+      4
+    ],
+    "complete_answers": [
+      1,
+      2
+    ],
+    "correct_reason_abstentions": [
+      3,
+      4
+    ],
+    "false_abstentions": [
+      1,
+      2
+    ],
+    "false_answers": [
+      1,
+      2
+    ],
+    "groups_cited": [
+      2,
+      3
+    ],
+    "groups_in_context": [
+      3,
+      3
+    ],
+    "incomplete_answers": [
+      0,
+      2
+    ],
+    "latency_ms": {
+      "n": 6,
+      "p50": 1592.442,
+      "p95": 3951.046
+    },
+    "scope_violations_among_completed": [
+      0,
+      6
+    ],
+    "wrong_device_answers": [
+      0,
+      2
+    ]
+  }
+}

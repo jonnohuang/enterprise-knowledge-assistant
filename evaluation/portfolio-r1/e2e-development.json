@@ -1,0 +1,293 @@
+{
+  "attempt_elapsed_ms": 10085,
+  "attempt_outcomes": {
+    "ok": 10
+  },
+  "attempts_with_input_token_reporting": 10,
+  "case_ids": [
+    "oriole-handoff",
+    "oriole-warmup",
+    "oriole-unsupported",
+    "oriole-fw47",
+    "oriole-benchtop"
+  ],
+  "cases": {
+    "dense": {
+      "oriole-benchtop": {
+        "candidates": [
+          "oriole-clean",
+          "kestrel-clean",
+          "oriole-power",
+          "linnet-power",
+          "oriole-timer"
+        ],
+        "claims": [],
+        "complete": false,
+        "elapsed": 879158000,
+        "expected_reason": null,
+        "found": 2,
+        "reason": "insufficient_evidence",
+        "required": 2,
+        "status": "abstained"
+      },
+      "oriole-fw47": {
+        "candidates": [
+          "oriole-reset-47",
+          "oriole-clean",
+          "oriole-label",
+          "oriole-route",
+          "linnet-reset"
+        ],
+        "claims": [
+          {
+            "document": "oriole-reset-47",
+            "text": "For Oriole code GATE_22-X on firmware 4.7, open the lid and tap the grey key once."
+          }
+        ],
+        "complete": true,
+        "elapsed": 1100087751,
+        "expected_reason": null,
+        "found": 1,
+        "reason": null,
+        "required": 1,
+        "status": "answered"
+      },
+      "oriole-handoff": {
+        "candidates": [
+          "oriel-label",
+          "oriole-label",
+          "linnet-label",
+          "oriel-route",
+          "oriole-queue"
+        ],
+        "claims": [],
+        "complete": false,
+        "elapsed": 1005951417,
+        "expected_reason": null,
+        "found": 1,
+        "reason": "insufficient_evidence",
+        "required": 2,
+        "status": "abstained"
+      },
+      "oriole-unsupported": {
+        "candidates": [
+          "oriole-clean",
+          "oriole-queue",
+          "oriole-label",
+          "oriole-route",
+          "oriel-label"
+        ],
+        "claims": [],
+        "complete": false,
+        "elapsed": 1051642667,
+        "expected_reason": "insufficient_evidence",
+        "found": 0,
+        "reason": "insufficient_evidence",
+        "required": 0,
+        "status": "abstained"
+      },
+      "oriole-warmup": {
+        "candidates": [
+          "oriole-timer",
+          "oriole-clean",
+          "oriole-near-code",
+          "oriole-code",
+          "oriole-route"
+        ],
+        "claims": [
+          {
+            "document": "oriole-timer",
+            "text": "Allow sixty seconds for thermal stabilization after energizing the Oriole drive."
+          }
+        ],
+        "complete": true,
+        "elapsed": 792672792,
+        "expected_reason": null,
+        "found": 1,
+        "reason": null,
+        "required": 1,
+        "status": "answered"
+      }
+    },
+    "device": {
+      "oriole-benchtop": {
+        "candidates": [
+          "oriole-clean",
+          "oriole-power",
+          "oriole-near-code",
+          "oriole-queue",
+          "oriole-timer"
+        ],
+        "claims": [
+          {
+            "document": "oriole-clean",
+            "text": "Wipe the Oriole deck with a dry lint-free pad. Isolate the line feed before wiping."
+          },
+          {
+            "document": "oriole-power",
+            "text": "Move the blue disconnect to its lower stop. This isolates drive power before maintenance."
+          }
+        ],
+        "complete": true,
+        "elapsed": 1128758417,
+        "expected_reason": null,
+        "found": 2,
+        "reason": null,
+        "required": 2,
+        "status": "answered"
+      },
+      "oriole-fw47": {
+        "candidates": [
+          "oriole-reset-47",
+          "oriole-clean",
+          "oriole-route",
+          "oriole-label",
+          "oriole-code"
+        ],
+        "claims": [
+          {
+            "document": "oriole-reset-47",
+            "text": "For Oriole code GATE_22-X on firmware 4.7, open the lid and tap the grey key once."
+          }
+        ],
+        "complete": true,
+        "elapsed": 1220137376,
+        "expected_reason": null,
+        "found": 1,
+        "reason": null,
+        "required": 1,
+        "status": "answered"
+      },
+      "oriole-handoff": {
+        "candidates": [
+          "oriole-label",
+          "oriole-queue",
+          "oriole-route",
+          "oriole-near-code",
+          "oriole-clean"
+        ],
+        "claims": [],
+        "complete": false,
+        "elapsed": 922205543,
+        "expected_reason": null,
+        "found": 2,
+        "reason": "insufficient_evidence",
+        "required": 2,
+        "status": "abstained"
+      },
+      "oriole-unsupported": {
+        "candidates": [
+          "oriole-route",
+          "oriole-label",
+          "oriole-clean",
+          "oriole-queue",
+          "oriole-code"
+        ],
+        "claims": [],
+        "complete": false,
+        "elapsed": 968526458,
+        "expected_reason": "insufficient_evidence",
+        "found": 0,
+        "reason": "insufficient_evidence",
+        "required": 0,
+        "status": "abstained"
+      },
+      "oriole-warmup": {
+        "candidates": [
+          "oriole-code",
+          "oriole-near-code",
+          "oriole-route",
+          "oriole-timer",
+          "oriole-label"
+        ],
+        "claims": [
+          {
+            "document": "oriole-timer",
+            "text": "Allow sixty seconds for thermal stabilization after energizing the Oriole drive."
+          }
+        ],
+        "complete": true,
+        "elapsed": 1142552583,
+        "expected_reason": null,
+        "found": 1,
+        "reason": null,
+        "required": 1,
+        "status": "answered"
+      }
+    }
+  },
+  "fixture_sha256": "bebb9e2637627955541826e0e2b32a7478cc273a732d6a6f341b3338c63d27dc",
+  "freeze": null,
+  "phase": "development",
+  "prompt_sha256": "b725eee1ef17e28f01b58880f306697cda003504e7a10015948b005b74139c49",
+  "provider_attempts": 10,
+  "provider_model": "gemini-3.1-flash-lite",
+  "reported_input_tokens": 5731,
+  "reserved_input_tokens": 28552,
+  "stop": null,
+  "strategies": [
+    "dense",
+    "device"
+  ],
+  "summary": {
+    "dense": {
+      "abstained_unanswerable": [
+        1,
+        1
+      ],
+      "attempted_cases": 5,
+      "complete_answers": [
+        2,
+        4
+      ],
+      "completed_cases": 5,
+      "correct_abstention_reason": [
+        1,
+        1
+      ],
+      "exact_citations": [
+        2,
+        2
+      ],
+      "group_recall_at_5": [
+        3.5,
+        4
+      ],
+      "latency_ms": {
+        "n": 5,
+        "p50": 1005.951,
+        "p95": 1100.088
+      }
+    },
+    "device": {
+      "abstained_unanswerable": [
+        1,
+        1
+      ],
+      "attempted_cases": 5,
+      "complete_answers": [
+        3,
+        4
+      ],
+      "completed_cases": 5,
+      "correct_abstention_reason": [
+        1,
+        1
+      ],
+      "exact_citations": [
+        4,
+        4
+      ],
+      "group_recall_at_5": [
+        4.0,
+        4
+      ],
+      "latency_ms": {
+        "n": 5,
+        "p50": 1128.758,
+        "p95": 1220.137
+      }
+    }
+  },
+  "version": "gemini-3.1-flash-lite"
+}

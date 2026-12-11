@@ -34,11 +34,21 @@ PILOT = frozenset(
 )
 HOSTED_MODES = ("existing_prompt", "revised_prompt")
 MODES = (*HOSTED_MODES, "structured_local")
+MODEL_PILOT = frozenset(
+    {
+        "exact-alias",
+        "two-devices-split",
+        "firmware-needed",
+        "conflicting-indicator",
+        "ambiguous-name",
+        "multipart-incomplete",
+    }
+)
 
 
-def _result(metadata, progress, ledger, previous_stop=None):
+def _result(metadata, progress, ledger, previous_stop=None, *, modes=MODES):
     cases = progress["cases"]
-    paired = {name: entries for name, entries in cases.items() if set(entries) == set(MODES)}
+    paired = {name: entries for name, entries in cases.items() if set(entries) == set(modes)}
     usage = (
         _usage_report(ledger, progress["reservations"])
         if progress["reservations"]
@@ -50,13 +60,13 @@ def _result(metadata, progress, ledger, previous_stop=None):
         **usage,
         "provider_version": progress["version"],
         "quota_before": progress["quota_before"],
-        "quota_after": _remaining(ledger, GENERATION_MODEL),
+        "quota_after": _remaining(ledger, metadata["model"]),
         "summary": {
             mode: _summary(
                 {name: entries[mode]["score"] for name, entries in paired.items()},
                 [entries[mode]["elapsed_ns"] for entries in paired.values()],
             )
-            for mode in MODES
+            for mode in modes
         },
         "cases": cases,
     }
@@ -74,11 +84,11 @@ def _stop_reason(exc):
     return "generation"
 
 
-def _run_cases(store, embedding, catalog, cases, progress, checkpoint, transport):
+def _run_cases(store, embedding, catalog, cases, progress, checkpoint, transport, hosted_modes):
     completed = progress["cases"]
     for index, case in enumerate(cases):
         results = completed.setdefault(case["id"], {})
-        modes = HOSTED_MODES if index % 2 == 0 else HOSTED_MODES[::-1]
+        modes = hosted_modes if index % 2 == 0 else hosted_modes[::-1]
         for mode in (*modes, "structured_local"):
             if mode in results:
                 continue
@@ -90,7 +100,7 @@ def _run_cases(store, embedding, catalog, cases, progress, checkpoint, transport
                     "curated",
                     mode,
                     catalog,
-                    transport=transport if mode in HOSTED_MODES else None,
+                    transport=transport if mode in hosted_modes else None,
                 )
             except (
                 CampaignFailure,
@@ -107,8 +117,11 @@ def _run_cases(store, embedding, catalog, cases, progress, checkpoint, transport
 
 
 def hosted_grounding(split, checkpoint):
-    if os.getenv("EKA_GENERATION_MODEL", GENERATION_MODEL) != GENERATION_MODEL:
+    model = os.getenv("EKA_GENERATION_MODEL", GENERATION_MODEL)
+    if split != "model-pilot" and model != GENERATION_MODEL:
         raise ValueError("Hosted grounding uses Gemini 3.1 Flash-Lite")
+    hosted_modes = ("revised_prompt",) if split == "model-pilot" else HOSTED_MODES
+    modes = (*hosted_modes, "structured_local")
     shared = Path.home() / ".local/share/eka/eka23-development"
     _private(shared, 0o700)
     ledger = shared / LEDGER_NAME
@@ -119,14 +132,22 @@ def hosted_grounding(split, checkpoint):
         digest, fixtures = load_fixtures(root)
         if digest != FIXTURE_DIGEST:
             raise CampaignFailure("forbidden")
-        cases = [case for case in fixtures if (case["id"] in PILOT) == (split == "pilot")]
+        cases = [
+            case
+            for case in fixtures
+            if (
+                case["id"] in MODEL_PILOT
+                if split == "model-pilot"
+                else (case["id"] in PILOT) == (split == "pilot")
+            )
+        ]
         # Empty-context cases exercise local abstention without a model call.
         metadata = {
             "schema": "eka-hosted-grounding-r1",
             "authorization": APPROVAL,
             "fixture_sha256": digest,
             "split": split,
-            "model": GENERATION_MODEL,
+            "model": model,
             "case_ids": [case["id"] for case in cases],
             "prompt_sha256": {
                 mode: sha256(prompt.encode()).hexdigest()
@@ -135,7 +156,7 @@ def hosted_grounding(split, checkpoint):
                 )
             },
         }
-        quota = _remaining(ledger, GENERATION_MODEL)
+        quota = _remaining(ledger, model)
         if checkpoint.exists() or checkpoint.is_symlink():
             _private(checkpoint, 0o600)
             progress = json.loads(checkpoint.read_text())
@@ -153,12 +174,14 @@ def hosted_grounding(split, checkpoint):
             mode not in progress["cases"].get(case["id"], {})
             for case in cases
             if case["curated"]
-            for mode in HOSTED_MODES
+            for mode in hosted_modes
         )
         if pending_calls * MAX_ATTEMPTS > quota["remaining"]:
-            return _result(metadata, progress, ledger, {"reason": "insufficient_daily_allowance"})
-        if all(set(progress["cases"].get(case["id"], {})) == set(MODES) for case in cases):
-            return _result(metadata, progress, ledger)
+            return _result(
+                metadata, progress, ledger, {"reason": "insufficient_daily_allowance"}, modes=modes
+            )
+        if all(set(progress["cases"].get(case["id"], {})) == set(modes) for case in cases):
+            return _result(metadata, progress, ledger, modes=modes)
 
         def reserve(attempt):
             progress["reservations"].append(attempt)
@@ -174,5 +197,7 @@ def hosted_grounding(split, checkpoint):
             generation = store.publish(root / "corpus", expected_generation=0)
             store.build_index(embedding, expected_generation=generation)
         with VectorStore(database, read_only=True) as store:
-            stop = _run_cases(store, embedding, catalog, cases, progress, checkpoint, transport)
-        return _result(metadata, progress, ledger, stop)
+            stop = _run_cases(
+                store, embedding, catalog, cases, progress, checkpoint, transport, hosted_modes
+            )
+        return _result(metadata, progress, ledger, stop, modes=modes)

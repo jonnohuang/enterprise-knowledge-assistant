@@ -12,6 +12,7 @@ from stat import S_IMODE
 from subprocess import TimeoutExpired
 from time import monotonic, sleep, time
 
+from . import development_spend as spend
 from .campaign import PROFILE, TOP_K, Campaign, Case
 from .development_quota import PACIFIC as PACIFIC
 from .development_quota import REQUEST_BYTES, ProjectQuotas, pacific_day, token_reserve
@@ -54,7 +55,8 @@ MAX_ATTEMPTS = 3
 SAMPLE_INTERVAL_SECONDS = 6
 _TRANSIENT = ("unavailable", "timeout", "interrupted")
 _ROUTING_ERRORS = {401: "authentication", 403: "authentication", 404: "model_unavailable"}
-_SCHEMA = """
+_SCHEMA = (
+    """
 CREATE TABLE IF NOT EXISTS development_attempt (
     id INTEGER PRIMARY KEY,
     day TEXT NOT NULL,
@@ -76,6 +78,8 @@ CREATE TABLE IF NOT EXISTS development_input_reservation (
     input_tokens INTEGER NOT NULL CHECK (input_tokens >= 0)
 );
 """
+    + spend.SCHEMA
+)
 
 
 def selection_schema(request):
@@ -180,6 +184,7 @@ class DevelopmentUsage:
                 with db:
                     db.execute("BEGIN IMMEDIATE")
                     now = time()
+                    paid = spend.planned_reservation(db, model, method, input_tokens, now)
                     delay = self._wait_seconds(db, model, input_tokens, now)
                     if delay <= 0:
                         if guard is not None:
@@ -187,6 +192,8 @@ class DevelopmentUsage:
                         if monotonic() >= deadline:
                             raise CampaignFailure("timeout")
                         started = time()
+                        if paid is not None:
+                            spend.check_time(started)
                         if pacific_day(started) != pacific_day(now):
                             continue
                         attempt = db.execute(
@@ -198,6 +205,13 @@ class DevelopmentUsage:
                             "INSERT INTO development_input_reservation VALUES (?, ?)",
                             (attempt, input_tokens),
                         )
+                        if paid is not None:
+                            db.execute(
+                                """INSERT INTO development_spend
+                                   (attempt_id,input_limit,output_limit,reserved,accounted)
+                                   VALUES (?,?,?,?,?)""",
+                                (attempt, *paid),
+                            )
                         return attempt
                 if monotonic() + delay >= deadline:
                     break
@@ -222,7 +236,9 @@ class DevelopmentUsage:
         if len(recent) == 3 and age < 60 and all(result in _TRANSIENT for _, result in recent):
             raise CampaignFailure("circuit_open")
 
-    def finish(self, attempt, started, status, outcome, diagnostics, tokens, version):
+    def finish(
+        self, attempt, started, status, outcome, diagnostics, tokens, version, reported=None
+    ):
         with closing(self.connect()) as db, db:
             db.execute(
                 "UPDATE development_attempt SET http_status=?, outcome=?, elapsed_ms=?, "
@@ -237,6 +253,7 @@ class DevelopmentUsage:
                     attempt,
                 ),
             )
+            spend.settle(db, attempt, reported)
 
 
 class DevelopmentTransport:
@@ -285,10 +302,10 @@ class DevelopmentTransport:
         model = os.environ.get("EKA_GENERATION_MODEL", GENERATION_MODEL)
         return cls(usage, wire, model, expected_version=expected_version, **options)
 
-    def probe(self):
+    def probe(self, model=None):
         """Check the requested model's availability in the existing project."""
         with self.usage.exclusive():
-            return self._attempt(self.model, "", "metadata", None, monotonic() + 8, None)
+            return self._attempt(model or self.model, "", "metadata", None, monotonic() + 8, None)
 
     def __call__(self, request, *, timeout_seconds):
         guard = dispatch_guard.get()
@@ -344,6 +361,7 @@ class DevelopmentTransport:
         started = monotonic()
         status = version = None
         tokens = (None, None)
+        reported = None
         diagnostics = {}
         outcome = "interrupted"
         try:
@@ -351,6 +369,10 @@ class DevelopmentTransport:
                 self.on_reservation(attempt)
             suffix = f":{method}" if method else ""
             wire_deadline = min(deadline, monotonic() + (8 if method != "generateContent" else 14))
+            with closing(self.usage.connect()) as db:
+                paid = spend.active(db)
+            if paid:
+                wire_deadline = min(wire_deadline, monotonic() + spend.check_time(time()))
             status, raw = self.wire(f"{_ENDPOINT}/models/{model}{suffix}", encoded, wire_deadline)
             diagnostics["check"] = "http_status"
             if status != 200:
@@ -364,12 +386,27 @@ class DevelopmentTransport:
                 raise CampaignFailure("timeout")
             diagnostics["check"] = "response_json"
             body = json.loads(raw, object_pairs_hook=unique_keys)
+            if request is not None:
+                reported = spend.read_usage(body, isinstance(request, EmbeddingRequest))
             if request is None:
+                supported = (
+                    "embedContent" if model == self.embedding_profile.name else "generateContent"
+                )
                 if (
                     body["name"] != f"models/{model}"
-                    or "generateContent" not in body["supportedGenerationMethods"]
+                    or supported not in body["supportedGenerationMethods"]
                 ):
                     raise CampaignFailure("model_unavailable")
+                if paid and supported == "generateContent":
+                    limit = body.get("outputTokenLimit")
+                    if type(limit) is not int or not 1 <= limit <= spend.MAX_MODEL_OUTPUT:
+                        raise CampaignFailure("spend_model_unverified")
+                    with closing(self.usage.connect()) as db, db:
+                        db.execute(
+                            """INSERT INTO development_billed_output_limit VALUES (?,?)
+                               ON CONFLICT(model) DO UPDATE SET token_limit=excluded.token_limit""",
+                            (model, limit),
+                        )
                 result = True
             elif isinstance(request, EmbeddingRequest):
                 vector = body["embedding"]["values"]
@@ -414,19 +451,32 @@ class DevelopmentTransport:
             outcome = "protocol"
             raise CampaignFailure(outcome) from None
         finally:
-            self.usage.finish(attempt, started, status, outcome, diagnostics, tokens, version)
+            self.usage.finish(
+                attempt, started, status, outcome, diagnostics, tokens, version, reported
+            )
 
 
 class DevelopmentRuntime:
-    def __init__(self, transport, catalog=None):
+    def __init__(self, transport, catalog=None, *, portfolio_retrieval=None):
         self.campaign = catalog if catalog is not None else Campaign()
         self.transport = transport
         self.embedding = GeminiEmbedding(transport, self.campaign, transport.embedding_profile)
-        self.generation = GeminiGeneration(transport, self.campaign, INSTRUCTION, transport.model)
+        instruction = INSTRUCTION
+        if portfolio_retrieval is not None:
+            from .grounding import GROUNDING_INSTRUCTION
+
+            if portfolio_retrieval not in ("dense", "device"):
+                raise ValueError("Invalid private portfolio retrieval configuration")
+            instruction = GROUNDING_INSTRUCTION
+        self.device_aware = portfolio_retrieval == "device"
+        self.generation = GeminiGeneration(transport, self.campaign, instruction, transport.model)
 
     @classmethod
     def from_env(cls, *, expected_version=None):
-        return cls(DevelopmentTransport.from_env(expected_version=expected_version))
+        return cls(
+            DevelopmentTransport.from_env(expected_version=expected_version),
+            portfolio_retrieval=os.environ.get("EKA_PORTFOLIO_RETRIEVAL"),
+        )
 
     def browser_query(self, principal, question, firmware, build, deadline, guard):
         for record in self.campaign.cases["development"]:

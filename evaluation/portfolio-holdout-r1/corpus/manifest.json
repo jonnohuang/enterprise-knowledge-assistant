@@ -1,0 +1,180 @@
+{
+  "revision": "portfolio-holdout-r1",
+  "documents": [
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cel-code",
+      "path": "cel-code.md",
+      "title": "Celandine meter diagnostic",
+      "firmware": [],
+      "state": "active",
+      "source_label": "Fictional portfolio support material",
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cel-bin",
+      "path": "cel-bin.md",
+      "title": "Celandine meter consignment",
+      "firmware": [],
+      "state": "active",
+      "source_label": "Fictional portfolio support material",
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cel-tag",
+      "path": "cel-tag.md",
+      "title": "Celandine meter consignment label",
+      "firmware": [],
+      "state": "active",
+      "source_label": "Fictional portfolio support material",
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cel-isolate",
+      "path": "cel-isolate.md",
+      "title": "Celandine meter isolation",
+      "firmware": [],
+      "state": "active",
+      "source_label": "Fictional portfolio support material",
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cel-cycle-21",
+      "path": "cel-cycle-21.md",
+      "title": "Celandine meter firmware cycling",
+      "firmware": [
+        "2.1"
+      ],
+      "state": "active",
+      "source_label": "Fictional portfolio support material",
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cel-cycle-24",
+      "path": "cel-cycle-24.md",
+      "title": "Celandine meter firmware cycling",
+      "firmware": [
+        "2.4"
+      ],
+      "state": "active",
+      "source_label": "Fictional portfolio support material",
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cor-code",
+      "path": "cor-code.md",
+      "title": "Corundum relay diagnostic",
+      "firmware": [],
+      "state": "active",
+      "source_label": "Fictional portfolio support material",
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cor-bin",
+      "path": "cor-bin.md",
+      "title": "Corundum relay consignment",
+      "firmware": [],
+      "state": "active",
+      "source_label": "Fictional portfolio support material",
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cor-tag",
+      "path": "cor-tag.md",
+      "title": "Corundum relay consignment label",
+      "firmware": [],
+      "state": "active",
+      "source_label": "Fictional portfolio support material",
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cor-store",
+      "path": "cor-store.md",
+      "title": "Corundum relay log",
+      "firmware": [],
+      "state": "active",
+      "source_label": "Fictional portfolio support material",
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cor-beacon-a",
+      "path": "cor-beacon-a.md",
+      "title": "Corundum relay training note A",
+      "firmware": [],
+      "state": "active",
+      "source_label": "Fictional portfolio support material",
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cor-beacon-b",
+      "path": "cor-beacon-b.md",
+      "title": "Corundum relay training note B",
+      "firmware": [],
+      "state": "active",
+      "source_label": "Fictional portfolio support material",
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cel-supervisor",
+      "path": "cel-supervisor.md",
+      "title": "Celandine meter audit shelf",
+      "firmware": [],
+      "state": "active",
+      "source_label": "Fictional portfolio support material",
+      "visibility": {
+        "scope": "groups",
+        "groups": [
+          "network-oncall"
+        ]
+      }
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "cor-partner",
+      "path": "cor-partner.md",
+      "title": "Corundum relay secondary return site",
+      "firmware": [],
+      "state": "active",
+      "source_label": "Fictional portfolio support material",
+      "visibility": {
+        "scope": "tenant"
+      }
+    }
+  ]
+}

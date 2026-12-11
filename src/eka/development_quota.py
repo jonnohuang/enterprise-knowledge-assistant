@@ -20,7 +20,7 @@ LEGACY_TOKEN_RESERVE = REQUEST_BYTES + TOKEN_OVERHEAD
 
 @dataclass(frozen=True, slots=True)
 class ModelQuota:
-    rpd: int
+    rpd: int | None
     rpm: int
     input_tpm: int
     source: str = "owner_supplied"
@@ -28,10 +28,8 @@ class ModelQuota:
 
     def __post_init__(self):
         if (
-            any(
-                type(value) is not int or value <= 0
-                for value in (self.rpd, self.rpm, self.input_tpm)
-            )
+            any(type(value) is not int or value <= 0 for value in (self.rpm, self.input_tpm))
+            or (self.rpd is not None and (type(self.rpd) is not int or self.rpd <= 0))
             or self.source not in ("owner_supplied", "project_console")
             or (
                 self.source == "project_console"
@@ -129,6 +127,7 @@ class ProjectQuotas:
             original = OWNER_QUOTAS.get(name)
             if quota.source == "owner_supplied" and (
                 original is None
+                or quota.rpd is None
                 or quota.rpd > original.rpd
                 or quota.rpm > original.rpm
                 or quota.input_tpm > original.input_tpm
@@ -164,14 +163,16 @@ class ProjectQuotas:
             "local_attempts": local,
             "external_attempts": external,
             "transition_reserve": transition,
-            "remaining": max(0, quota.rpd - local - external - transition),
+            "remaining": None
+            if quota.rpd is None
+            else max(0, quota.rpd - local - external - transition),
         }
 
     def wait_seconds(self, db, model, tokens, now):
         quota = self.quota(model)
         if tokens > quota.input_tpm:
             raise CampaignFailure("limit")
-        if not self.daily_snapshot(db, model, now)["remaining"]:
+        if self.daily_snapshot(db, model, now)["remaining"] == 0:
             raise CampaignFailure("exhausted")
         active = db.execute(
             """SELECT a.started, 1,

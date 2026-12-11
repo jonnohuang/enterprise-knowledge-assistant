@@ -18,7 +18,7 @@ from .evaluate_semantic_retrieval import latency
 from .evaluation_status import completion
 from .generation import GenerationInput, SourceExcerpt
 from .grounding import GROUNDING_INSTRUCTION, GroundingCatalog, grounded_generation
-from .hosted import GeminiGeneration, TransportResponse
+from .hosted import GENERATION_MODEL, GeminiGeneration, TransportResponse
 from .query import (
     CONTEXT_CHUNKS,
     GenerationEgressDenied,
@@ -196,7 +196,12 @@ def _run_case(store, embedding, case, stage, mode, catalog, *, transport=None):
         questions=frozenset({request.question}), generation_requests=frozenset({request})
     )
     instruction = GROUNDING_INSTRUCTION if mode.startswith("revised_prompt") else INSTRUCTION
-    generator = GeminiGeneration(transport or _mock_transport, policy, instruction)
+    generator = GeminiGeneration(
+        transport or _mock_transport,
+        policy,
+        instruction,
+        GENERATION_MODEL if transport is None else transport.model,
+    )
     grounding = (
         grounded_generation(catalog, LocalSelector(), trusted_device=case["trusted_device"])
         if mode == "structured_local"
@@ -335,6 +340,7 @@ def main():
         choices=(
             "pilot",
             "remaining",
+            "model-pilot",
         ),
     )
     parser.add_argument("--report", type=Path, help="Private checkpoint file for a Gemini run")

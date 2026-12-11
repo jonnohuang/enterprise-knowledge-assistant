@@ -127,11 +127,13 @@ class QueryService:
         generation: GenerationProvider,
         *,
         top_k: int = CONTEXT_CHUNKS,
+        device_aware: bool = False,
     ):
         self._store = store
         self._embedding = embedding
         self._generation = generation
         self._top_k = top_k
+        self._device_aware = device_aware
 
     def query(
         self,
@@ -143,9 +145,23 @@ class QueryService:
         """Run a read-only query for a principal resolved by trusted server code."""
         question = query_inputs(question, firmware)
         with stage("retrieval", top_k=self._top_k) as metrics:
-            build, hits = self._store.search_snapshot(
-                principal_id, question, self._embedding, firmware=firmware, top_k=self._top_k
-            )
+            if self._device_aware:
+                from .reranking import device_rank
+                from .retrieval import MAX_TOP_K
+
+                build, hits = self._store.search_snapshot(
+                    principal_id,
+                    question,
+                    self._embedding,
+                    firmware=firmware,
+                    top_k=MAX_TOP_K,
+                    strategy="rrf",
+                )
+                hits = device_rank(question, hits)[0][: self._top_k]
+            else:
+                build, hits = self._store.search_snapshot(
+                    principal_id, question, self._embedding, firmware=firmware, top_k=self._top_k
+                )
             metrics["hits"] = len(hits)
             if build is not None:
                 metrics["index_generation"] = build.index_generation

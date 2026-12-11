@@ -280,7 +280,7 @@ def _run_hosted(split):
                 "provider_attempts": 0,
                 "execution": completion(len(cases), 0, reason="pilot_index_required"),
             }
-        if with_retries > quota["remaining"]:
+        if quota["remaining"] is not None and with_retries > quota["remaining"]:
             return {
                 **report,
                 "stop_reason": "insufficient_daily_allowance",

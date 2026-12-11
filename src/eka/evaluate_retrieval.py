@@ -20,8 +20,8 @@ TOP_K = 5
 STRATEGIES = tuple(RetrievalStrategy)
 
 
-def load_fixtures(root):
-    cases = root / "development.jsonl"
+def load_fixtures(root, filename="development.jsonl"):
+    cases = root / filename
     paths = sorted([cases, *(root / "corpus").iterdir()])
     recorded = (root / "fixtures.sha256").read_text()
     computed = "".join(

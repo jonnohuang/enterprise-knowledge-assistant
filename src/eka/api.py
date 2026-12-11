@@ -398,7 +398,13 @@ def create_app(
                 else nullcontext()
             )
             service = (
-                QueryService(store, embedding, generator, top_k=TOP_K)
+                QueryService(
+                    store,
+                    embedding,
+                    generator,
+                    top_k=TOP_K,
+                    device_aware=getattr(hosted, "device_aware", False),
+                )
                 if hosted is not None
                 else QueryService(store, embedding, generator)
             )

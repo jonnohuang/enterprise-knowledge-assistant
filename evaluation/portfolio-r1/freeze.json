@@ -1,0 +1,8 @@
+{
+  "fixture_sha256": "fb00051774136e8f775a6cf51adbb32de96da7fa5b077780dbf54d3f2903e127",
+  "model": "gemini-3.1-flash-lite",
+  "prompt_sha256": "b725eee1ef17e28f01b58880f306697cda003504e7a10015948b005b74139c49",
+  "retrieval": "device",
+  "top_k": 5,
+  "version": "gemini-3.1-flash-lite"
+}
