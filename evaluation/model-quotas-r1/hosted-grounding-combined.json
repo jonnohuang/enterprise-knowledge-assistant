@@ -1,0 +1,227 @@
+{
+  "attempt_outcomes": {
+    "ok": 29,
+    "quota": 2,
+    "timeout": 2
+  },
+  "attempted_cases": 15,
+  "attempts_with_input_token_reporting": 29,
+  "comparison": {
+    "existing_prompt": {
+      "abstention_reasons": {
+        "conflicting_evidence": 1,
+        "insufficient_evidence": 5
+      },
+      "citation_integrity": [
+        11,
+        11
+      ],
+      "complete_answers": [
+        5,
+        7
+      ],
+      "correct_reason_abstentions": [
+        4,
+        7
+      ],
+      "false_abstentions": [
+        1,
+        7
+      ],
+      "false_answers": [
+        3,
+        8
+      ],
+      "groups_cited": [
+        8,
+        10
+      ],
+      "groups_in_context": [
+        10,
+        10
+      ],
+      "incomplete_answers": [
+        1,
+        7
+      ],
+      "latency_ms": {
+        "n": 14,
+        "p50": 4073.243,
+        "p95": 15822.898
+      },
+      "scope_violations_among_completed": [
+        0,
+        14
+      ],
+      "wrong_device_answers": [
+        1,
+        8
+      ]
+    },
+    "revised_prompt": {
+      "abstention_reasons": {
+        "ambiguous_firmware": 1,
+        "conflicting_evidence": 1,
+        "insufficient_evidence": 4
+      },
+      "citation_integrity": [
+        12,
+        12
+      ],
+      "complete_answers": [
+        5,
+        7
+      ],
+      "correct_reason_abstentions": [
+        5,
+        7
+      ],
+      "false_abstentions": [
+        1,
+        7
+      ],
+      "false_answers": [
+        3,
+        8
+      ],
+      "groups_cited": [
+        8,
+        10
+      ],
+      "groups_in_context": [
+        10,
+        10
+      ],
+      "incomplete_answers": [
+        1,
+        7
+      ],
+      "latency_ms": {
+        "n": 14,
+        "p50": 2775.969,
+        "p95": 15716.576
+      },
+      "scope_violations_among_completed": [
+        0,
+        14
+      ],
+      "wrong_device_answers": [
+        1,
+        8
+      ]
+    },
+    "structured_local": {
+      "abstention_reasons": {
+        "ambiguous_firmware": 1,
+        "conflicting_evidence": 1,
+        "insufficient_evidence": 5
+      },
+      "citation_integrity": [
+        10,
+        10
+      ],
+      "complete_answers": [
+        7,
+        7
+      ],
+      "correct_reason_abstentions": [
+        7,
+        7
+      ],
+      "false_abstentions": [
+        0,
+        7
+      ],
+      "false_answers": [
+        0,
+        7
+      ],
+      "groups_cited": [
+        10,
+        10
+      ],
+      "groups_in_context": [
+        10,
+        10
+      ],
+      "incomplete_answers": [
+        0,
+        7
+      ],
+      "latency_ms": {
+        "n": 14,
+        "p50": 3.103,
+        "p95": 5.787
+      },
+      "scope_violations_among_completed": [
+        0,
+        14
+      ],
+      "wrong_device_answers": [
+        0,
+        7
+      ]
+    }
+  },
+  "expected_actual_spend_usd": 0,
+  "final_stop": {
+    "case": "shared-two-devices",
+    "category": "operational",
+    "reason": "quota",
+    "stage": "case"
+  },
+  "fixture_sha256": "44a3a4077d45d65e1eb0cbd130b7459bd6d540bfcfe886afabc6d65bc58ef6bf",
+  "independently_verified_billed_total_usd": null,
+  "initial_pilot_successful_prompt_results_unchanged": 11,
+  "model_version": "gemini-3.1-flash-lite",
+  "paired_cases": 14,
+  "partial_cases": [
+    "shared-two-devices"
+  ],
+  "phases": [
+    "hosted-grounding-pilot.json",
+    "hosted-grounding-remaining.json"
+  ],
+  "planned_cases": 21,
+  "provider_429_windows": [
+    {
+      "at_utc": "2026-12-11T04:22:39+00:00",
+      "local_model_attempts_in_rolling_minute": 14,
+      "local_model_reserved_input_tokens_in_rolling_minute": 29209
+    },
+    {
+      "at_utc": "2026-12-11T04:29:47+00:00",
+      "local_model_attempts_in_rolling_minute": 14,
+      "local_model_reserved_input_tokens_in_rolling_minute": 29854
+    }
+  ],
+  "provider_attempts": 33,
+  "quota_after_grounding": {
+    "day_pacific": "2026-12-10",
+    "external_attempts": 0,
+    "limits": {
+      "input_tpm": 250000,
+      "reference": null,
+      "rpd": 500,
+      "rpm": 15,
+      "source": "owner_supplied"
+    },
+    "local_attempts": 175,
+    "model": "gemini-3.1-flash-lite",
+    "remaining": 105,
+    "transition_reserve": 220
+  },
+  "reported_input_tokens": 9380,
+  "reserved_input_tokens": 70128,
+  "schema": "eka-grounding-hosted-combined-r1",
+  "security_stops": 0,
+  "shared_ledger_final_attempts": 347,
+  "shared_ledger_original_rows_verified": 273,
+  "successful_provider_wire_ms": {
+    "n": 29,
+    "p50": 959.0,
+    "p95": 4869.0
+  },
+  "total_milestone_attempts": 74,
+  "unattempted_cases": 6
+}

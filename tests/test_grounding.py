@@ -45,12 +45,13 @@ def test_curated_and_retrieval_evaluate_different_evidence_access():
     assert names["firmware-known"]["cited_documents"] == ["dock-reset-old"]
     assert names["multipart-incomplete"]["correct_abstention"]
     assert names["hidden-conflict"]["false_answer"]
-    assert names["unmodeled-precondition"]["false_answer"]
+    assert names["unmodeled-precondition"]["correct_abstention"]
     assert names["unrecognized-paraphrase"]["false_abstention"]
     for stage in ("dense", "device_rrf"):
         cohort = report["stages"][stage]["structured_local"]
         assert cohort["cases"]["multipart-incomplete"]["complete_answer"]
         assert cohort["cases"]["hidden-conflict"]["correct_abstention"]
+        assert cohort["cases"]["unmodeled-precondition"]["correct_abstention"]
         assert cohort["summary"]["scope_violations_among_completed"] == [0, 21]
 
 
@@ -132,6 +133,37 @@ def test_wrong_firmware_and_mixed_tenant_rows_fail_before_selection(grounding):
                 QueryService(store, embedding, Mock()).answer_from_snapshot(
                     OPERATOR, old_case["question"], "3.4", build, hits, grounded_generation=hook
                 )
+    selector.select.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        "with the service flap removed",
+        "while the conveyor is running",
+        "without line power",
+    ],
+)
+def test_condition_bearing_requests_require_reviewed_applicability(grounding, condition):
+    _, path, embedding, catalog = grounding
+    case = {
+        "question": f"Can I route a Vireo Dock tray {condition}?",
+        "firmware": None,
+        "curated": ["dock-route"],
+    }
+    selector = Mock()
+    with VectorStore(path, read_only=True) as store:
+        build, hits = _retrieve(store, embedding, case, "curated")
+        result = QueryService(store, embedding, Mock()).answer_from_snapshot(
+            OPERATOR,
+            case["question"],
+            None,
+            build,
+            hits,
+            grounded_generation=grounded_generation(catalog, selector),
+        )
+    assert result.abstention_reason == "insufficient_evidence"
+    assert result.claims == result.evidence == ()
     selector.select.assert_not_called()
 
 

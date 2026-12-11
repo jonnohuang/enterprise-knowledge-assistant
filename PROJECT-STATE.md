@@ -1025,3 +1025,48 @@ All 327 locked tests passed, including v1 consumer and new security
 regressions. Deterministic gates, local Chromium demo/replay checks and
 the non-root ARM64 container smoke passed. Readiness runs the new
 grounding evaluator in offline mode.
+
+## EKA 3.4 owner-directed development quota revision
+
+The owner approved per-model quota controls for the dedicated Free-tier
+Gemini project with billing disabled. This replaces the standing
+development aggregate 280-attempt ceiling and fixed pacing. It retains
+`EAEP-2026-12-10-EKA-DEV-STANDING-R1` and its evidence for the next
+consolidated EAEP governance update. The [quota revision and milestone
+results](docs/DEVELOPMENT-MODEL-QUOTAS.md) distinguish current
+owner-supplied limits, historical console evidence and observed runtime
+responses. The other models require current project-console evidence.
+
+The existing shared ledger keeps its historical attempt rows. The
+revision adds per-model Pacific-day requests, rolling RPM and input TPM,
+model-specific start spacing, and configurable external usage. Every
+retry retains a reservation. The earlier 220-attempt estimate is
+charged against each configured model for December 10 Pacific time.
+The authorization, egress and circuit-breaker checks still apply.
+
+The Gemini retrieval pilot and expansion completed all 18 cases with
+41 successful embedding attempts, including only 23 document
+embeddings. Device-aware RRF reached 17/17 required groups and 4/4
+multipart cases versus 16/17 and 3/4 for dense. Wrong-device hits
+fell from 28/85 to 11/85. The accepted hosted index and the first 273
+ledger rows preserved their checksums.
+
+The opt-in grounding path now withholds unconditional excerpts for
+recognized, unreviewed operating conditions. With either retriever,
+this removed the remaining false answer on the accepted grounding
+development set. Conflict visibility and vocabulary coverage still
+require review. Keep dense as the application default and device-aware
+RRF with clause selection disabled as the retrieval challenger.
+
+Real Gemini grounding completed 14/21 curated comparisons. On the
+paired cases, both prompts completed 5/7 answerable cases with 3/8 false
+answers. Structured local grounding completed 7/7 with 0/7 false
+answers. An HTTP 429 interrupted the pilot, which completed after the
+recorded cooldown with all prior successes reused. A second HTTP 429
+stopped expansion with one partial case and six unattempted. Preserve
+that checkpoint and verify current Flash-Lite limits before resuming.
+
+The milestone recorded 41 embedding and 33 generation attempts on the
+existing billing-disabled Free-tier project, with expected spend $0.
+All 341 locked tests and the deterministic gates, browser verification
+and non-root ARM64 container smoke passed.

@@ -5,7 +5,7 @@ import pytest
 from test_api import exchange
 from test_hosted_campaign import http
 
-from eka import sample_demo
+from eka import development, sample_demo
 from eka.api import DemoConfig, create_app
 from eka.sample_demo import SampleRuntime
 
@@ -20,6 +20,7 @@ def test_user_hosted_sample_builds_once_and_answers_with_current_evidence(
     monkeypatch.setenv("EKA_EMBEDDING_DIMENSIONS", "1536")
     monkeypatch.setenv("EKA_GENERATION_MODEL", "gemini-3.5-flash-lite")
     monkeypatch.setattr(sample_demo, "check_curl", lambda: None)
+    monkeypatch.setattr(development, "SAMPLE_INTERVAL_SECONDS", 0)
     requests = []
 
     def wire(url, _credential, data, _deadline):
@@ -46,7 +47,6 @@ def test_user_hosted_sample_builds_once_and_answers_with_current_evidence(
 
     monkeypatch.setattr(sample_demo, "_request", wire)
     runtime = SampleRuntime.from_env()
-    runtime.transport.usage.interval = 0
     db = tmp_path / "sample.db"
     first = runtime.prepare(db)
     assert runtime.prepare(db) == first

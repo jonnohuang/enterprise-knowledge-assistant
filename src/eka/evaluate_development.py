@@ -35,6 +35,7 @@ PAUSE = {
     "model_unavailable",
     "provider_rejected",
     "quota",
+    "quota_unconfigured",
     "security",
 }
 

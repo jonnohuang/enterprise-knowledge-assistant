@@ -5,16 +5,16 @@ import os
 import re
 import sqlite3
 from contextlib import closing, contextmanager
-from datetime import datetime
 from fcntl import LOCK_EX, LOCK_NB, flock
 from pathlib import Path
 from random import uniform
 from stat import S_IMODE
 from subprocess import TimeoutExpired
 from time import monotonic, sleep, time
-from zoneinfo import ZoneInfo
 
 from .campaign import PROFILE, TOP_K, Campaign, Case
+from .development_quota import PACIFIC as PACIFIC
+from .development_quota import REQUEST_BYTES, ProjectQuotas, pacific_day, token_reserve
 from .egress import CampaignFailure, dispatch_guard
 from .embeddings import EmbeddingError, normalize
 from .gemini_http import (
@@ -50,7 +50,8 @@ INSTRUCTION = (
     "IDs, set abstention_reason to null."
 )
 _REASONS = ("insufficient_evidence", "conflicting_evidence", "ambiguous_firmware")
-PACIFIC = ZoneInfo("America/Los_Angeles")
+MAX_ATTEMPTS = 3
+SAMPLE_INTERVAL_SECONDS = 6
 _TRANSIENT = ("unavailable", "timeout", "interrupted")
 _ROUTING_ERRORS = {401: "authentication", 403: "authentication", 404: "model_unavailable"}
 _SCHEMA = """
@@ -69,6 +70,11 @@ CREATE TABLE IF NOT EXISTS development_attempt (
     outcome TEXT NOT NULL DEFAULT 'interrupted'
 );
 CREATE INDEX IF NOT EXISTS development_attempt_day ON development_attempt(day);
+CREATE INDEX IF NOT EXISTS development_attempt_model_started ON development_attempt(model, started);
+CREATE TABLE IF NOT EXISTS development_input_reservation (
+    attempt_id INTEGER PRIMARY KEY REFERENCES development_attempt(id),
+    input_tokens INTEGER NOT NULL CHECK (input_tokens >= 0)
+);
 """
 
 
@@ -119,10 +125,11 @@ def selection_draft(draft, request):
 class DevelopmentUsage:
     """Durable reservations shared by local browser and evaluation processes."""
 
-    def __init__(self, directory, *, daily_limit=280, interval=6.0, require_existing=False):
-        if type(daily_limit) is not int or not 1 <= daily_limit <= 280 or not 0 <= interval <= 6:
-            raise ValueError("Invalid hosted development limits")
-        # Leave 220 attempts of the standing cap for prior traffic on the transition day.
+    def __init__(self, directory, *, sample_daily_limit=None, require_existing=False):
+        if sample_daily_limit is not None and (
+            type(sample_daily_limit) is not int or not 1 <= sample_daily_limit <= 280
+        ):
+            raise ValueError("Invalid hosted sample limit")
         directory = Path(directory)
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         if directory.stat().st_uid != os.getuid() or S_IMODE(directory.stat().st_mode) != 0o700:
@@ -135,8 +142,7 @@ class DevelopmentUsage:
         os.close(descriptor)
         if self.path.stat().st_uid != os.getuid() or S_IMODE(self.path.stat().st_mode) != 0o600:
             raise ValueError("Development usage requires an owner-only file")
-        self.daily_limit = daily_limit
-        self.interval = interval
+        self._sample_daily_limit = sample_daily_limit
         with closing(self.connect()) as db:
             db.executescript(_SCHEMA)
 
@@ -152,31 +158,51 @@ class DevelopmentUsage:
                 raise CampaignFailure("limit") from None
             yield
 
-    def reserve(self, model, method, deadline, guard, *, backoff=0):
+    def _wait_seconds(self, db, model, input_tokens, now):
+        if self._sample_daily_limit is None:
+            return ProjectQuotas.load(self.path.parent).wait_seconds(db, model, input_tokens, now)
+        # The isolated BYOK sample keeps its separate aggregate cap and pacing.
+        used = db.execute(
+            "SELECT COUNT(*) FROM development_attempt WHERE day = ?", (pacific_day(now),)
+        ).fetchone()[0]
+        if used >= self._sample_daily_limit:
+            raise CampaignFailure("exhausted")
+        last_start = db.execute("SELECT MAX(started) FROM development_attempt").fetchone()[0]
+        return max(0, last_start + SAMPLE_INTERVAL_SECONDS - now) if last_start is not None else 0
+
+    def reserve(self, model, method, deadline, guard, *, input_tokens, backoff=0):
+        if monotonic() + backoff >= deadline:
+            raise CampaignFailure("timeout")
+        if backoff:
+            sleep(backoff)
         with closing(self.connect()) as db:
-            last_start = db.execute("SELECT MAX(started) FROM development_attempt").fetchone()[0]
-            delay = backoff
-            if last_start is not None:
-                delay += max(0, last_start + self.interval - time())
-            if monotonic() + delay >= deadline:
-                raise CampaignFailure("timeout")
-            if delay:
+            while monotonic() < deadline:
+                with db:
+                    db.execute("BEGIN IMMEDIATE")
+                    now = time()
+                    delay = self._wait_seconds(db, model, input_tokens, now)
+                    if delay <= 0:
+                        if guard is not None:
+                            guard()
+                        if monotonic() >= deadline:
+                            raise CampaignFailure("timeout")
+                        started = time()
+                        if pacific_day(started) != pacific_day(now):
+                            continue
+                        attempt = db.execute(
+                            """INSERT INTO development_attempt(day, started, model, method)
+                               VALUES (?,?,?,?)""",
+                            (pacific_day(started), started, model, method),
+                        ).lastrowid
+                        db.execute(
+                            "INSERT INTO development_input_reservation VALUES (?, ?)",
+                            (attempt, input_tokens),
+                        )
+                        return attempt
+                if monotonic() + delay >= deadline:
+                    break
                 sleep(delay)
-            if guard is not None:
-                guard()
-            if monotonic() >= deadline:
-                raise CampaignFailure("timeout")
-            day = datetime.now(PACIFIC).date().isoformat()
-            with db:
-                total = db.execute(
-                    "SELECT COUNT(*) FROM development_attempt WHERE day = ?", (day,)
-                ).fetchone()[0]
-                if total >= self.daily_limit:
-                    raise CampaignFailure("exhausted")
-                return db.execute(
-                    "INSERT INTO development_attempt(day, started, model, method) VALUES (?,?,?,?)",
-                    (day, time(), model, method),
-                ).lastrowid
+        raise CampaignFailure("timeout")
 
     def check_circuit(self, model):
         with closing(self.connect()) as db:
@@ -251,11 +277,7 @@ class DevelopmentTransport:
         directory = existing_state or os.environ.get("EKA_DEVELOPMENT_STATE")
         if not directory:
             raise ValueError("EKA_DEVELOPMENT_STATE is required")
-        usage = DevelopmentUsage(
-            directory,
-            daily_limit=int(os.environ.get("EKA_DAILY_ATTEMPTS", "280")),
-            require_existing=existing_state is not None,
-        )
+        usage = DevelopmentUsage(directory, require_existing=True)
 
         def wire(url, data, deadline):
             return _request(url, credential, data, deadline)
@@ -287,14 +309,14 @@ class DevelopmentTransport:
             embedding_profile=self.embedding_profile,
         )
         encoded = json.dumps(data, separators=(",", ":"))
-        if len(encoded) > 12_288:
+        if len(encoded.encode("utf-8")) > REQUEST_BYTES:
             raise CampaignFailure("limit")
 
         # Each retry shares the same overall adapter and application deadline.
         deadline = min(deadline, monotonic() + timeout_seconds)
         with self.usage.exclusive():
             backoff = 0
-            for retry in range(3):
+            for retry in range(MAX_ATTEMPTS):
                 self.usage.check_circuit(request.model)
                 try:
                     return self._attempt(
@@ -308,13 +330,15 @@ class DevelopmentTransport:
                         backoff=backoff,
                     )
                 except CampaignFailure as exc:
-                    if exc.reason not in _TRANSIENT or retry == 2:
+                    if exc.reason not in _TRANSIENT or retry == MAX_ATTEMPTS - 1:
                         raise
                     backoff = uniform(0.5, 1.0) * 2**retry
 
     def _attempt(self, model, method, stage, encoded, deadline, guard, request=None, *, backoff=0):
         try:
-            attempt = self.usage.reserve(model, stage, deadline, guard, backoff=backoff)
+            attempt = self.usage.reserve(
+                model, stage, deadline, guard, input_tokens=token_reserve(encoded), backoff=backoff
+            )
         except IndexUnavailable:
             raise CampaignFailure("index") from None
         started = monotonic()
@@ -350,6 +374,10 @@ class DevelopmentTransport:
             elif isinstance(request, EmbeddingRequest):
                 vector = body["embedding"]["values"]
                 normalize(vector, request.output_dimensionality)
+                usage = body.get("usageMetadata")
+                reported = usage.get("promptTokenCount") if type(usage) is dict else None
+                if type(reported) is int and reported >= 0:
+                    tokens = (reported, None)
                 result = TransportResponse(200, [vector])
             else:
                 diagnostics["check"] = "model_version"

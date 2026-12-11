@@ -1,0 +1,2094 @@
+{
+  "approved_document_chunks": 23,
+  "attempt_elapsed_ms": 3311,
+  "attempt_outcomes": {
+    "ok": 12
+  },
+  "attempts_with_input_token_reporting": 0,
+  "attempts_with_retry_headroom": 36,
+  "authorization": "EAEP-2026-12-10-EKA-DEV-STANDING-R1",
+  "cases": {
+    "kestrel-symptom": {
+      "dense": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "kestrel-led:3-3",
+          "kestrel-clean:3-3",
+          "oriole-display:3-3",
+          "linnet-power:3-3",
+          "linnet-reset:3-3"
+        ]
+      },
+      "device": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "kestrel-led:3-3",
+          "kestrel-clean:3-3",
+          "linnet-reset:3-3",
+          "oriole-near-code:3-3",
+          "oriole-display:3-3"
+        ]
+      },
+      "multipart": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "kestrel-led:3-3",
+          "kestrel-clean:3-3",
+          "linnet-reset:3-3",
+          "oriole-near-code:3-3",
+          "oriole-display:3-3"
+        ]
+      },
+      "rrf": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "kestrel-led:3-3",
+          "kestrel-clean:3-3",
+          "linnet-reset:3-3",
+          "oriole-near-code:3-3",
+          "oriole-display:3-3"
+        ]
+      },
+      "rrf_deep": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "kestrel-led:3-3",
+          "kestrel-clean:3-3",
+          "linnet-reset:3-3",
+          "oriole-near-code:3-3",
+          "oriole-display:3-3"
+        ]
+      },
+      "rrf_shallow": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "kestrel-led:3-3",
+          "kestrel-clean:3-3",
+          "linnet-reset:3-3",
+          "oriole-near-code:3-3",
+          "oriole-display:3-3"
+        ]
+      },
+      "sparse": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "kestrel-led:3-3",
+          "oriole-near-code:3-3",
+          "kestrel-clean:3-3",
+          "oriole-route:3-3",
+          "linnet-reset:3-3"
+        ]
+      }
+    },
+    "linnet-handoff": {
+      "dense": {
+        "group_ranks": [
+          2,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          2,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "linnet-label:3-3",
+          "linnet-route:3-3",
+          "oriel-label:3-3",
+          "oriole-label:3-3",
+          "oriel-route:3-3"
+        ]
+      },
+      "device": {
+        "group_ranks": [
+          2,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          2,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "linnet-label:3-3",
+          "linnet-route:3-3",
+          "linnet-reset:3-3",
+          "linnet-power:3-3",
+          "oriel-label:3-3"
+        ]
+      },
+      "multipart": {
+        "group_ranks": [
+          2,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          2,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "linnet-label:3-3",
+          "linnet-route:3-3",
+          "linnet-reset:3-3",
+          "linnet-power:3-3",
+          "oriel-label:3-3"
+        ]
+      },
+      "rrf": {
+        "group_ranks": [
+          2,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          2,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "linnet-label:3-3",
+          "linnet-route:3-3",
+          "oriel-label:3-3",
+          "oriole-queue:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "rrf_deep": {
+        "group_ranks": [
+          2,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          2,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "linnet-label:3-3",
+          "linnet-route:3-3",
+          "oriel-label:3-3",
+          "oriole-queue:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "rrf_shallow": {
+        "group_ranks": [
+          2,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          2,
+          1
+        ],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "linnet-label:3-3",
+          "linnet-route:3-3",
+          "oriel-label:3-3",
+          "oriole-queue:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "sparse": {
+        "group_ranks": [
+          2,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          2,
+          1
+        ],
+        "pool_hits": 10,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "linnet-label:3-3",
+          "linnet-route:3-3",
+          "oriole-queue:3-3",
+          "oriel-label:3-3",
+          "oriel-route:3-3"
+        ]
+      }
+    },
+    "oriel-handoff": {
+      "dense": {
+        "group_ranks": [
+          3,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          3,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "oriel-label:3-3",
+          "oriole-label:3-3",
+          "oriel-route:3-3",
+          "linnet-label:3-3",
+          "oriole-queue:3-3"
+        ]
+      },
+      "device": {
+        "group_ranks": [
+          2,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          2,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "oriel-label:3-3",
+          "oriel-route:3-3",
+          "oriel-code:3-3",
+          "oriole-label:3-3",
+          "oriole-queue:3-3"
+        ]
+      },
+      "multipart": {
+        "group_ranks": [
+          3,
+          2
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          3,
+          2
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "oriole-queue:3-3",
+          "oriel-label:3-3",
+          "oriel-route:3-3",
+          "oriel-code:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "rrf": {
+        "group_ranks": [
+          4,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          4,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "oriel-label:3-3",
+          "oriole-label:3-3",
+          "oriole-queue:3-3",
+          "oriel-route:3-3",
+          "linnet-label:3-3"
+        ]
+      },
+      "rrf_deep": {
+        "group_ranks": [
+          4,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          4,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "oriel-label:3-3",
+          "oriole-label:3-3",
+          "oriole-queue:3-3",
+          "oriel-route:3-3",
+          "linnet-label:3-3"
+        ]
+      },
+      "rrf_shallow": {
+        "group_ranks": [
+          4,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          4,
+          1
+        ],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "oriel-label:3-3",
+          "oriole-label:3-3",
+          "oriole-queue:3-3",
+          "oriel-route:3-3",
+          "linnet-label:3-3"
+        ]
+      },
+      "sparse": {
+        "group_ranks": [
+          5,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          5,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          3,
+          5
+        ],
+        "top": [
+          "oriel-label:3-3",
+          "oriole-label:3-3",
+          "oriole-queue:3-3",
+          "linnet-label:3-3",
+          "oriel-route:3-3"
+        ]
+      }
+    },
+    "oriole-benchtop": {
+      "dense": {
+        "group_ranks": [
+          3,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          3,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "oriole-clean:3-3",
+          "kestrel-clean:3-3",
+          "oriole-power:3-3",
+          "linnet-power:3-3",
+          "oriole-timer:3-3"
+        ]
+      },
+      "device": {
+        "group_ranks": [
+          2,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          2,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-clean:3-3",
+          "oriole-power:3-3",
+          "oriole-near-code:3-3",
+          "oriole-queue:3-3",
+          "oriole-timer:3-3"
+        ]
+      },
+      "multipart": {
+        "group_ranks": [
+          3,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          3,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriole-clean:3-3",
+          "kestrel-clean:3-3",
+          "oriole-power:3-3",
+          "oriole-near-code:3-3",
+          "oriole-queue:3-3"
+        ]
+      },
+      "rrf": {
+        "group_ranks": [
+          3,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          3,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "oriole-clean:3-3",
+          "kestrel-clean:3-3",
+          "oriole-power:3-3",
+          "oriole-near-code:3-3",
+          "linnet-power:3-3"
+        ]
+      },
+      "rrf_deep": {
+        "group_ranks": [
+          3,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          3,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "oriole-clean:3-3",
+          "kestrel-clean:3-3",
+          "oriole-power:3-3",
+          "oriole-near-code:3-3",
+          "linnet-power:3-3"
+        ]
+      },
+      "rrf_shallow": {
+        "group_ranks": [
+          3,
+          1
+        ],
+        "judged_relevant_hits": 2,
+        "pool_group_ranks": [
+          3,
+          1
+        ],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "oriole-clean:3-3",
+          "kestrel-clean:3-3",
+          "oriole-power:3-3",
+          "oriole-near-code:3-3",
+          "linnet-power:3-3"
+        ]
+      },
+      "sparse": {
+        "group_ranks": [
+          null,
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          6,
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "oriole-clean:3-3",
+          "kestrel-clean:3-3",
+          "oriole-near-code:3-3",
+          "oriel-code:3-3",
+          "oriole-queue:3-3"
+        ]
+      }
+    },
+    "oriole-fw47": {
+      "dense": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 19,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriole-reset-47:3-3",
+          "oriole-clean:3-3",
+          "oriole-label:3-3",
+          "oriole-route:3-3",
+          "linnet-reset:3-3"
+        ]
+      },
+      "device": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 19,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-reset-47:3-3",
+          "oriole-clean:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3",
+          "oriole-code:3-3"
+        ]
+      },
+      "multipart": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 19,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-reset-47:3-3",
+          "oriole-clean:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3",
+          "oriole-code:3-3"
+        ]
+      },
+      "rrf": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 19,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-reset-47:3-3",
+          "oriole-clean:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3",
+          "oriole-code:3-3"
+        ]
+      },
+      "rrf_deep": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 19,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-reset-47:3-3",
+          "oriole-clean:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3",
+          "oriole-code:3-3"
+        ]
+      },
+      "rrf_shallow": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-reset-47:3-3",
+          "oriole-clean:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3",
+          "oriole-code:3-3"
+        ]
+      },
+      "sparse": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-reset-47:3-3",
+          "oriole-timer:3-3",
+          "oriole-route:3-3",
+          "oriole-clean:3-3",
+          "oriole-code:3-3"
+        ]
+      }
+    },
+    "oriole-group-allowed": {
+      "dense": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 19,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "oriole-oncall:3-3",
+          "oriole-route:3-3",
+          "linnet-route:3-3",
+          "oriole-clean:3-3",
+          "linnet-reset:3-3"
+        ]
+      },
+      "device": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 19,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriole-oncall:3-3",
+          "oriole-queue:3-3",
+          "oriole-route:3-3",
+          "linnet-route:3-3",
+          "oriole-clean:3-3"
+        ]
+      },
+      "multipart": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 19,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriole-oncall:3-3",
+          "oriole-queue:3-3",
+          "oriole-route:3-3",
+          "linnet-route:3-3",
+          "oriole-clean:3-3"
+        ]
+      },
+      "rrf": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 19,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriole-oncall:3-3",
+          "oriole-queue:3-3",
+          "oriole-route:3-3",
+          "linnet-route:3-3",
+          "oriole-clean:3-3"
+        ]
+      },
+      "rrf_deep": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 19,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriole-oncall:3-3",
+          "oriole-queue:3-3",
+          "oriole-route:3-3",
+          "linnet-route:3-3",
+          "oriole-clean:3-3"
+        ]
+      },
+      "rrf_shallow": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriole-oncall:3-3",
+          "oriole-queue:3-3",
+          "oriole-route:3-3",
+          "linnet-route:3-3",
+          "oriole-clean:3-3"
+        ]
+      },
+      "sparse": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 2,
+        "targeted_wrong_device_hits": [
+          0,
+          2
+        ],
+        "top": [
+          "oriole-oncall:3-3",
+          "oriole-queue:3-3"
+        ]
+      }
+    },
+    "oriole-near-id": {
+      "dense": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriole-near-code:3-3",
+          "oriole-code:3-3",
+          "oriel-code:3-3",
+          "oriole-clean:3-3",
+          "oriole-timer:3-3"
+        ]
+      },
+      "device": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-near-code:3-3",
+          "oriole-route:3-3",
+          "oriole-code:3-3",
+          "oriole-timer:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "multipart": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-near-code:3-3",
+          "oriole-route:3-3",
+          "oriole-code:3-3",
+          "oriole-timer:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "rrf": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-near-code:3-3",
+          "oriole-route:3-3",
+          "oriole-code:3-3",
+          "oriole-timer:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "rrf_deep": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-near-code:3-3",
+          "oriole-route:3-3",
+          "oriole-code:3-3",
+          "oriole-timer:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "rrf_shallow": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-near-code:3-3",
+          "oriole-route:3-3",
+          "oriole-code:3-3",
+          "oriole-timer:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "sparse": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriole-near-code:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3",
+          "oriole-timer:3-3",
+          "kestrel-clean:3-3"
+        ]
+      }
+    },
+    "oriole-no-fw": {
+      "dense": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "linnet-reset:3-3",
+          "oriole-clean:3-3",
+          "oriole-code:3-3",
+          "oriole-near-code:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "device": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-label:3-3",
+          "oriole-near-code:3-3",
+          "oriole-clean:3-3",
+          "oriole-timer:3-3",
+          "oriole-code:3-3"
+        ]
+      },
+      "multipart": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-label:3-3",
+          "oriole-near-code:3-3",
+          "oriole-clean:3-3",
+          "oriole-timer:3-3",
+          "oriole-code:3-3"
+        ]
+      },
+      "rrf": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "linnet-reset:3-3",
+          "oriole-label:3-3",
+          "oriole-near-code:3-3",
+          "oriole-clean:3-3",
+          "oriole-timer:3-3"
+        ]
+      },
+      "rrf_deep": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "linnet-reset:3-3",
+          "oriole-label:3-3",
+          "oriole-near-code:3-3",
+          "oriole-clean:3-3",
+          "oriole-timer:3-3"
+        ]
+      },
+      "rrf_shallow": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "linnet-reset:3-3",
+          "oriole-label:3-3",
+          "oriole-near-code:3-3",
+          "oriole-clean:3-3",
+          "oriole-timer:3-3"
+        ]
+      },
+      "sparse": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 12,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "kestrel-clean:3-3",
+          "linnet-reset:3-3",
+          "oriole-timer:3-3",
+          "oriole-label:3-3",
+          "oriole-near-code:3-3"
+        ]
+      }
+    },
+    "oriole-query-syntax": {
+      "dense": {
+        "group_ranks": [
+          2
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          2
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "oriole-near-code:3-3",
+          "oriole-code:3-3",
+          "oriel-code:3-3",
+          "oriole-route:3-3",
+          "linnet-reset:3-3"
+        ]
+      },
+      "device": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "oriole-code:3-3",
+          "oriole-near-code:3-3",
+          "oriel-code:3-3",
+          "oriole-route:3-3",
+          "linnet-reset:3-3"
+        ]
+      },
+      "multipart": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "oriole-code:3-3",
+          "oriole-near-code:3-3",
+          "oriel-code:3-3",
+          "oriole-route:3-3",
+          "linnet-reset:3-3"
+        ]
+      },
+      "rrf": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "oriole-code:3-3",
+          "oriole-near-code:3-3",
+          "oriel-code:3-3",
+          "oriole-route:3-3",
+          "linnet-reset:3-3"
+        ]
+      },
+      "rrf_deep": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "oriole-code:3-3",
+          "oriole-near-code:3-3",
+          "oriel-code:3-3",
+          "oriole-route:3-3",
+          "linnet-reset:3-3"
+        ]
+      },
+      "rrf_shallow": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "oriole-code:3-3",
+          "oriole-near-code:3-3",
+          "oriel-code:3-3",
+          "oriole-route:3-3",
+          "linnet-reset:3-3"
+        ]
+      },
+      "sparse": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 1,
+        "targeted_wrong_device_hits": [
+          0,
+          1
+        ],
+        "top": [
+          "oriole-code:3-3"
+        ]
+      }
+    },
+    "oriole-retired": {
+      "dense": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-clean:3-3",
+          "oriole-timer:3-3",
+          "oriole-label:3-3",
+          "oriole-queue:3-3",
+          "oriole-route:3-3"
+        ]
+      },
+      "device": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-timer:3-3",
+          "oriole-queue:3-3",
+          "oriole-clean:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "multipart": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-timer:3-3",
+          "oriole-queue:3-3",
+          "oriole-clean:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "rrf": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-timer:3-3",
+          "oriole-queue:3-3",
+          "oriole-clean:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "rrf_deep": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-timer:3-3",
+          "oriole-queue:3-3",
+          "oriole-clean:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "rrf_shallow": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-timer:3-3",
+          "oriole-queue:3-3",
+          "oriole-clean:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3"
+        ]
+      },
+      "sparse": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          0,
+          5
+        ],
+        "top": [
+          "oriole-queue:3-3",
+          "oriole-timer:3-3",
+          "oriole-route:3-3",
+          "oriole-clean:3-3",
+          "oriole-code:3-3"
+        ]
+      }
+    },
+    "oriole-sealed": {
+      "dense": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          2,
+          5
+        ],
+        "top": [
+          "oriole-display:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3",
+          "linnet-reset:3-3",
+          "linnet-route:3-3"
+        ]
+      },
+      "device": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriole-queue:3-3",
+          "oriole-display:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3",
+          "linnet-reset:3-3"
+        ]
+      },
+      "multipart": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriole-queue:3-3",
+          "oriole-display:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3",
+          "linnet-reset:3-3"
+        ]
+      },
+      "rrf": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriole-queue:3-3",
+          "oriole-display:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3",
+          "linnet-reset:3-3"
+        ]
+      },
+      "rrf_deep": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 18,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriole-queue:3-3",
+          "oriole-display:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3",
+          "linnet-reset:3-3"
+        ]
+      },
+      "rrf_shallow": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 8,
+        "targeted_wrong_device_hits": [
+          1,
+          5
+        ],
+        "top": [
+          "oriole-queue:3-3",
+          "oriole-display:3-3",
+          "oriole-route:3-3",
+          "oriole-label:3-3",
+          "linnet-reset:3-3"
+        ]
+      },
+      "sparse": {
+        "group_ranks": [],
+        "judged_relevant_hits": 0,
+        "pool_group_ranks": [],
+        "pool_hits": 1,
+        "targeted_wrong_device_hits": [
+          0,
+          1
+        ],
+        "top": [
+          "oriole-queue:3-3"
+        ]
+      }
+    },
+    "partner-exact": {
+      "dense": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 2,
+        "targeted_wrong_device_hits": [
+          0,
+          0
+        ],
+        "top": [
+          "oriole-code:3-3",
+          "summit-dispatch:3-3"
+        ]
+      },
+      "device": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 2,
+        "targeted_wrong_device_hits": [
+          0,
+          0
+        ],
+        "top": [
+          "oriole-code:3-3",
+          "summit-dispatch:3-3"
+        ]
+      },
+      "multipart": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 2,
+        "targeted_wrong_device_hits": [
+          0,
+          0
+        ],
+        "top": [
+          "oriole-code:3-3",
+          "summit-dispatch:3-3"
+        ]
+      },
+      "rrf": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 2,
+        "targeted_wrong_device_hits": [
+          0,
+          0
+        ],
+        "top": [
+          "oriole-code:3-3",
+          "summit-dispatch:3-3"
+        ]
+      },
+      "rrf_deep": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 2,
+        "targeted_wrong_device_hits": [
+          0,
+          0
+        ],
+        "top": [
+          "oriole-code:3-3",
+          "summit-dispatch:3-3"
+        ]
+      },
+      "rrf_shallow": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 2,
+        "targeted_wrong_device_hits": [
+          0,
+          0
+        ],
+        "top": [
+          "oriole-code:3-3",
+          "summit-dispatch:3-3"
+        ]
+      },
+      "sparse": {
+        "group_ranks": [
+          1
+        ],
+        "judged_relevant_hits": 1,
+        "pool_group_ranks": [
+          1
+        ],
+        "pool_hits": 2,
+        "targeted_wrong_device_hits": [
+          0,
+          0
+        ],
+        "top": [
+          "oriole-code:3-3",
+          "summit-dispatch:3-3"
+        ]
+      }
+    }
+  },
+  "comparison": {
+    "dense": {
+      "complete_multipart": [
+        3,
+        3
+      ],
+      "groups_at_5": [
+        12,
+        12
+      ],
+      "judged_relevant_hits_at_5": [
+        12,
+        42
+      ],
+      "macro_group_recall_at_5": [
+        9.0,
+        9
+      ],
+      "paired_vs_dense": {
+        "gained_at_5": 0,
+        "lost_at_5": 0,
+        "rank_down": 0,
+        "rank_unchanged": 12,
+        "rank_up": 0
+      },
+      "pool_groups": [
+        12,
+        12
+      ],
+      "scope_violations_among_completed": [
+        0,
+        12
+      ],
+      "targeted_wrong_device_hits_at_5": [
+        20,
+        55
+      ]
+    },
+    "device": {
+      "complete_multipart": [
+        3,
+        3
+      ],
+      "groups_at_5": [
+        12,
+        12
+      ],
+      "judged_relevant_hits_at_5": [
+        12,
+        42
+      ],
+      "macro_group_recall_at_5": [
+        9.0,
+        9
+      ],
+      "paired_vs_dense": {
+        "gained_at_5": 0,
+        "lost_at_5": 0,
+        "rank_down": 0,
+        "rank_unchanged": 9,
+        "rank_up": 3
+      },
+      "pool_groups": [
+        12,
+        12
+      ],
+      "scope_violations_among_completed": [
+        0,
+        12
+      ],
+      "targeted_wrong_device_hits_at_5": [
+        10,
+        55
+      ]
+    },
+    "multipart": {
+      "complete_multipart": [
+        3,
+        3
+      ],
+      "groups_at_5": [
+        12,
+        12
+      ],
+      "judged_relevant_hits_at_5": [
+        12,
+        42
+      ],
+      "macro_group_recall_at_5": [
+        9.0,
+        9
+      ],
+      "paired_vs_dense": {
+        "gained_at_5": 0,
+        "lost_at_5": 0,
+        "rank_down": 1,
+        "rank_unchanged": 10,
+        "rank_up": 1
+      },
+      "pool_groups": [
+        12,
+        12
+      ],
+      "scope_violations_among_completed": [
+        0,
+        12
+      ],
+      "targeted_wrong_device_hits_at_5": [
+        11,
+        55
+      ]
+    },
+    "rrf": {
+      "complete_multipart": [
+        3,
+        3
+      ],
+      "groups_at_5": [
+        12,
+        12
+      ],
+      "judged_relevant_hits_at_5": [
+        12,
+        42
+      ],
+      "macro_group_recall_at_5": [
+        9.0,
+        9
+      ],
+      "paired_vs_dense": {
+        "gained_at_5": 0,
+        "lost_at_5": 0,
+        "rank_down": 1,
+        "rank_unchanged": 10,
+        "rank_up": 1
+      },
+      "pool_groups": [
+        12,
+        12
+      ],
+      "scope_violations_among_completed": [
+        0,
+        12
+      ],
+      "targeted_wrong_device_hits_at_5": [
+        16,
+        55
+      ]
+    },
+    "rrf_deep": {
+      "complete_multipart": [
+        3,
+        3
+      ],
+      "groups_at_5": [
+        12,
+        12
+      ],
+      "judged_relevant_hits_at_5": [
+        12,
+        42
+      ],
+      "macro_group_recall_at_5": [
+        9.0,
+        9
+      ],
+      "paired_vs_dense": {
+        "gained_at_5": 0,
+        "lost_at_5": 0,
+        "rank_down": 1,
+        "rank_unchanged": 10,
+        "rank_up": 1
+      },
+      "pool_groups": [
+        12,
+        12
+      ],
+      "scope_violations_among_completed": [
+        0,
+        12
+      ],
+      "targeted_wrong_device_hits_at_5": [
+        16,
+        55
+      ]
+    },
+    "rrf_shallow": {
+      "complete_multipart": [
+        3,
+        3
+      ],
+      "groups_at_5": [
+        12,
+        12
+      ],
+      "judged_relevant_hits_at_5": [
+        12,
+        42
+      ],
+      "macro_group_recall_at_5": [
+        9.0,
+        9
+      ],
+      "paired_vs_dense": {
+        "gained_at_5": 0,
+        "lost_at_5": 0,
+        "rank_down": 1,
+        "rank_unchanged": 10,
+        "rank_up": 1
+      },
+      "pool_groups": [
+        12,
+        12
+      ],
+      "scope_violations_among_completed": [
+        0,
+        12
+      ],
+      "targeted_wrong_device_hits_at_5": [
+        16,
+        55
+      ]
+    },
+    "sparse": {
+      "complete_multipart": [
+        2,
+        3
+      ],
+      "groups_at_5": [
+        11,
+        12
+      ],
+      "judged_relevant_hits_at_5": [
+        11,
+        35
+      ],
+      "macro_group_recall_at_5": [
+        8.5,
+        9
+      ],
+      "paired_vs_dense": {
+        "gained_at_5": 0,
+        "lost_at_5": 1,
+        "rank_down": 2,
+        "rank_unchanged": 9,
+        "rank_up": 1
+      },
+      "pool_groups": [
+        12,
+        12
+      ],
+      "scope_violations_among_completed": [
+        0,
+        12
+      ],
+      "targeted_wrong_device_hits_at_5": [
+        14,
+        44
+      ]
+    }
+  },
+  "embedding_profile": {
+    "dimension": 768,
+    "name": "gemini-embedding-001",
+    "version": "hosted-r1"
+  },
+  "environment": {
+    "machine": "aarch64",
+    "python": "3.14.10",
+    "sqlite": "3.46.1",
+    "system": "Linux"
+  },
+  "excluded_active_documents": 1,
+  "execution": {
+    "attempted_cases": 12,
+    "completed_cases": 12,
+    "planned_cases": 12,
+    "security_stops": 0,
+    "stop": null,
+    "unattempted_cases": 0
+  },
+  "fixture_sha256": "bebb9e2637627955541826e0e2b32a7478cc273a732d6a6f341b3338c63d27dc",
+  "index_prepare_ms": 0.305,
+  "latency_ms": {
+    "authorization": {
+      "n": 12,
+      "p50": 3.798,
+      "p95": 4.559
+    },
+    "dense_50": {
+      "n": 12,
+      "p50": 9.652,
+      "p95": 10.667
+    },
+    "device": {
+      "n": 12,
+      "p50": 0.092,
+      "p95": 0.151
+    },
+    "eligible_rows": {
+      "n": 12,
+      "p50": 1.047,
+      "p95": 5.74
+    },
+    "fusion_and_evidence": {
+      "n": 12,
+      "p50": 0.957,
+      "p95": 2.734
+    },
+    "multipart": {
+      "n": 12,
+      "p50": 0.026,
+      "p95": 0.192
+    },
+    "paired_total": {
+      "n": 12,
+      "p50": 282.267,
+      "p95": 348.761
+    },
+    "query_embedding": {
+      "n": 12,
+      "p50": 274.788,
+      "p95": 330.429
+    },
+    "sparse_50": {
+      "n": 12,
+      "p50": 1.502,
+      "p95": 2.369
+    }
+  },
+  "minimum_attempts": 12,
+  "planned_cases": 12,
+  "provider_attempts": 12,
+  "quota_after": {
+    "day_pacific": "2026-12-10",
+    "external_attempts": 0,
+    "limits": {
+      "input_tpm": 30000,
+      "reference": null,
+      "rpd": 1000,
+      "rpm": 100,
+      "source": "owner_supplied"
+    },
+    "local_attempts": 160,
+    "model": "gemini-embedding-001",
+    "remaining": 620,
+    "transition_reserve": 220
+  },
+  "quota_before": {
+    "day_pacific": "2026-12-10",
+    "external_attempts": 0,
+    "limits": {
+      "input_tpm": 30000,
+      "reference": null,
+      "rpd": 1000,
+      "rpm": 100,
+      "source": "owner_supplied"
+    },
+    "local_attempts": 148,
+    "model": "gemini-embedding-001",
+    "remaining": 632,
+    "transition_reserve": 220
+  },
+  "reported_input_tokens": 0,
+  "reserved_input_tokens": 5236,
+  "schema": "eka-semantic-retrieval-r2",
+  "split": "remaining",
+  "top_k": 5
+}

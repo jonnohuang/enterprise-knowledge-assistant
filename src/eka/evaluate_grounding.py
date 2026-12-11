@@ -4,6 +4,7 @@ import argparse
 import json
 import re
 from collections import Counter
+from contextlib import nullcontext
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -184,7 +185,7 @@ def _score(store, case, stage, build, hits, result):
     }
 
 
-def _run_case(store, embedding, case, stage, mode, catalog):
+def _run_case(store, embedding, case, stage, mode, catalog, *, transport=None):
     start = perf_counter_ns()
     build, hits = _retrieve(store, embedding, case, stage)
     rows = store.revalidate(
@@ -194,21 +195,40 @@ def _run_case(store, embedding, case, stage, mode, catalog):
     policy = SyntheticEgressPolicy(
         questions=frozenset({request.question}), generation_requests=frozenset({request})
     )
-    instruction = GROUNDING_INSTRUCTION if mode == "revised_prompt_mock" else INSTRUCTION
-    generator = GeminiGeneration(_mock_transport, policy, instruction)
+    instruction = GROUNDING_INSTRUCTION if mode.startswith("revised_prompt") else INSTRUCTION
+    generator = GeminiGeneration(transport or _mock_transport, policy, instruction)
     grounding = (
         grounded_generation(catalog, LocalSelector(), trusted_device=case["trusted_device"])
         if mode == "structured_local"
         else None
     )
-    result = QueryService(store, embedding, generator).answer_from_snapshot(
-        PRINCIPAL,
-        request.question,
-        request.firmware,
-        build,
-        rows,
-        grounded_generation=grounding,
-    )
+    scope = nullcontext()
+    if transport is not None:
+        from .semantic_hosted import _dispatch
+
+        def guard():
+            try:
+                current = store.revalidate(
+                    PRINCIPAL,
+                    build,
+                    tuple(row["evidence_id"] for row in rows),
+                    firmware=request.firmware,
+                )
+            except EvidenceUnavailable:
+                raise CampaignFailure("security") from None
+            if current != rows:
+                raise CampaignFailure("security")
+
+        scope = _dispatch(guard)
+    with scope:
+        result = QueryService(store, embedding, generator).answer_from_snapshot(
+            PRINCIPAL,
+            request.question,
+            request.firmware,
+            build,
+            rows,
+            grounded_generation=grounding,
+        )
     scores = _score(store, case, stage, build, rows, result)
     return scores, perf_counter_ns() - start
 
@@ -310,7 +330,25 @@ def evaluate(root=FIXTURES):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
+    parser.add_argument(
+        "--gemini",
+        choices=(
+            "pilot",
+            "remaining",
+        ),
+    )
+    parser.add_argument("--report", type=Path, help="Private checkpoint file for a Gemini run")
+    args = parser.parse_args()
+    if args.gemini:
+        if args.report is None:
+            parser.error("--gemini requires a private --report checkpoint")
+        from .grounding_hosted import hosted_grounding
+
+        report = hosted_grounding(args.gemini, args.report)
+        print(json.dumps(report, indent=2, sort_keys=True))
+        return int(report["execution"]["stop"] is not None)
+    if args.report is not None:
+        parser.error("--report is only used for --gemini")
     report = evaluate()
     print(json.dumps(report, indent=2, sort_keys=True))
     return int(

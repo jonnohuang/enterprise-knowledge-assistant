@@ -14,7 +14,7 @@ from eka.campaign_transport import CampaignTransport, UsageLedger
 from eka.development import MODELS, DevelopmentRuntime, DevelopmentTransport, DevelopmentUsage
 from eka.egress import CampaignFailure, dispatch_guard
 from eka.evaluate_hosted import mock_wire
-from eka.hosted import EMBEDDING_PROFILE, EmbeddingRequest, provider_deadline
+from eka.hosted import EMBEDDING_PROFILE, GENERATION_MODEL, EmbeddingRequest, provider_deadline
 
 
 def attempts(usage):
@@ -76,8 +76,8 @@ def completed_index(tmp_path_factory):
 def test_normal_http_flow_uses_two_calls_and_authorized_excerpts(completed_index, tmp_path):
     index, catalog = completed_index
     initial = index.read_bytes()
-    usage = DevelopmentUsage(tmp_path, interval=0)
-    runtime = DevelopmentRuntime(DevelopmentTransport(usage, success, MODELS[0]), catalog)
+    usage = DevelopmentUsage(tmp_path)
+    runtime = DevelopmentRuntime(DevelopmentTransport(usage, success, GENERATION_MODEL), catalog)
     config = DemoConfig(
         "test", index, "aster-operator", secrets.token_urlsafe(), provider="gemini-development"
     )
@@ -142,9 +142,12 @@ def embedding_scope():
 def test_transient_retries_and_persisted_circuit(tmp_path, embedding_scope, monkeypatch):
     request, fences = embedding_scope
     waits = []
+    wall, start = development.time(), monotonic()
     monkeypatch.setattr(development, "uniform", lambda low, high: high)
     monkeypatch.setattr(development, "sleep", waits.append)
-    usage = DevelopmentUsage(tmp_path, interval=0)
+    monkeypatch.setattr(development, "time", lambda: wall + sum(waits))
+    monkeypatch.setattr(development, "monotonic", lambda: start + sum(waits))
+    usage = DevelopmentUsage(tmp_path)
     transport = DevelopmentTransport(usage, lambda *args: (503, b""), MODELS[0])
     with pytest.raises(CampaignFailure, match="Hosted") as stopped:
         transport(request, timeout_seconds=5)
@@ -153,7 +156,7 @@ def test_transient_retries_and_persisted_circuit(tmp_path, embedding_scope, monk
     assert len(fences) == 3
     assert attempts(usage) == [("embedContent", 503, "unavailable")] * 3
 
-    restarted = DevelopmentTransport(DevelopmentUsage(tmp_path, interval=0), success, MODELS[0])
+    restarted = DevelopmentTransport(DevelopmentUsage(tmp_path), success, MODELS[0])
     with pytest.raises(CampaignFailure) as opened:
         restarted(request, timeout_seconds=5)
     assert opened.value.reason == "circuit_open"
@@ -163,7 +166,7 @@ def test_transient_retries_and_persisted_circuit(tmp_path, embedding_scope, monk
 @pytest.mark.parametrize(("status", "reason"), [(401, "authentication"), (429, "quota")])
 def test_permanent_provider_errors_are_not_retried(tmp_path, embedding_scope, status, reason):
     request, _ = embedding_scope
-    usage = DevelopmentUsage(tmp_path, interval=0)
+    usage = DevelopmentUsage(tmp_path)
     transport = DevelopmentTransport(usage, lambda *args: (status, b""), MODELS[0])
     with pytest.raises(CampaignFailure) as failure:
         transport(request, timeout_seconds=5)
@@ -173,11 +176,11 @@ def test_permanent_provider_errors_are_not_retried(tmp_path, embedding_scope, st
 
 def test_usage_cap_and_parallel_rejection_survive_restart(tmp_path, embedding_scope):
     request, _ = embedding_scope
-    usage = DevelopmentUsage(tmp_path, interval=0, daily_limit=1)
+    usage = DevelopmentUsage(tmp_path, sample_daily_limit=1)
     transport = DevelopmentTransport(usage, success, MODELS[0])
     assert transport(request, timeout_seconds=5).status == 200
     restarted = DevelopmentTransport(
-        DevelopmentUsage(tmp_path, interval=0, daily_limit=1), success, MODELS[0]
+        DevelopmentUsage(tmp_path, sample_daily_limit=1), success, MODELS[0]
     )
     with usage.exclusive(), pytest.raises(CampaignFailure) as concurrent:
         restarted(request, timeout_seconds=5)
@@ -190,7 +193,7 @@ def test_usage_cap_and_parallel_rejection_survive_restart(tmp_path, embedding_sc
 
 def test_evaluation_resumes_without_repeating_successes(completed_index, tmp_path, monkeypatch):
     index, catalog = completed_index
-    usage = DevelopmentUsage(tmp_path, interval=0)
+    usage = DevelopmentUsage(tmp_path)
     runtime = DevelopmentRuntime(DevelopmentTransport(usage, success, MODELS[0]), catalog)
     visited = []
     first, second, *_ = evaluate_development.PILOT

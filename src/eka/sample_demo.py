@@ -87,7 +87,9 @@ class SampleRuntime(DevelopmentRuntime):
         if not directory:
             raise ValueError("EKA_DEVELOPMENT_STATE is required")
         check_curl()
-        usage = DevelopmentUsage(directory, daily_limit=int(os.getenv("EKA_DAILY_ATTEMPTS", "60")))
+        usage = DevelopmentUsage(
+            directory, sample_daily_limit=int(os.getenv("EKA_DAILY_ATTEMPTS", "60"))
+        )
 
         def wire(url, data, deadline):
             return _request(url, credential, data, deadline)

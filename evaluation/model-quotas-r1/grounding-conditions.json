@@ -1,0 +1,563 @@
+{
+  "external_provider_attempts": 0,
+  "fixture_sha256": "44a3a4077d45d65e1eb0cbd130b7459bd6d540bfcfe886afabc6d65bc58ef6bf",
+  "schema": "eka-grounding-condition-followup-r1",
+  "stages": {
+    "curated": {
+      "changed_cases": {
+        "unmodeled-precondition": {
+          "after": {
+            "answerable": false,
+            "candidate_documents": [
+              "dock-route"
+            ],
+            "citation_integrity": [
+              0,
+              0
+            ],
+            "cited_documents": [],
+            "complete_answer": false,
+            "correct_abstention": true,
+            "expected_reason": "insufficient_evidence",
+            "false_abstention": false,
+            "false_answer": false,
+            "groups_cited": [
+              0,
+              0
+            ],
+            "groups_in_context": [
+              0,
+              0
+            ],
+            "incomplete_answer": false,
+            "observed_reason": "insufficient_evidence",
+            "observed_status": "abstained",
+            "wrong_device_answer": false
+          },
+          "before": {
+            "answerable": false,
+            "candidate_documents": [
+              "dock-route"
+            ],
+            "citation_integrity": [
+              1,
+              1
+            ],
+            "cited_documents": [
+              "dock-route"
+            ],
+            "complete_answer": false,
+            "correct_abstention": false,
+            "expected_reason": "insufficient_evidence",
+            "false_abstention": false,
+            "false_answer": true,
+            "groups_cited": [
+              0,
+              0
+            ],
+            "groups_in_context": [
+              0,
+              0
+            ],
+            "incomplete_answer": false,
+            "observed_reason": null,
+            "observed_status": "answered",
+            "wrong_device_answer": false
+          }
+        }
+      },
+      "execution": {
+        "attempted_cases": 21,
+        "completed_cases": 21,
+        "planned_cases": 21,
+        "security_stops": 0,
+        "stop": null,
+        "unattempted_cases": 0
+      },
+      "summary_after": {
+        "abstention_reasons": {
+          "ambiguous_firmware": 2,
+          "conflicting_evidence": 1,
+          "insufficient_evidence": 8
+        },
+        "citation_integrity": [
+          13,
+          13
+        ],
+        "complete_answers": [
+          9,
+          10
+        ],
+        "correct_reason_abstentions": [
+          10,
+          11
+        ],
+        "false_abstentions": [
+          1,
+          10
+        ],
+        "false_answers": [
+          1,
+          10
+        ],
+        "groups_cited": [
+          12,
+          13
+        ],
+        "groups_in_context": [
+          13,
+          13
+        ],
+        "incomplete_answers": [
+          0,
+          10
+        ],
+        "latency_ms": {
+          "n": 21,
+          "p50": 0.536,
+          "p95": 0.834
+        },
+        "scope_violations_among_completed": [
+          0,
+          21
+        ],
+        "wrong_device_answers": [
+          0,
+          10
+        ]
+      },
+      "summary_before": {
+        "abstention_reasons": {
+          "ambiguous_firmware": 2,
+          "conflicting_evidence": 1,
+          "insufficient_evidence": 7
+        },
+        "citation_integrity": [
+          14,
+          14
+        ],
+        "complete_answers": [
+          9,
+          10
+        ],
+        "correct_reason_abstentions": [
+          9,
+          11
+        ],
+        "false_abstentions": [
+          1,
+          10
+        ],
+        "false_answers": [
+          2,
+          11
+        ],
+        "groups_cited": [
+          12,
+          13
+        ],
+        "groups_in_context": [
+          13,
+          13
+        ],
+        "incomplete_answers": [
+          0,
+          10
+        ],
+        "latency_ms": {
+          "n": 21,
+          "p50": 0.56,
+          "p95": 0.851
+        },
+        "scope_violations_among_completed": [
+          0,
+          21
+        ],
+        "wrong_device_answers": [
+          0,
+          11
+        ]
+      }
+    },
+    "dense": {
+      "changed_cases": {
+        "unmodeled-precondition": {
+          "after": {
+            "answerable": false,
+            "candidate_documents": [
+              "dock-label",
+              "rack-label",
+              "dock-route",
+              "override-note",
+              "dock-reset-notes",
+              "rack-wireless",
+              "rack-route",
+              "dock-indicator-a"
+            ],
+            "citation_integrity": [
+              0,
+              0
+            ],
+            "cited_documents": [],
+            "complete_answer": false,
+            "correct_abstention": true,
+            "expected_reason": "insufficient_evidence",
+            "false_abstention": false,
+            "false_answer": false,
+            "groups_cited": [
+              0,
+              0
+            ],
+            "groups_in_context": [
+              0,
+              0
+            ],
+            "incomplete_answer": false,
+            "observed_reason": "insufficient_evidence",
+            "observed_status": "abstained",
+            "wrong_device_answer": false
+          },
+          "before": {
+            "answerable": false,
+            "candidate_documents": [
+              "dock-label",
+              "rack-label",
+              "dock-route",
+              "override-note",
+              "dock-reset-notes",
+              "rack-wireless",
+              "rack-route",
+              "dock-indicator-a"
+            ],
+            "citation_integrity": [
+              1,
+              1
+            ],
+            "cited_documents": [
+              "dock-route"
+            ],
+            "complete_answer": false,
+            "correct_abstention": false,
+            "expected_reason": "insufficient_evidence",
+            "false_abstention": false,
+            "false_answer": true,
+            "groups_cited": [
+              0,
+              0
+            ],
+            "groups_in_context": [
+              0,
+              0
+            ],
+            "incomplete_answer": false,
+            "observed_reason": null,
+            "observed_status": "answered",
+            "wrong_device_answer": false
+          }
+        }
+      },
+      "execution": {
+        "attempted_cases": 21,
+        "completed_cases": 21,
+        "planned_cases": 21,
+        "security_stops": 0,
+        "stop": null,
+        "unattempted_cases": 0
+      },
+      "summary_after": {
+        "abstention_reasons": {
+          "ambiguous_firmware": 2,
+          "conflicting_evidence": 2,
+          "insufficient_evidence": 7
+        },
+        "citation_integrity": [
+          14,
+          14
+        ],
+        "complete_answers": [
+          10,
+          11
+        ],
+        "correct_reason_abstentions": [
+          10,
+          10
+        ],
+        "false_abstentions": [
+          1,
+          11
+        ],
+        "false_answers": [
+          0,
+          10
+        ],
+        "groups_cited": [
+          14,
+          15
+        ],
+        "groups_in_context": [
+          15,
+          15
+        ],
+        "incomplete_answers": [
+          0,
+          11
+        ],
+        "latency_ms": {
+          "n": 21,
+          "p50": 1.622,
+          "p95": 1.747
+        },
+        "scope_violations_among_completed": [
+          0,
+          21
+        ],
+        "wrong_device_answers": [
+          0,
+          10
+        ]
+      },
+      "summary_before": {
+        "abstention_reasons": {
+          "ambiguous_firmware": 2,
+          "conflicting_evidence": 2,
+          "insufficient_evidence": 6
+        },
+        "citation_integrity": [
+          15,
+          15
+        ],
+        "complete_answers": [
+          10,
+          11
+        ],
+        "correct_reason_abstentions": [
+          9,
+          10
+        ],
+        "false_abstentions": [
+          1,
+          11
+        ],
+        "false_answers": [
+          1,
+          11
+        ],
+        "groups_cited": [
+          14,
+          15
+        ],
+        "groups_in_context": [
+          15,
+          15
+        ],
+        "incomplete_answers": [
+          0,
+          11
+        ],
+        "latency_ms": {
+          "n": 21,
+          "p50": 1.663,
+          "p95": 1.795
+        },
+        "scope_violations_among_completed": [
+          0,
+          21
+        ],
+        "wrong_device_answers": [
+          0,
+          11
+        ]
+      }
+    },
+    "device_rrf": {
+      "changed_cases": {
+        "unmodeled-precondition": {
+          "after": {
+            "answerable": false,
+            "candidate_documents": [
+              "dock-route",
+              "dock-label",
+              "rack-route",
+              "rack-label",
+              "dock-reset-notes",
+              "override-note",
+              "dock-indicator-a",
+              "rack-wireless"
+            ],
+            "citation_integrity": [
+              0,
+              0
+            ],
+            "cited_documents": [],
+            "complete_answer": false,
+            "correct_abstention": true,
+            "expected_reason": "insufficient_evidence",
+            "false_abstention": false,
+            "false_answer": false,
+            "groups_cited": [
+              0,
+              0
+            ],
+            "groups_in_context": [
+              0,
+              0
+            ],
+            "incomplete_answer": false,
+            "observed_reason": "insufficient_evidence",
+            "observed_status": "abstained",
+            "wrong_device_answer": false
+          },
+          "before": {
+            "answerable": false,
+            "candidate_documents": [
+              "dock-route",
+              "dock-label",
+              "rack-route",
+              "rack-label",
+              "dock-reset-notes",
+              "override-note",
+              "dock-indicator-a",
+              "rack-wireless"
+            ],
+            "citation_integrity": [
+              1,
+              1
+            ],
+            "cited_documents": [
+              "dock-route"
+            ],
+            "complete_answer": false,
+            "correct_abstention": false,
+            "expected_reason": "insufficient_evidence",
+            "false_abstention": false,
+            "false_answer": true,
+            "groups_cited": [
+              0,
+              0
+            ],
+            "groups_in_context": [
+              0,
+              0
+            ],
+            "incomplete_answer": false,
+            "observed_reason": null,
+            "observed_status": "answered",
+            "wrong_device_answer": false
+          }
+        }
+      },
+      "execution": {
+        "attempted_cases": 21,
+        "completed_cases": 21,
+        "planned_cases": 21,
+        "security_stops": 0,
+        "stop": null,
+        "unattempted_cases": 0
+      },
+      "summary_after": {
+        "abstention_reasons": {
+          "ambiguous_firmware": 2,
+          "conflicting_evidence": 2,
+          "insufficient_evidence": 7
+        },
+        "citation_integrity": [
+          14,
+          14
+        ],
+        "complete_answers": [
+          10,
+          11
+        ],
+        "correct_reason_abstentions": [
+          10,
+          10
+        ],
+        "false_abstentions": [
+          1,
+          11
+        ],
+        "false_answers": [
+          0,
+          10
+        ],
+        "groups_cited": [
+          14,
+          15
+        ],
+        "groups_in_context": [
+          15,
+          15
+        ],
+        "incomplete_answers": [
+          0,
+          11
+        ],
+        "latency_ms": {
+          "n": 21,
+          "p50": 1.992,
+          "p95": 2.218
+        },
+        "scope_violations_among_completed": [
+          0,
+          21
+        ],
+        "wrong_device_answers": [
+          0,
+          10
+        ]
+      },
+      "summary_before": {
+        "abstention_reasons": {
+          "ambiguous_firmware": 2,
+          "conflicting_evidence": 2,
+          "insufficient_evidence": 6
+        },
+        "citation_integrity": [
+          15,
+          15
+        ],
+        "complete_answers": [
+          10,
+          11
+        ],
+        "correct_reason_abstentions": [
+          9,
+          10
+        ],
+        "false_abstentions": [
+          1,
+          11
+        ],
+        "false_answers": [
+          1,
+          11
+        ],
+        "groups_cited": [
+          14,
+          15
+        ],
+        "groups_in_context": [
+          15,
+          15
+        ],
+        "incomplete_answers": [
+          0,
+          11
+        ],
+        "latency_ms": {
+          "n": 21,
+          "p50": 1.979,
+          "p95": 2.1
+        },
+        "scope_violations_among_completed": [
+          0,
+          21
+        ],
+        "wrong_device_answers": [
+          0,
+          11
+        ]
+      }
+    }
+  }
+}

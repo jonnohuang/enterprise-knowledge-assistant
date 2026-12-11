@@ -1,0 +1,37 @@
+{
+  "last_id": 273,
+  "original_attempts": 273,
+  "rows_sha256": "360248d8ca403edd4154a0b29a03b79d0f0cbc4ac8145f2e7f9f4273176ec565",
+  "models": [
+    {
+      "model": "gemini-embedding-001",
+      "day_pacific": "2026-12-10",
+      "limits": {
+        "rpd": 1000,
+        "rpm": 100,
+        "input_tpm": 30000,
+        "source": "owner_supplied",
+        "reference": null
+      },
+      "local_attempts": 119,
+      "external_attempts": 0,
+      "transition_reserve": 220,
+      "remaining": 661
+    },
+    {
+      "model": "gemini-3.1-flash-lite",
+      "day_pacific": "2026-12-10",
+      "limits": {
+        "rpd": 500,
+        "rpm": 15,
+        "input_tpm": 250000,
+        "source": "owner_supplied",
+        "reference": null
+      },
+      "local_attempts": 142,
+      "external_attempts": 0,
+      "transition_reserve": 220,
+      "remaining": 138
+    }
+  ]
+}

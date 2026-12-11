@@ -10,6 +10,7 @@ from test_retrieval_experiment import FIXTURES, build_index
 
 from eka import retrieval, semantic_hosted
 from eka.development import PACIFIC, DevelopmentTransport, DevelopmentUsage
+from eka.development_quota import ProjectQuotas
 from eka.egress import CampaignFailure
 from eka.embeddings import OfflineEmbedding
 from eka.evaluate_hosted import mock_wire
@@ -78,23 +79,26 @@ def test_device_ranking_requires_an_unambiguous_repeated_title_prefix():
 def standing(tmp_path, monkeypatch):
     monkeypatch.setattr(semantic_hosted.Path, "home", lambda: tmp_path)
     shared = tmp_path / ".local/share/eka/eka23-development"
-    return shared, DevelopmentUsage(shared, interval=0)
+    return shared, DevelopmentUsage(shared)
 
 
 def test_hosted_budget_stop_does_not_dispatch_or_make_an_index(standing):
     shared, usage = standing
-    day = datetime.now(PACIFIC).date().isoformat()
     with closing(usage.connect()) as db, db:
+        status = ProjectQuotas().daily_snapshot(
+            db, "gemini-embedding-001", datetime.now(PACIFIC).timestamp()
+        )
         db.executemany(
             """INSERT INTO development_attempt(day, started, model, method)
                VALUES (?, 0, 'gemini-embedding-001', 'embedContent')""",
-            [(day,)] * 273,
+            [(status["day_pacific"],)] * (status["remaining"] - 7),
         )
     before = usage.path.read_bytes()
     with patch.object(DevelopmentTransport, "from_env") as setup:
         report = semantic_hosted.hosted("pilot")
         setup.assert_not_called()
     assert report["minimum_attempts"] == 29
+    assert report["attempts_with_retry_headroom"] == 87
     assert report["quota_before"]["remaining"] == 7
     assert report["stop_reason"] == "insufficient_daily_allowance"
     assert report["execution"]["stop"]["category"] == "operational"

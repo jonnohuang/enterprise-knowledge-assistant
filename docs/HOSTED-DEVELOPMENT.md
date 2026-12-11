@@ -78,19 +78,21 @@ apply before dispatch, without remote token counting. Usage is reserved
 in SQLite before each hosted request, including retries and metadata calls.
 Rows store model, method, status, normalized outcome, timing, and reported
 usage when available. The shared state allows one in-flight provider
-operation, paces requests six seconds apart, and permits up to two
-transient retries with exponential backoff and jitter inside the request
-deadline. Repeated transient failures open a 60-second circuit.
+operation. Per-model rolling request and input-token windows pace the
+standing development workload, with up to two transient retries and
+exponential backoff and jitter inside the request deadline. Repeated
+transient failures open a 60-second circuit.
 Authentication and quota failures pause calls to the affected model for
 five minutes and return distinct outcomes.
 
-Use the same private state directory for every browser and evaluation run.
-The development daily ceiling is 280 attempts per Pacific day, allowing
-220 attempts for earlier project traffic on the transition day.
-Set `EKA_DAILY_ATTEMPTS` lower if the project's remaining allowance or
-provider quota is lower. Stop for persistent provider quota or
-authentication errors, security incidents, or any indication of charges.
-Gemini is the only external inference endpoint.
+Use the same existing private state directory and ledger for every browser
+and evaluation run. The owner's per-model limits, external usage entries,
+and conservative token reservations are documented in the
+[development model quota revision](DEVELOPMENT-MODEL-QUOTAS.md).
+`EKA_DAILY_ATTEMPTS` applies to the separate BYOK demo only. Stop for
+persistent provider quota or authentication errors, security incidents,
+or any indication of charges. Gemini is the only external inference
+endpoint.
 
 ## Evaluation
 

@@ -1,0 +1,323 @@
+{
+  "attempts_with_input_token_reporting": 0,
+  "cases_completed": 18,
+  "comparison": {
+    "dense": {
+      "complete_multipart": [
+        3,
+        4
+      ],
+      "groups_at_5": [
+        16,
+        17
+      ],
+      "judged_relevant_hits_at_5": [
+        16,
+        62
+      ],
+      "macro_group_recall_at_5": [
+        12.5,
+        13
+      ],
+      "paired_vs_dense": {
+        "gained_at_5": 0,
+        "lost_at_5": 0,
+        "rank_down": 0,
+        "rank_unchanged": 17,
+        "rank_up": 0
+      },
+      "pool_groups": [
+        17,
+        17
+      ],
+      "scope_violations_among_completed": [
+        0,
+        18
+      ],
+      "targeted_wrong_device_hits_at_5": [
+        28,
+        85
+      ]
+    },
+    "device": {
+      "complete_multipart": [
+        4,
+        4
+      ],
+      "groups_at_5": [
+        17,
+        17
+      ],
+      "judged_relevant_hits_at_5": [
+        17,
+        62
+      ],
+      "macro_group_recall_at_5": [
+        13.0,
+        13
+      ],
+      "paired_vs_dense": {
+        "gained_at_5": 1,
+        "lost_at_5": 0,
+        "rank_down": 1,
+        "rank_unchanged": 11,
+        "rank_up": 5
+      },
+      "pool_groups": [
+        17,
+        17
+      ],
+      "scope_violations_among_completed": [
+        0,
+        18
+      ],
+      "targeted_wrong_device_hits_at_5": [
+        11,
+        85
+      ]
+    },
+    "multipart": {
+      "complete_multipart": [
+        4,
+        4
+      ],
+      "groups_at_5": [
+        17,
+        17
+      ],
+      "judged_relevant_hits_at_5": [
+        17,
+        62
+      ],
+      "macro_group_recall_at_5": [
+        13.0,
+        13
+      ],
+      "paired_vs_dense": {
+        "gained_at_5": 1,
+        "lost_at_5": 0,
+        "rank_down": 2,
+        "rank_unchanged": 12,
+        "rank_up": 3
+      },
+      "pool_groups": [
+        17,
+        17
+      ],
+      "scope_violations_among_completed": [
+        0,
+        18
+      ],
+      "targeted_wrong_device_hits_at_5": [
+        13,
+        85
+      ]
+    },
+    "rrf": {
+      "complete_multipart": [
+        3,
+        4
+      ],
+      "groups_at_5": [
+        16,
+        17
+      ],
+      "judged_relevant_hits_at_5": [
+        16,
+        62
+      ],
+      "macro_group_recall_at_5": [
+        12.5,
+        13
+      ],
+      "paired_vs_dense": {
+        "gained_at_5": 0,
+        "lost_at_5": 0,
+        "rank_down": 2,
+        "rank_unchanged": 14,
+        "rank_up": 1
+      },
+      "pool_groups": [
+        17,
+        17
+      ],
+      "scope_violations_among_completed": [
+        0,
+        18
+      ],
+      "targeted_wrong_device_hits_at_5": [
+        23,
+        85
+      ]
+    },
+    "rrf_deep": {
+      "complete_multipart": [
+        3,
+        4
+      ],
+      "groups_at_5": [
+        16,
+        17
+      ],
+      "judged_relevant_hits_at_5": [
+        16,
+        62
+      ],
+      "macro_group_recall_at_5": [
+        12.5,
+        13
+      ],
+      "paired_vs_dense": {
+        "gained_at_5": 0,
+        "lost_at_5": 0,
+        "rank_down": 2,
+        "rank_unchanged": 14,
+        "rank_up": 1
+      },
+      "pool_groups": [
+        17,
+        17
+      ],
+      "scope_violations_among_completed": [
+        0,
+        18
+      ],
+      "targeted_wrong_device_hits_at_5": [
+        23,
+        85
+      ]
+    },
+    "rrf_shallow": {
+      "complete_multipart": [
+        3,
+        4
+      ],
+      "groups_at_5": [
+        16,
+        17
+      ],
+      "judged_relevant_hits_at_5": [
+        16,
+        62
+      ],
+      "macro_group_recall_at_5": [
+        12.5,
+        13
+      ],
+      "paired_vs_dense": {
+        "gained_at_5": 0,
+        "lost_at_5": 0,
+        "rank_down": 2,
+        "rank_unchanged": 14,
+        "rank_up": 1
+      },
+      "pool_groups": [
+        17,
+        17
+      ],
+      "scope_violations_among_completed": [
+        0,
+        18
+      ],
+      "targeted_wrong_device_hits_at_5": [
+        23,
+        85
+      ]
+    },
+    "sparse": {
+      "complete_multipart": [
+        2,
+        4
+      ],
+      "groups_at_5": [
+        14,
+        17
+      ],
+      "judged_relevant_hits_at_5": [
+        14,
+        55
+      ],
+      "macro_group_recall_at_5": [
+        11.0,
+        13
+      ],
+      "paired_vs_dense": {
+        "gained_at_5": 0,
+        "lost_at_5": 2,
+        "rank_down": 3,
+        "rank_unchanged": 12,
+        "rank_up": 2
+      },
+      "pool_groups": [
+        17,
+        17
+      ],
+      "scope_violations_among_completed": [
+        0,
+        18
+      ],
+      "targeted_wrong_device_hits_at_5": [
+        25,
+        74
+      ]
+    }
+  },
+  "embedding_profile": {
+    "dimension": 768,
+    "name": "gemini-embedding-001",
+    "version": "hosted-r1"
+  },
+  "final_quota": [
+    {
+      "day_pacific": "2026-12-10",
+      "external_attempts": 0,
+      "limits": {
+        "input_tpm": 30000,
+        "reference": null,
+        "rpd": 1000,
+        "rpm": 100,
+        "source": "owner_supplied"
+      },
+      "local_attempts": 160,
+      "model": "gemini-embedding-001",
+      "remaining": 620,
+      "transition_reserve": 220
+    },
+    {
+      "day_pacific": "2026-12-10",
+      "external_attempts": 0,
+      "limits": {
+        "input_tpm": 250000,
+        "reference": null,
+        "rpd": 500,
+        "rpm": 15,
+        "source": "owner_supplied"
+      },
+      "local_attempts": 142,
+      "model": "gemini-3.1-flash-lite",
+      "remaining": 138,
+      "transition_reserve": 220
+    }
+  ],
+  "fixture_sha256": "bebb9e2637627955541826e0e2b32a7478cc273a732d6a6f341b3338c63d27dc",
+  "hosted_index_after_sha256": "9e1e0642bb49ef19c756630e6bc3fafc6548f96cd814eee57b85db22f2f5e6be",
+  "hosted_index_before_sha256": "9e1e0642bb49ef19c756630e6bc3fafc6548f96cd814eee57b85db22f2f5e6be",
+  "ledger_integrity": "ok",
+  "original_ledger_rows_verified": 273,
+  "original_rows_sha256": "360248d8ca403edd4154a0b29a03b79d0f0cbc4ac8145f2e7f9f4273176ec565",
+  "peak_rolling_minute_new_attempts": 41,
+  "peak_rolling_minute_new_reserved_input_tokens": 19065,
+  "phases": [
+    "hosted-pilot.json",
+    "hosted-remaining.json"
+  ],
+  "provider_attempts": 41,
+  "provider_wire_ms": {
+    "n": 41,
+    "p50": 257.0,
+    "p95": 299.0
+  },
+  "reserved_input_tokens": 19065,
+  "schema": "eka-model-quota-hosted-retrieval-r1",
+  "successful_attempts": 41
+}

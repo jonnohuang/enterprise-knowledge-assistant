@@ -8,15 +8,15 @@ from collections import Counter
 from contextlib import closing, contextmanager
 from contextvars import ContextVar
 from dataclasses import asdict
-from datetime import datetime
 from pathlib import Path
 from stat import S_IMODE
 from tempfile import TemporaryDirectory
-from time import monotonic, perf_counter_ns
+from time import monotonic, perf_counter_ns, time
 
 from .campaign import PROFILE, CampaignEmbedding
 from .corpus import _prepare, _principal_params
-from .development import PACIFIC, DevelopmentTransport
+from .development import MAX_ATTEMPTS, DevelopmentTransport
+from .development_quota import ProjectQuotas
 from .egress import CampaignFailure, EgressDenied, SyntheticEgressPolicy, dispatch_guard
 from .embeddings import DocumentEmbeddingInput
 from .evaluate_development import _report_lock
@@ -30,7 +30,6 @@ from .retrieval import IndexUnavailable, VectorStore
 APPROVAL = "EAEP-2026-12-10-EKA-DEV-STANDING-R1"
 APPROVED_DIGEST = "bebb9e2637627955541826e0e2b32a7478cc273a732d6a6f341b3338c63d27dc"
 LEDGER_NAME = "development-usage.sqlite3"
-DAILY_LIMIT = 280
 
 
 def _approved_query(case):
@@ -150,27 +149,20 @@ def _private(path, mode):
         raise CampaignFailure("security")
 
 
-def _remaining(ledger, limit):
+def _remaining(ledger, model):
     _private(ledger, 0o600)
-    day = datetime.now(PACIFIC).date().isoformat()
     with closing(sqlite3.connect(ledger.as_uri() + "?mode=ro", uri=True)) as db:
-        used = db.execute(
-            "SELECT COUNT(*) FROM development_attempt WHERE day = ?", (day,)
-        ).fetchone()[0]
-    return {
-        "day_pacific": day,
-        "used": used,
-        "daily_limit": limit,
-        "remaining": max(0, limit - used),
-    }
+        return ProjectQuotas.load(ledger.parent).daily_snapshot(db, model, time())
 
 
 def _usage_report(ledger, reservations):
     _private(ledger, 0o600)
     with closing(sqlite3.connect(ledger.as_uri() + "?mode=ro", uri=True)) as db:
         rows = db.execute(
-            """SELECT outcome, input_tokens, elapsed_ms FROM development_attempt
-               WHERE id IN (SELECT value FROM json_each(?))""",
+            """SELECT a.outcome, a.input_tokens, a.elapsed_ms, r.input_tokens
+               FROM development_attempt a
+               LEFT JOIN development_input_reservation r ON r.attempt_id = a.id
+               WHERE a.id IN (SELECT value FROM json_each(?))""",
             (json.dumps(reservations),),
         ).fetchall()
     return {
@@ -179,6 +171,7 @@ def _usage_report(ledger, reservations):
         "attempt_elapsed_ms": sum(row[2] for row in rows if row[2] is not None),
         "reported_input_tokens": sum(row[1] for row in rows if row[1] is not None),
         "attempts_with_input_token_reporting": sum(row[1] is not None for row in rows),
+        "reserved_input_tokens": sum(row[3] for row in rows if row[3] is not None),
     }
 
 
@@ -235,9 +228,6 @@ def _run_hosted(split):
     _private(shared, 0o700)
     experiment = shared / "retrieval-r1-semantic"
     ledger = shared / LEDGER_NAME
-    limit = int(os.environ.get("EKA_DAILY_ATTEMPTS", str(DAILY_LIMIT)))
-    if not 1 <= limit <= DAILY_LIMIT:
-        raise ValueError("Invalid standing development daily allowance")
 
     with TemporaryDirectory() as directory:
         staged = shutil.copytree(FIXTURES, Path(directory) / "fixtures")
@@ -278,8 +268,11 @@ def _run_hosted(split):
                 "provider_attempts": 0,
             }
         minimum = len(cases) + (0 if ready else len(approvals.documents))
-        quota = _remaining(ledger, limit)
-        report.update(quota_before=quota, minimum_attempts=minimum)
+        quota = _remaining(ledger, PROFILE.name)
+        with_retries = minimum * MAX_ATTEMPTS
+        report.update(
+            quota_before=quota, minimum_attempts=minimum, attempts_with_retry_headroom=with_retries
+        )
         if split == "remaining" and not ready:
             return {
                 **report,
@@ -287,7 +280,7 @@ def _run_hosted(split):
                 "provider_attempts": 0,
                 "execution": completion(len(cases), 0, reason="pilot_index_required"),
             }
-        if minimum > quota["remaining"]:
+        if with_retries > quota["remaining"]:
             return {
                 **report,
                 "stop_reason": "insufficient_daily_allowance",
@@ -325,7 +318,7 @@ def _run_hosted(split):
                 report["execution"] = completion(len(cases), 0, reason="index")
             try:
                 report.update(_usage_report(ledger, reservations))
-                report["quota_after"] = _remaining(ledger, limit)
+                report["quota_after"] = _remaining(ledger, PROFILE.name)
             except CampaignFailure as exc:
                 stop = {
                     "category": "security",

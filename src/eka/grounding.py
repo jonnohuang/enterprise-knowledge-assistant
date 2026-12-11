@@ -21,6 +21,11 @@ GROUNDING_INSTRUCTION = (
     "provided evidence IDs and preserve each selected excerpt exactly."
 )
 _CLAUSE_BREAK = re.compile(r"\band\b|[;?]", re.IGNORECASE)
+_OPERATING_CONDITION = re.compile(
+    r"\b(?:if|unless|when|while|during|without|before|after)\b"
+    r"|\bwith\b[^,?;.!]{0,64}\b(?:open|closed|removed|attached|disconnected|disabled|running)\b",
+    re.IGNORECASE,
+)
 _DEVICE_LIST_WORDS = frozenset({"a", "the", "for", "on", "compare", "between", "both"})
 _SELECTOR_ABSTENTIONS = frozenset(
     {"insufficient_evidence", "conflicting_evidence", "ambiguous_firmware"}
@@ -188,6 +193,10 @@ class GroundingCatalog:
             return (), "insufficient_evidence"
         if request.firmware is None and any(slot.topic in self._versioned for slot in requirements):
             return (), "ambiguous_firmware"
+        # The catalog has no mapping from conditional clauses to reviewed
+        # evidence. An unconditional procedure cannot satisfy that request.
+        if _OPERATING_CONDITION.search(request.question):
+            return (), "insufficient_evidence"
 
         options = {requirement: {} for requirement in requirements}
         for row in rows:
