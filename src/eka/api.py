@@ -10,6 +10,7 @@ from dataclasses import dataclass, field, replace
 from hmac import compare_digest
 from ipaddress import ip_address
 from pathlib import Path
+from subprocess import SubprocessError
 from time import monotonic
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
@@ -27,7 +28,14 @@ from starlette.requests import ClientDisconnect
 
 from .campaign import HOSTED_QUERY_SECONDS, TOP_K, HostedRuntime
 from .corpus import _principal_params
-from .demo_session import COOKIE, LIFETIME, OFFLINE_SAMPLES, DemoSessions, require_browser
+from .demo_session import (
+    COOKIE,
+    LIFETIME,
+    OFFLINE_SAMPLES,
+    DemoSessions,
+    require_browser,
+    sandbox_forward_peer,
+)
 from .development import DevelopmentRuntime
 from .egress import CampaignFailure
 from .embeddings import EmbeddingError, OfflineEmbedding
@@ -309,7 +317,13 @@ def create_app(
 ):
     config = config if config is not None else DemoConfig.from_env()
     if config.provider == "gemini-portfolio" and forward_peer is not None:
-        raise ValueError("Customer-data Gemini requires a loopback-only listener")
+        sandbox = os.getenv("SANDBOX_NAME") or os.getenv("SANDBOX_VM_ID")
+        try:
+            valid_forward = sandbox == "eka-dev" and forward_peer == sandbox_forward_peer()
+        except OSError, SubprocessError, ValueError:
+            valid_forward = False
+        if not valid_forward:
+            raise ValueError("Customer-data Gemini forwarding requires the exact eka-dev gateway")
     guide = PortfolioGuide() if config.portfolio else None
     sessions = (
         DemoSessions(

@@ -97,10 +97,12 @@ accounted and $3.28008 arithmetic headroom. The approved cap is $5 total
 and its window expires December 12, 2026 at 2 p.m. Pacific. The shared
 records contain the owner's same-day Tier 1 direction, quota values and
 a 65,536-token output ceiling for the approved generation model.
-Official provider terms were still gated in the sandbox. No customer
-payload was dispatched. The packet remains fail-closed and there is no
-live customer-data acceptance evidence. The mock tests exercise both
-embedding and structured generation through the paid reservation path.
+At the refinement checkpoint, official provider terms were gated and no
+customer data had been sent. The subsequent bounded live run used the
+owner-confirmed paid binding and Cloud Chat’s terms review. It passed both
+multi-source cases and abstained on one of two unsupported cases. The Wix
+guarantee case returned an exact citation that did not answer the
+question. [Bounded live acceptance](CUSTOMER-LIVE-ACCEPTANCE.md)
 [Exact packet](../src/eka/portfolio_data/hosted-packet.json) · [Hosted prerequisites](HOSTED-DEVELOPMENT.md#private-customer-gemini-candidate)
 
 The self-contained recorded HTML uses the same UI and data as the release

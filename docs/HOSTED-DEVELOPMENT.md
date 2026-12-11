@@ -76,6 +76,9 @@ uv run --locked python -m src.eka.demo build-portfolio-hosted "$EKA_DATABASE"
 uv run --locked python -m src.eka.demo serve --port 8076
 ```
 
+For the existing Mac sandbox browser route and observed results, follow the
+[live owner review](CUSTOMER-LIVE-ACCEPTANCE.md#owner-browser-review).
+
 Open [the private loopback demo](http://127.0.0.1:8076/) only after the index
 build succeeds. Test **Keep DNS with my registrar**, **Ask for a guarantee**,
 **Diagnose a failed Atlas index and search** and **Investigate a missing
@@ -86,8 +89,8 @@ failure. Stop the server with Ctrl-C and read the same ledger afterward.
 Do not reuse the profile beyond the grant expiration.
 
 Credential-free integration tests cover the protocol and authorization.
-The [release verification](PORTFOLIO-V1.md#refinement-verification) records the
-current live evidence and provider preflight status.
+The [bounded live report](CUSTOMER-LIVE-ACCEPTANCE.md) records both correct
+multi-source answers, the correct IBM abstention and the Wix false answer.
 
 ## Owner sandbox runtime and evaluation
 

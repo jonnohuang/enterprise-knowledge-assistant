@@ -1,6 +1,9 @@
 """Process-scoped browser sessions for explicitly enabled synthetic demos."""
 
+import json
+import subprocess
 from hmac import compare_digest, digest
+from ipaddress import IPv4Address
 from secrets import token_bytes, token_urlsafe
 from time import time
 
@@ -83,3 +86,16 @@ def require_browser(request: Request):
         origin = f"{request.url.scheme}://{request.url.netloc}"
         if request.headers.getlist("origin") != [origin]:
             raise HTTPException(403)
+
+
+def sandbox_forward_peer() -> str:
+    route = subprocess.run(
+        ["ip", "-j", "-4", "route", "show", "default", "dev", "eth0"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    gateways = {entry["gateway"] for entry in json.loads(route.stdout) if "gateway" in entry}
+    if len(gateways) != 1:
+        raise ValueError("Could not identify the sandbox's IPv4 forwarding peer on eth0.")
+    return str(IPv4Address(gateways.pop()))

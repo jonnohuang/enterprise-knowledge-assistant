@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from secrets import token_urlsafe
+from types import SimpleNamespace
 
 import pytest
 from test_api import exchange
@@ -274,6 +275,30 @@ def test_portfolio_wire_uses_exact_questions_and_reserves_paid_attempts(
     for evidence_item in response["evidence"]:
         assert http(app, config, evidence_item["url"])[0] == 404
     assert len(calls) == 9
+
+
+def test_portfolio_forwarding_accepts_only_scoped_sandbox_gateway(tmp_path, monkeypatch):
+    from eka import api
+
+    config = DemoConfig(
+        "test", tmp_path / "index.db", PRINCIPAL, token_urlsafe(), provider="gemini-portfolio"
+    )
+    gateway = "172.17.0.1"
+    monkeypatch.setenv("SANDBOX_NAME", "unrelated")
+    monkeypatch.setattr(api, "sandbox_forward_peer", lambda: gateway)
+    with pytest.raises(ValueError, match="exact eka-dev gateway"):
+        create_app(config, forward_peer=gateway)
+    monkeypatch.setenv("SANDBOX_NAME", "eka-dev")
+    with pytest.raises(ValueError, match="exact eka-dev gateway"):
+        create_app(config, forward_peer="172.17.0.2")
+
+    # Health has no credential or provider dependency. The real HTTP middleware
+    # checks both the admitted peer and the localhost Host on every request.
+    hosted = SimpleNamespace(embedding=None, generation=None)
+    app = create_app(config, hosted=hosted, forward_peer=gateway)
+    assert exchange(app, "/healthz", peer=gateway)[0] == 200
+    assert exchange(app, "/healthz", peer="172.17.0.2")[0] == 403
+    assert exchange(app, "/healthz", peer=gateway, host="192.0.2.2")[0] == 403
 
 
 def test_dispatch_rejects_modified_payload_and_destination(sources):

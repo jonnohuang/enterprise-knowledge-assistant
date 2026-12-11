@@ -1,0 +1,117 @@
+{
+  "runtime": "Configured LLM gemini-3.1-flash-lite (Gemini Developer API) · Embeddings gemini-embedding-001 (768 dimensions) · SQLite",
+  "checks": {
+    "unapprovedQuestion": 403,
+    "foreignRole": 403,
+    "unauthenticated": 401
+  },
+  "cases": [
+    {
+      "id": "wix-dns-handoff",
+      "http_status": 200,
+      "outcome": "answered",
+      "abstention_reason": null,
+      "expected_documents": [
+        "wix-nameservers",
+        "wix-pointing"
+      ],
+      "actual_documents": [
+        "wix-nameservers",
+        "wix-pointing"
+      ],
+      "exact_citations_read": 2,
+      "verified": true,
+      "claims": [
+        "When you connect through Wix name servers, Wix manages your DNS records. The domain stays registered with the registrar you already use. Use the name servers shown for the domain in your Wix account.",
+        "With pointing, your current DNS host continues to manage the records. Apply both values Wix shows in the Domains setup: the A record for the root domain and the CNAME for www."
+      ],
+      "elapsed_ms": 1269,
+      "coverage_review": "Supports who manages DNS for both name-server and pointing configurations."
+    },
+    {
+      "id": "wix-uptime-guarantee",
+      "http_status": 200,
+      "outcome": "answered",
+      "abstention_reason": null,
+      "expected_documents": [],
+      "actual_documents": [
+        "wix-propagation"
+      ],
+      "exact_citations_read": 1,
+      "verified": false,
+      "claims": [
+        "Allow up to 48 hours for the changed DNS records to reach resolvers. Some visitors may still see the former site or have trouble reaching it while this is happening. Wix issues the certificate after propagation is complete."
+      ],
+      "elapsed_ms": 1151,
+      "coverage_review": "False answer. The propagation estimate and certificate timing do not establish a zero-downtime guarantee."
+    },
+    {
+      "id": "ibm-atlas-handoff",
+      "http_status": 200,
+      "outcome": "answered",
+      "abstention_reason": null,
+      "expected_documents": [
+        "tech-atlas-index",
+        "tech-atlas-search"
+      ],
+      "actual_documents": [
+        "tech-atlas-index",
+        "tech-atlas-search"
+      ],
+      "exact_citations_read": 2,
+      "verified": true,
+      "claims": [
+        "In an authorized IBM Atlas database session, check the Oracle text-index error view ctx_user_index_errors. Use the failing entry’s ERR_TEXTKEY as a ROWID lookup in documentlibrary to identify the document.",
+        "For IBM Atlas document search, escape a literal hyphen with a backslash. For example, search for order\\-id to match the term order-id."
+      ],
+      "elapsed_ms": 1298,
+      "coverage_review": "Supports both the indexing lookup and the literal hyphen search syntax."
+    },
+    {
+      "id": "ibm-datapower-metric",
+      "http_status": 200,
+      "outcome": "abstained",
+      "abstention_reason": "insufficient_evidence",
+      "expected_documents": [],
+      "actual_documents": [],
+      "exact_citations_read": 0,
+      "verified": true,
+      "claims": [],
+      "elapsed_ms": 1020,
+      "coverage_review": "Correctly abstained with no evidence or claims."
+    }
+  ],
+  "test_date": "2026-12-11",
+  "browser": "Chromium 158 on sandbox Linux ARM64",
+  "packet_sha256": "063fbc6c440872a2b2a032f0e861a0fe4ae5f7ec524327a47d34cce70dd524f1",
+  "grant": "EAEP-2026-12-11-EKA4-PUBLIC-DATA-R1",
+  "grant_expires_at": "2026-12-12T14:00:00-08:00",
+  "generation_model_reported": "gemini-3.1-flash-lite",
+  "embedding_model_requested": "gemini-embedding-001",
+  "embedding_dimensions": 768,
+  "ledger": {
+    "before": {
+      "paid_attempts": 75,
+      "reported_usage_usd": 0.2553,
+      "unresolved_usd": 1.46462,
+      "accounted_usd": 1.71992
+    },
+    "new": {
+      "document_embeddings": 6,
+      "query_embeddings": 4,
+      "generations": 4,
+      "http_200": 14,
+      "retries": 0,
+      "reported_usage_usd": 0.03485,
+      "unresolved_usd": 0.0537,
+      "accounted_usd": 0.08855
+    },
+    "after": {
+      "paid_attempts": 89,
+      "reported_usage_usd": 0.29015,
+      "unresolved_usd": 1.51832,
+      "accounted_usd": 1.80847,
+      "arithmetic_headroom_usd": 3.19153
+    }
+  }
+}

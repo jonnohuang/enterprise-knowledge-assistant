@@ -28,8 +28,8 @@ guest() {
             echo "The existing EKA Python environment is missing in eka-dev." >&2
             exit 1
         fi
-        exec "$python" -m scripts.demo_runtime "$2"
-    ' eka-quick-start "$root" "$1"
+        exec "$python" -m scripts.demo_runtime "$2" --mode "$3"
+    ' eka-quick-start "$root" "$1" "${2:-sandbox}"
 }
 
 sandbox_row() {

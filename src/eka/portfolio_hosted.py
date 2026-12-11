@@ -48,9 +48,12 @@ class PortfolioAllowance:
     expires_at: float
 
 
-# Standing synthetic approval does not cover this packet. A reviewed activation
-# binds a specific permission record, packet digest and deadline.
-LIVE_ALLOWANCE: PortfolioAllowance | None = None
+# Owner-confirmed paid project binding for the exact customer-data grant.
+LIVE_ALLOWANCE: PortfolioAllowance | None = PortfolioAllowance(
+    GRANT,
+    "063fbc6c440872a2b2a032f0e861a0fe4ae5f7ec524327a47d34cce70dd524f1",
+    spend.END,
+)
 
 
 class PortfolioCatalog(Campaign):

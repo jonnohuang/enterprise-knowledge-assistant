@@ -16,9 +16,11 @@ from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 from time import monotonic, sleep
 
+from src.eka.demo_session import sandbox_forward_peer
 from src.eka.egress import CampaignFailure
 from src.eka.embeddings import OfflineEmbedding
 from src.eka.portfolio_demo import prepare_portfolio
+from src.eka.portfolio_hosted import PortfolioRuntime
 from src.eka.retrieval import IndexUnavailable, VectorStore
 from src.eka.sample_demo import GENERATION_MODELS, SampleRuntime, sample_profile
 
@@ -112,20 +114,6 @@ def ready(port):
     return True
 
 
-def forward_peer():
-    route = subprocess.run(
-        ["ip", "-j", "-4", "route", "show", "default", "dev", "eth0"],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    gateways = {entry["gateway"] for entry in json.loads(route.stdout) if "gateway" in entry}
-    if len(gateways) != 1:
-        raise RuntimeError("Could not identify the sandbox's IPv4 forwarding peer on eth0.")
-    (peer,) = gateways
-    return peer
-
-
 def load_settings():
     settings = ROOT / ".env"
     if not settings.is_file():
@@ -164,6 +152,12 @@ def local_config(mode, state):
 def prepare(database, provider):
     if provider == "gemini-sample":
         SampleRuntime.from_env().prepare(database)
+    elif provider == "gemini-portfolio":
+        if not database.is_file():
+            raise RuntimeError("The approved customer Gemini index is missing.")
+        runtime = PortfolioRuntime.from_env()
+        with VectorStore(database, read_only=True) as store:
+            runtime.campaign.verify_index(store, runtime.embedding)
     elif provider == "offline":
         with VectorStore(database) as store:
             generation = store.publish(
@@ -197,13 +191,16 @@ def reserve_listener(host, port):
 
 def start(record, state, config, port, mode):
     model = os.getenv("EKA_GENERATION_MODEL", GENERATION_MODELS[0]) if mode == "hosted" else None
+    scoped_sandbox = mode in {"sandbox", "sandbox-portfolio"}
     with managed_process(record) as fd:
         if fd is not None:
             active_port = record.get("setup", [None, DEFAULT_PORT])[1]
-            if mode != "sandbox" and (
-                record.get("setup") != [mode, active_port, config["EKA_DATABASE"], model]
-                or port not in (None, active_port)
-            ):
+            if record.get("setup") != [
+                mode,
+                active_port,
+                config["EKA_DATABASE"],
+                model,
+            ] or port not in (None, active_port):
                 raise RuntimeError(
                     "EKA is already running with other settings. Run stop-demo.sh first."
                 )
@@ -216,7 +213,7 @@ def start(record, state, config, port, mode):
             else:
                 return active_port
 
-    host = "0.0.0.0" if mode == "sandbox" else "127.0.0.1"
+    host = "0.0.0.0" if scoped_sandbox else "127.0.0.1"
     with reserve_listener(host, port) as listener:
         port = listener.getsockname()[1]
         os.environ.update(config)
@@ -251,8 +248,8 @@ def start(record, state, config, port, mode):
             "--listener-fd",
             str(fd),
         ]
-        if mode == "sandbox":
-            command += ["--forward-peer", forward_peer()]
+        if scoped_sandbox:
+            command += ["--forward-peer", sandbox_forward_peer()]
         with state.with_suffix(".log").open("ab") as log:
             server = subprocess.Popen(
                 command,
@@ -295,18 +292,21 @@ def start(record, state, config, port, mode):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["start", "stop"])
-    parser.add_argument("--mode", choices=["sandbox", "offline", "hosted"], default="sandbox")
+    parser.add_argument(
+        "--mode", choices=["sandbox", "sandbox-portfolio", "offline", "hosted"], default="sandbox"
+    )
     parser.add_argument("--port", type=int)
     args = parser.parse_args()
-    if args.mode == "sandbox" and args.port is None:
+    scoped_sandbox = args.mode in {"sandbox", "sandbox-portfolio"}
+    if scoped_sandbox and args.port is None:
         args.port = DEFAULT_PORT
     if args.port is not None and (
-        not 1024 <= args.port <= 65535 or (args.mode == "sandbox" and args.port != DEFAULT_PORT)
+        not 1024 <= args.port <= 65535 or (scoped_sandbox and args.port != DEFAULT_PORT)
     ):
         parser.error("Choose a local port from 1024 through 65535 or use sandbox port 8000")
     os.umask(0o077)
     data = Path.home() / ".local" / "share" / "eka"
-    runtime = data / "quick-start" if args.mode == "sandbox" else ROOT / "var" / "quick-start"
+    runtime = data / "quick-start" if scoped_sandbox else ROOT / "var" / "quick-start"
     try:
         runtime.mkdir(mode=0o700, parents=True, exist_ok=True)
         if runtime.stat().st_uid != os.getuid() or runtime.stat().st_mode & 0o077:
@@ -318,15 +318,21 @@ def main():
             if args.action == "stop":
                 stop(record, state)
             else:
-                config = (
-                    {
-                        "EKA_PROVIDER": "gemini-development",
-                        "EKA_DATABASE": str(data / "eka23-campaign-r1" / "index.db"),
-                        "EKA_DEVELOPMENT_STATE": str(data / "eka23-development"),
+                if scoped_sandbox:
+                    ledger = data / "eka23-development"
+                    customer = args.mode == "sandbox-portfolio"
+                    database = (
+                        ledger / "portfolio-customer-v1.db"
+                        if customer
+                        else data / "eka23-campaign-r1" / "index.db"
+                    )
+                    config = {
+                        "EKA_PROVIDER": "gemini-portfolio" if customer else "gemini-development",
+                        "EKA_DATABASE": str(database),
+                        "EKA_DEVELOPMENT_STATE": str(ledger),
                     }
-                    if args.mode == "sandbox"
-                    else local_config(args.mode, runtime)
-                )
+                else:
+                    config = local_config(args.mode, runtime)
                 print(start(record, state, config, args.port, args.mode))
     except CampaignFailure as exc:
         parser.exit(1, f"EKA Quick Start: Gemini sample setup stopped ({exc.reason}).\n")

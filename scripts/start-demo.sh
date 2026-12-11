@@ -5,11 +5,12 @@ set -eu
 case "${1:-}" in
     --help|-h)
         printf '%s\n' 'Usage: start-demo.sh [--offline|--hosted] [--prepare-toolchain] [--port PORT]' \
-            '       start-demo.sh --sandbox' 'Offline is the default. Hosted uses Gemini.'
+            '       start-demo.sh --sandbox|--sandbox-portfolio' 'Offline is the default. Hosted uses Gemini.'
         exit 0
         ;;
-    --sandbox)
-        [ "$#" -eq 1 ] || fail "Use start-demo.sh --sandbox without additional options."
+    --sandbox|--sandbox-portfolio)
+        [ "$#" -eq 1 ] || fail "Use start-demo.sh $1 without additional options."
+        sandbox_mode=${1#--}
         ;;
     *)
         mode=offline
@@ -42,7 +43,7 @@ if ! loopback_mapping "$row"; then
     published=yes
 fi
 
-if ! guest start >/dev/null; then
+if ! guest start "$sandbox_mode" >/dev/null; then
     if [ "$published" = yes ] && sbx port unpublish "$sandbox" "127.0.0.1:$port:$port"; then
         rm -f "$mapping"
     fi
@@ -54,7 +55,7 @@ local_get() {
 }
 until [ "$(local_get /healthz)" = '{"status":"alive"}' ] &&
       [ "$(local_get /readyz)" = '{"status":"ready"}' ] &&
-      local_get / | grep -q '<title>EKA Evidence Desk</title>'; do
+      local_get / | grep -Fq '<title>EKA | Evidence Desk</title>'; do
     attempts=$((attempts + 1))
     [ "$attempts" -lt 8 ] || fail "Mac localhost could not reach EKA at $url. Check the mapping with: sbx port ls $sandbox"
     sleep 1

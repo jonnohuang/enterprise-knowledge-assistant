@@ -1155,3 +1155,21 @@ $1.71992 accounted in total and $3.28008 arithmetic headroom.
 Official Gemini terms and GCP price pages remained gated. The customer
 runtime fails closed and incurred no calls or new reservations.
 [Refinement verification](docs/PORTFOLIO-V1.md#refinement-verification).
+
+## EKA 4 bounded private customer demonstration
+
+The owner confirmed the existing sandbox credential matched the approved
+Paid Tier 1 project. Cloud Chat supplied the March 23, 2026 Gemini terms
+review. The activation binds the exact grant and independently verified
+packet through December 12, 2026 at 2 p.m. Pacific. The shared ledger
+retained all 75 prior paid attempts and their reservations.
+
+The browser run completed 14 provider attempts with no retries. Both
+paraphrased multi-source answers and all five citation reads verified.
+Gemini abstained on the unsupported DataPower question. The unsupported
+Wix guarantee received a related propagation excerpt that did not
+answer it. After the run the ledger accounted for $1.80847, including
+$1.51832 in unresolved holds. Remaining arithmetic headroom was
+$3.19153. The review stops at the recorded outcomes. The scoped Mac
+forwarding launcher awaits owner verification.
+[Live browser evidence and owner access](docs/CUSTOMER-LIVE-ACCEPTANCE.md)
