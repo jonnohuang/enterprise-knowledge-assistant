@@ -33,6 +33,62 @@ Restart after changing settings. The launcher keeps one index per embedding
 model and dimension in the checkout's ignored `var/quick-start/` directory.
 Generation model changes reuse the compatible index.
 
+## Private customer Gemini candidate
+
+The customer scenarios have a separate private inference path. It uses
+Gemini 3.1 Flash-Lite with Gemini Embedding 1 at 768 dimensions and standard
+dense ranking. The model selects authorized evidence IDs. EKA emits the
+exact passages and rechecks access and citation integrity. Only six reviewed
+questions may reach the provider, including differently worded two-source
+questions and unsupported questions for each category. The same fictional
+tenant is used throughout. The escalation fixture stays local.
+
+The owner grant is `EAEP-2026-12-11-EKA4-PUBLIC-DATA-R1`. Its active window
+ends December 12, 2026 at 2 p.m. Pacific and has a cumulative $5 limit,
+including any credit consumption. Activation uses the reviewed packet digest,
+the exact grant, the existing dedicated credential route and the existing
+shared ledger. The app verifies the destination and encoded payload before
+reservation, holds full potential billed output, and stops when rights,
+authorization, project or provider terms, spend or expiry cannot be
+verified. The endpoint binds to loopback.
+
+Review the exact [question and document packet](../src/eka/portfolio_data/hosted-packet.json)
+and [provenance](../src/eka/portfolio_data/provenance.json). To compute the
+packet hash without using the provider:
+
+```sh
+uv run --locked python -m src.eka.demo review-portfolio-hosted
+```
+
+After the existing grant prerequisites are verified and the reviewed
+activation binds this packet hash, use the owner's existing sandbox Gemini
+credential and shared state. Below uses a new local **index**, with the
+existing immutable ledger path for all spending.
+
+```sh
+export EKA_PROVIDER=gemini-portfolio EKA_MODE=demo
+export EKA_DEMO_PRINCIPAL=aster-operator EKA_BROWSER_SESSIONS=1
+export EKA_DEVELOPMENT_STATE="$HOME/.local/share/eka/eka23-development"
+export EKA_DATABASE="$EKA_DEVELOPMENT_STATE/portfolio-customer-v1.db"
+EKA_DEMO_TOKEN=$(uv run --locked python -c 'import secrets; print(secrets.token_urlsafe(32))')
+export EKA_DEMO_TOKEN
+uv run --locked python -m src.eka.demo build-portfolio-hosted "$EKA_DATABASE"
+uv run --locked python -m src.eka.demo serve --port 8076
+```
+
+Open [the private loopback demo](http://127.0.0.1:8076/) only after the index
+build succeeds. Test **Keep DNS with my registrar**, **Ask for a guarantee**,
+**Diagnose a failed Atlas index and search** and **Investigate a missing
+DataPower metric**, in that order. Verify both citations per supported
+answer and an abstention per unsupported question. Stop if the next
+reservation cannot be covered or if the provider returns an unresolved
+failure. Stop the server with Ctrl-C and read the same ledger afterward.
+Do not reuse the profile beyond the grant expiration.
+
+Credential-free integration tests cover the protocol and authorization.
+The [release verification](PORTFOLIO-V1.md#refinement-verification) records the
+current live evidence and provider preflight status.
+
 ## Owner sandbox runtime and evaluation
 
 The FastAPI demo uses the existing Free-tier Gemini project and completed

@@ -70,10 +70,11 @@ def test_portfolio_answers_and_rechecks_citations(tmp_path):
 
 def test_recorded_portfolio_is_reproducible_and_public(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(CORPUS.parents[2]))
-    from scripts.build_preview import FIXTURE, build, capture
+    from scripts.build_preview import FIXTURE, STANDALONE, build, capture, standalone_html
 
     saved = json.loads(FIXTURE.read_text())
     assert json.loads(json.dumps(capture())) == saved
+    assert STANDALONE.read_bytes() == standalone_html().encode("utf-8")
     build(tmp_path)
     assert {path.name for path in tmp_path.iterdir()} == {
         "index.html",
@@ -87,3 +88,17 @@ def test_recorded_portfolio_is_reproducible_and_public(tmp_path, monkeypatch):
     artifact = (tmp_path / "replay.json").read_text()
     for private in ("demo-escalation", "request_id", "aster-escalation", "network-oncall"):
         assert private not in artifact
+
+
+def test_portfolio_provenance_binds_local_sources_and_egress_subset():
+    manifest = json.loads((CORPUS / "manifest.json").read_text())
+    provenance = json.loads((CORPUS / "provenance.json").read_text())
+    packet = json.loads((CORPUS / provenance["outbound_packet"]).read_text())
+    reviewed = {row["document_id"]: row for row in provenance["documents"]}
+    assert set(reviewed) == {row["document_id"] for row in manifest["documents"]}
+    assert len(packet["documents"]) == 6
+    assert len([q for cases in packet["scenarios"].values() for q in cases]) == 6
+    for doc_id, row in reviewed.items():
+        assert sha256((CORPUS / row["file"]).read_bytes()).hexdigest() == row["local_sha256"]
+        assert row["outbound"]["reviewed_packet_sha256_input"] == packet["documents"].get(doc_id)
+        assert row["licensing"]["notices"] and row["privacy"]

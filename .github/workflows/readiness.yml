@@ -39,6 +39,34 @@ jobs:
           EKA_BROWSER_MODE=preview uv run --locked node scripts/hosted-browser.mjs
           EKA_BROWSER_MODE=portfolio uv run --locked node scripts/hosted-browser.mjs
           EKA_BROWSER_MODE=portfolio-preview uv run --locked node scripts/hosted-browser.mjs
+          EKA_BROWSER_MODE=portfolio-standalone uv run --locked node scripts/hosted-browser.mjs
+      - name: Package reviewed portfolio preview
+        if: github.ref == 'refs/heads/codex/eka-4-portfolio-release'
+        run: |
+          mkdir -p var/portfolio-package
+          uv run --locked --no-dev python -m scripts.build_preview \
+            --output var/portfolio-package/pages \
+            --standalone var/portfolio-package/interactive-recorded-demo.html
+          cmp preview/interactive-recorded-demo.html var/portfolio-package/interactive-recorded-demo.html
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.ref == 'refs/heads/codex/eka-4-portfolio-release'
+        with:
+          name: eka-portfolio-preview-${{ github.sha }}
+          path: var/portfolio-package/
+          if-no-files-found: error
+          include-hidden-files: true
+
+  windows-recorded-demo:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Open recorded demo as a local file
+        env:
+          EKA_BROWSER_MODE: portfolio-standalone
+          EKA_CHROME: C:\Program Files\Google\Chrome\Application\chrome.exe
+        run: node scripts/hosted-browser.mjs
 
   secret-scan:
     runs-on: ubuntu-24.04

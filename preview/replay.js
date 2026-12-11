@@ -1,7 +1,8 @@
 "use strict";
 
 // Replay only the checked-in outputs.
-const fixture = fetch("replay.json", { credentials: "omit" }).then(response => {
+const fixture = window.ekaRecordedFixture ? Promise.resolve(window.ekaRecordedFixture)
+  : fetch("replay.json", { credentials: "omit" }).then(response => {
   if (!response.ok) throw new Error("The replay could not be loaded.");
   return response.json();
 });
@@ -10,6 +11,11 @@ let lastResult;
 
 window.ekaPreview = async (path, options = {}) => {
   const data = await fixture;
+  if (path === "/demo/profile") {
+    return data.execution ?? {
+      mode: "offline", generation: null, embedding: "eka-hashed-tokens", dimensions: 64, store: "SQLite"
+    };
+  }
   if (data.version === 2) {
     if (path === "/demo/session") return { role: "recorded", roles: [{ id: "recorded", label: "Recorded" }] };
     if (path === "/demo/samples") return { mode: "replay", scenarios: data.scenarios };

@@ -27,9 +27,9 @@ An interview can start with the customer job, demonstrate the first workflow and
 | Scenario | Guided questions | Reviewed packet |
 | --- | ---: | --- |
 | Customer Support | 7 | 7 original EKA fact summaries of distinct WixQA corpus articles, including related connection and transfer documents |
-| Enterprise Technical Support | 7 | 5 NVIDIA TechQA-RAG-Eval support-document excerpts, including a MySQL monitoring distractor, and 1 explicitly fictional role fixture |
+| Enterprise Technical Support | 7 | 5 EKA factual summaries of NVIDIA TechQA-RAG-Eval support documents, including a MySQL monitoring distractor, and 1 explicitly fictional role fixture |
 
-Pinned public GitHub mirrors supplied the source inputs. Direct Hugging Face requests continued to return the sandbox's approval response after the owner acknowledged approval. Direct upstream revision parity remains unverified. The [source notices](../src/eka/portfolio_data/data-notices.txt) identify mirror commit IDs, the individual Wix article files and NVIDIA context IDs, and include NVIDIA's Apache 2.0 terms. The Wix evidence contains newly authored factual summaries. The technical evidence uses selected Apache-licensed IBM Technote passages with local headings. There are no forum conversations, personal examples or credentials in the published packet. Local citation lines refer to the curated document in this repository.
+Pinned public GitHub mirrors supplied the source inputs. Direct Hugging Face requests continued to return the sandbox's approval response after the owner acknowledged approval. Direct upstream revision parity remains unverified. The [source notices](../src/eka/portfolio_data/data-notices.txt) identify mirror commit IDs, the individual Wix article files and NVIDIA context IDs, and include NVIDIA's Apache 2.0 terms. The Wix evidence contains newly authored factual summaries. The technical evidence now uses original EKA summaries of the IBM Technote facts. This refinement removed verbatim IBM passages because their individual redistribution rights were unresolved. The NVIDIA dataset attribution and Apache 2.0 notice are retained. There are no forum conversations, personal examples or credentials in the published packet. Local citation lines refer to the curated document in this repository.
 
 SQLite scopes candidates by tenant and group before ranking. The offline guide recognizes the included question wording with case and whitespace normalization. All reviewed passages required for a question must be present as current authorized hits and match their pinned excerpt digests. The response rechecks those passages. A custom question can abstain even if it is topically similar. The curated scenario checks measure scripted workflow correctness. They do not measure general semantic retrieval quality.
 
@@ -72,3 +72,58 @@ assignment. EKA main `2b817e431bf058dcfb288fbd56e22745ed0bca27` was verified as
 an ancestor of the starting candidate `803a0820fcbc08e959bd006f7b62dd54cfcd3204`.
 The candidate stays on `codex/eka-4-portfolio-release`. The published Pages
 site continues to serve the earlier synthetic demo.
+
+## Refinement verification
+
+The final refinement starts from `44dcda25892a20bd96581672bb930fa0a8a384a5`
+and the previously accepted 349-test Readiness run. It preserves 14 guided
+offline questions and 13 public recorded outcomes. Customer Support and
+Enterprise Technical Support are knowledge categories within the same
+fictional tenant. The browser's category choice does not change the server's
+signed demo session or its effective groups.
+
+The source review covers each of the 13 local documents. It records file
+and payload hashes, mirror commits, original identifiers and references,
+attribution, rights and privacy outcomes. The five IBM excerpts were
+replaced with independently worded fact summaries. Both source families
+retain attribution. The demo uses a fictional group-restricted escalation
+note only in the live offline mode. [Provenance and review manifest](../src/eka/portfolio_data/provenance.json)
+
+The scoped live packet contains six exact questions and six source
+passages. The owner grant is `EAEP-2026-12-11-EKA4-PUBLIC-DATA-R1`.
+The existing shared ledger contained 75 paid attempts, with $0.25530
+accounted from reported usage and $1.46462 still held, for $1.71992 total
+accounted and $3.28008 arithmetic headroom. The approved cap is $5 total
+and its window expires December 12, 2026 at 2 p.m. Pacific. The shared
+records contain the owner's same-day Tier 1 direction, quota values and
+a 65,536-token output ceiling for the approved generation model.
+Official provider terms were still gated in the sandbox. No customer
+payload was dispatched. The packet remains fail-closed and there is no
+live customer-data acceptance evidence. The mock tests exercise both
+embedding and structured generation through the paid reservation path.
+[Exact packet](../src/eka/portfolio_data/hosted-packet.json) · [Hosted prerequisites](HOSTED-DEVELOPMENT.md#private-customer-gemini-candidate)
+
+The self-contained recorded HTML uses the same UI and data as the release
+Pages package. It needs no server or credentials when opened from a
+file. The UI shows that the recording came from deterministic selection
+with the local `eka-hashed-tokens` adapter and SQLite. The Linux browser
+checks include the published-package layout under a project subpath, a
+direct file preview, desktop, a 390 px emulated viewport, keyboard
+activation, citation focus, both scenarios and loss of citation access
+across an offline role change. [Candidate replay and publication](PAGES-PREVIEW.md)
+
+Separate owner acceptance covers the GitHub README, native macOS
+Quick Start, the role exercise and any subsequently authorized live run.
+WSL2 is a documented developer option. The Cloud Run plan is private,
+offline-first and awaits separate resource and identity approval.
+[Owner and interview guide](PORTFOLIO-DEMO-GUIDE.md) · [GCP proposal](GCP-DEPLOYMENT.md)
+
+[Refined offline answer](images/refined-offline-evidence.png) · [Recorded answer](images/refined-recorded-evidence.png) · [Mobile abstention](images/refined-mobile-abstention.png)
+
+The final local gate passed 354 tests, the locked dependency check, and
+Ruff formatting and lint. Chromium also passed the legacy offline, legacy
+replay and mocked hosted flows. The non-root Linux ARM64 image
+`sha256:3cdfbd1aaa10be9a1ef4c59ea86c6c45160f1e89a394065de59ec6450e6695cf`
+passed the existing container smoke and exercised both bundled portfolio
+scenarios with networking disabled. The exact packet SHA-256 is
+`063fbc6c440872a2b2a032f0e861a0fe4ae5f7ec524327a47d34cce70dd524f1`.

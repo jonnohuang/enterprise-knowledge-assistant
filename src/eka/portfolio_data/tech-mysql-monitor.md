@@ -1,5 +1,5 @@
-# IBM Technote swg22008622 · EKA excerpt
+# IBM Technote swg22008622 · EKA summary
 
-## A related monitoring symptom
+## Missing MySQL monitoring attributes
 
-Monitoring agent for MySQL when configured to monitor MySQL server versions 5.7.6 and above does not collect data for some of the attribute groups.
+The IBM monitoring agent can omit some attribute groups while monitoring MySQL Server 5.7.6 and later. This note covers the MySQL agent and those server versions.

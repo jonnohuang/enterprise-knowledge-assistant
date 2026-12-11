@@ -1,5 +1,14 @@
 {
   "version": 2,
+  "execution": {
+    "mode": "offline",
+    "generation": null,
+    "generation_provider": null,
+    "embedding": "eka-hashed-tokens",
+    "embedding_provider": "EKA",
+    "dimensions": 64,
+    "store": "SQLite"
+  },
   "scenarios": [
     {
       "id": "customer-support",
@@ -296,25 +305,25 @@
       "status": "answered",
       "claims": [
         {
-          "text": "1. Login to Atlas database as PSSAPL user\n 2. Run select * from ctx_user_index_errors;\n 3. Copy the value in the ERR_TEXTKEY Field\n 4. Run select * from documentlibrary where rowid='<value from Step 3> ';\n 5. This will list the document which has the indexing error",
+          "text": "In an authorized IBM Atlas database session, check the Oracle text-index error view ctx_user_index_errors. Use the failing entry’s ERR_TEXTKEY as a ROWID lookup in documentlibrary to identify the document.",
           "evidence_ids": [
-            "06f7dab0911bbfdff238a230eab483b29455f3d727fb5c5a7113db836526dfb8"
+            "b62e38da797e53a5bd8b95b6048857f374337ae905cb45793628bb39fefabdfb"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "06f7dab0911bbfdff238a230eab483b29455f3d727fb5c5a7113db836526dfb8",
+          "evidence_id": "b62e38da797e53a5bd8b95b6048857f374337ae905cb45793628bb39fefabdfb",
           "document_id": "tech-atlas-index",
-          "version_id": "28cf815b4af00cad1326b2ac8076ecedef3a5dbd0629bf8bcaf333ed8cc9ad42",
+          "version_id": "784f7259e45f29568c6058dbf6c64992618a85c0bff0ef3412265075dc7106d3",
           "title": "IBM Atlas database indexing errors",
           "section": [
-            "IBM Technote swg21982458 · EKA excerpt",
-            "Identify the affected document"
+            "IBM Technote swg21982458 · EKA summary",
+            "Identify the affected Atlas document"
           ],
           "start_line": 5,
-          "end_line": 9,
-          "excerpt": "1. Login to Atlas database as PSSAPL user\n 2. Run select * from ctx_user_index_errors;\n 3. Copy the value in the ERR_TEXTKEY Field\n 4. Run select * from documentlibrary where rowid='<value from Step 3> ';\n 5. This will list the document which has the indexing error",
+          "end_line": 5,
+          "excerpt": "In an authorized IBM Atlas database session, check the Oracle text-index error view ctx_user_index_errors. Use the failing entry’s ERR_TEXTKEY as a ROWID lookup in documentlibrary to identify the document.",
           "url": "#source"
         }
       ],
@@ -324,25 +333,25 @@
       "status": "answered",
       "claims": [
         {
-          "text": "When there is a \"-\" in a string you are searching for, you need to use \"\\\" in front of the \"-\"\n\nFor example - \"String1-String2\" should be searched as \"String1\\-String2\"",
+          "text": "For IBM Atlas document search, escape a literal hyphen with a backslash. For example, search for order\\-id to match the term order-id.",
           "evidence_ids": [
-            "df77d21f29917fdeb437c38c2a3a7d3dd5cb81af240f73f6a43a7e8f0ed32840"
+            "714b67abfc30525f26918dd7e09310a2257edce6c99a6b02bdec0933147c62e0"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "df77d21f29917fdeb437c38c2a3a7d3dd5cb81af240f73f6a43a7e8f0ed32840",
+          "evidence_id": "714b67abfc30525f26918dd7e09310a2257edce6c99a6b02bdec0933147c62e0",
           "document_id": "tech-atlas-search",
-          "version_id": "f28ffe7263dd7c92307480b8eb7d2cf8dfaad6440daf124f58f518420de4f961",
+          "version_id": "fdc52516818aeeed9572e4172170c987a0e7b4441a78f3b24284b2cf237ad6cf",
           "title": "IBM Atlas search with reserved characters",
           "section": [
-            "IBM Technote swg21982451 · EKA excerpt",
-            "Escape a hyphen"
+            "IBM Technote swg21982451 · EKA summary",
+            "Atlas search terms with a hyphen"
           ],
           "start_line": 5,
-          "end_line": 7,
-          "excerpt": "When there is a \"-\" in a string you are searching for, you need to use \"\\\" in front of the \"-\"\n\nFor example - \"String1-String2\" should be searched as \"String1\\-String2\"",
+          "end_line": 5,
+          "excerpt": "For IBM Atlas document search, escape a literal hyphen with a backslash. For example, search for order\\-id to match the term order-id.",
           "url": "#source"
         }
       ],
@@ -352,45 +361,45 @@
       "status": "answered",
       "claims": [
         {
-          "text": "1. Login to Atlas database as PSSAPL user\n 2. Run select * from ctx_user_index_errors;\n 3. Copy the value in the ERR_TEXTKEY Field\n 4. Run select * from documentlibrary where rowid='<value from Step 3> ';\n 5. This will list the document which has the indexing error",
+          "text": "In an authorized IBM Atlas database session, check the Oracle text-index error view ctx_user_index_errors. Use the failing entry’s ERR_TEXTKEY as a ROWID lookup in documentlibrary to identify the document.",
           "evidence_ids": [
-            "06f7dab0911bbfdff238a230eab483b29455f3d727fb5c5a7113db836526dfb8"
+            "b62e38da797e53a5bd8b95b6048857f374337ae905cb45793628bb39fefabdfb"
           ]
         },
         {
-          "text": "When there is a \"-\" in a string you are searching for, you need to use \"\\\" in front of the \"-\"\n\nFor example - \"String1-String2\" should be searched as \"String1\\-String2\"",
+          "text": "For IBM Atlas document search, escape a literal hyphen with a backslash. For example, search for order\\-id to match the term order-id.",
           "evidence_ids": [
-            "df77d21f29917fdeb437c38c2a3a7d3dd5cb81af240f73f6a43a7e8f0ed32840"
+            "714b67abfc30525f26918dd7e09310a2257edce6c99a6b02bdec0933147c62e0"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "df77d21f29917fdeb437c38c2a3a7d3dd5cb81af240f73f6a43a7e8f0ed32840",
-          "document_id": "tech-atlas-search",
-          "version_id": "f28ffe7263dd7c92307480b8eb7d2cf8dfaad6440daf124f58f518420de4f961",
-          "title": "IBM Atlas search with reserved characters",
+          "evidence_id": "b62e38da797e53a5bd8b95b6048857f374337ae905cb45793628bb39fefabdfb",
+          "document_id": "tech-atlas-index",
+          "version_id": "784f7259e45f29568c6058dbf6c64992618a85c0bff0ef3412265075dc7106d3",
+          "title": "IBM Atlas database indexing errors",
           "section": [
-            "IBM Technote swg21982451 · EKA excerpt",
-            "Escape a hyphen"
+            "IBM Technote swg21982458 · EKA summary",
+            "Identify the affected Atlas document"
           ],
           "start_line": 5,
-          "end_line": 7,
-          "excerpt": "When there is a \"-\" in a string you are searching for, you need to use \"\\\" in front of the \"-\"\n\nFor example - \"String1-String2\" should be searched as \"String1\\-String2\"",
+          "end_line": 5,
+          "excerpt": "In an authorized IBM Atlas database session, check the Oracle text-index error view ctx_user_index_errors. Use the failing entry’s ERR_TEXTKEY as a ROWID lookup in documentlibrary to identify the document.",
           "url": "#source"
         },
         {
-          "evidence_id": "06f7dab0911bbfdff238a230eab483b29455f3d727fb5c5a7113db836526dfb8",
-          "document_id": "tech-atlas-index",
-          "version_id": "28cf815b4af00cad1326b2ac8076ecedef3a5dbd0629bf8bcaf333ed8cc9ad42",
-          "title": "IBM Atlas database indexing errors",
+          "evidence_id": "714b67abfc30525f26918dd7e09310a2257edce6c99a6b02bdec0933147c62e0",
+          "document_id": "tech-atlas-search",
+          "version_id": "fdc52516818aeeed9572e4172170c987a0e7b4441a78f3b24284b2cf237ad6cf",
+          "title": "IBM Atlas search with reserved characters",
           "section": [
-            "IBM Technote swg21982458 · EKA excerpt",
-            "Identify the affected document"
+            "IBM Technote swg21982451 · EKA summary",
+            "Atlas search terms with a hyphen"
           ],
           "start_line": 5,
-          "end_line": 9,
-          "excerpt": "1. Login to Atlas database as PSSAPL user\n 2. Run select * from ctx_user_index_errors;\n 3. Copy the value in the ERR_TEXTKEY Field\n 4. Run select * from documentlibrary where rowid='<value from Step 3> ';\n 5. This will list the document which has the indexing error",
+          "end_line": 5,
+          "excerpt": "For IBM Atlas document search, escape a literal hyphen with a backslash. For example, search for order\\-id to match the term order-id.",
           "url": "#source"
         }
       ],
@@ -400,25 +409,25 @@
       "status": "answered",
       "claims": [
         {
-          "text": "In Atlas 6.0.3.3, the Atlas Extensions logging configuration has moved to log4j.properties file.",
+          "text": "Starting with Atlas Extensions 6.0.3.3, its logging settings are stored in log4j.properties.",
           "evidence_ids": [
-            "7d7ebcdc1b8c1698d30483908e1c30588ee85a103b43bb878e43b22e83fc40a3"
+            "a51d40c6bdd2acc51d07d56c49cba442958b6167ccc1093764092465d4543388"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "7d7ebcdc1b8c1698d30483908e1c30588ee85a103b43bb878e43b22e83fc40a3",
+          "evidence_id": "a51d40c6bdd2acc51d07d56c49cba442958b6167ccc1093764092465d4543388",
           "document_id": "tech-atlas-logging",
-          "version_id": "67decc08418d77cb194255950aff66a29517ef870137603741e8d1c8cea4516d",
+          "version_id": "c97245b4f182760e8ba616b5a9f251d1dff85f15fba2b4592bb23b4ed0f30498",
           "title": "IBM Atlas Extensions 6.0.3.3 logging",
           "section": [
-            "IBM Technote swg21981881 · EKA excerpt",
-            "Logging configuration location"
+            "IBM Technote swg21981881 · EKA summary",
+            "Atlas Extensions logging configuration"
           ],
           "start_line": 5,
           "end_line": 5,
-          "excerpt": "In Atlas 6.0.3.3, the Atlas Extensions logging configuration has moved to log4j.properties file.",
+          "excerpt": "Starting with Atlas Extensions 6.0.3.3, its logging settings are stored in log4j.properties.",
           "url": "#source"
         }
       ],
@@ -428,25 +437,25 @@
       "status": "answered",
       "claims": [
         {
-          "text": "In order to accurately determine if the installation prerequisites have been met, the user must pass both product codes to the prerequisite scanner. In this case, the user must pass the codes for DASH and Jazz simultaneously to the prerequisite scanner script.",
+          "text": "When preflighting a combined DASH and Jazz for Service Management installation, run one prerequisite scan with both product codes. Checking only the DASH code leaves JazzSM requirements unchecked.",
           "evidence_ids": [
-            "10b82c4e70155bbcf0289248693600374581b2d02815a348131736fef87e36e4"
+            "d11f37bb9c281a799186b023c52d49fd49eea3d0ab74c678cd22f2c4b7c8096f"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "10b82c4e70155bbcf0289248693600374581b2d02815a348131736fef87e36e4",
+          "evidence_id": "d11f37bb9c281a799186b023c52d49fd49eea3d0ab74c678cd22f2c4b7c8096f",
           "document_id": "tech-jazz-scan",
-          "version_id": "c9cbc8715f3fa815e0b829a4685947e8fe88512514f50b5d2b00c4f549c0f856",
+          "version_id": "ff98d8ccf73390002f8f174a993a40f4eabb73ee9c303ae2f08d546e7e687f7e",
           "title": "IBM JazzSM and DASH prerequisite scan",
           "section": [
-            "IBM Technote swg21696179 · EKA excerpt",
-            "Scan the prerequisites for both components"
+            "IBM Technote swg21696179 · EKA summary",
+            "Preflight a combined DASH and JazzSM install"
           ],
           "start_line": 5,
           "end_line": 5,
-          "excerpt": "In order to accurately determine if the installation prerequisites have been met, the user must pass both product codes to the prerequisite scanner. In this case, the user must pass the codes for DASH and Jazz simultaneously to the prerequisite scanner script.",
+          "excerpt": "When preflighting a combined DASH and Jazz for Service Management installation, run one prerequisite scan with both product codes. Checking only the DASH code leaves JazzSM requirements unchecked.",
           "url": "#source"
         }
       ],

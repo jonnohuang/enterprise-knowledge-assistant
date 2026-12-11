@@ -1,5 +1,5 @@
-# IBM Technote swg21696179 · EKA excerpt
+# IBM Technote swg21696179 · EKA summary
 
-## Scan the prerequisites for both components
+## Preflight a combined DASH and JazzSM install
 
-In order to accurately determine if the installation prerequisites have been met, the user must pass both product codes to the prerequisite scanner. In this case, the user must pass the codes for DASH and Jazz simultaneously to the prerequisite scanner script.
+When preflighting a combined DASH and Jazz for Service Management installation, run one prerequisite scan with both product codes. Checking only the DASH code leaves JazzSM requirements unchecked.

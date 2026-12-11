@@ -64,6 +64,8 @@ button:disabled { cursor: wait; opacity: .72; }
 details { max-width: 16rem; font-size: .85rem; }
 summary { padding-block: .6rem; color: var(--ink); font-weight: 650; cursor: pointer; }
 details p { margin-top: .5rem; color: var(--muted); }
+#source-terms { max-width: none; margin-top: 1.25rem; }
+#source-terms pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 #status { min-height: 1.75rem; padding-block: .12rem; color: var(--muted); font-size: .85rem; }
 .answer > p, .source > p { margin-top: .5rem; }
 .answer[data-state="idle"] { border-style: dashed; color: var(--muted); }

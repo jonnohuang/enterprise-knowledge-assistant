@@ -1,0 +1,67 @@
+{
+  "documents": {
+    "wix-propagation": "9f575043b957b2d99a303bd162cdded6c36e77695f56436a739f8d4867fa431d",
+    "wix-nameservers": "bbef6e70467409c6137edd0a38964a8cb9e6b0aa70b41e55b15651831d524fb5",
+    "wix-pointing": "c50f7ef79c324bc7ace35105a1b22a962db6269ee77645fd1b9f85b7136019e9",
+    "tech-atlas-index": "37182b57fc18093412c7336fd02f9a2953e750f91a12ceac7e4d4d36b7ef4a40",
+    "tech-atlas-search": "b3fd29ef2c218719451b4ab2fd65cd99dc0de2ba745764f5e17fdec6d58761e0",
+    "tech-mysql-monitor": "71164c7acd180c274e569fb538f0b5dbf24d25799ce9df57980271a9cefc7552"
+  },
+  "scenarios": {
+    "customer-support": [
+      {
+        "id": "wix-dns-handoff",
+        "label": "Keep DNS with my registrar",
+        "question": "If I point my domain to Wix instead of switching name servers, who keeps managing DNS in each case?",
+        "kind": "Two sources"
+      },
+      {
+        "id": "wix-old-page",
+        "label": "Explain the old site",
+        "question": "Why do some visitors still get my old website just after I changed the DNS?",
+        "kind": ""
+      },
+      {
+        "id": "wix-uptime-guarantee",
+        "label": "Ask for a guarantee",
+        "question": "Does Wix guarantee zero downtime while I switch the domain's name servers?",
+        "kind": "Missing evidence"
+      }
+    ],
+    "technical-support": [
+      {
+        "id": "ibm-atlas-handoff",
+        "label": "Diagnose a failed Atlas index and search",
+        "question": "What steps identify the document that failed indexing in IBM Atlas, and how should I search Atlas for order-id with the hyphen?",
+        "kind": "Two sources"
+      },
+      {
+        "id": "ibm-atlas-search",
+        "label": "Find a hyphenated identifier",
+        "question": "How should I enter a hyphenated term in IBM Atlas document search?",
+        "kind": ""
+      },
+      {
+        "id": "ibm-datapower-metric",
+        "label": "Investigate a missing DataPower metric",
+        "question": "The ITCAM DataPower top-ten HTTP mean transaction time view is blank. How do I restore the metric?",
+        "kind": "Missing evidence"
+      }
+    ]
+  },
+  "grant": "EAEP-2026-12-11-EKA4-PUBLIC-DATA-R1",
+  "boundary": {
+    "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/",
+    "allowed_methods": [
+      "embedContent",
+      "generateContent"
+    ],
+    "principal": "aster-operator",
+    "firmware": null,
+    "generation_model": "gemini-3.1-flash-lite",
+    "embedding_model": "gemini-embedding-001",
+    "embedding_dimensions": 768,
+    "max_retrieved_passages": 5,
+    "capture_scope": "Exact questions in this packet. Document entries bind canonical manifest metadata and full local text. At dispatch, passage text and build-bound IDs must match current authorized records. Prior results and live credentials are excluded."
+  }
+}

@@ -3,7 +3,7 @@ name: Offline container acceptance
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'codex/eka-2-*']
+    branches: [main, 'codex/eka-2-*', codex/eka-4-portfolio-release]
     paths:
       - '.github/workflows/offline-container.yml'
       - 'Dockerfile'
@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   linux-x64:
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/codex/eka-2-')
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/codex/eka-2-') || github.ref == 'refs/heads/codex/eka-4-portfolio-release'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

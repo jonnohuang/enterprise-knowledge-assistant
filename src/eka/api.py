@@ -33,7 +33,9 @@ from .egress import CampaignFailure
 from .embeddings import EmbeddingError, OfflineEmbedding
 from .generation import OfflineGeneration
 from .ingest import unique_keys
-from .portfolio_demo import CORPUS, PORTFOLIO_TOP_K, PortfolioGuide
+from .portfolio_demo import CORPUS, PORTFOLIO_TOP_K, PortfolioGuide, execution_profile
+from .portfolio_hosted import PRINCIPAL as PORTFOLIO_PRINCIPAL
+from .portfolio_hosted import PortfolioRuntime
 from .query import (
     CONTEXT_CHUNKS,
     Evidence,
@@ -102,20 +104,24 @@ class DemoConfig:
     principal_id: str
     token: str = field(repr=False)
     allow_read: bool = True
-    provider: Literal["offline", "gemini", "gemini-development", "gemini-sample"] = "offline"
+    provider: Literal[
+        "offline", "gemini", "gemini-development", "gemini-sample", "gemini-portfolio"
+    ] = "offline"
     browser_sessions: bool = False
     portfolio: bool = False
 
     def __post_init__(self):
         if (
             self.mode not in {"demo", "test"}
-            or self.provider not in {"offline", "gemini", "gemini-development", "gemini-sample"}
+            or self.provider
+            not in {"offline", "gemini", "gemini-development", "gemini-sample", "gemini-portfolio"}
             or (self.portfolio and self.provider != "offline")
+            or (self.provider == "gemini-portfolio" and self.principal_id != PORTFOLIO_PRINCIPAL)
             or _principal_params(self.principal_id) is None
             or not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", self.token)
         ):
             raise ValueError(
-                "Explicit demo/test mode, provider, synthetic principal and runtime token required"
+                "Explicit demo/test mode, provider, demo principal and runtime token required"
             )
 
     @classmethod
@@ -302,6 +308,8 @@ def create_app(
     forward_peer: str | None = None,
 ):
     config = config if config is not None else DemoConfig.from_env()
+    if config.provider == "gemini-portfolio" and forward_peer is not None:
+        raise ValueError("Customer-data Gemini requires a loopback-only listener")
     guide = PortfolioGuide() if config.portfolio else None
     sessions = (
         DemoSessions(
@@ -316,6 +324,7 @@ def create_app(
                 "gemini": HostedRuntime,
                 "gemini-development": DevelopmentRuntime,
                 "gemini-sample": SampleRuntime,
+                "gemini-portfolio": PortfolioRuntime,
             }[config.provider]
             hosted = runtime.from_env()
         embedding, generator = hosted.embedding, hosted.generation
@@ -507,6 +516,8 @@ def create_app(
 
     @app.get("/demo/samples", include_in_schema=False)
     def samples():
+        if isinstance(hosted, PortfolioRuntime):
+            return {"mode": "hosted", "scenarios": hosted.campaign.scenarios}
         if guide is not None:
             return {"mode": "offline", "scenarios": guide.scenarios}
         if isinstance(hosted, DevelopmentRuntime):
@@ -543,7 +554,11 @@ def create_app(
             )
         return OFFLINE_SAMPLES
 
-    if guide is not None:
+    @app.get("/demo/profile", include_in_schema=False)
+    def profile():
+        return execution_profile(embedding, generator.model if hosted is not None else None)
+
+    if guide is not None or isinstance(hosted, PortfolioRuntime):
 
         @app.get("/data-notices.txt", include_in_schema=False)
         def data_notices():

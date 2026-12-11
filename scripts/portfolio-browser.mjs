@@ -6,7 +6,9 @@ import { join } from "node:path";
 export async function checkPortfolio({ call, evaluate, until, replay }) {
   await until(() => evaluate('!document.querySelector("#guide").hidden'));
   assert.equal(await evaluate('document.querySelector("#mode").textContent'),
-    replay ? "Recorded replay" : "Offline demo");
+    replay ? "Interactive recorded demo" : "Offline demo");
+  assert.match(await evaluate('document.querySelector("#model-description").textContent'),
+    /Deterministic passage selection.*eka-hashed-tokens \(64 dimensions\)/);
   assert.equal(await evaluate('document.querySelector("#firmware-field").hidden'), true);
   assert.equal(await evaluate('document.querySelector("#manual-access").hidden'), true);
 

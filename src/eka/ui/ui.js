@@ -13,9 +13,9 @@ const sample = document.querySelector("#sample");
 const scenarios = document.querySelector("#scenarios");
 const guided = document.querySelector("#guided-questions");
 const modes = {
-  offline: ["Offline demo", "Runs locally against a curated index. Guided questions use reviewed source passages."],
-  replay: ["Recorded replay", "Browse recorded answers and citations. All replay content is public."],
-  hosted: ["Experimental hosted inference", "Included examples use Gemini with the configured project's quota."],
+  offline: ["Offline demo", "Guided wording uses reviewed passages. EKA may abstain on other questions."],
+  replay: ["Interactive recorded demo", "Explore saved answers and citations from an offline EKA run."],
+  hosted: ["Experimental hosted inference", "Choose a reviewed question. Other wording is blocked before any provider request."],
 };
 const reasons = {
   ambiguous_firmware: "Specify the appliance firmware and try again.",
@@ -49,6 +49,16 @@ function setMode(value) {
   const [label, description] = modes[mode];
   document.querySelector("#mode").textContent = label;
   document.querySelector("#mode-description").textContent = description;
+}
+
+function showProfile(profile) {
+  const element = document.querySelector("#model-description");
+  const generation = profile.generation
+    ? "Configured LLM " + profile.generation + " (" + profile.generation_provider + ")"
+    : "Deterministic passage selection";
+  element.textContent = generation + " · Embeddings " + profile.embedding
+    + " (" + profile.dimensions + " dimensions) · " + profile.store;
+  element.hidden = false;
 }
 
 async function request(path, options = {}) {
@@ -117,6 +127,11 @@ function renderGuide(data) {
     question.readOnly = true;
     question.placeholder = "Choose a guided question";
   }
+  if (mode === "hosted") question.placeholder = "Choose an approved question";
+  const sourceTerms = document.querySelector("#source-terms");
+  if (sourceTerms) document.querySelector("#data-notices").addEventListener("click", () => {
+    sourceTerms.open = true;
+  });
 }
 
 async function initialize() {
@@ -133,9 +148,10 @@ async function initialize() {
       browserSession = false;
       document.querySelector("#manual-access").hidden = false;
     }
-    const data = await request("/demo/samples");
+    const [data, profile] = await Promise.all([request("/demo/samples"), request("/demo/profile")]);
     portfolio = !Array.isArray(data);
     setMode(window.ekaPreview ? "replay" : (portfolio ? data.mode : data[0]?.mode) ?? "offline");
+    showProfile(profile);
     if (portfolio) {
       renderGuide(data);
     } else if (data.length) {

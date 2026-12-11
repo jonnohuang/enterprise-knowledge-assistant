@@ -93,5 +93,8 @@ in the [offline acceptance guide](docs/OFFLINE-ACCEPTANCE.md).
 The [Offline container acceptance workflow](.github/workflows/offline-container.yml)
 runs the same scripts on a native Ubuntu x64 runner when dispatched on
 `main` or a scoped `codex/eka-2-*` branch, or when a container input changes
-on one of those branches. It uses a single ten-minute job with read-only repository permissions,
-pinned actions and no dependency cache or image publication.
+on one of those branches. The EKA 4 release candidate branch also runs the
+container gate. The Readiness workflow checks the portable recorded demo
+in Linux Chromium and Windows Chrome. The container gate uses a single
+ten-minute job with read-only repository permissions, pinned actions and
+no dependency cache or image publication.

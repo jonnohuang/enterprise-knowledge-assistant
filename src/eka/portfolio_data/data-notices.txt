@@ -1,7 +1,7 @@
 EKA Evidence Desk — portfolio source notices
 
 Customer Support
-WixQA, by Wix. https://huggingface.co/datasets/Wix/WixQA
+WixQA, by Wix.com AI Research and the Wix Help Center. https://huggingface.co/datasets/Wix/WixQA
 Seven original EKA support notes summarize facts in seven Wix Help Center
 articles found in the pinned public WixQA documentation mirror below.
 The demo includes no verbatim Wix article or user forum content. Lines shown
@@ -25,13 +25,14 @@ wix-https.md
 Enterprise Technical Support
 TechQA-RAG-Eval, by NVIDIA Corporation. https://huggingface.co/datasets/nvidia/TechQA-RAG-Eval
 The underlying IBM Technotes are from the IBM TechQA corpus.
-EKA selected and excerpted the identified context records and placed them
-under new Markdown headings. The questions are independently worded.
-TRAIN_Q447 motivated the unsupported DataPower question. The MySQL monitor
-extract is a related distractor about a different product.
+EKA wrote factual summaries referencing the identified context records.
+These replace verbatim IBM excerpts because document-specific redistribution
+rights could not be established. The questions are independently worded.
+TRAIN_Q447 motivated the unsupported DataPower question. The MySQL monitoring
+summary is a related distractor about a different product.
 Pinned mirror:
 https://github.com/jokerbone2001/Nvidia-TechQA-RAG-Eval/tree/70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f
-Original IBM project: https://github.com/ibm/techqa
+IBM TechQA reference listed on the NVIDIA dataset card: https://github.com/ibm/techqa
 
 tech-atlas-index.md — TRAIN_Q129, swg21982458.txt
 tech-atlas-search.md — TRAIN_Q070, swg21982451.txt

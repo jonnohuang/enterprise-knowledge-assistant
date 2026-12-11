@@ -3,14 +3,23 @@
 import argparse
 import json
 import shutil
+from base64 import b64encode
 from dataclasses import asdict
+from hashlib import sha256
+from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from src.eka.embeddings import OfflineEmbedding
 from src.eka.generation import OfflineGeneration
 from src.eka.ingest import digest
-from src.eka.portfolio_demo import CORPUS, PORTFOLIO_TOP_K, PortfolioGuide, prepare_portfolio
+from src.eka.portfolio_demo import (
+    CORPUS,
+    PORTFOLIO_TOP_K,
+    PortfolioGuide,
+    execution_profile,
+    prepare_portfolio,
+)
 from src.eka.query import QueryService
 from src.eka.retrieval import VectorStore
 
@@ -18,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PREVIEW = ROOT / "preview"
 UI = ROOT / "src" / "eka" / "ui"
 FIXTURE = PREVIEW / "replay-v2.json"
+STANDALONE = PREVIEW / "interactive-recorded-demo.html"
 
 
 def capture():
@@ -58,7 +68,12 @@ def capture():
                     for claim in answer["claims"]:
                         claim["evidence_ids"] = [ids[key] for key in claim["evidence_ids"]]
                     results[question] = answer
-    return {"version": 2, "scenarios": guide.scenarios, "results": results}
+    return {
+        "version": 2,
+        "execution": execution_profile(OfflineEmbedding()),
+        "scenarios": guide.scenarios,
+        "results": results,
+    }
 
 
 def build(destination, *, legacy=False):
@@ -86,16 +101,53 @@ def build(destination, *, legacy=False):
     (destination / ".nojekyll").touch()
 
 
+def standalone_html():
+    """Package the same renderer for direct file opening with a hash-only CSP."""
+    css = (UI / "ui.css").read_text(encoding="utf-8")
+    fixture = FIXTURE.read_text(encoding="utf-8").replace("<", "\\u003c")
+    replay = f"window.ekaRecordedFixture = {fixture};\n" + (PREVIEW / "replay.js").read_text(
+        encoding="utf-8"
+    )
+    script = (UI / "ui.js").read_text(encoding="utf-8")
+    notices = escape((CORPUS / "data-notices.txt").read_text(encoding="utf-8"))
+
+    def source_hash(value):
+        return "'sha256-" + b64encode(sha256(value.encode()).digest()).decode("ascii") + "'"
+
+    csp = (
+        "default-src 'none'; base-uri 'none'; form-action 'none'; "
+        f"style-src {source_hash(css)}; script-src {source_hash(replay)} {source_hash(script)}"
+    )
+    return (
+        (UI / "index.html")
+        .read_text(encoding="utf-8")
+        .replace(
+            '<link rel="stylesheet" href="/ui.css">\n  <script src="/ui.js" defer></script>',
+            f'<meta http-equiv="Content-Security-Policy" content="{csp}">\n  <style>{css}</style>',
+        )
+        .replace('href="data-notices.txt"', 'href="#source-terms"')
+        .replace(
+            "  </main>",
+            '    <details id="source-terms"><summary>Source terms and attribution</summary>'
+            f"<pre>{notices}</pre></details>\n  </main>",
+        )
+        .replace("</body>", f"<script>{replay}</script>\n<script>{script}</script>\n</body>")
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "var" / "portfolio-replay")
     parser.add_argument("--capture", action="store_true", help="Refresh the portfolio replay.")
+    parser.add_argument("--standalone", type=Path, help="Write the portable HTML candidate.")
     args = parser.parse_args()
     if args.capture:
         FIXTURE.write_text(
             json.dumps(capture(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
     build(args.output)
+    if args.standalone:
+        args.standalone.write_bytes(standalone_html().encode("utf-8"))
     print(args.output)
 
 

@@ -1,5 +1,5 @@
-# IBM Technote swg21981881 · EKA excerpt
+# IBM Technote swg21981881 · EKA summary
 
-## Logging configuration location
+## Atlas Extensions logging configuration
 
-In Atlas 6.0.3.3, the Atlas Extensions logging configuration has moved to log4j.properties file.
+Starting with Atlas Extensions 6.0.3.3, its logging settings are stored in log4j.properties.

@@ -1,9 +1,5 @@
-# IBM Technote swg21982458 · EKA excerpt
+# IBM Technote swg21982458 · EKA summary
 
-## Identify the affected document
+## Identify the affected Atlas document
 
-1. Login to Atlas database as PSSAPL user
- 2. Run select * from ctx_user_index_errors;
- 3. Copy the value in the ERR_TEXTKEY Field
- 4. Run select * from documentlibrary where rowid='<value from Step 3> ';
- 5. This will list the document which has the indexing error
+In an authorized IBM Atlas database session, check the Oracle text-index error view ctx_user_index_errors. Use the failing entry’s ERR_TEXTKEY as a ROWID lookup in documentlibrary to identify the document.

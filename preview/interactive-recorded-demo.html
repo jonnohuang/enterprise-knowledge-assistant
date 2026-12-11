@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EKA | Evidence Desk</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-F/MDX72UOd4r/6TM2qEZ/S5bqVQ1BaljWQszqyuuujk='; script-src 'sha256-P/wvaPZa6/eM30OL64utiSpbzIaxLENzxmdUz/qzs0k=' 'sha256-PeWz8DFicTS0Q1IhDsd1sNjsqP39ptuhry1iU9tMAoI='">
+  <style>:root {
+  color-scheme: light;
+  font: 1rem/1.55 "Inter", system-ui, sans-serif;
+  background: #f2f6f5;
+  color: #102927;
+  --paper: #fff;
+  --muted: #4b625e;
+  --line: #d3e0dc;
+  --ink: #104d44;
+  --pale: #e6f4ee;
+  --shadow: 0 2px 5px #163d3210;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+button, input, textarea, select { font: inherit; }
+a { color: var(--ink); text-underline-offset: .22em; }
+:focus-visible { outline: 3px solid #875000; outline-offset: 3px; }
+.skip { position: fixed; top: .5rem; left: .5rem; transform: translateY(-180%); z-index: 2; padding: .6rem 1rem; background: var(--paper); }
+.skip:focus { transform: none; }
+
+.masthead { background: #102f2c; color: #fff; }
+.masthead-inner, main { width: min(100% - 4rem, 78rem); margin-inline: auto; }
+.masthead-inner { min-height: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.brand { display: flex; align-items: center; gap: .65rem; margin: 0; font-weight: 750; }
+.mark { display: grid; place-items: center; width: 1.85rem; height: 1.85rem; border-radius: .48rem; background: #b8efd5; color: #10372f; }
+.brand-name { margin-left: .35rem; font-size: .83rem; font-weight: 500; color: #c9ded8; }
+.mode { padding: .23rem .72rem; border: 1px solid #81a89e; border-radius: 999px; color: #e5f5ef; font-size: .78rem; font-weight: 700; text-align: center; }
+
+main { padding-block: 2.5rem 3.5rem; }
+.intro { margin-bottom: 1.65rem; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(2.25rem, 4vw, 3.55rem); line-height: 1.04; letter-spacing: -.055em; }
+h2 { font-size: 1.16rem; line-height: 1.3; letter-spacing: -.015em; }
+h3 { font-size: .98rem; }
+.intro > p { margin-top: .55rem; }
+.mode-description { color: var(--muted); font-size: .88rem; }
+
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1.25rem; }
+.workspace:has(.guide:not([hidden])) { grid-template-columns: minmax(16rem, .82fr) minmax(0, 1.5fr); }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: .9rem; box-shadow: var(--shadow); padding: 1.25rem; min-width: 0; }
+.guide h2 { margin-bottom: .8rem; }
+.scenarios { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; padding: .25rem; border-radius: .62rem; background: #edf3f1; }
+.scenarios button { min-height: 3rem; padding: .35rem .45rem; border: 1px solid transparent; border-radius: .5rem; background: transparent; color: var(--muted); font-size: .84rem; font-weight: 700; }
+.scenarios button[aria-pressed="true"] { background: var(--paper); border-color: var(--line); box-shadow: var(--shadow); color: var(--ink); }
+.scenarios button:hover { color: var(--ink); }
+#scenario-description { margin: .75rem 0 1rem; color: var(--muted); font-size: .9rem; }
+.guided-questions { display: grid; gap: .4rem; margin: .45rem 0 0; padding: 0; list-style: none; }
+.guided-questions button { display: flex; justify-content: space-between; align-items: center; gap: .6rem; width: 100%; min-height: 2.75rem; padding: .52rem .68rem; border: 1px solid var(--line); border-radius: .52rem; background: var(--paper); color: inherit; font-size: .86rem; font-weight: 600; text-align: left; }
+.guided-questions button:hover, .guided-questions button.is-selected { background: var(--pale); border-color: #8ab7a9; }
+.guided-questions button small { flex: none; color: var(--ink); font-size: .73rem; font-weight: 650; }
+.dataset { display: flex; flex-wrap: wrap; gap: .35rem .9rem; margin-top: .85rem; font-size: .8rem; }
+
+.composer { display: grid; gap: .45rem; }
+label { display: block; margin-bottom: .25rem; font-size: .92rem; font-weight: 700; }
+input, select, textarea { display: block; width: 100%; padding: .57rem .7rem; color: inherit; background: var(--paper); border: 1px solid #819a93; border-radius: .42rem; }
+textarea { resize: vertical; field-sizing: content; min-height: 4.8rem; max-height: 15rem; }
+.form-actions { display: flex; align-items: start; justify-content: space-between; gap: .75rem; margin-top: .35rem; }
+button { cursor: pointer; }
+button:disabled { cursor: wait; opacity: .72; }
+.primary { flex: none; min-height: 2.75rem; padding: .46rem 1rem; color: #fff; background: var(--ink); border: 1px solid var(--ink); border-radius: .46rem; font-weight: 750; }
+.primary:hover { background: #173e38; }
+details { max-width: 16rem; font-size: .85rem; }
+summary { padding-block: .6rem; color: var(--ink); font-weight: 650; cursor: pointer; }
+details p { margin-top: .5rem; color: var(--muted); }
+#source-terms { max-width: none; margin-top: 1.25rem; }
+#source-terms pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#status { min-height: 1.75rem; padding-block: .12rem; color: var(--muted); font-size: .85rem; }
+.answer > p, .source > p { margin-top: .5rem; }
+.answer[data-state="idle"] { border-style: dashed; color: var(--muted); }
+.answer[data-state="abstained"] { background: #fffaf1; border-color: #dfc58a; }
+.answer ul { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; margin: .5rem 0 .95rem; list-style: none; }
+.answer ul:last-child { margin-bottom: 0; }
+.answer li a { display: block; padding: .35rem .62rem; border-radius: .4rem; background: var(--pale); font-size: .84rem; font-weight: 700; }
+.answer p, .source { overflow-wrap: anywhere; }
+.answer p { white-space: pre-wrap; }
+.source { margin-top: 1rem; border-left: .28rem solid #4b9b84; }
+.source > p { font-size: .85rem; color: var(--muted); }
+.source blockquote { margin: .75rem 0; padding: .75rem .9rem; background: #f2f6f5; border-radius: .45rem; white-space: pre-wrap; }
+.source button { background: var(--paper); border: 1px solid #819a93; color: var(--ink); border-radius: .4rem; min-height: 2.5rem; padding: .3rem .7rem; }
+
+@media (max-width: 50rem) {
+  .workspace:has(.guide:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+  .masthead-inner, main { width: calc(100% - 2rem); }
+  main { padding-top: 1.75rem; }
+}
+@media (max-width: 29rem) {
+  .brand-name { display: none; }
+  .card { padding: 1rem; }
+  .guided-questions button { align-items: start; flex-direction: column; gap: .1rem; }
+  .form-actions { flex-wrap: wrap; }
+  .form-actions details[open] { flex-basis: 100%; }
+}
+</style>
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to the workspace</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <p class="brand"><span class="mark" aria-hidden="true">E</span> EKA <span class="brand-name">Enterprise Knowledge Assistant</span></p>
+      <span class="mode" id="mode">Connecting</span>
+    </div>
+  </header>
+  <main id="workspace">
+    <header class="intro">
+      <h1>Evidence Desk</h1>
+      <p>Answer support questions from the sources you can access.</p>
+      <p id="mode-description" class="mode-description"></p>
+      <p id="model-description" class="mode-description" hidden></p>
+    </header>
+
+    <div class="workspace">
+      <aside id="guide" class="card guide" hidden aria-labelledby="guide-title">
+        <h2 id="guide-title">Choose a support scenario</h2>
+        <div id="scenarios" class="scenarios" role="group" aria-label="Support scenario"></div>
+        <p id="scenario-description"></p>
+        <h3>Guided questions</h3>
+        <ul id="guided-questions" class="guided-questions"></ul>
+        <p class="dataset"><a id="dataset-link" target="_blank" rel="noopener noreferrer"></a>
+          <a id="data-notices" href="#source-terms">Source terms</a></p>
+      </aside>
+
+      <div class="conversation">
+        <form id="query" class="card composer" autocomplete="off">
+          <div id="manual-access" hidden>
+            <label for="credential">Demo access token</label>
+            <input id="credential" type="password" autocomplete="off" spellcheck="false">
+          </div>
+          <div id="sample-picker" hidden>
+            <label for="sample">Sample question</label>
+            <select id="sample">
+              <option value="">Choose an example</option>
+            </select>
+          </div>
+          <label for="question">Your question</label>
+          <textarea id="question" required maxlength="2000" rows="2"
+            placeholder="Choose a guided question or type your own"></textarea>
+          <div id="firmware-field">
+            <label for="firmware">Firmware (optional)</label>
+            <input id="firmware" maxlength="64" placeholder="2.3">
+          </div>
+          <div class="form-actions">
+            <button id="ask" class="primary" type="submit" disabled>Ask EKA</button>
+            <details id="role-picker" hidden>
+              <summary>Access demo</summary>
+              <label for="demo-role">Demo role</label>
+              <select id="demo-role"></select>
+              <p id="role-hint" hidden>Under Enterprise Technical Support, try the escalation question as a support agent and as an escalation lead.</p>
+            </details>
+          </div>
+        </form>
+        <p id="status" role="status" aria-atomic="true"></p>
+        <section id="result" class="card answer" aria-label="Answer" tabindex="-1">
+          <h2>Answer and evidence</h2>
+          <p>Ask a question to see the answer, open its citations, or see why EKA abstained.</p>
+        </section>
+        <section id="source" class="card source" aria-label="Evidence details" tabindex="-1" hidden></section>
+      </div>
+    </div>
+    <details id="source-terms"><summary>Source terms and attribution</summary><pre>EKA Evidence Desk — portfolio source notices
+
+Customer Support
+WixQA, by Wix.com AI Research and the Wix Help Center. https://huggingface.co/datasets/Wix/WixQA
+Seven original EKA support notes summarize facts in seven Wix Help Center
+articles found in the pinned public WixQA documentation mirror below.
+The demo includes no verbatim Wix article or user forum content. Lines shown
+in the application refer to EKA&#x27;s local notes.
+
+wix-propagation.md
+  https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/about-domain-propagation.md
+wix-nameservers.md
+  https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/connecting-a-domain-to-the-wix-name-servers.md
+wix-pointing.md
+  https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/connecting-a-domain-to-wix-using-the-pointing-method.md
+wix-dns-check.md
+  https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/checking-your-domain-s-dns-records-using-whatsmydns-net.md
+wix-cloudflare.md
+  https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/verifying-your-cloudflare-settings-for-connecting-a-domain-to-wix.md
+wix-transfer.md
+  https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/troubleshooting-a-failed-domain-transfer-to-wix.md
+wix-https.md
+  https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/about-https-and-ssl.md
+
+Enterprise Technical Support
+TechQA-RAG-Eval, by NVIDIA Corporation. https://huggingface.co/datasets/nvidia/TechQA-RAG-Eval
+The underlying IBM Technotes are from the IBM TechQA corpus.
+EKA wrote factual summaries referencing the identified context records.
+These replace verbatim IBM excerpts because document-specific redistribution
+rights could not be established. The questions are independently worded.
+TRAIN_Q447 motivated the unsupported DataPower question. The MySQL monitoring
+summary is a related distractor about a different product.
+Pinned mirror:
+https://github.com/jokerbone2001/Nvidia-TechQA-RAG-Eval/tree/70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f
+IBM TechQA reference listed on the NVIDIA dataset card: https://github.com/ibm/techqa
+
+tech-atlas-index.md — TRAIN_Q129, swg21982458.txt
+tech-atlas-search.md — TRAIN_Q070, swg21982451.txt
+tech-atlas-logging.md — TRAIN_Q113, swg21981881.txt
+tech-jazz-scan.md — DEV_Q093, swg21696179.txt
+tech-mysql-monitor.md — TRAIN_Q277, swg22008622.txt
+
+The technical escalation runbook is fictional and was written for EKA.
+It demonstrates access controls and is excluded from recorded replay.
+
+TechQA-RAG-Eval license follows.
+
+
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      &quot;License&quot; shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      &quot;Licensor&quot; shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      &quot;Legal Entity&quot; shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      &quot;control&quot; means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      &quot;You&quot; (or &quot;Your&quot;) shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      &quot;Source&quot; form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      &quot;Object&quot; form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      &quot;Work&quot; shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      &quot;Derivative Works&quot; shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      &quot;Contribution&quot; shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, &quot;submitted&quot;
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as &quot;Not a Contribution.&quot;
+
+      &quot;Contributor&quot; shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a &quot;NOTICE&quot; text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an &quot;AS IS&quot; BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets &quot;[]&quot;
+      replaced with your own identifying information. (Don&#x27;t include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same &quot;printed page&quot; as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+</pre></details>
+  </main>
+<script>window.ekaRecordedFixture = {
+  "version": 2,
+  "execution": {
+    "mode": "offline",
+    "generation": null,
+    "generation_provider": null,
+    "embedding": "eka-hashed-tokens",
+    "embedding_provider": "EKA",
+    "dimensions": 64,
+    "store": "SQLite"
+  },
+  "scenarios": [
+    {
+      "id": "customer-support",
+      "title": "Customer Support",
+      "description": "Help a site owner connect a domain and diagnose launch issues.",
+      "source": "WixQA",
+      "source_url": "https://huggingface.co/datasets/Wix/WixQA",
+      "questions": [
+        {
+          "label": "A connected site still shows the old page",
+          "question": "I changed the DNS for a Wix site. Why do some visitors still see the old site?",
+          "kind": ""
+        },
+        {
+          "label": "Name servers or pointing?",
+          "question": "Who manages my DNS if I use Wix name servers instead of pointing?",
+          "kind": "Two sources"
+        },
+        {
+          "label": "Verify A and CNAME records",
+          "question": "How do I check the A and CNAME records for a domain I pointed at Wix?",
+          "kind": ""
+        },
+        {
+          "label": "Check Cloudflare settings",
+          "question": "Where do I check the Cloudflare proxy status for a domain I pointed at Wix?",
+          "kind": ""
+        },
+        {
+          "label": "Diagnose a failed domain transfer",
+          "question": "What should I check if a domain transfer to Wix failed?",
+          "kind": ""
+        },
+        {
+          "label": "A new connection still shows an HTTPS warning",
+          "question": "Does Wix provide a certificate for my connected domain, and when is it issued?",
+          "kind": "Two sources"
+        },
+        {
+          "label": "Ask for a downtime guarantee",
+          "question": "What downtime does Wix guarantee when I change my domain's name servers?",
+          "kind": "Missing evidence"
+        }
+      ]
+    },
+    {
+      "id": "technical-support",
+      "title": "Enterprise Technical Support",
+      "description": "Triage IBM software support requests and verify the handoff.",
+      "source": "NVIDIA TechQA-RAG-Eval",
+      "source_url": "https://huggingface.co/datasets/nvidia/TechQA-RAG-Eval",
+      "questions": [
+        {
+          "label": "Find the document that failed indexing",
+          "question": "How can I identify which document failed to index in IBM Atlas?",
+          "kind": ""
+        },
+        {
+          "label": "Search for a term with a hyphen",
+          "question": "How do I search for a term containing a hyphen in IBM Atlas?",
+          "kind": ""
+        },
+        {
+          "label": "Triage an index failure and verify a search",
+          "question": "In IBM Atlas, how do I identify the document that failed indexing and escape a hyphen when searching for a term?",
+          "kind": "Two sources"
+        },
+        {
+          "label": "Locate the Atlas Extensions log settings",
+          "question": "Where did the logging configuration move in Atlas Extensions 6.0.3.3?",
+          "kind": ""
+        },
+        {
+          "label": "Run the DASH and JazzSM preflight",
+          "question": "Which product codes should the prerequisite scanner receive for a combined DASH and JazzSM install?",
+          "kind": ""
+        },
+        {
+          "label": "Investigate a missing DataPower metric",
+          "question": "How do I restore the missing ITCAM DataPower top 10 HTTP mean transaction time view?",
+          "kind": "Missing evidence"
+        }
+      ]
+    }
+  ],
+  "results": {
+    "I changed the DNS for a Wix site. Why do some visitors still see the old site?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "Allow up to 48 hours for the changed DNS records to reach resolvers. Some visitors may still see the former site or have trouble reaching it while this is happening. Wix issues the certificate after propagation is complete.",
+          "evidence_ids": [
+            "8877a3f1b3eab94188054ff7081e1452a7d8d4f0bedd31fa9276a2fb256fc752"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "8877a3f1b3eab94188054ff7081e1452a7d8d4f0bedd31fa9276a2fb256fc752",
+          "document_id": "wix-propagation",
+          "version_id": "bfd587c8cdb446413864e6ddd4ec77ecf4d0f96dc951a18256b6e37fe7176069",
+          "title": "Domain propagation after DNS changes",
+          "section": [
+            "Propagation and certificate timing"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "Allow up to 48 hours for the changed DNS records to reach resolvers. Some visitors may still see the former site or have trouble reaching it while this is happening. Wix issues the certificate after propagation is complete.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "Who manages my DNS if I use Wix name servers instead of pointing?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "When you connect through Wix name servers, Wix manages your DNS records. The domain stays registered with the registrar you already use. Use the name servers shown for the domain in your Wix account.",
+          "evidence_ids": [
+            "f68b72fc24e59e86db33a7b836368128960c2c447877bfffcb80271c304ec0c9"
+          ]
+        },
+        {
+          "text": "With pointing, your current DNS host continues to manage the records. Apply both values Wix shows in the Domains setup: the A record for the root domain and the CNAME for www.",
+          "evidence_ids": [
+            "f08d791c67a29682ee70c158e208623577dd8d88fc908a4d7375edbfcb637d1d"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "f68b72fc24e59e86db33a7b836368128960c2c447877bfffcb80271c304ec0c9",
+          "document_id": "wix-nameservers",
+          "version_id": "8e51fa82aee7ebef3c1fba4810592bb15e6fc87ea3b3ca2a1bf62e0363189853",
+          "title": "Connect through Wix name servers",
+          "section": [
+            "Where DNS and registration are managed"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "When you connect through Wix name servers, Wix manages your DNS records. The domain stays registered with the registrar you already use. Use the name servers shown for the domain in your Wix account.",
+          "url": "#source"
+        },
+        {
+          "evidence_id": "f08d791c67a29682ee70c158e208623577dd8d88fc908a4d7375edbfcb637d1d",
+          "document_id": "wix-pointing",
+          "version_id": "f7e877264e4891abb76785cb401471718cc708203cedc2005e2e882871a14b64",
+          "title": "Connect a domain by pointing",
+          "section": [
+            "Keep DNS with your existing host"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "With pointing, your current DNS host continues to manage the records. Apply both values Wix shows in the Domains setup: the A record for the root domain and the CNAME for www.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "How do I check the A and CNAME records for a domain I pointed at Wix?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "Look up the root domain as an A record and look up the www hostname as a CNAME. Compare responses from several locations with the values Wix provided for the connection. If only some locations agree after a recent change, DNS may still be propagating.",
+          "evidence_ids": [
+            "dcaf94f3b86cfdcfd879759783a789c5f9fa426926e729922f0c5257dec3a929"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "dcaf94f3b86cfdcfd879759783a789c5f9fa426926e729922f0c5257dec3a929",
+          "document_id": "wix-dns-check",
+          "version_id": "f66ee0bf5fe03e8c678a1604131a2a5c789d3ee9b6eef4a3c007c83955d0245c",
+          "title": "Verify pointing records from multiple locations",
+          "section": [
+            "Check A and CNAME lookups"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "Look up the root domain as an A record and look up the www hostname as a CNAME. Compare responses from several locations with the values Wix provided for the connection. If only some locations agree after a recent change, DNS may still be propagating.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "Where do I check the Cloudflare proxy status for a domain I pointed at Wix?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "In Cloudflare, choose the domain and open its DNS records. If the domain points to Wix, check the A and CNAME records. Wix's connection instructions require DNS Only for both records.",
+          "evidence_ids": [
+            "fa0a8b3d18cce3f3659a2d0267e596d976bbc7035b0773e4cd3cb257546e6d5c"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "fa0a8b3d18cce3f3659a2d0267e596d976bbc7035b0773e4cd3cb257546e6d5c",
+          "document_id": "wix-cloudflare",
+          "version_id": "6abfcef96f2e001730a36b5e2a9ae387fcee493618b23d3b723471ff270c2c6c",
+          "title": "Check Cloudflare proxy status for a Wix domain",
+          "section": [
+            "Review pointing records"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "In Cloudflare, choose the domain and open its DNS records. If the domain points to Wix, check the A and CNAME records. Wix's connection instructions require DNS Only for both records.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "What should I check if a domain transfer to Wix failed?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "Ask the current registrar whether a transfer lock applies. If the domain is eligible to move, retry with the exact EPP authorization code from the registrar, with no added spaces.",
+          "evidence_ids": [
+            "b3c3bc8b62d572cc4ad1ac99b6e5f29f7cb863329e2ffcc07c3f45c0587004d8"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "b3c3bc8b62d572cc4ad1ac99b6e5f29f7cb863329e2ffcc07c3f45c0587004d8",
+          "document_id": "wix-transfer",
+          "version_id": "19272eaab616eb89fa34b742bfc4c265066a8be5b7ab35c2e4233454e66e9ce8",
+          "title": "Troubleshoot a failed domain transfer",
+          "section": [
+            "Registrar locks and transfer codes"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "Ask the current registrar whether a transfer lock applies. If the domain is eligible to move, retry with the exact EPP authorization code from the registrar, with no added spaces.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "Does Wix provide a certificate for my connected domain, and when is it issued?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "Wix includes HTTPS and a certificate for sites it hosts. Wix also provisions certificates for connected custom domains or subdomains serving Wix sites.",
+          "evidence_ids": [
+            "e74df5117a43764a4e60abda6d9fafbd6d79f7779c20704fe5759589f0604dd5"
+          ]
+        },
+        {
+          "text": "Allow up to 48 hours for the changed DNS records to reach resolvers. Some visitors may still see the former site or have trouble reaching it while this is happening. Wix issues the certificate after propagation is complete.",
+          "evidence_ids": [
+            "8877a3f1b3eab94188054ff7081e1452a7d8d4f0bedd31fa9276a2fb256fc752"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "e74df5117a43764a4e60abda6d9fafbd6d79f7779c20704fe5759589f0604dd5",
+          "document_id": "wix-https",
+          "version_id": "9cdd07e4ba3493e59f14ff7b1e9fa7893f04ed4c1290472f8267891474475679",
+          "title": "HTTPS for Wix-hosted websites",
+          "section": [
+            "Wix-managed site certificates"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "Wix includes HTTPS and a certificate for sites it hosts. Wix also provisions certificates for connected custom domains or subdomains serving Wix sites.",
+          "url": "#source"
+        },
+        {
+          "evidence_id": "8877a3f1b3eab94188054ff7081e1452a7d8d4f0bedd31fa9276a2fb256fc752",
+          "document_id": "wix-propagation",
+          "version_id": "bfd587c8cdb446413864e6ddd4ec77ecf4d0f96dc951a18256b6e37fe7176069",
+          "title": "Domain propagation after DNS changes",
+          "section": [
+            "Propagation and certificate timing"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "Allow up to 48 hours for the changed DNS records to reach resolvers. Some visitors may still see the former site or have trouble reaching it while this is happening. Wix issues the certificate after propagation is complete.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "What downtime does Wix guarantee when I change my domain's name servers?": {
+      "status": "abstained",
+      "claims": [],
+      "evidence": [],
+      "abstention_reason": "insufficient_evidence"
+    },
+    "How can I identify which document failed to index in IBM Atlas?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "In an authorized IBM Atlas database session, check the Oracle text-index error view ctx_user_index_errors. Use the failing entry’s ERR_TEXTKEY as a ROWID lookup in documentlibrary to identify the document.",
+          "evidence_ids": [
+            "b62e38da797e53a5bd8b95b6048857f374337ae905cb45793628bb39fefabdfb"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "b62e38da797e53a5bd8b95b6048857f374337ae905cb45793628bb39fefabdfb",
+          "document_id": "tech-atlas-index",
+          "version_id": "784f7259e45f29568c6058dbf6c64992618a85c0bff0ef3412265075dc7106d3",
+          "title": "IBM Atlas database indexing errors",
+          "section": [
+            "IBM Technote swg21982458 · EKA summary",
+            "Identify the affected Atlas document"
+          ],
+          "start_line": 5,
+          "end_line": 5,
+          "excerpt": "In an authorized IBM Atlas database session, check the Oracle text-index error view ctx_user_index_errors. Use the failing entry’s ERR_TEXTKEY as a ROWID lookup in documentlibrary to identify the document.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "How do I search for a term containing a hyphen in IBM Atlas?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "For IBM Atlas document search, escape a literal hyphen with a backslash. For example, search for order\\-id to match the term order-id.",
+          "evidence_ids": [
+            "714b67abfc30525f26918dd7e09310a2257edce6c99a6b02bdec0933147c62e0"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "714b67abfc30525f26918dd7e09310a2257edce6c99a6b02bdec0933147c62e0",
+          "document_id": "tech-atlas-search",
+          "version_id": "fdc52516818aeeed9572e4172170c987a0e7b4441a78f3b24284b2cf237ad6cf",
+          "title": "IBM Atlas search with reserved characters",
+          "section": [
+            "IBM Technote swg21982451 · EKA summary",
+            "Atlas search terms with a hyphen"
+          ],
+          "start_line": 5,
+          "end_line": 5,
+          "excerpt": "For IBM Atlas document search, escape a literal hyphen with a backslash. For example, search for order\\-id to match the term order-id.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "In IBM Atlas, how do I identify the document that failed indexing and escape a hyphen when searching for a term?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "In an authorized IBM Atlas database session, check the Oracle text-index error view ctx_user_index_errors. Use the failing entry’s ERR_TEXTKEY as a ROWID lookup in documentlibrary to identify the document.",
+          "evidence_ids": [
+            "b62e38da797e53a5bd8b95b6048857f374337ae905cb45793628bb39fefabdfb"
+          ]
+        },
+        {
+          "text": "For IBM Atlas document search, escape a literal hyphen with a backslash. For example, search for order\\-id to match the term order-id.",
+          "evidence_ids": [
+            "714b67abfc30525f26918dd7e09310a2257edce6c99a6b02bdec0933147c62e0"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "b62e38da797e53a5bd8b95b6048857f374337ae905cb45793628bb39fefabdfb",
+          "document_id": "tech-atlas-index",
+          "version_id": "784f7259e45f29568c6058dbf6c64992618a85c0bff0ef3412265075dc7106d3",
+          "title": "IBM Atlas database indexing errors",
+          "section": [
+            "IBM Technote swg21982458 · EKA summary",
+            "Identify the affected Atlas document"
+          ],
+          "start_line": 5,
+          "end_line": 5,
+          "excerpt": "In an authorized IBM Atlas database session, check the Oracle text-index error view ctx_user_index_errors. Use the failing entry’s ERR_TEXTKEY as a ROWID lookup in documentlibrary to identify the document.",
+          "url": "#source"
+        },
+        {
+          "evidence_id": "714b67abfc30525f26918dd7e09310a2257edce6c99a6b02bdec0933147c62e0",
+          "document_id": "tech-atlas-search",
+          "version_id": "fdc52516818aeeed9572e4172170c987a0e7b4441a78f3b24284b2cf237ad6cf",
+          "title": "IBM Atlas search with reserved characters",
+          "section": [
+            "IBM Technote swg21982451 · EKA summary",
+            "Atlas search terms with a hyphen"
+          ],
+          "start_line": 5,
+          "end_line": 5,
+          "excerpt": "For IBM Atlas document search, escape a literal hyphen with a backslash. For example, search for order\\-id to match the term order-id.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "Where did the logging configuration move in Atlas Extensions 6.0.3.3?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "Starting with Atlas Extensions 6.0.3.3, its logging settings are stored in log4j.properties.",
+          "evidence_ids": [
+            "a51d40c6bdd2acc51d07d56c49cba442958b6167ccc1093764092465d4543388"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "a51d40c6bdd2acc51d07d56c49cba442958b6167ccc1093764092465d4543388",
+          "document_id": "tech-atlas-logging",
+          "version_id": "c97245b4f182760e8ba616b5a9f251d1dff85f15fba2b4592bb23b4ed0f30498",
+          "title": "IBM Atlas Extensions 6.0.3.3 logging",
+          "section": [
+            "IBM Technote swg21981881 · EKA summary",
+            "Atlas Extensions logging configuration"
+          ],
+          "start_line": 5,
+          "end_line": 5,
+          "excerpt": "Starting with Atlas Extensions 6.0.3.3, its logging settings are stored in log4j.properties.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "Which product codes should the prerequisite scanner receive for a combined DASH and JazzSM install?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "When preflighting a combined DASH and Jazz for Service Management installation, run one prerequisite scan with both product codes. Checking only the DASH code leaves JazzSM requirements unchecked.",
+          "evidence_ids": [
+            "d11f37bb9c281a799186b023c52d49fd49eea3d0ab74c678cd22f2c4b7c8096f"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "d11f37bb9c281a799186b023c52d49fd49eea3d0ab74c678cd22f2c4b7c8096f",
+          "document_id": "tech-jazz-scan",
+          "version_id": "ff98d8ccf73390002f8f174a993a40f4eabb73ee9c303ae2f08d546e7e687f7e",
+          "title": "IBM JazzSM and DASH prerequisite scan",
+          "section": [
+            "IBM Technote swg21696179 · EKA summary",
+            "Preflight a combined DASH and JazzSM install"
+          ],
+          "start_line": 5,
+          "end_line": 5,
+          "excerpt": "When preflighting a combined DASH and Jazz for Service Management installation, run one prerequisite scan with both product codes. Checking only the DASH code leaves JazzSM requirements unchecked.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "How do I restore the missing ITCAM DataPower top 10 HTTP mean transaction time view?": {
+      "status": "abstained",
+      "claims": [],
+      "evidence": [],
+      "abstention_reason": "insufficient_evidence"
+    }
+  }
+}
+;
+"use strict";
+
+// Replay only the checked-in outputs.
+const fixture = window.ekaRecordedFixture ? Promise.resolve(window.ekaRecordedFixture)
+  : fetch("replay.json", { credentials: "omit" }).then(response => {
+  if (!response.ok) throw new Error("The replay could not be loaded.");
+  return response.json();
+});
+let legacyRole;
+let lastResult;
+
+window.ekaPreview = async (path, options = {}) => {
+  const data = await fixture;
+  if (path === "/demo/profile") {
+    return data.execution ?? {
+      mode: "offline", generation: null, embedding: "eka-hashed-tokens", dimensions: 64, store: "SQLite"
+    };
+  }
+  if (data.version === 2) {
+    if (path === "/demo/session") return { role: "recorded", roles: [{ id: "recorded", label: "Recorded" }] };
+    if (path === "/demo/samples") return { mode: "replay", scenarios: data.scenarios };
+    if (path === "/demo/query") {
+      const { question } = JSON.parse(options.body);
+      if (!Object.hasOwn(data.results, question)) {
+        throw new Error("Choose an included question for this replay.");
+      }
+      lastResult = data.results[question];
+      return lastResult;
+    }
+    const id = path.split("/").at(-1);
+    const evidence = lastResult?.evidence.find(item => item.evidence_id === id);
+    if (!evidence) throw new Error("Evidence is unavailable for this recorded answer.");
+    return evidence;
+  }
+
+  legacyRole ??= data.default_role;
+  if (path.startsWith("/demo/session")) {
+    const role = new URL(path, window.location.origin).searchParams.get("role");
+    if (options.method === "POST" && data.roles.some(item => item.id === role)) legacyRole = role;
+    return { role: legacyRole, roles: data.roles };
+  }
+  if (path === "/demo/samples") return data.samples;
+  const results = data.results[legacyRole];
+  if (path === "/demo/query") {
+    const body = JSON.parse(options.body);
+    const index = data.samples.findIndex(sample =>
+      sample.question === body.question && sample.firmware === body.firmware);
+    if (index < 0) throw new Error("Choose an included sample question for this replay.");
+    return results[index];
+  }
+  const id = path.split("/").at(-1);
+  const evidence = results.flatMap(result => result.evidence).find(item => item.evidence_id === id);
+  if (!evidence) throw new Error("Evidence is unavailable in this replay role.");
+  return evidence;
+};
+</script>
+<script>"use strict";
+
+const form = document.querySelector("#query");
+const token = document.querySelector("#credential");
+const question = document.querySelector("#question");
+const firmware = document.querySelector("#firmware");
+const status = document.querySelector("#status");
+const result = document.querySelector("#result");
+const source = document.querySelector("#source");
+const button = document.querySelector("#ask");
+const role = document.querySelector("#demo-role");
+const sample = document.querySelector("#sample");
+const scenarios = document.querySelector("#scenarios");
+const guided = document.querySelector("#guided-questions");
+const modes = {
+  offline: ["Offline demo", "Guided wording uses reviewed passages. EKA may abstain on other questions."],
+  replay: ["Interactive recorded demo", "Explore saved answers and citations from an offline EKA run."],
+  hosted: ["Experimental hosted inference", "Choose a reviewed question. Other wording is blocked before any provider request."],
+};
+const reasons = {
+  ambiguous_firmware: "Specify the appliance firmware and try again.",
+  insufficient_evidence: "No matching evidence was found.",
+  conflicting_evidence: "The matching sources disagree.",
+  unverified_grounding: "The answer could not be verified against its sources.",
+};
+let pendingEvidence;
+let browserSession = true;
+let portfolio = false;
+let mode = "offline";
+let activeRole;
+
+function node(tag, text, parent) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+
+function setBusy(busy) {
+  button.disabled = busy;
+  role.disabled = busy;
+  for (const control of document.querySelectorAll("#scenarios button, #guided-questions button")) {
+    control.disabled = busy;
+  }
+}
+
+function setMode(value) {
+  mode = value;
+  const [label, description] = modes[mode];
+  document.querySelector("#mode").textContent = label;
+  document.querySelector("#mode-description").textContent = description;
+}
+
+function showProfile(profile) {
+  const element = document.querySelector("#model-description");
+  const generation = profile.generation
+    ? "Configured LLM " + profile.generation + " (" + profile.generation_provider + ")"
+    : "Deterministic passage selection";
+  element.textContent = generation + " · Embeddings " + profile.embedding
+    + " (" + profile.dimensions + " dimensions) · " + profile.store;
+  element.hidden = false;
+}
+
+async function request(path, options = {}) {
+  if (window.ekaPreview) return window.ekaPreview(path, options);
+  const response = await fetch(path, {
+    ...options,
+    cache: "no-store",
+    credentials: browserSession ? "same-origin" : "omit",
+    redirect: "error",
+    headers: {
+      ...options.headers,
+      ...(browserSession ? { "X-EKA-Demo": "browser" } : { Authorization: "Bearer " + token.value }),
+    },
+  });
+  const body = await response.json();
+  if (!response.ok) {
+    const message = browserSession && response.status === 401
+      ? "Your demo session has expired. Reload the page to continue."
+      : body.error?.message || "The request failed.";
+    throw Object.assign(new Error(message), { status: response.status });
+  }
+  return body;
+}
+
+function highlight(example) {
+  for (const control of guided.querySelectorAll("button")) {
+    control.classList.toggle("is-selected", control === example);
+  }
+}
+
+function renderGuide(data) {
+  function selectScenario(scenario, selected) {
+    for (const control of scenarios.querySelectorAll("button")) {
+      control.setAttribute("aria-pressed", String(control === selected));
+    }
+    document.querySelector("#scenario-description").textContent = scenario.description;
+    const dataset = document.querySelector("#dataset-link");
+    dataset.textContent = scenario.source;
+    dataset.href = scenario.source_url;
+    guided.replaceChildren();
+    question.value = "";
+    idleAnswer();
+    for (const example of scenario.questions) {
+      const action = node("button", example.label, node("li", "", guided));
+      action.type = "button";
+      if (example.kind) node("small", example.kind, action);
+      action.addEventListener("click", () => {
+        highlight(action);
+        question.value = example.question;
+        form.requestSubmit();
+      });
+    }
+  }
+
+  for (const scenario of data.scenarios) {
+    const control = node("button", scenario.title, scenarios);
+    control.type = "button";
+    control.setAttribute("aria-pressed", "false");
+    control.addEventListener("click", () => selectScenario(scenario, control));
+  }
+  selectScenario(data.scenarios[0], scenarios.firstElementChild);
+  document.querySelector("#guide").hidden = false;
+  document.querySelector("#firmware-field").hidden = true;
+  document.querySelector("#role-hint").hidden = mode !== "offline";
+  if (mode === "replay") {
+    question.readOnly = true;
+    question.placeholder = "Choose a guided question";
+  }
+  if (mode === "hosted") question.placeholder = "Choose an approved question";
+  const sourceTerms = document.querySelector("#source-terms");
+  if (sourceTerms) document.querySelector("#data-notices").addEventListener("click", () => {
+    sourceTerms.open = true;
+  });
+}
+
+async function initialize() {
+  try {
+    try {
+      let session = await request("/demo/session");
+      if (!session.role) session = await request("/demo/session", { method: "POST" });
+      activeRole = session.role;
+      for (const item of session.roles) node("option", item.label, role).value = item.id;
+      role.value = activeRole;
+      document.querySelector("#role-picker").hidden = session.roles.length < 2;
+    } catch (error) {
+      if (error.status !== 404) throw error;
+      browserSession = false;
+      document.querySelector("#manual-access").hidden = false;
+    }
+    const [data, profile] = await Promise.all([request("/demo/samples"), request("/demo/profile")]);
+    portfolio = !Array.isArray(data);
+    setMode(window.ekaPreview ? "replay" : (portfolio ? data.mode : data[0]?.mode) ?? "offline");
+    showProfile(profile);
+    if (portfolio) {
+      renderGuide(data);
+    } else if (data.length) {
+      if (mode === "replay") document.querySelector("#mode-description").textContent =
+        "Static replay of synthetic offline results. Roles illustrate access rules. All replay data is public.";
+      for (const item of data) node("option", item.label, sample);
+      sample.addEventListener("change", () => {
+        const item = data[sample.selectedIndex - 1];
+        if (!item) return;
+        question.value = item.question;
+        firmware.value = item.firmware ?? "";
+      });
+      document.querySelector("#sample-picker").hidden = false;
+    }
+    setBusy(false);
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
+async function showEvidence(event, path) {
+  event.preventDefault();
+  const citation = event.currentTarget;
+  pendingEvidence?.abort();
+  const controller = new AbortController();
+  pendingEvidence = controller;
+  source.hidden = true;
+  source.replaceChildren();
+  status.textContent = "Loading evidence…";
+  try {
+    const item = await request(path, { signal: controller.signal });
+    if (controller.signal.aborted) return;
+    node("h2", item.title, source);
+    const location = item.start_line === item.end_line
+      ? "Line " + item.start_line : "Lines " + item.start_line + "–" + item.end_line;
+    node("p", [...item.section, location].join(" · "), source);
+    node("blockquote", item.excerpt, source);
+    const back = node("button", "Back to citation", source);
+    back.type = "button";
+    back.addEventListener("click", () => citation.focus());
+    source.hidden = false;
+    source.focus();
+    status.textContent = "";
+  } catch (error) {
+    if (!controller.signal.aborted) status.textContent = error.message;
+  }
+}
+
+function renderAnswer(body) {
+  result.replaceChildren();
+  result.dataset.state = body.status;
+  if (body.status === "abstained") {
+    node("h2", "No answer", result);
+    node("p", Object.hasOwn(reasons, body.abstention_reason)
+      ? reasons[body.abstention_reason] : "The answer could not be verified.", result);
+    if (portfolio) node("p", "Check the source directly or pass this question to a support specialist.", result);
+    return;
+  }
+
+  node("h2", "Answer", result);
+  const evidence = new Map(body.evidence.map(item => [item.evidence_id, item]));
+  for (const claim of body.claims) {
+    node("p", claim.text, result);
+    const links = node("ul", "", result);
+    for (const id of claim.evidence_ids) {
+      if (!evidence.has(id) || !/^[a-f0-9]{64}$/.test(id)) continue;
+      const path = (browserSession ? "/demo/evidence/" : "/v1/evidence/") + id;
+      const link = node("a", evidence.get(id).title, node("li", "", links));
+      link.href = window.ekaPreview ? "#source" : path;
+      link.addEventListener("click", event => showEvidence(event, path));
+    }
+  }
+}
+
+function idleAnswer() {
+  pendingEvidence?.abort();
+  source.replaceChildren();
+  source.hidden = true;
+  result.replaceChildren();
+  result.dataset.state = "idle";
+  node("h2", "Answer and evidence", result);
+  node("p", "Ask a question to see the answer, open its citations, or see why EKA abstained.", result);
+  status.textContent = "";
+}
+
+role.addEventListener("change", async () => {
+  idleAnswer();
+  setBusy(true);
+  try {
+    const session = await request("/demo/session?role=" + encodeURIComponent(role.value), { method: "POST" });
+    activeRole = session.role;
+    status.textContent = "Role changed to " + role.selectedOptions[0].textContent + ". Ask again to check access.";
+  } catch (error) {
+    role.value = activeRole;
+    status.textContent = error.message;
+  } finally {
+    setBusy(false);
+    role.focus();
+  }
+});
+
+question.addEventListener("input", () => highlight(null));
+
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (button.disabled) return;
+  idleAnswer();
+  const body = { question: question.value.trim() };
+  if (firmware.value.trim()) body.firmware = firmware.value.trim();
+  setBusy(true);
+  status.textContent = "Checking evidence…";
+  try {
+    const answer = await request(browserSession ? "/demo/query" : "/v1/query", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    renderAnswer(answer);
+    status.textContent = "";
+    result.focus();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    setBusy(false);
+  }
+});
+
+idleAnswer();
+initialize();
+</script>
+</body>
+</html>

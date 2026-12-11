@@ -1,7 +1,5 @@
-# IBM Technote swg21982451 · EKA excerpt
+# IBM Technote swg21982451 · EKA summary
 
-## Escape a hyphen
+## Atlas search terms with a hyphen
 
-When there is a "-" in a string you are searching for, you need to use "\" in front of the "-"
-
-For example - "String1-String2" should be searched as "String1\-String2"
+For IBM Atlas document search, escape a literal hyphen with a backslash. For example, search for order\-id to match the term order-id.

@@ -4,15 +4,17 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
 import { checkPortfolio } from "./portfolio-browser.mjs";
 
 const manifest = JSON.parse(await readFile("evaluation/hosted-r1/campaign.json", "utf8"));
 const live = process.env.EKA_PROVIDER === "gemini-development";
 const mode = process.env.EKA_BROWSER_MODE;
-const preview = ["preview", "portfolio-preview"].includes(mode);
-const portfolio = ["portfolio", "portfolio-preview"].includes(mode);
+const standalone = mode === "portfolio-standalone";
+const preview = ["preview", "portfolio-preview"].includes(mode) || standalone;
+const portfolio = ["portfolio", "portfolio-preview"].includes(mode) || standalone;
 const offline = preview || ["offline", "portfolio"].includes(mode);
 const developmentCases = live
   ? (await readFile("evaluation/hosted-r1/development.jsonl", "utf8")).trim().split("\n").map(line => JSON.parse(line))
@@ -22,7 +24,7 @@ const caseData = offline ? { question: "What does E42 mean?", firmware: "2.3" }
 const directory = await mkdtemp(join(tmpdir(), "eka-hosted-browser-"));
 const token = randomBytes(32).toString("hex");
 const port = live ? Number(process.env.EKA_BROWSER_PORT || 8765) : null;
-const app = spawn(process.env.EKA_PYTHON || "python", live
+const app = standalone ? null : spawn(process.env.EKA_PYTHON || "python", live
   ? ["-m", "src.eka.demo", "serve", "--port", String(port)]
   : ["-m", "scripts.hosted_browser"], {
   env: { ...process.env, EKA_BROWSER_WORKDIR: directory, EKA_BROWSER_TOKEN: token,
@@ -49,10 +51,16 @@ async function until(read, timeout = 20_000) {
 }
 
 try {
-  const appPort = port ?? await until(() => readFile(join(directory, "app-port"), "utf8"));
-  const site = "http://127.0.0.1:" + appPort;
-  const page = site + (preview ? "/project/" : "/");
-  await until(async () => (await fetch(preview ? page : site + "/readyz")).ok);
+  let site;
+  let page;
+  if (standalone) {
+    page = pathToFileURL(resolve(process.env.EKA_STANDALONE || "preview/interactive-recorded-demo.html")).href;
+  } else {
+    const appPort = port ?? await until(() => readFile(join(directory, "app-port"), "utf8"));
+    site = "http://127.0.0.1:" + appPort;
+    page = site + (preview ? "/project/" : "/");
+    await until(async () => (await fetch(preview ? page : site + "/readyz")).ok);
+  }
   const profile = join(directory, "chrome");
   chrome = spawn(process.env.EKA_CHROME || "google-chrome", [
     "--headless", "--no-sandbox", "--no-first-run", "--disable-background-networking",
@@ -103,6 +111,11 @@ try {
   await until(() => evaluate("document.readyState === 'complete' && !!document.querySelector('#query')"));
   if (portfolio) await checkPortfolio({ call, evaluate, until, replay: preview });
   else await checkLegacy();
+  if (standalone) {
+    await evaluate('document.querySelector("#data-notices").click()');
+    assert.equal(await evaluate('document.querySelector("#source-terms").open'), true);
+    assert.equal(await evaluate('performance.getEntriesByType("resource").length'), 0);
+  }
 
   async function checkLegacy() {
     await until(() => evaluate('!document.querySelector("#sample-picker").hidden'));
@@ -199,9 +212,11 @@ try {
       await Promise.race([new Promise(resolve => chrome.once("exit", resolve)), delay(2_000)]);
     }
   }
-  app.kill();
-  if (app.exitCode === null && app.signalCode === null) {
-    await Promise.race([new Promise(resolve => app.once("exit", resolve)), delay(2_000)]);
+  if (app) {
+    app.kill();
+    if (app.exitCode === null && app.signalCode === null) {
+      await Promise.race([new Promise(resolve => app.once("exit", resolve)), delay(2_000)]);
+    }
   }
   await rm(directory, { recursive: true, force: true, maxRetries: 3 });
 }

@@ -4,18 +4,16 @@ import json
 import os
 import re
 from contextvars import ContextVar
-from time import monotonic
 
 from .campaign import Campaign, Case
 from .corpus import _prepare
 from .development import DevelopmentRuntime, DevelopmentTransport, DevelopmentUsage
-from .egress import CampaignFailure, SyntheticEgressPolicy, dispatch_guard
+from .egress import SyntheticEgressPolicy
 from .embeddings import DocumentEmbeddingInput, EmbeddingProfile
 from .evaluate_smoke import FIXTURES, load_fixtures
 from .gemini_http import SANDBOX_PLACEHOLDER_PREFIX, _request, check_curl
-from .hosted import EMBEDDING_PROFILE, GENERATION_MODEL, provider_deadline
+from .hosted import EMBEDDING_PROFILE, GENERATION_MODEL
 from .ingest import canonical_json, open_manifest
-from .retrieval import IndexUnavailable, VectorStore
 
 GENERATION_MODELS = (GENERATION_MODEL, "gemini-3.5-flash-lite")
 EMBEDDING_MODELS = (EMBEDDING_PROFILE.name, "gemini-embedding-2")
@@ -100,28 +98,4 @@ class SampleRuntime(DevelopmentRuntime):
         return cls(transport, SampleCatalog())
 
     def prepare(self, database):
-        with VectorStore(database) as store:
-            try:
-                return self.campaign.verify_index(store, self.embedding)
-            except IndexUnavailable:
-                pass
-            generation = store.generation
-            if not generation:
-                generation = store.publish(self.campaign.root / "corpus", expected_generation=0)
-
-            def guard():
-                if (
-                    store.generation != generation
-                    or store.index_document_inputs() != self.campaign.documents
-                ):
-                    raise CampaignFailure("forbidden")
-
-            guard()
-            fence = dispatch_guard.set(guard)
-            deadline = provider_deadline.set(monotonic() + 30)
-            try:
-                store.build_index(self.embedding, expected_generation=generation)
-                return self.campaign.verify_index(store, self.embedding)
-            finally:
-                provider_deadline.reset(deadline)
-                dispatch_guard.reset(fence)
+        return self.prepare_index(database, self.campaign.root / "corpus")

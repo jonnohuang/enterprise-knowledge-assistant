@@ -1,0 +1,69 @@
+# Private Cloud Run deployment proposal
+
+## Scope for approval
+
+| Component | Proposed resource |
+| --- | --- |
+| Public demo | GitHub Pages serves the static recorded artifact from the existing Pages source. |
+| Functional application | One private Cloud Run service named `eka` in `us-central1`, in a new EKA-only GCP project. Use a unique owner-approved project ID. |
+| Image | One regional Artifact Registry Docker repository named `eka`. Deploy a Linux AMD64 image by digest. |
+| Knowledge store | Read-only, baked SQLite corpus and vector snapshot per revision. Replacing a document produces a new image and revision. |
+| Inference | Deterministic offline provider by default. A possible later private Gemini mode uses the Gemini Developer API and separate ongoing authorization. Cloud Run does not require a move to Vertex AI. |
+
+The first authenticated service would demonstrate reproducible deployment and the functional API to technical interviewers. A public deterministic endpoint adds an abuse and uptime surface and gives a recruiter little beyond the reviewed replay. Start with the replay and the private service.
+
+## Identity and prerequisites
+
+Before provisioning, Cloud Chat should verify the RR-03/RR-04 records and their application to a new EKA project. The EKA repository carries a historical Cloud Run design direction. It contains no authoritative RR-03/RR-04 acceptance or reusable cloud identity grant. Confirm approved project creation and billing linkage, approved operator authentication and audit identity, artifact publication identity, invoker audience, billing ownership and teardown authority. Historical CAF projects, identities and infrastructure are outside this proposal. [Existing design record](SPECIFICATION.md)
+
+- A bootstrap operator with approved project-administration access enables the required APIs and creates identities, the regional registry and budget notifications. After bootstrap, use a deployer scoped to the repository and the service. It needs Artifact Registry Writer on the repository, the Cloud Run permissions required to deploy revisions, and Service Account User on the EKA runtime identity. As IAM is narrowed, preserve an approved owner who can change service access and delete resources.
+- Give the runtime a dedicated service account with zero product-level roles in offline mode. Cloud Run's service agent requires repository read access if the image is stored in a different project. Keep artifact, service and runtime identity in the same approved project by default.
+- Grant Cloud Run Invoker only to named reviewers or a small approved group. Require IAM authentication and leave unauthenticated invocation disabled. Use no persistent service-account keys. A future live mode would need a separate decision for credential delivery, ledger durability and spend enforcement.
+
+## Build and application boundary
+
+1. On native Linux AMD64, run `sh scripts/build-image.sh eka:offline` and `sh scripts/smoke-image.sh eka:offline` with the pinned Python, uv and lockfile. The build uses hash-pinned base images and a hash-verified wheelhouse with build networking disabled. Package the reviewed portfolio snapshot using the same `prepare_portfolio` path during the image build, as UID 10001. Mount or copy the result into a read-only image location such as `/opt/eka-data/portfolio.db`. Check that a fresh container is ready with an empty writable filesystem and no startup ingestion or inference.
+2. Before cloud deployment, implement and test an explicit offline-only cloud ingress mode. The present FastAPI demo requires a direct loopback or the approved forwarding peer and a localhost Host header. Cloud Run needs a listener on `0.0.0.0:$PORT`. Add a separate platform path that checks one exact configured service Host, ignores forwarded headers as authority, keeps API bearer checks, preserves tenant/group authorization and rejects hosted providers in that mode. Use Cloud Run IAM as the edge authentication boundary. Keep the existing local launcher's loopback checks.
+3. After registry approval, stage the AMD64 image under the regional registry path, push it using the approved deployer identity, and record the digest returned by Artifact Registry. Use that digest for deployment. For an initial API smoke, use an IAM identity token in `X-Serverless-Authorization` and the EKA demo bearer in `Authorization`. Keep demo browser session issuance off in the initial Cloud Run revision. To support a browser walkthrough later, verify an authenticated proxy and exact browser Origin behavior before enabling sessions. The localhost access demonstration remains the default owner workflow. Provide any per-revision API bearer via approved secret injection and narrowly scoped runtime access to that secret only. The offline service needs no model credential.
+4. Run as non-root UID 10001. An immutable SQLite snapshot carries its one version of knowledge, including after restart. The container filesystem is ephemeral. Keep writes, temporary files and any launch state disposable. Durable tickets, source changes, hosted quotas or ledgers require separate design. Request IDs, status, route class, latency and counts are sufficient for operational visibility. Keep prompts, excerpts, provider responses, credentials and request headers out of logs.
+
+## Proposed configuration and verification
+
+The commands below are for the approved deployment change after the ingress and snapshot checks above. Use an approved project, operator identity and private test caller. Start with 1 vCPU, 512 MiB, request-based CPU allocation, zero minimum instances, one maximum instance, concurrency 2 and a 30-second request timeout. The FastAPI offline query deadline remains narrower. Review after seven days and tear down after the interview window.
+
+```sh
+# Set these explicitly for the approved EKA project and immutable image.
+: "${EKA_GCP_PROJECT:?set the approved EKA project ID}"
+: "${EKA_GCP_IMAGE:?set the pushed AMD64 image digest reference}"
+
+gcloud run deploy eka --project "$EKA_GCP_PROJECT" --region us-central1 \
+  --image "$EKA_GCP_IMAGE" --no-allow-unauthenticated \
+  --service-account "eka-runtime@$EKA_GCP_PROJECT.iam.gserviceaccount.com" \
+  --cpu 1 --memory 512Mi --cpu-throttling --min 0 --max 1 \
+  --concurrency 2 --timeout 30 --port 8080
+
+EKA_RUN_URL=$(gcloud run services describe eka --project "$EKA_GCP_PROJECT" \
+  --region us-central1 --format='value(status.url)')
+EKA_ID_TOKEN=$(gcloud auth print-identity-token)
+curl --fail-with-body -H "X-Serverless-Authorization: Bearer $EKA_ID_TOKEN" "$EKA_RUN_URL/readyz"
+curl --fail-with-body -H "X-Serverless-Authorization: Bearer $EKA_ID_TOKEN" \
+  -H "Authorization: Bearer $EKA_DEMO_TOKEN" -H 'Content-Type: application/json' \
+  --data '{"question":"Who manages my DNS if I use Wix name servers instead of pointing?"}' \
+  "$EKA_RUN_URL/v1/query"
+```
+
+Confirm health and readiness, then follow a returned evidence ID under the same authorization. Check that a request without IAM access is rejected, that a request without the EKA bearer is rejected and that a known-false question abstains. Validate normal restart, use of the same image digest after rollback and redaction in Cloud Logging. Keep access tokens and output out of shared shell transcripts. Grant the invoker binding separately only after owner approval. [Cloud Run IAM authentication](https://cloud.google.com/run/docs/authenticating/overview) · [Cloud Run contract](https://cloud.google.com/run/docs/container-contract)
+
+## Cost and risk
+
+Illustrative gross rates for US Tier 1 request-based Cloud Run are $0.000024 per vCPU-second, $0.0000025 per GiB-second and $0.40 per million requests. At 1,000 requests with one active second each, 1 vCPU and 0.5 GiB, the simple gross compute and request estimate is about **$0.026**. Startup and shutdown, billing granularity, instance overlap and actual concurrency affect usage. Additional planning assumptions are 0.7 GB of images at $0.10 per GB-month before allowances, 0.1 GiB of logging at $0.50 per GiB before allowances and 0.1 GB of outbound transfer at an illustrative $0.12 per GB. These illustrative inputs total approximately **$0.16** before allowances. The sandbox returned an approval response on the official pricing pages. Confirm current applicable rates, account tier and egress destination before approval. [Cloud Run pricing](https://cloud.google.com/run/pricing) · [Artifact Registry pricing](https://cloud.google.com/artifact-registry/pricing) · [Cloud Logging pricing](https://cloud.google.com/stackdriver/pricing) · [Network pricing](https://cloud.google.com/vpc/network-pricing)
+
+Project billing alerts at thresholds such as $1 actual and $3 forecast are notifications. Cloud Run scaling limits and budgets are not hard spending caps. Limit access, retain only accepted image versions, keep the service ephemeral and review registry, logging and data-transfer usage during the trial. Future Gemini calls require an active approval window, an exact egress policy, an application-owned durable shared ledger with pre-dispatch reservations and a hard application cap. The current local ledger must stay local. Cloud Run's ephemeral disk does not preserve it across revisions or concurrent instances.
+
+## Revision rollback and teardown
+
+Record the accepted image digest and stable revision. Use `gcloud run services update-traffic eka --to-revisions "$EKA_STABLE_REVISION=100"` with the same project and region to restore that revision and repeat the authenticated smoke. Testers should keep using the stable service URL. [Traffic management](https://cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration)
+
+At the end of the authorized demo, revoke invoker permissions and delete the Cloud Run service and any revision tags. Delete Artifact Registry images and the dedicated repository. Remove runtime secrets and their bindings, service accounts and delegated IAM bindings, budget notifications and any dedicated log sinks or retained log buckets. Regional image storage and logs can survive service deletion. Check for unused network resources, optional cloud-build artifacts and residual charges. If the dedicated project is no longer needed, request project deletion through the approved operator and verify billing is closed for that project.
+
+No resources or IAM changes have been made for this proposal.

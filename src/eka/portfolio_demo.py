@@ -11,6 +11,18 @@ CORPUS = Path(__file__).with_name("portfolio_data")
 PORTFOLIO_TOP_K = 20
 
 
+def execution_profile(embedding, model=None):
+    return {
+        "mode": "hosted" if model else "offline",
+        "generation": model,
+        "generation_provider": "Gemini Developer API" if model else None,
+        "embedding": embedding.profile.name,
+        "embedding_provider": "Gemini Developer API" if model else "EKA",
+        "dimensions": embedding.profile.dimension,
+        "store": "SQLite",
+    }
+
+
 def prepare_portfolio(database):
     with VectorStore(database) as store:
         generation = store.publish(CORPUS, expected_generation=store.generation)
@@ -22,8 +34,8 @@ def prepare_portfolio(database):
 
 
 class PortfolioGuide:
-    def __init__(self):
-        scenarios = json.loads((CORPUS / "guide.json").read_text(encoding="utf-8"))
+    def __init__(self, root=CORPUS):
+        scenarios = json.loads((root / "guide.json").read_text(encoding="utf-8"))
         self._sources = {}
         self.scenarios = []
         for scenario in scenarios:

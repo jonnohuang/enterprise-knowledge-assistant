@@ -1128,3 +1128,30 @@ container smoke passed. The portfolio report records exact citation
 checks, source attribution, verified limitations and screenshots.
 The hosted sample remains experimental and uses the existing synthetic
 egress scope. The EKA 4 evidence includes no paid inference.
+
+## EKA 4 final portfolio refinement
+
+Cloud Chat verified the starting candidate at
+`44dcda25892a20bd96581672bb930fa0a8a384a5` and its
+[349-test Readiness run](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/48862469742).
+The refinement adds a standalone recorded demo, reproducible Pages
+package and instructions for release approval. The deployment proposal
+is private and offline-first. [Candidate acceptance and interview guide](docs/PORTFOLIO-DEMO-GUIDE.md) ·
+[GCP proposal](docs/GCP-DEPLOYMENT.md).
+
+The five formerly excerpted IBM documents now use original factual
+summaries because specific verbatim redistribution rights could not
+be confirmed. Wix.com AI Research, NVIDIA and IBM are attributed and
+the Apache 2.0 notice is preserved. Direct Hugging Face requests still
+returned a sandbox approval response. [Provenance manifest](src/eka/portfolio_data/provenance.json).
+
+The customer Gemini candidate uses 3.1 Flash-Lite, Gemini Embedding 1,
+dense retrieval, a six-question and six-passage exact allowlist and
+the shared paid ledger. The owner grant
+`EAEP-2026-12-11-EKA4-PUBLIC-DATA-R1` is bounded by the existing
+window and source and provider terms. A read-only ledger review found
+75 paid attempts, $0.25530 accounted with usage, $1.46462 held,
+$1.71992 accounted in total and $3.28008 arithmetic headroom.
+Official Gemini terms and GCP price pages remained gated. The customer
+runtime fails closed and incurred no calls or new reservations.
+[Refinement verification](docs/PORTFOLIO-V1.md#refinement-verification).

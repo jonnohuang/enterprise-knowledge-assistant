@@ -1,56 +1,68 @@
 # Enterprise Knowledge Assistant
 
-Support teams lose time searching documentation and risk giving the wrong advice when the answer is incomplete or out of date. EKA gives agents an answer from the sources they can access, with citations they can inspect. When the available evidence falls short, it leaves the decision with the agent.
+When a customer opens a support ticket, finding the right procedure can take longer than applying it. EKA brings the relevant guidance and its sources into one workspace. An agent can verify each answer, then escalate questions the available evidence cannot resolve.
 
-**[Try the public recorded demo](https://jonnohuang.github.io/enterprise-knowledge-assistant/)** · **[Run this candidate](#quick-start)**
+**[Try the interactive recorded demo](preview/interactive-recorded-demo.html)**
 
-The published replay uses a fictional device scenario. The candidate adds the Wix and IBM workflows below.
+Candidate preview · On GitHub, choose **Download raw file**, then open the downloaded HTML in your browser. It needs no installation, account or API key. The demo plays back recorded offline results, including citations and abstentions.
 
 ## Try a customer workflow
 
-| Scenario | Start here | See where it stops |
+| Scenario | Try this first | What it demonstrates |
 | --- | --- | --- |
-| **Customer Support** | Help a Wix site owner choose between name servers and pointing. Open both citations to verify who manages DNS with each method. | Ask for a guaranteed downtime window. |
-| **Enterprise Technical Support** | Diagnose an IBM Atlas index failure and verify how to search for a term with a hyphen. Inspect the two technical sources. | Ask about the missing DataPower metric. In the offline app, try the escalation handoff as a support agent and then as an escalation lead. |
+| **Customer Support** | Compare name servers with DNS pointing for a Wix site. | See who manages DNS under each option, then inspect both source notes. Ask for a downtime guarantee to see when EKA abstains. |
+| **Enterprise Technical Support** | Triage a failed IBM Atlas index and verify a search containing a hyphen. | Follow two technical citations. Ask about a missing DataPower metric to see why related MySQL guidance is insufficient. |
 
-Both scenarios have seven guided questions. The local demo uses WixQA-derived support notes and NVIDIA TechQA-RAG-Eval excerpts. It is a single-developer portfolio demonstration of support discovery, delivery and authorization. [Source notices](src/eka/portfolio_data/data-notices.txt)
+The two categories share a fictional tenant. The offline app adds a role-change exercise that shows what happens when a caller loses access to an escalation citation.
 
-![Evidence Desk showing Customer Support, the name-server versus pointing answer, and an open source excerpt](docs/images/customer-support-evidence.png)
+![Interactive recorded demo showing a two-source Wix answer, its offline runtime and an open citation](docs/images/refined-recorded-evidence.png)
 
-## Quick Start
+## How EKA works
 
-From a checkout on macOS or Linux (ARM64 or x86-64), run:
+```text
+Customer question
+       │
+       ▼
+FastAPI → authorize → rank eligible passages in SQLite
+                                        │
+                                        ▼
+                 Select evidence → verify citations and access
+                                        │
+                                        ▼
+                              Cited answer or abstention
+```
+
+Opening a citation triggers a fresh authorization check in the functional app. The recorded demo displays saved outcomes and public passages. Each mode identifies its execution engine in the interface.
+
+## AI and engineering stack
+
+- **Offline app** · FastAPI, SQLite and local 64-dimensional EKA hashed-token embeddings. Deterministic passage selection answers the reviewed wording. Other questions can abstain.
+- **Gemini integration** · The implemented hosted reference uses Gemini 3.1 Flash-Lite and Gemini Embedding 1 through the Gemini Developer API. The customer-data path is private and approval-bound. The recorded demo shows its offline origin.
+- **Portable implementation** · The provider interface keeps ranking, authorization and citation checks separate from Gemini. The project has a reproducible non-root Docker image. GitHub Pages publication and private Cloud Run hosting have separate approval steps. [Deployment plan](docs/GCP-DEPLOYMENT.md)
+
+## Verified engineering evidence
+
+- The customer replay contains 13 recorded outcomes, covering two-source answers and missing-evidence abstentions. The live offline app verifies role changes and rejects old citations after access is lost. The guided workflows exercise a bounded catalog. [Portfolio verification](docs/PORTFOLIO-V1.md)
+- The frozen EKA 3 hosted evaluation abstained on **7 of 8** unanswerable cases, below its **90%** engineering floor. Independent semantic validation is pending. [Hosted evaluation](docs/PORTFOLIO-RELEASE-CANDIDATE.md#one-pass-frozen-holdout)
+
+## Run locally
+
+### macOS or Linux
 
 ```sh
+git clone https://github.com/jonnohuang/enterprise-knowledge-assistant.git
+cd enterprise-knowledge-assistant
 ./scripts/start-demo.sh
 ```
 
-The launcher prepares the pinned Python environment, builds a local SQLite index, picks an available port and opens your browser when a desktop opener is available. In a headless shell, use the URL it prints. The first run needs network access to download uncached tools and dependencies. With uv 0.13.13 missing, accept the prompt for an isolated copy, or use `./scripts/start-demo.sh --prepare-toolchain` in a noninteractive shell. Automatic uv setup uses curl, tar and a system SHA-256 utility. The local workflow requires no API key, Docker or manual database setup.
+For this candidate, run `git switch --track origin/codex/eka-4-portfolio-release` after cloning and before launching. Use an ARM64 or x86-64 shell with Git and a browser. The first run downloads uncached tools and packages. Automatic uv bootstrap requires curl, tar and a SHA-256 utility. Accept the prompt for the pinned uv or pass `--prepare-toolchain` in a noninteractive shell.
 
-Stop with `./scripts/stop-demo.sh`. The app binds to loopback and uses port 8000 when available. Use `--port PORT` to require a specific port.
+The launcher installs pinned CPython in an isolated environment, initializes SQLite, selects a free loopback port and opens an available browser. If an opener is unavailable, open the printed URL. Stop with `./scripts/stop-demo.sh`. The offline path needs no API key, Docker or database setup.
 
-| Mode | What runs |
-| --- | --- |
-| **Offline Quick Start** | SQLite retrieval, access checks, reviewed passage selection and a fresh evidence lookup. Guided questions exercise a bounded, deterministic answer path. |
-| **Recorded replay** | A static website that presents saved answers and citations. [Build the candidate replay locally](docs/PAGES-PREVIEW.md) |
-| **Experimental hosted inference** | A separate synthetic sample using Gemini with your key, quotas and billing. [Hosted setup](docs/HOSTED-DEVELOPMENT.md#public-hosted-demo) |
+### Windows via WSL2
 
-## Architecture
+The recorded HTML opens directly in a browser. For developer execution on Windows, install WSL2 with Ubuntu, then use the Linux commands in the Ubuntu shell. If Ubuntu lacks Git or curl, install them with `sudo apt update && sudo apt install -y git curl ca-certificates`. Use the printed `http://127.0.0.1:PORT` URL in your Windows browser if the launcher does not open one. The WSL2 steps are documented for developer use. The acceptance guide tracks verified environments. [WSL installation](https://learn.microsoft.com/windows/wsl/install) · [Acceptance guide](docs/PORTFOLIO-DEMO-GUIDE.md)
 
-```text
-Reviewed sources ── ingest and index ──► SQLite
-                                          │
-Browser ──► FastAPI ──► authorize and rank passages
-   ▲                                      │
-   └── cited answer or abstention ◄── verify evidence before release
-```
+## Technical documentation
 
-Opening a citation makes a second authorized read against the current index. The API returns the same unavailable response for a citation outside the caller's scope or an unknown citation. The offline browser roles demonstrate these boundaries on sample data.
-
-## Engineering evidence
-
-- See the [portfolio walk-through and verification](docs/PORTFOLIO-V1.md) for customer discovery, guided outcomes, browser checks and the release scope.
-- See the [HTTP contract](docs/CONTRACTS.md), [security design](docs/SECURITY.md) and [quality gates](QUALITY-GATES.md) for the implementation boundaries.
-- See the [EKA 3 experiment record](docs/PORTFOLIO-RELEASE-CANDIDATE.md) for measured hosted quality and the abstention result that kept that configuration experimental.
-
-[Local development](docs/LOCAL-DEVELOPMENT.md) · [Project state](PROJECT-STATE.md) · [Agent instructions](AGENTS.md) · [Completion checklist](COMPLETION.md)
+[Demo and interview guide](docs/PORTFOLIO-DEMO-GUIDE.md) · [Replay publication](docs/PAGES-PREVIEW.md) · [Source notices](src/eka/portfolio_data/data-notices.txt) · [Provenance manifest](src/eka/portfolio_data/provenance.json) · [HTTP contract](docs/CONTRACTS.md) · [Security](docs/SECURITY.md) · [Hosted development](docs/HOSTED-DEVELOPMENT.md) · [Project state](PROJECT-STATE.md)

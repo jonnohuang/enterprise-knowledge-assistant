@@ -1,5 +1,5 @@
 {
-  "revision": "eka-portfolio-v1",
+  "revision": "eka-portfolio-v1-reviewed",
   "documents": [
     {
       "tenant_id": "harbor-lab",
@@ -90,7 +90,7 @@
       "document_id": "tech-atlas-index",
       "path": "tech-atlas-index.md",
       "title": "IBM Atlas database indexing errors",
-      "source_label": "NVIDIA TechQA-RAG-Eval / IBM Technote",
+      "source_label": "NVIDIA TechQA-RAG-Eval / IBM Technote fact summary",
       "firmware": [],
       "visibility": {
         "scope": "tenant"
@@ -102,7 +102,7 @@
       "document_id": "tech-atlas-search",
       "path": "tech-atlas-search.md",
       "title": "IBM Atlas search with reserved characters",
-      "source_label": "NVIDIA TechQA-RAG-Eval / IBM Technote",
+      "source_label": "NVIDIA TechQA-RAG-Eval / IBM Technote fact summary",
       "firmware": [],
       "visibility": {
         "scope": "tenant"
@@ -114,7 +114,7 @@
       "document_id": "tech-atlas-logging",
       "path": "tech-atlas-logging.md",
       "title": "IBM Atlas Extensions 6.0.3.3 logging",
-      "source_label": "NVIDIA TechQA-RAG-Eval / IBM Technote",
+      "source_label": "NVIDIA TechQA-RAG-Eval / IBM Technote fact summary",
       "firmware": [],
       "visibility": {
         "scope": "tenant"
@@ -126,7 +126,7 @@
       "document_id": "tech-jazz-scan",
       "path": "tech-jazz-scan.md",
       "title": "IBM JazzSM and DASH prerequisite scan",
-      "source_label": "NVIDIA TechQA-RAG-Eval / IBM Technote",
+      "source_label": "NVIDIA TechQA-RAG-Eval / IBM Technote fact summary",
       "firmware": [],
       "visibility": {
         "scope": "tenant"
@@ -138,7 +138,7 @@
       "document_id": "tech-mysql-monitor",
       "path": "tech-mysql-monitor.md",
       "title": "IBM monitoring agent for MySQL 5.7",
-      "source_label": "NVIDIA TechQA-RAG-Eval / IBM Technote",
+      "source_label": "NVIDIA TechQA-RAG-Eval / IBM Technote fact summary",
       "firmware": [],
       "visibility": {
         "scope": "tenant"

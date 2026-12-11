@@ -13,6 +13,7 @@ from .api import DemoConfig, create_app
 from .campaign import HostedRuntime
 from .egress import CampaignFailure
 from .embeddings import OfflineEmbedding
+from .portfolio_hosted import PortfolioCatalog, PortfolioRuntime
 from .retrieval import VectorStore
 
 
@@ -24,6 +25,9 @@ def main():
     build.add_argument("database", type=Path)
     hosted_build = commands.add_parser("build-hosted")
     hosted_build.add_argument("database", type=Path)
+    portfolio_build = commands.add_parser("build-portfolio-hosted")
+    portfolio_build.add_argument("database", type=Path)
+    commands.add_parser("review-portfolio-hosted")
     serve = commands.add_parser("serve")
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--host", type=IPv4Address, default="127.0.0.1")
@@ -48,6 +52,22 @@ def main():
         except sqlite3.Error:
             parser.error("Campaign database is unavailable")
         print(f"Published campaign index generation {index}")
+        return
+
+    if args.command == "review-portfolio-hosted":
+        packet = PortfolioCatalog()
+        print(f"Packet SHA-256 {packet.packet_sha256}")
+        print(f"{len(packet.documents)} reviewed excerpts, {len(packet.approvals)} exact questions")
+        return
+
+    if args.command == "build-portfolio-hosted":
+        try:
+            PortfolioRuntime.from_env().prepare(args.database)
+        except (CampaignFailure, ValueError) as exc:
+            parser.error(getattr(exc, "reason", str(exc)))
+        except sqlite3.Error:
+            parser.error("Shared ledger or customer index is unavailable")
+        print("Customer Gemini index is ready")
         return
 
     try:

@@ -1,0 +1,355 @@
+{
+  "version": 1,
+  "direct_upstream_revision_status": "Hugging Face sandbox approval response prevented direct revision parity verification. Mirror commits are recorded.",
+  "outbound_packet": "hosted-packet.json",
+  "documents": [
+    {
+      "document_id": "wix-propagation",
+      "file": "wix-propagation.md",
+      "local_sha256": "af8f9f1808bd1d0ffe34c064caa385a397e8a21c8a5ebfc3f66e00a3e918028e",
+      "outbound": {
+        "reviewed_packet_sha256_input": "9f575043b957b2d99a303bd162cdded6c36e77695f56436a739f8d4867fa431d",
+        "scope": "Conditional under the named grant and verified provider/ledger preflight"
+      },
+      "dataset": "Wix/WixQA",
+      "attribution": "Wix.com AI Research and Wix Help Center",
+      "pinned_mirror_commit": "d6c43383fb207c6ee30e79a60079f337f888d5ab",
+      "upstream_revision": null,
+      "record_id": null,
+      "source_document_id": "about-domain-propagation",
+      "source_references": [
+        "https://support.wix.com/en/article/about-domain-propagation",
+        "https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/about-domain-propagation.md"
+      ],
+      "licensing": {
+        "source": "Raw article redistribution rights not verified",
+        "local_redistribution": "Original EKA fact summary; upstream expression excluded",
+        "notices": "Attribute Wix.com AI Research and Wix Help Center with source references."
+      },
+      "privacy": "Reviewed local note contains product facts only; no forum posts, account identifiers, personal data or credentials.",
+      "modification": "New EKA wording. The local note gives the relevant product facts without copying article language.",
+      "selection": "Explains inconsistent visibility and certificate timing during launch."
+    },
+    {
+      "document_id": "wix-nameservers",
+      "file": "wix-nameservers.md",
+      "local_sha256": "da570d9f5f698cdd8e7edc9248b4b097d986528fa6954f9ac71af22770cbcdad",
+      "outbound": {
+        "reviewed_packet_sha256_input": "bbef6e70467409c6137edd0a38964a8cb9e6b0aa70b41e55b15651831d524fb5",
+        "scope": "Conditional under the named grant and verified provider/ledger preflight"
+      },
+      "dataset": "Wix/WixQA",
+      "attribution": "Wix.com AI Research and Wix Help Center",
+      "pinned_mirror_commit": "d6c43383fb207c6ee30e79a60079f337f888d5ab",
+      "upstream_revision": null,
+      "record_id": null,
+      "source_document_id": "connecting-a-domain-to-the-wix-name-servers",
+      "source_references": [
+        "https://support.wix.com/en/article/connecting-a-domain-to-the-wix-name-servers",
+        "https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/connecting-a-domain-to-the-wix-name-servers.md"
+      ],
+      "licensing": {
+        "source": "Raw article redistribution rights not verified",
+        "local_redistribution": "Original EKA fact summary; upstream expression excluded",
+        "notices": "Attribute Wix.com AI Research and Wix Help Center with source references."
+      },
+      "privacy": "Reviewed local note contains product facts only; no forum posts, account identifiers, personal data or credentials.",
+      "modification": "New EKA wording. The local note gives the relevant product facts without copying article language.",
+      "selection": "Identifies who manages DNS with name servers."
+    },
+    {
+      "document_id": "wix-pointing",
+      "file": "wix-pointing.md",
+      "local_sha256": "96992ffcc5ac18a41ce1ada41c3446fef82be6e7e4b9ea0fddffdec797a9f0cb",
+      "outbound": {
+        "reviewed_packet_sha256_input": "c50f7ef79c324bc7ace35105a1b22a962db6269ee77645fd1b9f85b7136019e9",
+        "scope": "Conditional under the named grant and verified provider/ledger preflight"
+      },
+      "dataset": "Wix/WixQA",
+      "attribution": "Wix.com AI Research and Wix Help Center",
+      "pinned_mirror_commit": "d6c43383fb207c6ee30e79a60079f337f888d5ab",
+      "upstream_revision": null,
+      "record_id": null,
+      "source_document_id": "connecting-a-domain-to-wix-using-the-pointing-method",
+      "source_references": [
+        "https://support.wix.com/en/article/connecting-a-domain-to-wix-using-the-pointing-method",
+        "https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/connecting-a-domain-to-wix-using-the-pointing-method.md"
+      ],
+      "licensing": {
+        "source": "Raw article redistribution rights not verified",
+        "local_redistribution": "Original EKA fact summary; upstream expression excluded",
+        "notices": "Attribute Wix.com AI Research and Wix Help Center with source references."
+      },
+      "privacy": "Reviewed local note contains product facts only; no forum posts, account identifiers, personal data or credentials.",
+      "modification": "New EKA wording. The local note gives the relevant product facts without copying article language.",
+      "selection": "Complements the name-server article with pointing responsibilities."
+    },
+    {
+      "document_id": "wix-dns-check",
+      "file": "wix-dns-check.md",
+      "local_sha256": "2321707f3d916da34ee3bfcd1cf498a851ea440b8fe7ae4f3ba7b1a62cda77f7",
+      "outbound": {
+        "reviewed_packet_sha256_input": null,
+        "scope": "Excluded from the outbound packet"
+      },
+      "dataset": "Wix/WixQA",
+      "attribution": "Wix.com AI Research and Wix Help Center",
+      "pinned_mirror_commit": "d6c43383fb207c6ee30e79a60079f337f888d5ab",
+      "upstream_revision": null,
+      "record_id": null,
+      "source_document_id": "checking-your-domain-s-dns-records-using-whatsmydns-net",
+      "source_references": [
+        "https://support.wix.com/en/article/checking-your-domain-s-dns-records-using-whatsmydns-net",
+        "https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/checking-your-domain-s-dns-records-using-whatsmydns-net.md"
+      ],
+      "licensing": {
+        "source": "Raw article redistribution rights not verified",
+        "local_redistribution": "Original EKA fact summary; upstream expression excluded",
+        "notices": "Attribute Wix.com AI Research and Wix Help Center with source references."
+      },
+      "privacy": "Reviewed local note contains product facts only; no forum posts, account identifiers, personal data or credentials.",
+      "modification": "New EKA wording. The local note gives the relevant product facts without copying article language.",
+      "selection": "Supports verification of A and CNAME records."
+    },
+    {
+      "document_id": "wix-cloudflare",
+      "file": "wix-cloudflare.md",
+      "local_sha256": "e184954137bb1cec1308003eb4ce683146c86a6d5accc633b249fc5210d9327d",
+      "outbound": {
+        "reviewed_packet_sha256_input": null,
+        "scope": "Excluded from the outbound packet"
+      },
+      "dataset": "Wix/WixQA",
+      "attribution": "Wix.com AI Research and Wix Help Center",
+      "pinned_mirror_commit": "d6c43383fb207c6ee30e79a60079f337f888d5ab",
+      "upstream_revision": null,
+      "record_id": null,
+      "source_document_id": "verifying-your-cloudflare-settings-for-connecting-a-domain-to-wix",
+      "source_references": [
+        "https://support.wix.com/en/article/verifying-your-cloudflare-settings-for-connecting-a-domain-to-wix",
+        "https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/verifying-your-cloudflare-settings-for-connecting-a-domain-to-wix.md"
+      ],
+      "licensing": {
+        "source": "Raw article redistribution rights not verified",
+        "local_redistribution": "Original EKA fact summary; upstream expression excluded",
+        "notices": "Attribute Wix.com AI Research and Wix Help Center with source references."
+      },
+      "privacy": "Reviewed local note contains product facts only; no forum posts, account identifiers, personal data or credentials.",
+      "modification": "New EKA wording. The local note gives the relevant product facts without copying article language.",
+      "selection": "Supports checking proxy status without credentials or account data."
+    },
+    {
+      "document_id": "wix-transfer",
+      "file": "wix-transfer.md",
+      "local_sha256": "28d94ddc7af0cf860ee209c3524e3d358c00ae6eb3e406eef29d679479a6aed9",
+      "outbound": {
+        "reviewed_packet_sha256_input": null,
+        "scope": "Excluded from the outbound packet"
+      },
+      "dataset": "Wix/WixQA",
+      "attribution": "Wix.com AI Research and Wix Help Center",
+      "pinned_mirror_commit": "d6c43383fb207c6ee30e79a60079f337f888d5ab",
+      "upstream_revision": null,
+      "record_id": null,
+      "source_document_id": "troubleshooting-a-failed-domain-transfer-to-wix",
+      "source_references": [
+        "https://support.wix.com/en/article/troubleshooting-a-failed-domain-transfer-to-wix",
+        "https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/troubleshooting-a-failed-domain-transfer-to-wix.md"
+      ],
+      "licensing": {
+        "source": "Raw article redistribution rights not verified",
+        "local_redistribution": "Original EKA fact summary; upstream expression excluded",
+        "notices": "Attribute Wix.com AI Research and Wix Help Center with source references."
+      },
+      "privacy": "Reviewed local note contains product facts only; no forum posts, account identifiers, personal data or credentials.",
+      "modification": "New EKA wording. The local note gives the relevant product facts without copying article language.",
+      "selection": "Supports registrar-lock and authorization-code checks without using actual codes."
+    },
+    {
+      "document_id": "wix-https",
+      "file": "wix-https.md",
+      "local_sha256": "8ebe7db1ab122ccf40109129426ff6752bf4384dda956bc763fd8eefef2975f3",
+      "outbound": {
+        "reviewed_packet_sha256_input": null,
+        "scope": "Excluded from the outbound packet"
+      },
+      "dataset": "Wix/WixQA",
+      "attribution": "Wix.com AI Research and Wix Help Center",
+      "pinned_mirror_commit": "d6c43383fb207c6ee30e79a60079f337f888d5ab",
+      "upstream_revision": null,
+      "record_id": null,
+      "source_document_id": "about-https-and-ssl",
+      "source_references": [
+        "https://support.wix.com/en/article/about-https-and-ssl",
+        "https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/about-https-and-ssl.md"
+      ],
+      "licensing": {
+        "source": "Raw article redistribution rights not verified",
+        "local_redistribution": "Original EKA fact summary; upstream expression excluded",
+        "notices": "Attribute Wix.com AI Research and Wix Help Center with source references."
+      },
+      "privacy": "Reviewed local note contains product facts only; no forum posts, account identifiers, personal data or credentials.",
+      "modification": "New EKA wording. The local note gives the relevant product facts without copying article language.",
+      "selection": "Complements propagation for a two-source HTTPS answer."
+    },
+    {
+      "document_id": "tech-atlas-index",
+      "file": "tech-atlas-index.md",
+      "local_sha256": "d83de8687b04465c0b6a0def2f92001bb54d771126b41d82f383e50aafbfdb53",
+      "outbound": {
+        "reviewed_packet_sha256_input": "37182b57fc18093412c7336fd02f9a2953e750f91a12ceac7e4d4d36b7ef4a40",
+        "scope": "Conditional under the named grant and verified provider/ledger preflight"
+      },
+      "dataset": "nvidia/TechQA-RAG-Eval",
+      "attribution": "NVIDIA Corporation, IBM TechQA and IBM Technotes",
+      "pinned_mirror_commit": "70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f",
+      "upstream_revision": null,
+      "record_id": "TRAIN_Q129",
+      "source_document_id": "swg21982458.txt",
+      "source_references": [
+        "https://www.ibm.com/support/docview.wss?uid=swg21982458",
+        "https://github.com/jokerbone2001/Nvidia-TechQA-RAG-Eval/blob/70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f/data/train.json"
+      ],
+      "licensing": {
+        "source": "Dataset mirror declares Apache-2.0. Underlying IBM Technote-specific text redistribution rights were not established.",
+        "local_redistribution": "Original EKA fact summary replaces the excerpt. No IBM passage is included as verbatim source text.",
+        "notices": "Retain NVIDIA and IBM attribution, document identifiers, change notice and Apache 2.0 text."
+      },
+      "privacy": "Reviewed local note contains general documentation facts and product identifiers; no forum conversation, customer data or credentials.",
+      "modification": "New EKA wording from documented procedures or diagnostics. Product names, identifiers and necessary technical terms are preserved.",
+      "selection": "Identifies a document associated with an indexing error."
+    },
+    {
+      "document_id": "tech-atlas-search",
+      "file": "tech-atlas-search.md",
+      "local_sha256": "98a862d265c1290b700c929b4040602e1d89024a1ad098220c4cdf969b7206ae",
+      "outbound": {
+        "reviewed_packet_sha256_input": "b3fd29ef2c218719451b4ab2fd65cd99dc0de2ba745764f5e17fdec6d58761e0",
+        "scope": "Conditional under the named grant and verified provider/ledger preflight"
+      },
+      "dataset": "nvidia/TechQA-RAG-Eval",
+      "attribution": "NVIDIA Corporation, IBM TechQA and IBM Technotes",
+      "pinned_mirror_commit": "70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f",
+      "upstream_revision": null,
+      "record_id": "TRAIN_Q070",
+      "source_document_id": "swg21982451.txt",
+      "source_references": [
+        "https://www.ibm.com/support/docview.wss?uid=swg21982451",
+        "https://github.com/jokerbone2001/Nvidia-TechQA-RAG-Eval/blob/70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f/data/train.json"
+      ],
+      "licensing": {
+        "source": "Dataset mirror declares Apache-2.0. Underlying IBM Technote-specific text redistribution rights were not established.",
+        "local_redistribution": "Original EKA fact summary replaces the excerpt. No IBM passage is included as verbatim source text.",
+        "notices": "Retain NVIDIA and IBM attribution, document identifiers, change notice and Apache 2.0 text."
+      },
+      "privacy": "Reviewed local note contains general documentation facts and product identifiers; no forum conversation, customer data or credentials.",
+      "modification": "New EKA wording from documented procedures or diagnostics. Product names, identifiers and necessary technical terms are preserved.",
+      "selection": "Supports literal hyphen search with a fictional search term."
+    },
+    {
+      "document_id": "tech-atlas-logging",
+      "file": "tech-atlas-logging.md",
+      "local_sha256": "e5a14f4c1b334d8da3b802c978d802d4970de03b11188136822a1bf2e09993de",
+      "outbound": {
+        "reviewed_packet_sha256_input": null,
+        "scope": "Excluded from the outbound packet"
+      },
+      "dataset": "nvidia/TechQA-RAG-Eval",
+      "attribution": "NVIDIA Corporation, IBM TechQA and IBM Technotes",
+      "pinned_mirror_commit": "70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f",
+      "upstream_revision": null,
+      "record_id": "TRAIN_Q113",
+      "source_document_id": "swg21981881.txt",
+      "source_references": [
+        "https://www.ibm.com/support/docview.wss?uid=swg21981881",
+        "https://github.com/jokerbone2001/Nvidia-TechQA-RAG-Eval/blob/70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f/data/train.json"
+      ],
+      "licensing": {
+        "source": "Dataset mirror declares Apache-2.0. Underlying IBM Technote-specific text redistribution rights were not established.",
+        "local_redistribution": "Original EKA fact summary replaces the excerpt. No IBM passage is included as verbatim source text.",
+        "notices": "Retain NVIDIA and IBM attribution, document identifiers, change notice and Apache 2.0 text."
+      },
+      "privacy": "Reviewed local note contains general documentation facts and product identifiers; no forum conversation, customer data or credentials.",
+      "modification": "New EKA wording from documented procedures or diagnostics. Product names, identifiers and necessary technical terms are preserved.",
+      "selection": "Locates the settings file for a specified Atlas Extensions release."
+    },
+    {
+      "document_id": "tech-jazz-scan",
+      "file": "tech-jazz-scan.md",
+      "local_sha256": "eef5b237cd189b1f2cd3fa5b51bb51454a069c25df96b2aa6bc53634c47dd019",
+      "outbound": {
+        "reviewed_packet_sha256_input": null,
+        "scope": "Excluded from the outbound packet"
+      },
+      "dataset": "nvidia/TechQA-RAG-Eval",
+      "attribution": "NVIDIA Corporation, IBM TechQA and IBM Technotes",
+      "pinned_mirror_commit": "70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f",
+      "upstream_revision": null,
+      "record_id": "DEV_Q093",
+      "source_document_id": "swg21696179.txt",
+      "source_references": [
+        "https://www.ibm.com/support/docview.wss?uid=swg21696179",
+        "https://github.com/jokerbone2001/Nvidia-TechQA-RAG-Eval/blob/70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f/data/train.json"
+      ],
+      "licensing": {
+        "source": "Dataset mirror declares Apache-2.0. Underlying IBM Technote-specific text redistribution rights were not established.",
+        "local_redistribution": "Original EKA fact summary replaces the excerpt. No IBM passage is included as verbatim source text.",
+        "notices": "Retain NVIDIA and IBM attribution, document identifiers, change notice and Apache 2.0 text."
+      },
+      "privacy": "Reviewed local note contains general documentation facts and product identifiers; no forum conversation, customer data or credentials.",
+      "modification": "New EKA wording from documented procedures or diagnostics. Product names, identifiers and necessary technical terms are preserved.",
+      "selection": "Supports preflight for two named product components."
+    },
+    {
+      "document_id": "tech-mysql-monitor",
+      "file": "tech-mysql-monitor.md",
+      "local_sha256": "17eccd9ee4c4b92d2159013cafaddeb713eb1354395c92a84d77ae87a0225022",
+      "outbound": {
+        "reviewed_packet_sha256_input": "71164c7acd180c274e569fb538f0b5dbf24d25799ce9df57980271a9cefc7552",
+        "scope": "Conditional under the named grant and verified provider/ledger preflight"
+      },
+      "dataset": "nvidia/TechQA-RAG-Eval",
+      "attribution": "NVIDIA Corporation, IBM TechQA and IBM Technotes",
+      "pinned_mirror_commit": "70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f",
+      "upstream_revision": null,
+      "record_id": "TRAIN_Q277",
+      "source_document_id": "swg22008622.txt",
+      "source_references": [
+        "https://www.ibm.com/support/docview.wss?uid=swg22008622",
+        "https://github.com/jokerbone2001/Nvidia-TechQA-RAG-Eval/blob/70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f/data/train.json"
+      ],
+      "licensing": {
+        "source": "Dataset mirror declares Apache-2.0. Underlying IBM Technote-specific text redistribution rights were not established.",
+        "local_redistribution": "Original EKA fact summary replaces the excerpt. No IBM passage is included as verbatim source text.",
+        "notices": "Retain NVIDIA and IBM attribution, document identifiers, change notice and Apache 2.0 text."
+      },
+      "privacy": "Reviewed local note contains general documentation facts and product identifiers; no forum conversation, customer data or credentials.",
+      "modification": "New EKA wording from documented procedures or diagnostics. Product names, identifiers and necessary technical terms are preserved.",
+      "selection": "Related monitoring distractor for the unsupported DataPower question. Different product and version."
+    },
+    {
+      "document_id": "demo-escalation",
+      "file": "demo-escalation.md",
+      "local_sha256": "9a4bfcd0fe0eec13e446fd10c37eec90904fe99c00d13dadb32aaabd43cfbf8d",
+      "outbound": {
+        "reviewed_packet_sha256_input": null,
+        "scope": "Excluded from the outbound packet"
+      },
+      "dataset": "EKA original fixture",
+      "attribution": "Enterprise Knowledge Assistant",
+      "pinned_mirror_commit": null,
+      "upstream_revision": null,
+      "record_id": null,
+      "source_document_id": "demo-escalation",
+      "source_references": [],
+      "licensing": {
+        "source": "Original fictional EKA fixture",
+        "local_redistribution": "Included in the scoped code repository for the controlled access exercise.",
+        "notices": "Mark fictional and retain group scope."
+      },
+      "privacy": "Fictional example. No actual organization, ticket identifiers, or personal data.",
+      "modification": "Original team-queue handoff text.",
+      "selection": "Exercises group authorization. Excluded from all replay capture and external inference."
+    }
+  ]
+}

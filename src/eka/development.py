@@ -37,7 +37,7 @@ from .hosted import (
 )
 from .ingest import unique_keys
 from .query import InvalidGeneration
-from .retrieval import IndexUnavailable
+from .retrieval import IndexUnavailable, VectorStore
 
 MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash", GENERATION_MODEL)
 INSTRUCTION = (
@@ -174,7 +174,9 @@ class DevelopmentUsage:
         last_start = db.execute("SELECT MAX(started) FROM development_attempt").fetchone()[0]
         return max(0, last_start + SAMPLE_INTERVAL_SECONDS - now) if last_start is not None else 0
 
-    def reserve(self, model, method, deadline, guard, *, input_tokens, backoff=0):
+    def reserve(
+        self, model, method, deadline, guard, *, input_tokens, backoff=0, require_paid=False
+    ):
         if monotonic() + backoff >= deadline:
             raise CampaignFailure("timeout")
         if backoff:
@@ -185,6 +187,8 @@ class DevelopmentUsage:
                     db.execute("BEGIN IMMEDIATE")
                     now = time()
                     paid = spend.planned_reservation(db, model, method, input_tokens, now)
+                    if require_paid and paid is None:
+                        raise CampaignFailure("spend_policy")
                     delay = self._wait_seconds(db, model, input_tokens, now)
                     if delay <= 0:
                         if guard is not None:
@@ -273,6 +277,8 @@ class DevelopmentTransport:
         embedding_profile=PROFILE,
         allow_document_embeddings=False,
         on_reservation=None,
+        require_paid=False,
+        validate_dispatch=None,
     ):
         if model not in MODELS:
             raise ValueError("Unsupported development Gemini model")
@@ -283,9 +289,11 @@ class DevelopmentTransport:
         self.embedding_profile = embedding_profile
         self.allow_document_embeddings = allow_document_embeddings
         self.on_reservation = on_reservation
+        self.require_paid = require_paid
+        self.validate_dispatch = validate_dispatch
 
     @classmethod
-    def from_env(cls, *, expected_version=None, existing_state=None, **options):
+    def from_env(cls, *, expected_version=None, existing_state=None, model=None, **options):
         credential = os.environ.get("GEMINI_API_KEY", "")
         if not re.fullmatch(r"sbx-cs-[A-Za-z0-9_-]{1,121}", credential):
             raise ValueError("The existing Docker Gemini credential is required")
@@ -302,7 +310,7 @@ class DevelopmentTransport:
         def wire(url, data, deadline):
             return _request(url, credential, data, deadline)
 
-        model = os.environ.get("EKA_GENERATION_MODEL", GENERATION_MODEL)
+        model = model or os.environ.get("EKA_GENERATION_MODEL", GENERATION_MODEL)
         return cls(usage, wire, model, expected_version=expected_version, **options)
 
     def probe(self, model=None):
@@ -355,9 +363,19 @@ class DevelopmentTransport:
                     backoff = uniform(0.5, 1.0) * 2**retry
 
     def _attempt(self, model, method, stage, encoded, deadline, guard, request=None, *, backoff=0):
+        suffix = f":{method}" if method else ""
+        url = f"{_ENDPOINT}/models/{model}{suffix}"
+        if self.validate_dispatch is not None:
+            self.validate_dispatch(request, url, encoded)
         try:
             attempt = self.usage.reserve(
-                model, stage, deadline, guard, input_tokens=token_reserve(encoded), backoff=backoff
+                model,
+                stage,
+                deadline,
+                guard,
+                input_tokens=token_reserve(encoded),
+                backoff=backoff,
+                require_paid=self.require_paid,
             )
         except IndexUnavailable:
             raise CampaignFailure("index") from None
@@ -370,13 +388,14 @@ class DevelopmentTransport:
         try:
             if self.on_reservation is not None:
                 self.on_reservation(attempt)
-            suffix = f":{method}" if method else ""
             wire_deadline = min(deadline, monotonic() + (8 if method != "generateContent" else 14))
             with closing(self.usage.connect()) as db:
                 paid = spend.active(db)
+            if self.require_paid and not paid:
+                raise CampaignFailure("spend_policy")
             if paid:
                 wire_deadline = min(wire_deadline, monotonic() + spend.check_time(time()))
-            status, raw = self.wire(f"{_ENDPOINT}/models/{model}{suffix}", encoded, wire_deadline)
+            status, raw = self.wire(url, encoded, wire_deadline)
             diagnostics["check"] = "http_status"
             if status != 200:
                 reason = _ROUTING_ERRORS.get(status, "provider_rejected")
@@ -415,9 +434,9 @@ class DevelopmentTransport:
                 vector = body["embedding"]["values"]
                 normalize(vector, request.output_dimensionality)
                 usage = body.get("usageMetadata")
-                reported = usage.get("promptTokenCount") if type(usage) is dict else None
-                if type(reported) is int and reported >= 0:
-                    tokens = (reported, None)
+                inputs = usage.get("promptTokenCount") if type(usage) is dict else None
+                if type(inputs) is int and inputs >= 0:
+                    tokens = (inputs, None)
                 result = TransportResponse(200, [vector])
             else:
                 diagnostics["check"] = "model_version"
@@ -487,3 +506,35 @@ class DevelopmentRuntime:
             if (principal, question, firmware) == (case.principal, case.question, case.firmware):
                 return self.campaign.scope(case, build, deadline, guard)
         raise CampaignFailure("forbidden")
+
+    def prepare_index(self, database, corpus, *, check_window=None):
+        if check_window is not None:
+            check_window()
+        with VectorStore(database) as store:
+            try:
+                return self.campaign.verify_index(store, self.embedding)
+            except IndexUnavailable:
+                pass
+            generation = store.generation
+            if not generation:
+                generation = store.publish(corpus, expected_generation=0)
+
+            def guard():
+                if check_window is not None:
+                    check_window()
+                if (
+                    store.generation != generation
+                    or store.index_document_inputs() != self.campaign.documents
+                ):
+                    raise CampaignFailure("forbidden")
+
+            guard()
+            expires = monotonic() + (30 if check_window is None else min(60, check_window()))
+            fence = dispatch_guard.set(guard)
+            deadline = provider_deadline.set(expires)
+            try:
+                store.build_index(self.embedding, expected_generation=generation)
+                return self.campaign.verify_index(store, self.embedding)
+            finally:
+                provider_deadline.reset(deadline)
+                dispatch_guard.reset(fence)
