@@ -9,83 +9,44 @@
       {
         "label": "A connected site still shows the old page",
         "question": "I changed the DNS for a Wix site. Why do some visitors still see the old site?",
-        "kind": "",
-        "sources": [
-          [
-            "wix-propagation",
-            "969c9cd7278e4683611d6eec3404d303bb9dec7671b7b63697146fa18048536f"
-          ]
-        ]
+        "kind": ""
       },
       {
         "label": "Name servers or pointing?",
         "question": "Who manages my DNS if I use Wix name servers instead of pointing?",
-        "kind": "Two sources",
-        "sources": [
-          [
-            "wix-nameservers",
-            "7f685951d9ea0cd84f8df0871c942a29a5eaaa4fa27c9eba99c630cde062d481"
-          ],
-          [
-            "wix-pointing",
-            "1f579988308a9cc391de220b0c3b7361f921f05e24b0e2e38243edbec5c01f05"
-          ]
-        ]
+        "kind": "Two sources"
       },
       {
         "label": "Verify A and CNAME records",
         "question": "How do I check the A and CNAME records for a domain I pointed at Wix?",
-        "kind": "",
-        "sources": [
-          [
-            "wix-dns-check",
-            "a14b7828d2ba4ebb11542f28b2b3bf54287c47b70621349377933d6c7b397557"
-          ]
-        ]
+        "kind": ""
       },
       {
         "label": "Check Cloudflare settings",
         "question": "Where do I check the Cloudflare proxy status for a domain I pointed at Wix?",
-        "kind": "",
-        "sources": [
-          [
-            "wix-cloudflare",
-            "1d929cadeb5bb78ff086ee9cc85e5e0e1df7321d0693c7bb62bd8889b340e948"
-          ]
-        ]
+        "kind": ""
       },
       {
         "label": "Diagnose a failed domain transfer",
         "question": "What should I check if a domain transfer to Wix failed?",
-        "kind": "",
-        "sources": [
-          [
-            "wix-transfer",
-            "26454b8aafa380ceb74f22eb039c913dae25f99ea6719a4bf4581d5f41d96b57"
-          ]
-        ]
+        "kind": ""
       },
       {
         "label": "A new connection still shows an HTTPS warning",
         "question": "Does Wix provide a certificate for my connected domain, and when is it issued?",
-        "kind": "Two sources",
-        "sources": [
-          [
-            "wix-https",
-            "f83c072ee467d6a007ac060c80bd1bfe63ff752f038a1cb0da98ef4b6fb59d98"
-          ],
-          [
-            "wix-propagation",
-            "969c9cd7278e4683611d6eec3404d303bb9dec7671b7b63697146fa18048536f"
-          ]
-        ]
+        "kind": "Two sources"
       },
       {
         "label": "Ask for a downtime guarantee",
         "question": "What downtime does Wix guarantee when I change my domain's name servers?",
-        "kind": "Missing evidence",
-        "sources": []
+        "kind": "Missing evidence"
       }
+    ],
+    "topics": [
+      "DNS ownership",
+      "Propagation",
+      "HTTPS certificates",
+      "Domain transfers"
     ]
   },
   {
@@ -98,79 +59,44 @@
       {
         "label": "Find the document that failed indexing",
         "question": "How can I identify which document failed to index in IBM Atlas?",
-        "kind": "",
-        "sources": [
-          [
-            "tech-atlas-index",
-            "f1f7a7b688ff6d3deb5717aaacb3d0281dae6bd14f9111583612b7a05b9eeb40"
-          ]
-        ]
+        "kind": ""
       },
       {
         "label": "Search for a term with a hyphen",
         "question": "How do I search for a term containing a hyphen in IBM Atlas?",
-        "kind": "",
-        "sources": [
-          [
-            "tech-atlas-search",
-            "bddf6fdc6120180ea39a11676d7a90bf20d95d965a38551c1523278ddcfa70c1"
-          ]
-        ]
+        "kind": ""
       },
       {
         "label": "Triage an index failure and verify a search",
         "question": "In IBM Atlas, how do I identify the document that failed indexing and escape a hyphen when searching for a term?",
-        "kind": "Two sources",
-        "sources": [
-          [
-            "tech-atlas-index",
-            "f1f7a7b688ff6d3deb5717aaacb3d0281dae6bd14f9111583612b7a05b9eeb40"
-          ],
-          [
-            "tech-atlas-search",
-            "bddf6fdc6120180ea39a11676d7a90bf20d95d965a38551c1523278ddcfa70c1"
-          ]
-        ]
+        "kind": "Two sources"
       },
       {
         "label": "Locate the Atlas Extensions log settings",
         "question": "Where did the logging configuration move in Atlas Extensions 6.0.3.3?",
-        "kind": "",
-        "sources": [
-          [
-            "tech-atlas-logging",
-            "c8245648c7a3b59d23d0e4fffa354a783edb49b886648f2aa8946cdd3b008d42"
-          ]
-        ]
+        "kind": ""
       },
       {
         "label": "Run the DASH and JazzSM preflight",
         "question": "Which product codes should the prerequisite scanner receive for a combined DASH and JazzSM install?",
-        "kind": "",
-        "sources": [
-          [
-            "tech-jazz-scan",
-            "0601307a55053235f3b6897c1f7c98dbb124bfb39b2a2371169c07e8a0874ae9"
-          ]
-        ]
+        "kind": ""
       },
       {
         "label": "Investigate a missing DataPower metric",
         "question": "How do I restore the missing ITCAM DataPower top 10 HTTP mean transaction time view?",
-        "kind": "Missing evidence",
-        "sources": []
+        "kind": "Missing evidence"
       },
       {
         "label": "Route an escalation handoff",
         "question": "Where does the demo escalation lead route a diagnostic summary?",
-        "kind": "Access check",
-        "sources": [
-          [
-            "demo-escalation",
-            "5690352f5f5b66ac7a7d07b91cd235d4fdbb850ba9a22c14fd4ca3f0afec690f"
-          ]
-        ]
+        "kind": "Access check"
       }
+    ],
+    "topics": [
+      "Atlas indexing",
+      "Search syntax",
+      "Logging setup",
+      "Installation prerequisites"
     ]
   }
 ]

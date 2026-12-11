@@ -22,9 +22,9 @@ Before provisioning, Cloud Chat should verify the RR-03/RR-04 records and their 
 
 ## Build and application boundary
 
-1. On native Linux AMD64, run `sh scripts/build-image.sh eka:offline` and `sh scripts/smoke-image.sh eka:offline` with the pinned Python, uv and lockfile. The build uses hash-pinned base images and a hash-verified wheelhouse with build networking disabled. Package the reviewed portfolio snapshot using the same `prepare_portfolio` path during the image build, as UID 10001. Mount or copy the result into a read-only image location such as `/opt/eka-data/portfolio.db`. Check that a fresh container is ready with an empty writable filesystem and no startup ingestion or inference.
-2. Before cloud deployment, implement and test an explicit offline-only cloud ingress mode. The present FastAPI demo requires a direct loopback or the approved forwarding peer and a localhost Host header. Cloud Run needs a listener on `0.0.0.0:$PORT`. Add a separate platform path that checks one exact configured service Host, ignores forwarded headers as authority, keeps API bearer checks, preserves tenant/group authorization and rejects hosted providers in that mode. Use Cloud Run IAM as the edge authentication boundary. Keep the existing local launcher's loopback checks.
-3. After registry approval, stage the AMD64 image under the regional registry path, push it using the approved deployer identity, and record the digest returned by Artifact Registry. Use that digest for deployment. For an initial API smoke, use an IAM identity token in `X-Serverless-Authorization` and the EKA demo bearer in `Authorization`. Keep demo browser session issuance off in the initial Cloud Run revision. To support a browser walkthrough later, verify an authenticated proxy and exact browser Origin behavior before enabling sessions. The localhost access demonstration remains the default owner workflow. Provide any per-revision API bearer via approved secret injection and narrowly scoped runtime access to that secret only. The offline service needs no model credential.
+1. On native Linux AMD64, run `sh scripts/build-image.sh eka:offline` and `sh scripts/smoke-image.sh eka:offline` with the pinned Python, uv and lockfile. The build uses hash-pinned base images and a hash-verified wheelhouse with build networking disabled. The image bakes the reviewed portfolio snapshot with the same `prepare_portfolio` path and serves it read-only as UID 10001 from `/opt/eka-data/portfolio.db`. Check that a fresh container is ready with an empty writable filesystem and no startup ingestion or inference.
+2. The cloud entry point listens on `0.0.0.0:$PORT` and checks one exact configured service Host. It ignores forwarded headers as authority, keeps API bearer checks, preserves tenant/group authorization and rejects hosted providers. The local demo still requires a direct loopback or approved forwarding peer and a localhost Host header. Use Cloud Run IAM as the edge authentication boundary. Keep the existing local launcher's loopback checks.
+3. After registry approval, stage the AMD64 image under the regional registry path, push it using the approved deployer identity, and record the digest returned by Artifact Registry. Use that digest for deployment. For an initial API smoke, use an IAM identity token in `X-Serverless-Authorization` and the EKA demo bearer in `Authorization`. Keep demo browser session issuance off in the initial Cloud Run revision. For browser review, verify the owner-authenticated proxy with the separate application access header. The localhost access demonstration remains the default owner workflow. Provide any per-revision API bearer via approved secret injection and narrowly scoped runtime access to that secret only. The offline service needs no model credential.
 4. Run as non-root UID 10001. An immutable SQLite snapshot carries its one version of knowledge, including after restart. The container filesystem is ephemeral. Keep writes, temporary files and any launch state disposable. Durable tickets, source changes, hosted quotas or ledgers require separate design. Request IDs, status, route class, latency and counts are sufficient for operational visibility. Keep prompts, excerpts, provider responses, credentials and request headers out of logs.
 
 ## Proposed configuration and verification
@@ -67,3 +67,83 @@ Record the accepted image digest and stable revision. Use `gcloud run services u
 At the end of the authorized demo, revoke invoker permissions and delete the Cloud Run service and any revision tags. Delete Artifact Registry images and the dedicated repository. Remove runtime secrets and their bindings, service accounts and delegated IAM bindings, budget notifications and any dedicated log sinks or retained log buckets. Regional image storage and logs can survive service deletion. Check for unused network resources, optional cloud-build artifacts and residual charges. If the dedicated project is no longer needed, request project deletion through the approved operator and verify billing is closed for that project.
 
 No resources or IAM changes have been made for this proposal.
+
+## R18 implementation and release handoff
+
+The committed [Terraform root](../infra/gcp) pins Terraform 1.17.3 and
+Google provider 7.46.2. It prepares the EKA-only project, regional
+Artifact Registry, named invokers, workload federation, separate release
+and runtime identities, an empty Secret Manager resource and $5 monthly
+budget notifications. The default infrastructure stage omits the Cloud
+Run service until an approved digest and numbered secret version are
+provided. The server packages the offline SQLite snapshot at image build
+time, opens it read-only and has a dedicated `serve-cloud` entry point
+that accepts only the exact canonical service Host and offline browser
+bearer. The local path retains its own peer and Host checks. The cloud
+entry point ignores caller-controlled forwarded headers. Sessions and
+role selection are unavailable there. Browser requests use
+`X-EKA-Access` so a local authenticated proxy can add Google identity
+without overwriting the app credential. The v1 API retains its existing
+`Authorization` contract.
+
+Direct IAP may remove the CLI proxy step for browser users, but requires
+a separate IAP/OAuth and org-routing review, the IAP service identity's
+invoker binding and explicit reviewer access. The app does not read
+unsigned IAP identity headers. Start with a named reviewer running
+`gcloud run services proxy eka --project <approved-project> --region us-central1 --port 8080`.
+Open `http://localhost:8080`, enter the approved app access token and use
+a guided or typed question. Validate the canonical backend Host,
+authentication and origin in the actual owner smoke before publication.
+
+### Exact external release sequence
+
+1. Cloud Chat reviews the immutable candidate, R18 and RR-03/RR-04
+   identity prerequisites, the independent $5 infrastructure proposal
+   and the bootstrap operator's project, billing and API privileges.
+   Ensure the bootstrap quota project has Billing Budgets API access.
+   Use an approved private state backend or owner-controlled state
+   location. Review Terraform plan before any authorized apply.
+2. After owner approval, bootstrap Terraform with no image or secret
+   version. Store a new app access token as a numbered Secret Manager
+   version through the approved owner channel. Terraform tracks only
+   the secret resource and version number. Use no provider secret.
+3. Configure a GitHub environment named `eka-cloud-release` restricted
+   to the reviewed branch, with required owner reviewers and self-review
+   disabled. Set its `EKA_APPROVED_SHA`, `EKA_GCP_PROJECT`,
+   `EKA_WORKLOAD_IDENTITY_PROVIDER` and `EKA_RELEASE_SERVICE_ACCOUNT`
+   variables from the reviewed SHA and Terraform outputs. The workload
+   provider fences repository ID, workflow, branch, environment and
+   manual dispatch. The reviewed GitHub environment is required for
+   the approval step. This is direct GitHub Actions delivery over WIF
+   rather than a second builder or a service-account key.
+4. Dispatch **EKA private cloud release** for the exact reviewed SHA
+   with deploy off. If a path-filtered check did not run, first dispatch
+   the existing container gate for that SHA. The release job verifies
+   both workflow successes, builds locally on AMD64, tests the offline
+   snapshot and publishes an immutable SHA tag. Capture the reported
+   digest.
+5. After service approval, apply the reviewed digest and the approved
+   numbered secret version to bootstrap the private service. Review
+   named invoker bindings and ensure there is no public member. Verify
+   the authenticated proxy end to end. Subsequent separately approved
+   release dispatches can stage a digest with no traffic. Terraform
+   owns service infrastructure and ignores the image field after its
+   first revision, so a plan does not replace staged images. Promote
+   the reviewed revision only after approval and smoke. Use a known
+   revision for rollback. The stable canonical Host is the browser
+   boundary. Traffic-tag URLs are outside that boundary.
+6. For teardown, first remove the environment and CI access, revoke
+   invokers and stop traffic. Review separate deletion changes for
+   the protected service and project. Remove registry images and
+   secret versions, check logs and final billing and use approved
+   Terraform/state handling. Publish Pages or merge main only after
+   their independent approvals.
+
+Local validation uses `terraform fmt -check`, `terraform init
+-backend=false`, `terraform validate`, actionlint and the isolated
+`scripts/smoke-cloud-image.sh` HTTP checks. This preparation does not
+exercise GCP IAM, WIF, the authenticated proxy, state operations or a
+deployed revision. The prior estimate is illustrative and official
+pricing still needs owner confirmation.
+
+Propose **up to $5 for the initial seven-day infrastructure pilot**, separately from inference. Keep the monthly budget notification at $5 with earlier thresholds. Review actual use daily and stop early enough to account for delayed billing.

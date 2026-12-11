@@ -13,6 +13,7 @@ from .generation import (
     SourceExcerpt,
 )
 from .retrieval import VectorStore, query_inputs
+from .safety import screen
 from .telemetry import event, stage
 
 CONTEXT_CHUNKS = 8
@@ -142,6 +143,7 @@ class QueryService:
         *,
         firmware: str | None = None,
         grounded_generation=None,
+        on_context=None,
     ) -> QueryResult:
         """Run a read-only query for a principal resolved by trusted server code."""
         question = query_inputs(question, firmware)
@@ -167,11 +169,25 @@ class QueryService:
             if build is not None:
                 metrics["index_generation"] = build.index_generation
         return self.answer_from_snapshot(
-            principal_id, question, firmware, build, hits, grounded_generation=grounded_generation
+            principal_id,
+            question,
+            firmware,
+            build,
+            hits,
+            grounded_generation=grounded_generation,
+            on_context=on_context,
         )
 
     def answer_from_snapshot(
-        self, principal_id, question, firmware, build, hits, *, grounded_generation=None
+        self,
+        principal_id,
+        question,
+        firmware,
+        build,
+        hits,
+        *,
+        grounded_generation=None,
+        on_context=None,
     ):
         """Generate from a trusted ranked or curated snapshot with current authorization."""
         request_id = str(uuid4())
@@ -187,6 +203,13 @@ class QueryService:
                 selected.append(hit["evidence_id"])
                 remaining -= size
         rows = self._store.revalidate(principal_id, build, tuple(selected), firmware=firmware)
+        rows = [
+            row
+            for row in rows
+            if not any(screen(value) for value in (row["title"], *row["section"], row["excerpt"]))
+        ]
+        if on_context is not None:
+            on_context(rows)
         if not rows and grounded_generation is None:
             event("query_outcome", result="abstained", reason="insufficient_evidence")
             return QueryResult(request_id, "abstained", (), (), "insufficient_evidence")
@@ -215,7 +238,7 @@ class QueryService:
 
         with stage("validation") as metrics:
             claims, reason = _validate_draft(raw)
-            if any(
+            if any(screen(claim.text) for claim in claims) or any(
                 sources.get(key) != claim.text for claim in claims for key in claim.evidence_ids
             ):
                 reason = "unverified_grounding"

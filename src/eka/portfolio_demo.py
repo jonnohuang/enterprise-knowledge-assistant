@@ -1,11 +1,11 @@
 """The offline portfolio question guide and its reviewed evidence requirements."""
 
 import json
-from hashlib import sha256
 from pathlib import Path
 
 from .embeddings import OfflineEmbedding
 from .retrieval import IndexUnavailable, VectorStore
+from .sufficiency import select
 
 CORPUS = Path(__file__).with_name("portfolio_data")
 PORTFOLIO_TOP_K = 20
@@ -35,44 +35,27 @@ def prepare_portfolio(database):
 
 class PortfolioGuide:
     def __init__(self, root=CORPUS):
-        scenarios = json.loads((root / "guide.json").read_text(encoding="utf-8"))
-        self._sources = {}
-        self.scenarios = []
-        for scenario in scenarios:
-            questions = []
-            for case in scenario["questions"]:
-                key = self._key(case["question"])
-                if key in self._sources:
-                    raise ValueError("Duplicate portfolio question")
-                self._sources[key] = [tuple(source) for source in case["sources"]]
-                questions.append({k: v for k, v in case.items() if k != "sources"})
-            self.scenarios.append({**scenario, "questions": questions})
+        self.scenarios = json.loads((root / "guide.json").read_text(encoding="utf-8"))
 
-    @staticmethod
-    def _key(question):
-        return " ".join(question.casefold().rstrip("?").split())
 
-    def generate(self, request, rows):
-        # Keys and digests are reviewed fixtures. Only current authorized retrieval
-        # rows can supply claim text or evidence IDs.
-        required = self._sources.get(self._key(request.question), ())
-        claims = []
-        if required and request.firmware is None:
-            matches = {
-                (row["document_id"], sha256(row["excerpt"].encode()).hexdigest()): row
-                for row in rows
-            }
-            if all(source in matches for source in required):
-                claims = [
-                    {
-                        "text": matches[source]["excerpt"],
-                        "evidence_ids": [matches[source]["evidence_id"]],
-                    }
-                    for source in required
-                ]
-        return {
-            "claims": claims,
-            "abstention_reason": None if claims else "insufficient_evidence",
-            "finish_reason": "stop",
-            "output_tokens": None,
-        }
+def generate_passages(request, rows):
+    supported = select(request.question, rows) if request.firmware is None else ()
+    return {
+        "claims": [
+            {"text": row["excerpt"], "evidence_ids": [row["evidence_id"]]} for row in supported
+        ],
+        "abstention_reason": None if supported else "insufficient_evidence",
+        "finish_reason": "stop",
+        "output_tokens": None,
+    }
+
+
+def verify_selected_passages(request, rows, draft):
+    """Keep an exact provider citation only if its cited set covers the question."""
+    if not draft["claims"]:
+        return draft
+    cited = {key for claim in draft["claims"] for key in claim["evidence_ids"]}
+    supported = select(request.question, [row for row in rows if row["evidence_id"] in cited])
+    if not supported or {row["evidence_id"] for row in supported} != cited:
+        return {**draft, "claims": [], "abstention_reason": "unverified_grounding"}
+    return draft

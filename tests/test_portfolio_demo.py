@@ -28,12 +28,17 @@ def test_portfolio_answers_and_rechecks_citations(tmp_path):
         return status, json.loads(body)
 
     catalog = json.loads((CORPUS / "guide.json").read_text())
+    previous = json.loads((CORPUS.parents[2] / "preview/replay-v2.json").read_text())["results"]
     assert [len(scenario["questions"]) for scenario in catalog] == [7, 7]
     for scenario in catalog:
         for item in scenario["questions"]:
             status, answer = request("/v1/query", {"question": item["question"]})
             assert status == 200
-            sources = [] if item["kind"] == "Access check" else item["sources"]
+            baseline = previous.get(item["question"], {}).get("evidence", [])
+            sources = [
+                (part["document_id"], sha256(part["excerpt"].encode()).hexdigest())
+                for part in baseline
+            ]
             if not sources:
                 assert answer["status"] == "abstained"
                 assert answer["claims"] == answer["evidence"] == []

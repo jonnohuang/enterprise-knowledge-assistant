@@ -18,6 +18,7 @@ from src.eka.portfolio_demo import (
     PORTFOLIO_TOP_K,
     PortfolioGuide,
     execution_profile,
+    generate_passages,
     prepare_portfolio,
 )
 from src.eka.query import QueryService
@@ -26,7 +27,7 @@ from src.eka.retrieval import VectorStore
 ROOT = Path(__file__).resolve().parents[1]
 PREVIEW = ROOT / "preview"
 UI = ROOT / "src" / "eka" / "ui"
-FIXTURE = PREVIEW / "replay-v2.json"
+FIXTURE = PREVIEW / "replay-v3.json"
 STANDALONE = PREVIEW / "interactive-recorded-demo.html"
 
 
@@ -48,7 +49,7 @@ def capture():
                 for sample in scenario["questions"]:
                     question = sample["question"]
                     raw = service.query(
-                        "aster-operator", question, grounded_generation=guide.generate
+                        "aster-operator", question, grounded_generation=generate_passages
                     )
                     answer = asdict(raw)
                     del answer["request_id"]
@@ -58,7 +59,7 @@ def capture():
                         old = item["evidence_id"]
                         ids[old] = key = digest(
                             [
-                                "portfolio-replay-v2",
+                                "portfolio-replay-v3",
                                 item["version_id"],
                                 item["start_line"],
                                 item["end_line"],
@@ -69,7 +70,7 @@ def capture():
                         claim["evidence_ids"] = [ids[key] for key in claim["evidence_ids"]]
                     results[question] = answer
     return {
-        "version": 2,
+        "version": 3,
         "execution": execution_profile(OfflineEmbedding()),
         "scenarios": guide.scenarios,
         "results": results,

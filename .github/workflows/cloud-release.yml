@@ -1,0 +1,105 @@
+name: EKA private cloud release
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full reviewed candidate commit SHA
+        required: true
+        type: string
+      deploy:
+        description: Stage this digest on the provisioned private service without traffic
+        required: true
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: eka-cloud-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/codex/eka-4-portfolio-release'
+    environment: eka-cloud-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the approved commit and its checks
+        shell: bash
+        env:
+          REVIEWED_SHA: ${{ inputs.commit }}
+          APPROVED_SHA: ${{ vars.EKA_APPROVED_SHA }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          [[ "$REVIEWED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$REVIEWED_SHA" = "$APPROVED_SHA"
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$REVIEWED_SHA" = "$(git rev-parse HEAD)"
+          for workflow in readiness.yml offline-container.yml; do
+            if ! gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" \
+              -f head_sha="$REVIEWED_SHA" -f status=success --jq '.total_count' | awk '$1>0 {ok=1} END {exit !ok}'; then
+              printf 'Missing successful %s for %s\n' "$workflow" "$REVIEWED_SHA" >&2
+              exit 1
+            fi
+          done
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: '0.13.13'
+          enable-cache: false
+      - name: Build and verify the offline AMD64 snapshot
+        shell: bash
+        run: |
+          set -eu
+          test "$(docker version --format '{{.Server.Arch}}')" = amd64
+          uv python install
+          uv venv "$RUNNER_TEMP/eka-build"
+          export PATH="$RUNNER_TEMP/eka-build/bin:$PATH"
+          python3.14 -c 'import sys; assert sys.version_info[:3] == (3, 14, 10)'
+          python3.14 -m ensurepip
+          sh scripts/build-image.sh eka:reviewed
+          sh scripts/smoke-cloud-image.sh eka:reviewed
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.EKA_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.EKA_RELEASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+        with:
+          version: '556.0.0'
+      - name: Publish the reviewed image
+        id: digest
+        shell: bash
+        env:
+          EKA_PROJECT: ${{ vars.EKA_GCP_PROJECT }}
+        run: |
+          set -eu
+          [[ "$EKA_PROJECT" =~ ^eka-[a-z0-9-]+$ ]]
+          image="us-central1-docker.pkg.dev/$EKA_PROJECT/eka/desk"
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+          docker tag eka:reviewed "$image:$GITHUB_SHA"
+          docker push "$image:$GITHUB_SHA"
+          digest="$(gcloud artifacts docker images describe "$image:$GITHUB_SHA" \
+            --project "$EKA_PROJECT" --format='value(image_summary.digest)')"
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          printf 'image=%s@%s\n' "$image" "$digest" >> "$GITHUB_OUTPUT"
+          printf 'Reviewed commit `%s`\n\nImmutable image `%s@%s`\n' \
+            "$GITHUB_SHA" "$image" "$digest" >> "$GITHUB_STEP_SUMMARY"
+      - name: Stage the immutable revision without traffic
+        if: inputs.deploy
+        shell: bash
+        env:
+          EKA_PROJECT: ${{ vars.EKA_GCP_PROJECT }}
+          EKA_IMAGE: ${{ steps.digest.outputs.image }}
+        run: |
+          set -eu
+          gcloud run services update eka --project "$EKA_PROJECT" --region us-central1 \
+            --image "$EKA_IMAGE" --no-traffic --quiet

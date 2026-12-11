@@ -47,3 +47,4 @@ jobs:
           sh scripts/build-image.sh
           test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' eka:offline)" = linux/amd64
           sh scripts/smoke-image.sh
+          sh scripts/smoke-cloud-image.sh

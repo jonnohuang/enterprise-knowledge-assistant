@@ -9,5 +9,9 @@
 !src/eka/ui/*.html
 !src/eka/ui/*.css
 !src/eka/ui/*.js
+!src/eka/portfolio_data/
+!src/eka/portfolio_data/*.md
+!src/eka/portfolio_data/*.txt
+!src/eka/portfolio_data/*.json
 !wheels/
 !wheels/*.whl

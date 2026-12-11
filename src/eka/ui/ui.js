@@ -13,7 +13,7 @@ const sample = document.querySelector("#sample");
 const scenarios = document.querySelector("#scenarios");
 const guided = document.querySelector("#guided-questions");
 const modes = {
-  offline: ["Offline demo", "Guided wording uses reviewed passages. EKA may abstain on other questions."],
+  offline: ["Offline demo", "Ask in your own words or try a guided example. The desk checks what the retrieved sources support."],
   replay: ["Interactive recorded demo", "Explore saved answers and citations from an offline EKA run."],
   hosted: ["Experimental hosted inference", "Choose a reviewed question. Other wording is blocked before any provider request."],
 };
@@ -25,6 +25,7 @@ const reasons = {
 };
 let pendingEvidence;
 let browserSession = true;
+let bearerBrowser = false;
 let portfolio = false;
 let mode = "offline";
 let activeRole;
@@ -70,7 +71,8 @@ async function request(path, options = {}) {
     redirect: "error",
     headers: {
       ...options.headers,
-      ...(browserSession ? { "X-EKA-Demo": "browser" } : { Authorization: "Bearer " + token.value }),
+      ...(browserSession ? { "X-EKA-Demo": "browser" } : bearerBrowser
+        ? { "X-EKA-Access": token.value } : { Authorization: "Bearer " + token.value }),
     },
   });
   const body = await response.json();
@@ -98,6 +100,9 @@ function renderGuide(data) {
     const dataset = document.querySelector("#dataset-link");
     dataset.textContent = scenario.source;
     dataset.href = scenario.source_url;
+    const topics = document.querySelector("#suggested-topics");
+    topics.textContent = scenario.topics ? "Topics: " + scenario.topics.join(" · ") : "";
+    topics.hidden = !scenario.topics;
     guided.replaceChildren();
     question.value = "";
     idleAnswer();
@@ -146,10 +151,13 @@ async function initialize() {
     } catch (error) {
       if (error.status !== 404) throw error;
       browserSession = false;
+      token.required = true;
       document.querySelector("#manual-access").hidden = false;
     }
     const [data, profile] = await Promise.all([request("/demo/samples"), request("/demo/profile")]);
     portfolio = !Array.isArray(data);
+    bearerBrowser = portfolio && data.bearer_browser;
+    document.querySelector("#input-note").hidden = window.ekaPreview !== undefined;
     setMode(window.ekaPreview ? "replay" : (portfolio ? data.mode : data[0]?.mode) ?? "offline");
     showProfile(profile);
     if (portfolio) {
@@ -208,6 +216,16 @@ function renderAnswer(body) {
     node("p", Object.hasOwn(reasons, body.abstention_reason)
       ? reasons[body.abstention_reason] : "The answer could not be verified.", result);
     if (portfolio) node("p", "Check the source directly or pass this question to a support specialist.", result);
+    if (body.related?.length) {
+      node("h3", "Related search evidence", result);
+      const related = node("ul", "", result);
+      for (const item of body.related) {
+        const link = node("a", item.title, node("li", "", related));
+        const path = "/demo/evidence/" + encodeURIComponent(item.evidence_id);
+        link.href = path;
+        link.addEventListener("click", event => showEvidence(event, path));
+      }
+    }
     return;
   }
 
@@ -218,7 +236,7 @@ function renderAnswer(body) {
     const links = node("ul", "", result);
     for (const id of claim.evidence_ids) {
       if (!evidence.has(id) || !/^[a-f0-9]{64}$/.test(id)) continue;
-      const path = (browserSession ? "/demo/evidence/" : "/v1/evidence/") + id;
+      const path = ((browserSession || bearerBrowser) ? "/demo/evidence/" : "/v1/evidence/") + id;
       const link = node("a", evidence.get(id).title, node("li", "", links));
       link.href = window.ekaPreview ? "#source" : path;
       link.addEventListener("click", event => showEvidence(event, path));
@@ -264,7 +282,7 @@ form.addEventListener("submit", async event => {
   setBusy(true);
   status.textContent = "Checking evidence…";
   try {
-    const answer = await request(browserSession ? "/demo/query" : "/v1/query", {
+    const answer = await request((browserSession || bearerBrowser) ? "/demo/query" : "/v1/query", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

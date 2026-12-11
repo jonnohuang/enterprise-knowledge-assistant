@@ -76,6 +76,19 @@ export async function checkPortfolio({ call, evaluate, until, replay }) {
     assert.equal(await evaluate('document.querySelector("#role-picker").hidden'), true);
     assert.equal(await evaluate('document.querySelectorAll("#guided-questions button").length'), 6);
   } else {
+    await evaluate(`(() => {
+      document.querySelectorAll("#scenarios button")[0].click();
+      document.querySelector("#question").value =
+        "Which organization controls DNS with Wix pointing versus name servers?";
+      document.querySelector("#query").requestSubmit();
+      return true;
+    })()`);
+    assert.equal(await outcome(), "Answer");
+    assert.equal(await evaluate('document.querySelectorAll("#result a").length'), 2);
+    await choose(6);
+    assert.equal(await outcome(), "No answer");
+    assert.equal(await evaluate('document.querySelector("#result h3").textContent'), "Related search evidence");
+    await evaluate('document.querySelectorAll("#scenarios button")[1].click()');
     await choose(6);
     assert.equal(await outcome(), "No answer");
     await evaluate('document.querySelector("#role-picker summary").click()');

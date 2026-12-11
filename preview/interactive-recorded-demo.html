@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EKA | Evidence Desk</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-F/MDX72UOd4r/6TM2qEZ/S5bqVQ1BaljWQszqyuuujk='; script-src 'sha256-P/wvaPZa6/eM30OL64utiSpbzIaxLENzxmdUz/qzs0k=' 'sha256-PeWz8DFicTS0Q1IhDsd1sNjsqP39ptuhry1iU9tMAoI='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-F/MDX72UOd4r/6TM2qEZ/S5bqVQ1BaljWQszqyuuujk='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-38qG+QAGQCWnk9x2o3GM+AVh+5x40VOALq5NBiVVId8='">
   <style>:root {
   color-scheme: light;
   font: 1rem/1.55 "Inter", system-ui, sans-serif;
@@ -122,6 +122,7 @@ details p { margin-top: .5rem; color: var(--muted); }
         <h2 id="guide-title">Choose a support scenario</h2>
         <div id="scenarios" class="scenarios" role="group" aria-label="Support scenario"></div>
         <p id="scenario-description"></p>
+        <p id="suggested-topics" hidden></p>
         <h3>Guided questions</h3>
         <ul id="guided-questions" class="guided-questions"></ul>
         <p class="dataset"><a id="dataset-link" target="_blank" rel="noopener noreferrer"></a>
@@ -143,6 +144,7 @@ details p { margin-top: .5rem; color: var(--muted); }
           <label for="question">Your question</label>
           <textarea id="question" required maxlength="2000" rows="2"
             placeholder="Choose a guided question or type your own"></textarea>
+          <p id="input-note" class="mode-description" hidden>Keep personal, confidential or credential information out of questions.</p>
           <div id="firmware-field">
             <label for="firmware">Firmware (optional)</label>
             <input id="firmware" maxlength="64" placeholder="2.3">
@@ -418,7 +420,7 @@ TechQA-RAG-Eval license follows.
 </pre></details>
   </main>
 <script>window.ekaRecordedFixture = {
-  "version": 2,
+  "version": 3,
   "execution": {
     "mode": "offline",
     "generation": null,
@@ -471,6 +473,12 @@ TechQA-RAG-Eval license follows.
           "question": "What downtime does Wix guarantee when I change my domain's name servers?",
           "kind": "Missing evidence"
         }
+      ],
+      "topics": [
+        "DNS ownership",
+        "Propagation",
+        "HTTPS certificates",
+        "Domain transfers"
       ]
     },
     {
@@ -510,6 +518,12 @@ TechQA-RAG-Eval license follows.
           "question": "How do I restore the missing ITCAM DataPower top 10 HTTP mean transaction time view?",
           "kind": "Missing evidence"
         }
+      ],
+      "topics": [
+        "Atlas indexing",
+        "Search syntax",
+        "Logging setup",
+        "Installation prerequisites"
       ]
     }
   ],
@@ -520,13 +534,13 @@ TechQA-RAG-Eval license follows.
         {
           "text": "Allow up to 48 hours for the changed DNS records to reach resolvers. Some visitors may still see the former site or have trouble reaching it while this is happening. Wix issues the certificate after propagation is complete.",
           "evidence_ids": [
-            "8877a3f1b3eab94188054ff7081e1452a7d8d4f0bedd31fa9276a2fb256fc752"
+            "9eedc525420c65df2903f5abe8559f1d0122096f7652d41e10b8174a9b19f512"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "8877a3f1b3eab94188054ff7081e1452a7d8d4f0bedd31fa9276a2fb256fc752",
+          "evidence_id": "9eedc525420c65df2903f5abe8559f1d0122096f7652d41e10b8174a9b19f512",
           "document_id": "wix-propagation",
           "version_id": "bfd587c8cdb446413864e6ddd4ec77ecf4d0f96dc951a18256b6e37fe7176069",
           "title": "Domain propagation after DNS changes",
@@ -547,19 +561,19 @@ TechQA-RAG-Eval license follows.
         {
           "text": "When you connect through Wix name servers, Wix manages your DNS records. The domain stays registered with the registrar you already use. Use the name servers shown for the domain in your Wix account.",
           "evidence_ids": [
-            "f68b72fc24e59e86db33a7b836368128960c2c447877bfffcb80271c304ec0c9"
+            "c0b4d0072e9528da7dff3db2659b0af68f5575bf530616e37190af10ce23c23d"
           ]
         },
         {
           "text": "With pointing, your current DNS host continues to manage the records. Apply both values Wix shows in the Domains setup: the A record for the root domain and the CNAME for www.",
           "evidence_ids": [
-            "f08d791c67a29682ee70c158e208623577dd8d88fc908a4d7375edbfcb637d1d"
+            "4d04227ef147f467d432c3dbcae354da412573367e9954aa927b7354a614344b"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "f68b72fc24e59e86db33a7b836368128960c2c447877bfffcb80271c304ec0c9",
+          "evidence_id": "c0b4d0072e9528da7dff3db2659b0af68f5575bf530616e37190af10ce23c23d",
           "document_id": "wix-nameservers",
           "version_id": "8e51fa82aee7ebef3c1fba4810592bb15e6fc87ea3b3ca2a1bf62e0363189853",
           "title": "Connect through Wix name servers",
@@ -572,7 +586,7 @@ TechQA-RAG-Eval license follows.
           "url": "#source"
         },
         {
-          "evidence_id": "f08d791c67a29682ee70c158e208623577dd8d88fc908a4d7375edbfcb637d1d",
+          "evidence_id": "4d04227ef147f467d432c3dbcae354da412573367e9954aa927b7354a614344b",
           "document_id": "wix-pointing",
           "version_id": "f7e877264e4891abb76785cb401471718cc708203cedc2005e2e882871a14b64",
           "title": "Connect a domain by pointing",
@@ -593,13 +607,13 @@ TechQA-RAG-Eval license follows.
         {
           "text": "Look up the root domain as an A record and look up the www hostname as a CNAME. Compare responses from several locations with the values Wix provided for the connection. If only some locations agree after a recent change, DNS may still be propagating.",
           "evidence_ids": [
-            "dcaf94f3b86cfdcfd879759783a789c5f9fa426926e729922f0c5257dec3a929"
+            "6cca3f5b6a1052bc97f061161d7cf5e1c17efefaca1a33be493b8fb1ec664eca"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "dcaf94f3b86cfdcfd879759783a789c5f9fa426926e729922f0c5257dec3a929",
+          "evidence_id": "6cca3f5b6a1052bc97f061161d7cf5e1c17efefaca1a33be493b8fb1ec664eca",
           "document_id": "wix-dns-check",
           "version_id": "f66ee0bf5fe03e8c678a1604131a2a5c789d3ee9b6eef4a3c007c83955d0245c",
           "title": "Verify pointing records from multiple locations",
@@ -620,13 +634,13 @@ TechQA-RAG-Eval license follows.
         {
           "text": "In Cloudflare, choose the domain and open its DNS records. If the domain points to Wix, check the A and CNAME records. Wix's connection instructions require DNS Only for both records.",
           "evidence_ids": [
-            "fa0a8b3d18cce3f3659a2d0267e596d976bbc7035b0773e4cd3cb257546e6d5c"
+            "94e1894e13d0d142d81e1da330368d462a1a5cb16967d7233e2a625ca061f470"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "fa0a8b3d18cce3f3659a2d0267e596d976bbc7035b0773e4cd3cb257546e6d5c",
+          "evidence_id": "94e1894e13d0d142d81e1da330368d462a1a5cb16967d7233e2a625ca061f470",
           "document_id": "wix-cloudflare",
           "version_id": "6abfcef96f2e001730a36b5e2a9ae387fcee493618b23d3b723471ff270c2c6c",
           "title": "Check Cloudflare proxy status for a Wix domain",
@@ -647,13 +661,13 @@ TechQA-RAG-Eval license follows.
         {
           "text": "Ask the current registrar whether a transfer lock applies. If the domain is eligible to move, retry with the exact EPP authorization code from the registrar, with no added spaces.",
           "evidence_ids": [
-            "b3c3bc8b62d572cc4ad1ac99b6e5f29f7cb863329e2ffcc07c3f45c0587004d8"
+            "95de0d098dc077f7ff3051a79ba7e2ecc1c6654950b0573f096cfff7eac341ff"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "b3c3bc8b62d572cc4ad1ac99b6e5f29f7cb863329e2ffcc07c3f45c0587004d8",
+          "evidence_id": "95de0d098dc077f7ff3051a79ba7e2ecc1c6654950b0573f096cfff7eac341ff",
           "document_id": "wix-transfer",
           "version_id": "19272eaab616eb89fa34b742bfc4c265066a8be5b7ab35c2e4233454e66e9ce8",
           "title": "Troubleshoot a failed domain transfer",
@@ -674,19 +688,19 @@ TechQA-RAG-Eval license follows.
         {
           "text": "Wix includes HTTPS and a certificate for sites it hosts. Wix also provisions certificates for connected custom domains or subdomains serving Wix sites.",
           "evidence_ids": [
-            "e74df5117a43764a4e60abda6d9fafbd6d79f7779c20704fe5759589f0604dd5"
+            "00cd61839ad6bfb7b42693129790d59c26a4ee31109e2bd868b204961a95cb46"
           ]
         },
         {
           "text": "Allow up to 48 hours for the changed DNS records to reach resolvers. Some visitors may still see the former site or have trouble reaching it while this is happening. Wix issues the certificate after propagation is complete.",
           "evidence_ids": [
-            "8877a3f1b3eab94188054ff7081e1452a7d8d4f0bedd31fa9276a2fb256fc752"
+            "9eedc525420c65df2903f5abe8559f1d0122096f7652d41e10b8174a9b19f512"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "e74df5117a43764a4e60abda6d9fafbd6d79f7779c20704fe5759589f0604dd5",
+          "evidence_id": "00cd61839ad6bfb7b42693129790d59c26a4ee31109e2bd868b204961a95cb46",
           "document_id": "wix-https",
           "version_id": "9cdd07e4ba3493e59f14ff7b1e9fa7893f04ed4c1290472f8267891474475679",
           "title": "HTTPS for Wix-hosted websites",
@@ -699,7 +713,7 @@ TechQA-RAG-Eval license follows.
           "url": "#source"
         },
         {
-          "evidence_id": "8877a3f1b3eab94188054ff7081e1452a7d8d4f0bedd31fa9276a2fb256fc752",
+          "evidence_id": "9eedc525420c65df2903f5abe8559f1d0122096f7652d41e10b8174a9b19f512",
           "document_id": "wix-propagation",
           "version_id": "bfd587c8cdb446413864e6ddd4ec77ecf4d0f96dc951a18256b6e37fe7176069",
           "title": "Domain propagation after DNS changes",
@@ -726,13 +740,13 @@ TechQA-RAG-Eval license follows.
         {
           "text": "In an authorized IBM Atlas database session, check the Oracle text-index error view ctx_user_index_errors. Use the failing entry’s ERR_TEXTKEY as a ROWID lookup in documentlibrary to identify the document.",
           "evidence_ids": [
-            "b62e38da797e53a5bd8b95b6048857f374337ae905cb45793628bb39fefabdfb"
+            "2872bae9fdf8369f458d4cf18a3bacf42ae8e523d91226cafc121af462b7b138"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "b62e38da797e53a5bd8b95b6048857f374337ae905cb45793628bb39fefabdfb",
+          "evidence_id": "2872bae9fdf8369f458d4cf18a3bacf42ae8e523d91226cafc121af462b7b138",
           "document_id": "tech-atlas-index",
           "version_id": "784f7259e45f29568c6058dbf6c64992618a85c0bff0ef3412265075dc7106d3",
           "title": "IBM Atlas database indexing errors",
@@ -754,13 +768,13 @@ TechQA-RAG-Eval license follows.
         {
           "text": "For IBM Atlas document search, escape a literal hyphen with a backslash. For example, search for order\\-id to match the term order-id.",
           "evidence_ids": [
-            "714b67abfc30525f26918dd7e09310a2257edce6c99a6b02bdec0933147c62e0"
+            "687ba8a9026e3944c6cfa38d07aa82eabbcac622f2bf6cf44af8dbec5304f869"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "714b67abfc30525f26918dd7e09310a2257edce6c99a6b02bdec0933147c62e0",
+          "evidence_id": "687ba8a9026e3944c6cfa38d07aa82eabbcac622f2bf6cf44af8dbec5304f869",
           "document_id": "tech-atlas-search",
           "version_id": "fdc52516818aeeed9572e4172170c987a0e7b4441a78f3b24284b2cf237ad6cf",
           "title": "IBM Atlas search with reserved characters",
@@ -782,19 +796,19 @@ TechQA-RAG-Eval license follows.
         {
           "text": "In an authorized IBM Atlas database session, check the Oracle text-index error view ctx_user_index_errors. Use the failing entry’s ERR_TEXTKEY as a ROWID lookup in documentlibrary to identify the document.",
           "evidence_ids": [
-            "b62e38da797e53a5bd8b95b6048857f374337ae905cb45793628bb39fefabdfb"
+            "2872bae9fdf8369f458d4cf18a3bacf42ae8e523d91226cafc121af462b7b138"
           ]
         },
         {
           "text": "For IBM Atlas document search, escape a literal hyphen with a backslash. For example, search for order\\-id to match the term order-id.",
           "evidence_ids": [
-            "714b67abfc30525f26918dd7e09310a2257edce6c99a6b02bdec0933147c62e0"
+            "687ba8a9026e3944c6cfa38d07aa82eabbcac622f2bf6cf44af8dbec5304f869"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "b62e38da797e53a5bd8b95b6048857f374337ae905cb45793628bb39fefabdfb",
+          "evidence_id": "2872bae9fdf8369f458d4cf18a3bacf42ae8e523d91226cafc121af462b7b138",
           "document_id": "tech-atlas-index",
           "version_id": "784f7259e45f29568c6058dbf6c64992618a85c0bff0ef3412265075dc7106d3",
           "title": "IBM Atlas database indexing errors",
@@ -808,7 +822,7 @@ TechQA-RAG-Eval license follows.
           "url": "#source"
         },
         {
-          "evidence_id": "714b67abfc30525f26918dd7e09310a2257edce6c99a6b02bdec0933147c62e0",
+          "evidence_id": "687ba8a9026e3944c6cfa38d07aa82eabbcac622f2bf6cf44af8dbec5304f869",
           "document_id": "tech-atlas-search",
           "version_id": "fdc52516818aeeed9572e4172170c987a0e7b4441a78f3b24284b2cf237ad6cf",
           "title": "IBM Atlas search with reserved characters",
@@ -830,13 +844,13 @@ TechQA-RAG-Eval license follows.
         {
           "text": "Starting with Atlas Extensions 6.0.3.3, its logging settings are stored in log4j.properties.",
           "evidence_ids": [
-            "a51d40c6bdd2acc51d07d56c49cba442958b6167ccc1093764092465d4543388"
+            "12114a984b0b16095630c768f1e3b64a02b22bb93b4ed91da39f0cf52e67c21b"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "a51d40c6bdd2acc51d07d56c49cba442958b6167ccc1093764092465d4543388",
+          "evidence_id": "12114a984b0b16095630c768f1e3b64a02b22bb93b4ed91da39f0cf52e67c21b",
           "document_id": "tech-atlas-logging",
           "version_id": "c97245b4f182760e8ba616b5a9f251d1dff85f15fba2b4592bb23b4ed0f30498",
           "title": "IBM Atlas Extensions 6.0.3.3 logging",
@@ -858,13 +872,13 @@ TechQA-RAG-Eval license follows.
         {
           "text": "When preflighting a combined DASH and Jazz for Service Management installation, run one prerequisite scan with both product codes. Checking only the DASH code leaves JazzSM requirements unchecked.",
           "evidence_ids": [
-            "d11f37bb9c281a799186b023c52d49fd49eea3d0ab74c678cd22f2c4b7c8096f"
+            "db4dd0c78de9e55da70df7fbc86bedfcfb67e47380ef9a5e55429bf6faefbe15"
           ]
         }
       ],
       "evidence": [
         {
-          "evidence_id": "d11f37bb9c281a799186b023c52d49fd49eea3d0ab74c678cd22f2c4b7c8096f",
+          "evidence_id": "db4dd0c78de9e55da70df7fbc86bedfcfb67e47380ef9a5e55429bf6faefbe15",
           "document_id": "tech-jazz-scan",
           "version_id": "ff98d8ccf73390002f8f174a993a40f4eabb73ee9c303ae2f08d546e7e687f7e",
           "title": "IBM JazzSM and DASH prerequisite scan",
@@ -907,7 +921,7 @@ window.ekaPreview = async (path, options = {}) => {
       mode: "offline", generation: null, embedding: "eka-hashed-tokens", dimensions: 64, store: "SQLite"
     };
   }
-  if (data.version === 2) {
+  if ([2, 3].includes(data.version)) {
     if (path === "/demo/session") return { role: "recorded", roles: [{ id: "recorded", label: "Recorded" }] };
     if (path === "/demo/samples") return { mode: "replay", scenarios: data.scenarios };
     if (path === "/demo/query") {
@@ -960,7 +974,7 @@ const sample = document.querySelector("#sample");
 const scenarios = document.querySelector("#scenarios");
 const guided = document.querySelector("#guided-questions");
 const modes = {
-  offline: ["Offline demo", "Guided wording uses reviewed passages. EKA may abstain on other questions."],
+  offline: ["Offline demo", "Ask in your own words or try a guided example. The desk checks what the retrieved sources support."],
   replay: ["Interactive recorded demo", "Explore saved answers and citations from an offline EKA run."],
   hosted: ["Experimental hosted inference", "Choose a reviewed question. Other wording is blocked before any provider request."],
 };
@@ -972,6 +986,7 @@ const reasons = {
 };
 let pendingEvidence;
 let browserSession = true;
+let bearerBrowser = false;
 let portfolio = false;
 let mode = "offline";
 let activeRole;
@@ -1017,7 +1032,8 @@ async function request(path, options = {}) {
     redirect: "error",
     headers: {
       ...options.headers,
-      ...(browserSession ? { "X-EKA-Demo": "browser" } : { Authorization: "Bearer " + token.value }),
+      ...(browserSession ? { "X-EKA-Demo": "browser" } : bearerBrowser
+        ? { "X-EKA-Access": token.value } : { Authorization: "Bearer " + token.value }),
     },
   });
   const body = await response.json();
@@ -1045,6 +1061,9 @@ function renderGuide(data) {
     const dataset = document.querySelector("#dataset-link");
     dataset.textContent = scenario.source;
     dataset.href = scenario.source_url;
+    const topics = document.querySelector("#suggested-topics");
+    topics.textContent = scenario.topics ? "Topics: " + scenario.topics.join(" · ") : "";
+    topics.hidden = !scenario.topics;
     guided.replaceChildren();
     question.value = "";
     idleAnswer();
@@ -1093,10 +1112,13 @@ async function initialize() {
     } catch (error) {
       if (error.status !== 404) throw error;
       browserSession = false;
+      token.required = true;
       document.querySelector("#manual-access").hidden = false;
     }
     const [data, profile] = await Promise.all([request("/demo/samples"), request("/demo/profile")]);
     portfolio = !Array.isArray(data);
+    bearerBrowser = portfolio && data.bearer_browser;
+    document.querySelector("#input-note").hidden = window.ekaPreview !== undefined;
     setMode(window.ekaPreview ? "replay" : (portfolio ? data.mode : data[0]?.mode) ?? "offline");
     showProfile(profile);
     if (portfolio) {
@@ -1155,6 +1177,16 @@ function renderAnswer(body) {
     node("p", Object.hasOwn(reasons, body.abstention_reason)
       ? reasons[body.abstention_reason] : "The answer could not be verified.", result);
     if (portfolio) node("p", "Check the source directly or pass this question to a support specialist.", result);
+    if (body.related?.length) {
+      node("h3", "Related search evidence", result);
+      const related = node("ul", "", result);
+      for (const item of body.related) {
+        const link = node("a", item.title, node("li", "", related));
+        const path = "/demo/evidence/" + encodeURIComponent(item.evidence_id);
+        link.href = path;
+        link.addEventListener("click", event => showEvidence(event, path));
+      }
+    }
     return;
   }
 
@@ -1165,7 +1197,7 @@ function renderAnswer(body) {
     const links = node("ul", "", result);
     for (const id of claim.evidence_ids) {
       if (!evidence.has(id) || !/^[a-f0-9]{64}$/.test(id)) continue;
-      const path = (browserSession ? "/demo/evidence/" : "/v1/evidence/") + id;
+      const path = ((browserSession || bearerBrowser) ? "/demo/evidence/" : "/v1/evidence/") + id;
       const link = node("a", evidence.get(id).title, node("li", "", links));
       link.href = window.ekaPreview ? "#source" : path;
       link.addEventListener("click", event => showEvidence(event, path));
@@ -1211,7 +1243,7 @@ form.addEventListener("submit", async event => {
   setBusy(true);
   status.textContent = "Checking evidence…";
   try {
-    const answer = await request(browserSession ? "/demo/query" : "/v1/query", {
+    const answer = await request((browserSession || bearerBrowser) ? "/demo/query" : "/v1/query", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

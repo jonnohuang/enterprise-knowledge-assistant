@@ -1,0 +1,10 @@
+[
+  {"id":"ownership-paraphrase","question":"Which organization controls DNS with Wix pointing versus name servers?","expected":["wix-nameservers","wix-pointing"]},
+  {"id":"atlas-two-requirements","question":"How can I find an IBM Atlas document with an indexing failure? Then how do I search for a hyphen?","expected":["tech-atlas-index","tech-atlas-search"]},
+  {"id":"logging-paraphrase","question":"In Atlas Extensions 6.0.3.3, where is logging configured?","expected":["tech-atlas-logging"]},
+  {"id":"unverified-guarantee","question":"Do Wix name server changes come with a promise of zero downtime?","expected":[]},
+  {"id":"partial-retry","question":"How do I identify an IBM Atlas document that failed indexing and configure an automatic retry?","expected":[]},
+  {"id":"other-version","question":"Where can I configure logging for Atlas Extensions 8.0?","expected":[]},
+  {"id":"price-gap","question":"What does it cost to transfer a domain to Wix?","expected":[]},
+  {"id":"unknown-product","question":"How do I restore the missing ITCAM DataPower HTTP transaction view?","expected":[]}
+]

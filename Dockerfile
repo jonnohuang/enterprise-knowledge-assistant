@@ -13,7 +13,10 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 EKA_DATABASE=/var/lib/eka/corpu
 WORKDIR /app
 COPY --from=dependencies /opt/eka /opt/eka
 COPY src/eka/ src/eka/
-RUN chmod -R a+rX /app/src && install -d -m 0700 -o 10001 -g 10001 /var/lib/eka && mkdir /corpus
+RUN chmod -R a+rX /app/src && install -d -m 0700 -o 10001 -g 10001 /var/lib/eka && mkdir /corpus && \
+    mkdir /opt/eka-data && \
+    /opt/eka/bin/python -m src.eka.demo build-portfolio-snapshot /opt/eka-data/portfolio.db && \
+    chmod 0444 /opt/eka-data/portfolio.db
 VOLUME ["/var/lib/eka"]
 USER 10001:10001
 ENTRYPOINT ["/opt/eka/bin/python", "-m", "src.eka.demo"]

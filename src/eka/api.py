@@ -41,7 +41,14 @@ from .egress import CampaignFailure
 from .embeddings import EmbeddingError, OfflineEmbedding
 from .generation import OfflineGeneration
 from .ingest import unique_keys
-from .portfolio_demo import CORPUS, PORTFOLIO_TOP_K, PortfolioGuide, execution_profile
+from .portfolio_demo import (
+    CORPUS,
+    PORTFOLIO_TOP_K,
+    PortfolioGuide,
+    execution_profile,
+    generate_passages,
+    verify_selected_passages,
+)
 from .portfolio_hosted import PRINCIPAL as PORTFOLIO_PRINCIPAL
 from .portfolio_hosted import PortfolioRuntime
 from .query import (
@@ -54,7 +61,9 @@ from .query import (
     evidence_payload,
 )
 from .retrieval import IndexUnavailable, VectorStore
+from .safety import screen
 from .sample_demo import SampleRuntime
+from .sufficiency import terms
 from .telemetry import event, request_id
 
 DEADLINE_SECONDS = 15
@@ -148,10 +157,13 @@ class DemoConfig:
         )
 
 
-def error_response(request, status, headers=None):
-    code, message = ERRORS[status]
+def error_response(request, status, headers=None, *, message=None):
+    code, default_message = ERRORS[status]
     return JSONResponse(
-        {"request_id": request.state.request_id, "error": {"code": code, "message": message}},
+        {
+            "request_id": request.state.request_id,
+            "error": {"code": code, "message": message or default_message},
+        },
         status_code=status,
         headers=headers,
     )
@@ -222,10 +234,11 @@ async def read_query(request: Request) -> QueryBody:
 
 
 class LocalHTTPBoundary:
-    def __init__(self, app, *, hosted=False, forward_peer=None):
+    def __init__(self, app, *, hosted=False, forward_peer=None, cloud_host=None):
         self.app = app
         self.hosted = hosted
         self.forward_peer = forward_peer
+        self.cloud_host = cloud_host
         self.active = 0
 
     async def __call__(self, scope, receive, send):
@@ -272,7 +285,12 @@ class LocalHTTPBoundary:
         event("request", route=route)
         admitted = False
         try:
-            if not is_local_request(request, self.forward_peer):
+            allowed_peer = (
+                request.headers.getlist("host") == [self.cloud_host]
+                if self.cloud_host is not None
+                else is_local_request(request, self.forward_peer)
+            )
+            if not allowed_peer:
                 await error_response(request, 403)(scope, receive, send_response)
                 return
             if bounded:
@@ -314,8 +332,18 @@ def create_app(
     *,
     hosted: HostedRuntime | DevelopmentRuntime | None = None,
     forward_peer: str | None = None,
+    cloud_host: str | None = None,
 ):
     config = config if config is not None else DemoConfig.from_env()
+    if cloud_host is not None and (
+        config.provider != "offline"
+        or not config.portfolio
+        or config.browser_sessions
+        or hosted is not None
+        or forward_peer is not None
+        or not re.fullmatch(r"[a-z0-9][a-z0-9-]*-[0-9]+\.us-central1\.run\.app", cloud_host)
+    ):
+        raise ValueError("Cloud ingress requires the canonical host and offline bearer mode")
     if config.provider == "gemini-portfolio" and forward_peer is not None:
         sandbox = os.getenv("SANDBOX_NAME") or os.getenv("SANDBOX_VM_ID")
         try:
@@ -359,7 +387,12 @@ def create_app(
         redoc_url=None,
         telemetry={"tracing": False, "metrics": False, "logs": False, "auto_configure": False},
     )
-    app.add_middleware(LocalHTTPBoundary, hosted=hosted is not None, forward_peer=forward_peer)
+    app.add_middleware(
+        LocalHTTPBoundary,
+        hosted=hosted is not None,
+        forward_peer=forward_peer,
+        cloud_host=cloud_host,
+    )
     bearer = HTTPBearer(auto_error=False)
 
     def principal(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]):
@@ -414,6 +447,14 @@ def create_app(
         return run_query(request, account, body)
 
     def run_query(request, account, body):
+        if screen(body.question) or (body.firmware and screen(body.firmware)):
+            event("input_safety", outcome="blocked")
+            return error_response(
+                request,
+                403,
+                message="Use a technical support question without personal, confidential or credential information.",
+            )
+        related = []
         with service_errors(), VectorStore(config.database, read_only=True) as store:
             build = current_build(store)
 
@@ -438,19 +479,43 @@ def create_app(
                 top_k=top_k,
                 device_aware=getattr(hosted, "device_aware", False),
             )
+
+            def guarded_selection(request, rows):
+                return verify_selected_passages(request, rows, generator.generate(request))
+
+            def collect_related(rows):
+                keywords = terms(body.question)
+                matches = [
+                    row
+                    for row in rows
+                    if len(keywords & terms(f"{row['title']} {row['excerpt']}")) >= 2
+                ]
+                related.extend(evidence_payload(row) for row in matches[:3])
+
             with scope:
                 result = service.query(
                     account,
                     body.question,
                     firmware=body.firmware,
-                    grounded_generation=guide.generate if guide else None,
+                    grounded_generation=(
+                        generate_passages
+                        if guide
+                        else guarded_selection
+                        if isinstance(hosted, PortfolioRuntime)
+                        else None
+                    ),
+                    on_context=collect_related
+                    if guide and request.url.path == "/demo/query"
+                    else None,
                 )
-            response = JSONResponse(
-                jsonable_encoder(replace(result, request_id=request.state.request_id))
-            )
-            ids = tuple(item.evidence_id for item in result.evidence)
+            body_json = jsonable_encoder(replace(result, request_id=request.state.request_id))
+            visible = result.evidence
+            if result.status == "abstained" and related:
+                body_json["related"] = jsonable_encoder(related)
+                visible = related
+            ids = tuple(item.evidence_id for item in visible)
             store.revalidate(account, build, ids, firmware=body.firmware)
-        return response
+        return JSONResponse(body_json)
 
     @app.get(
         "/v1/evidence/{evidence_id}",
@@ -467,7 +532,9 @@ def create_app(
             except IndexUnavailable:
                 raise HTTPException(404) from None
             row = store.indexed_evidence(account, evidence_id)
-            if row is None:
+            if row is None or any(
+                screen(value) for value in (row["title"], *row["section"], row["excerpt"])
+            ):
                 raise HTTPException(404)
             response = JSONResponse(jsonable_encoder(evidence_payload(row)))
             try:
@@ -524,6 +591,31 @@ def create_app(
         def browser_evidence(evidence_id: str, account: Annotated[str, Depends(browser_principal)]):
             return read_evidence(account, evidence_id)
 
+    if cloud_host is not None:
+
+        def cloud_browser_principal(request: Request):
+            presented = request.headers.getlist("x-eka-access")
+            credentials = (
+                HTTPAuthorizationCredentials(scheme="Bearer", credentials=presented[0])
+                if len(presented) == 1
+                else None
+            )
+            return principal(credentials)
+
+        @app.post("/demo/query", include_in_schema=False)
+        def cloud_browser_query(
+            request: Request,
+            account: Annotated[str, Depends(cloud_browser_principal)],
+            body: Annotated[QueryBody, Depends(read_query)],
+        ):
+            return run_query(request, account, body)
+
+        @app.get("/demo/evidence/{evidence_id}", include_in_schema=False)
+        def cloud_browser_evidence(
+            evidence_id: str, account: Annotated[str, Depends(cloud_browser_principal)]
+        ):
+            return read_evidence(account, evidence_id)
+
     @app.get("/", include_in_schema=False)
     def page():
         return FileResponse(UI / "index.html", media_type="text/html")
@@ -533,7 +625,11 @@ def create_app(
         if isinstance(hosted, PortfolioRuntime):
             return {"mode": "hosted", "scenarios": hosted.campaign.scenarios}
         if guide is not None:
-            return {"mode": "offline", "scenarios": guide.scenarios}
+            return {
+                "mode": "offline",
+                "scenarios": guide.scenarios,
+                "bearer_browser": bool(cloud_host),
+            }
         if isinstance(hosted, DevelopmentRuntime):
             labels = {
                 "timer-start": "Start the training timer",

@@ -16,7 +16,7 @@ window.ekaPreview = async (path, options = {}) => {
       mode: "offline", generation: null, embedding: "eka-hashed-tokens", dimensions: 64, store: "SQLite"
     };
   }
-  if (data.version === 2) {
+  if ([2, 3].includes(data.version)) {
     if (path === "/demo/session") return { role: "recorded", roles: [{ id: "recorded", label: "Recorded" }] };
     if (path === "/demo/samples") return { mode: "replay", scenarios: data.scenarios };
     if (path === "/demo/query") {

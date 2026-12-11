@@ -1173,3 +1173,28 @@ $1.51832 in unresolved holds. Remaining arithmetic headroom was
 $3.19153. The review stops at the recorded outcomes. The scoped Mac
 forwarding launcher awaits owner verification.
 [Live browser evidence and owner access](docs/CUSTOMER-LIVE-ACCEPTANCE.md)
+
+## EKA 4 R18 dynamic and cloud preparation
+
+The candidate continues from `19cddbfa85be7d795d644e4f5b9d333a7ec1bec2`.
+The owner's Mac replay, offline and live checks passed, and the Wix
+guarantee false answer reproduced. The historical R1 results remain
+frozen. Guided and typed offline questions now share dynamic authorized
+retrieval. Material clause coverage controls answer selection. Related
+search passages on abstention use a browser-only response extension.
+HTTP v1 and the exact R1 egress packet retain their contracts. No
+new external inference was performed. [Dynamic evaluation, safety and walkthrough](docs/DYNAMIC-CANDIDATE.md)
+
+The read-only ledger showed 105 paid attempts, $1.91401 accounted,
+$1.55599 unresolved and $3.08599 arithmetic headroom. R2 rehearsal
+carries the existing $5 cumulative cap and screens input and output
+using recording transports. Production activation still requires
+approved users, reviewed corpus, expiry and durable shared quota and
+revocation handling. This leaves all historical reservations intact.
+
+The cloud candidate packages a read-only SQLite image and exposes
+offline-only private browser ingress. Pinned Terraform and the
+approval-controlled keyless delivery workflow are prepared separately
+from Pages publication. The $5 infrastructure pilot and all resource,
+IAM, credential and deployment changes await approval.
+[Cloud sequence and access proposal](docs/GCP-DEPLOYMENT.md)

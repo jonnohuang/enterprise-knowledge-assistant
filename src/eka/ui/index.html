@@ -28,6 +28,7 @@
         <h2 id="guide-title">Choose a support scenario</h2>
         <div id="scenarios" class="scenarios" role="group" aria-label="Support scenario"></div>
         <p id="scenario-description"></p>
+        <p id="suggested-topics" hidden></p>
         <h3>Guided questions</h3>
         <ul id="guided-questions" class="guided-questions"></ul>
         <p class="dataset"><a id="dataset-link" target="_blank" rel="noopener noreferrer"></a>
@@ -49,6 +50,7 @@
           <label for="question">Your question</label>
           <textarea id="question" required maxlength="2000" rows="2"
             placeholder="Choose a guided question or type your own"></textarea>
+          <p id="input-note" class="mode-description" hidden>Keep personal, confidential or credential information out of questions.</p>
           <div id="firmware-field">
             <label for="firmware">Firmware (optional)</label>
             <input id="firmware" maxlength="64" placeholder="2.3">

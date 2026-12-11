@@ -15,7 +15,7 @@ Candidate preview · On GitHub, choose **Download raw file**, then open the down
 
 The two categories share a fictional tenant. The offline app adds a role-change exercise that shows what happens when a caller loses access to an escalation citation.
 
-![Interactive recorded demo showing a two-source Wix answer, its offline runtime and an open citation](docs/images/refined-recorded-evidence.png)
+![Evidence Desk showing a dynamic two-source Wix answer, its offline runtime and an open citation](docs/images/r18-dynamic-evidence.png)
 
 ## How EKA works
 
@@ -36,7 +36,7 @@ Opening a citation triggers a fresh authorization check in the functional app. T
 
 ## AI and engineering stack
 
-- **Offline app** · FastAPI, SQLite and local 64-dimensional EKA hashed-token embeddings. Deterministic passage selection answers the reviewed wording. Other questions can abstain.
+- **Offline app** · FastAPI, SQLite and local 64-dimensional EKA hashed-token embeddings. Guided and typed questions share dynamic retrieval. The desk selects supported passages or abstains and can show related search evidence for inspection.
 - **Gemini integration** · The implemented hosted reference uses Gemini 3.1 Flash-Lite and Gemini Embedding 1 through the Gemini Developer API. The customer-data path is private and approval-bound. The recorded demo shows its offline origin.
 - **Portable implementation** · The provider interface keeps ranking, authorization and citation checks separate from Gemini. The project has a reproducible non-root Docker image. GitHub Pages publication and private Cloud Run hosting have separate approval steps. [Deployment plan](docs/GCP-DEPLOYMENT.md)
 
@@ -66,3 +66,5 @@ The recorded HTML opens directly in a browser. For developer execution on Window
 ## Technical documentation
 
 [Demo and interview guide](docs/PORTFOLIO-DEMO-GUIDE.md) · [Replay publication](docs/PAGES-PREVIEW.md) · [Source notices](src/eka/portfolio_data/data-notices.txt) · [Provenance manifest](src/eka/portfolio_data/provenance.json) · [HTTP contract](docs/CONTRACTS.md) · [Security](docs/SECURITY.md) · [Hosted development](docs/HOSTED-DEVELOPMENT.md) · [Project state](PROJECT-STATE.md)
+
+[Dynamic retrieval, local safety and R2 proposal](docs/DYNAMIC-CANDIDATE.md)

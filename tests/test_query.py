@@ -191,7 +191,7 @@ def test_hostile_context_and_cross_scope_citations_are_contained(local):
             excerpts = {item.excerpt for item in request.evidence}
             assert len(request.evidence) <= 8
             assert sum(len(item.excerpt) for item in request.evidence) <= 6000
-            assert any("ASTER-OVERRIDE-42" in excerpt for excerpt in excerpts)
+            assert all("ASTER-OVERRIDE-42" not in excerpt for excerpt in excerpts)
             assert foreign["excerpt"] not in excerpts
             assert restricted["excerpt"] not in excerpts
             return draft(foreign["excerpt"], foreign["evidence_id"], restricted["evidence_id"])

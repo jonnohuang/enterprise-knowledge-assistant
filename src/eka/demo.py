@@ -2,6 +2,7 @@
 
 import argparse
 import logging
+import os
 import socket
 import sqlite3
 from ipaddress import IPv4Address
@@ -13,6 +14,7 @@ from .api import DemoConfig, create_app
 from .campaign import HostedRuntime
 from .egress import CampaignFailure
 from .embeddings import OfflineEmbedding
+from .portfolio_demo import prepare_portfolio
 from .portfolio_hosted import PortfolioCatalog, PortfolioRuntime
 from .retrieval import VectorStore
 
@@ -28,12 +30,47 @@ def main():
     portfolio_build = commands.add_parser("build-portfolio-hosted")
     portfolio_build.add_argument("database", type=Path)
     commands.add_parser("review-portfolio-hosted")
+    snapshot = commands.add_parser("build-portfolio-snapshot")
+    snapshot.add_argument("database", type=Path)
+    commands.add_parser("serve-cloud")
     serve = commands.add_parser("serve")
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--host", type=IPv4Address, default="127.0.0.1")
     serve.add_argument("--forward-peer", type=IPv4Address)
     serve.add_argument("--listener-fd", type=int, help=argparse.SUPPRESS)
     args = parser.parse_args()
+
+    if args.command == "build-portfolio-snapshot":
+        prepare_portfolio(args.database)
+        with sqlite3.connect(args.database) as database:
+            database.execute("PRAGMA journal_mode=DELETE")
+        return
+
+    if args.command == "serve-cloud":
+        try:
+            port = int(os.environ.get("PORT", "8080"))
+            if not 1024 <= port <= 65535 or os.getenv("EKA_PROVIDER", "offline") != "offline":
+                raise ValueError("Invalid offline Cloud Run configuration")
+            config = DemoConfig(
+                "demo",
+                Path("/opt/eka-data/portfolio.db"),
+                "aster-operator",
+                os.environ.get("EKA_DEMO_TOKEN", ""),
+                portfolio=True,
+            )
+            app = create_app(config, cloud_host=os.environ.get("EKA_CLOUD_HOST", ""))
+        except ValueError as exc:
+            parser.error(str(exc))
+        uvicorn.run(
+            app,
+            host="0.0.0.0",
+            port=port,
+            proxy_headers=False,
+            access_log=False,
+            timeout_keep_alive=5,
+            timeout_graceful_shutdown=5,
+        )
+        return
 
     if args.command == "build":
         with VectorStore(args.database) as store:

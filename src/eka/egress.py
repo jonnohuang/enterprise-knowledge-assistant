@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from .generation import GenerationInput
+from .safety import screen
 
 dispatch_guard: ContextVar[Callable[[], None] | None] = ContextVar("dispatch_guard", default=None)
 
@@ -79,4 +80,5 @@ def _safe_text(text: str, limit: int) -> bool:
         and 1 <= len(text) <= limit
         and bool(text.strip())
         and _BLOCKED.search(unicodedata.normalize("NFKC", text)) is None
+        and screen(text) is None
     )
