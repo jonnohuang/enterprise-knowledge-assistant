@@ -122,6 +122,19 @@ def test_hosted_modified_fixture_is_explicit_setup_security_stop(standing, tmp_p
     assert usage.path.read_bytes() == before
 
 
+def test_hosted_unsafe_ledger_permissions_report_setup_denial(standing):
+    _, usage = standing
+    usage.path.chmod(0o644)
+    with patch.object(DevelopmentTransport, "from_env") as setup:
+        report = semantic_hosted.hosted("pilot")
+        setup.assert_not_called()
+    assert report["execution"]["stop"]["category"] == "security"
+    assert report["execution"]["stop"]["stage"] == "setup"
+    assert report["execution"]["security_stops"] == 1
+    assert report["execution"]["attempted_cases"] == 0
+    assert report["provider_attempts"] == 0
+
+
 def test_hosted_pilot_reuses_index_and_query_across_strategies(standing, monkeypatch):
     shared, usage = standing
     sent = []

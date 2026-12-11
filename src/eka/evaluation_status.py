@@ -22,7 +22,7 @@ def completion(planned, completed, *, reason=None, case=None, completed_repeats=
         "planned_cases": planned,
         "attempted_cases": attempted,
         "completed_cases": completed,
-        "unattempted_cases": planned - attempted,
+        "unattempted_cases": None if planned is None else planned - attempted,
         "security_stops": int(security),
         "stop": stop,
     }

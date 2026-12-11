@@ -1021,7 +1021,7 @@ standing-ledger preflight found seven attempts available against the
 Gemini pilot's 29-attempt minimum. There were zero external inference
 calls and $0 inference spend. The hosted retrieval pilot is pending.
 
-All 325 locked tests passed, including v1 consumer and new security
+All 327 locked tests passed, including v1 consumer and new security
 regressions. Deterministic gates, local Chromium demo/replay checks and
 the non-root ARM64 container smoke passed. Readiness runs the new
 grounding evaluator in offline mode.

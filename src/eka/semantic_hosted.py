@@ -147,7 +147,7 @@ def _private(path, mode):
         or path.stat().st_uid != os.getuid()
         or S_IMODE(path.stat().st_mode) != mode
     ):
-        raise ValueError("Expected owner-only standing development state")
+        raise CampaignFailure("security")
 
 
 def _remaining(ledger, limit):
@@ -166,6 +166,7 @@ def _remaining(ledger, limit):
 
 
 def _usage_report(ledger, reservations):
+    _private(ledger, 0o600)
     with closing(sqlite3.connect(ledger.as_uri() + "?mode=ro", uri=True)) as db:
         rows = db.execute(
             """SELECT outcome, input_tokens, elapsed_ms FROM development_attempt
@@ -214,6 +215,21 @@ def _build(database, corpus, embedding, approvals):
 
 
 def hosted(split):
+    try:
+        return _run_hosted(split)
+    except CampaignFailure as exc:
+        planned = 6 if split == "pilot" else 12
+        return {
+            **report_header(None, PROFILE, split),
+            "authorization": APPROVAL,
+            "planned_cases": planned,
+            "stop_reason": exc.reason,
+            "execution": completion(planned, 0, reason=exc.reason),
+            "provider_attempts": 0,
+        }
+
+
+def _run_hosted(split):
     # Other paths may belong to historical campaigns or BYOK demo quotas.
     shared = Path.home() / ".local/share/eka/eka23-development"
     _private(shared, 0o700)
@@ -307,7 +323,23 @@ def hosted(split):
             except IndexUnavailable:
                 report["stop_reason"] = "index"
                 report["execution"] = completion(len(cases), 0, reason="index")
-            report.update(
-                _usage_report(ledger, reservations), quota_after=_remaining(ledger, limit)
-            )
+            try:
+                report.update(_usage_report(ledger, reservations))
+                report["quota_after"] = _remaining(ledger, limit)
+            except CampaignFailure as exc:
+                stop = {
+                    "category": "security",
+                    "reason": exc.reason,
+                    "stage": "accounting",
+                    "case": None,
+                }
+                report.update(
+                    provider_attempts=len(reservations),
+                    stop_reason=exc.reason,
+                    accounting_stop=stop,
+                )
+                execution = report["execution"]
+                execution["security_stops"] += 1
+                if execution["stop"] is None:
+                    execution["stop"] = stop
     return report

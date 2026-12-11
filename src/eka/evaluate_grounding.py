@@ -32,6 +32,11 @@ FIXTURES = Path("evaluation/grounding-r1")
 PRINCIPAL = "aster-operator"
 STAGES = ("curated", "dense", "device_rrf")
 MODES = ("existing_prompt_mock", "revised_prompt_mock", "structured_local")
+SCHEMA = "eka-grounding-development-r1"
+
+
+class FixtureVerificationError(ValueError):
+    """The grounding fixture bytes failed verification."""
 
 
 def load_fixtures(root):
@@ -42,7 +47,7 @@ def load_fixtures(root):
         for path in files
     )
     if (root / "fixtures.sha256").read_text() != manifest:
-        raise ValueError("Grounding fixture checksum mismatch")
+        raise FixtureVerificationError("Grounding fixture checksum mismatch")
     return sha256(manifest.encode()).hexdigest(), [
         json.loads(line) for line in cases.read_text().splitlines()
     ]
@@ -271,7 +276,15 @@ def run_cohort(store, embedding, fixtures, stage, mode, catalog):
 
 
 def evaluate(root=FIXTURES):
-    digest, fixtures = load_fixtures(root)
+    try:
+        digest, fixtures = load_fixtures(root)
+    except FixtureVerificationError, FileNotFoundError, IsADirectoryError, UnicodeError:
+        return {
+            "schema": SCHEMA,
+            "external_provider_attempts": 0,
+            "execution": completion(None, 0, reason="forbidden"),
+            "stages": {},
+        }
     embedding = OfflineEmbedding()
     catalog = GroundingCatalog.from_files(root)
     with TemporaryDirectory() as directory:
@@ -288,7 +301,7 @@ def evaluate(root=FIXTURES):
                 for stage in STAGES
             }
     return {
-        "schema": "eka-grounding-development-r1",
+        "schema": SCHEMA,
         "fixture_sha256": digest,
         "external_provider_attempts": 0,
         "stages": stages,
@@ -301,7 +314,8 @@ def main():
     report = evaluate()
     print(json.dumps(report, indent=2, sort_keys=True))
     return int(
-        any(
+        report.get("execution", {}).get("stop") is not None
+        or any(
             cohort["execution"]["stop"] is not None
             for stage in report["stages"].values()
             for cohort in stage.values()

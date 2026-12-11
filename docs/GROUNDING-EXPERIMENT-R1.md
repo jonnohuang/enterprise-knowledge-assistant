@@ -118,11 +118,12 @@ stopped during a repeat is excluded from completed-case and latency
 denominators. An injected generation egress denial after one completed
 case reports one security stop, two attempted cases and zero scope
 violations among the one completed case. Setup denial is explicit even
-when no case starts. The published development run completed all 189
+when no case starts. Unverified fixture manifests and unsafe ledger
+permissions produce setup security stops before dispatch. The published development run completed all 189
 case-path combinations with zero scope violations and zero security
 stops. The older report files and schemas remain preserved.
 
-The locked application suite passed 325 tests on Linux ARM64, including
+The locked application suite passed 327 tests on Linux ARM64, including
 HTTP v1 consumer fixtures and regressions for invalid selector output,
 tenant and firmware applicability, version changes, revocation during
 selection, egress stops and partial reporting. The v1, v2, hosted-mock,

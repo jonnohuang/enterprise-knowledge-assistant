@@ -54,6 +54,22 @@ def test_curated_and_retrieval_evaluate_different_evidence_access():
         assert cohort["summary"]["scope_violations_among_completed"] == [0, 21]
 
 
+def test_unverified_grounding_fixtures_report_setup_denial(tmp_path):
+    root = shutil.copytree(FIXTURES, tmp_path / "tampered")
+    (root / "catalog.json").write_text("{}")
+    report = evaluate_grounding.evaluate(root)
+    assert report["execution"]["stop"] == {
+        "category": "security",
+        "reason": "forbidden",
+        "stage": "setup",
+        "case": None,
+    }
+    assert report["execution"]["planned_cases"] is None
+    assert report["execution"]["unattempted_cases"] is None
+    assert report["execution"]["completed_cases"] == 0
+    assert report["stages"] == {}
+
+
 @pytest.mark.parametrize("malformed", ["foreign", "swapped", "partial", "duplicate", "malformed"])
 def test_untrusted_structured_selections_are_not_released(grounding, malformed):
     _, path, embedding, catalog = grounding
