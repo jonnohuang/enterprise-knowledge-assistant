@@ -17,11 +17,12 @@ from time import monotonic, perf_counter_ns
 from .campaign import PROFILE, CampaignEmbedding
 from .corpus import _prepare, _principal_params
 from .development import PACIFIC, DevelopmentTransport
-from .egress import CampaignFailure, SyntheticEgressPolicy, dispatch_guard
+from .egress import CampaignFailure, EgressDenied, SyntheticEgressPolicy, dispatch_guard
 from .embeddings import DocumentEmbeddingInput
 from .evaluate_development import _report_lock
 from .evaluate_retrieval import FIXTURES, load_fixtures
 from .evaluate_semantic_retrieval import benchmark, report_header, select_cases
+from .evaluation_status import completion
 from .hosted import HostedFailure, provider_deadline
 from .ingest import canonical_json, open_manifest
 from .retrieval import IndexUnavailable, VectorStore
@@ -97,13 +98,19 @@ class FixtureApprovals:
         self._question_policy = ContextVar("retrieval_experiment_question", default=None)
 
     def check_documents(self, documents):
-        self._document_policy.check_documents(documents)
+        try:
+            self._document_policy.check_documents(documents)
+        except EgressDenied:
+            raise CampaignFailure("egress_denied") from None
 
     def check_question(self, texts):
         approved = self._question_policy.get()
         if approved is None:
             raise CampaignFailure("forbidden")
-        approved.check_question(texts)
+        try:
+            approved.check_question(texts)
+        except EgressDenied:
+            raise CampaignFailure("egress_denied") from None
 
     def check_generation(self, _request):
         raise CampaignFailure("forbidden")
@@ -218,9 +225,20 @@ def hosted(split):
 
     with TemporaryDirectory() as directory:
         staged = shutil.copytree(FIXTURES, Path(directory) / "fixtures")
-        digest, fixtures = load_fixtures(staged)
+        try:
+            digest, fixtures = load_fixtures(staged)
+        except ValueError:
+            digest = None
         if digest != APPROVED_DIGEST:
-            raise CampaignFailure("forbidden")
+            planned = 6 if split == "pilot" else 12
+            return {
+                **report_header(digest, PROFILE, split),
+                "authorization": APPROVAL,
+                "planned_cases": planned,
+                "stop_reason": "forbidden",
+                "execution": completion(planned, 0, reason="forbidden"),
+                "provider_attempts": 0,
+            }
         approvals = FixtureApprovals(staged / "corpus", fixtures)
         cases = select_cases(fixtures, split)
         report = {
@@ -234,14 +252,32 @@ def hosted(split):
         reservations = []
         if experiment.exists() or experiment.is_symlink():
             _private(experiment, 0o700)
-        ready = _index_ready(database, PROFILE, approvals)
+        try:
+            ready = _index_ready(database, PROFILE, approvals)
+        except CampaignFailure as exc:
+            return {
+                **report,
+                "stop_reason": exc.reason,
+                "execution": completion(len(cases), 0, reason=exc.reason),
+                "provider_attempts": 0,
+            }
         minimum = len(cases) + (0 if ready else len(approvals.documents))
         quota = _remaining(ledger, limit)
         report.update(quota_before=quota, minimum_attempts=minimum)
         if split == "remaining" and not ready:
-            return {**report, "stop_reason": "pilot_index_required", "provider_attempts": 0}
+            return {
+                **report,
+                "stop_reason": "pilot_index_required",
+                "provider_attempts": 0,
+                "execution": completion(len(cases), 0, reason="pilot_index_required"),
+            }
         if minimum > quota["remaining"]:
-            return {**report, "stop_reason": "insufficient_daily_allowance", "provider_attempts": 0}
+            return {
+                **report,
+                "stop_reason": "insufficient_daily_allowance",
+                "provider_attempts": 0,
+                "execution": completion(len(cases), 0, reason="insufficient_daily_allowance"),
+            }
 
         experiment.mkdir(mode=0o700, exist_ok=True)
         _private(experiment, 0o700)
@@ -263,13 +299,14 @@ def hosted(split):
                         embedding,
                         cases,
                         scope=lambda store, case: approvals.scope(store, case, embedding),
-                        retain_provider_failure=True,
                     )
                 )
             except (CampaignFailure, HostedFailure) as exc:
                 report["stop_reason"] = exc.reason
+                report["execution"] = completion(len(cases), 0, reason=exc.reason)
             except IndexUnavailable:
                 report["stop_reason"] = "index"
+                report["execution"] = completion(len(cases), 0, reason="index")
             report.update(
                 _usage_report(ledger, reservations), quota_after=_remaining(ledger, limit)
             )

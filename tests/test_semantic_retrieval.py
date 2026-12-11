@@ -97,9 +97,29 @@ def test_hosted_budget_stop_does_not_dispatch_or_make_an_index(standing):
     assert report["minimum_attempts"] == 29
     assert report["quota_before"]["remaining"] == 7
     assert report["stop_reason"] == "insufficient_daily_allowance"
+    assert report["execution"]["stop"]["category"] == "operational"
+    assert report["execution"]["security_stops"] == 0
+    assert report["execution"]["completed_cases"] == 0
     assert report["provider_attempts"] == 0
     assert usage.path.read_bytes() == before
     assert not (shared / "retrieval-r1-semantic").exists()
+
+
+def test_hosted_modified_fixture_is_explicit_setup_security_stop(standing, tmp_path, monkeypatch):
+    _, usage = standing
+    modified = shutil.copytree(FIXTURES, tmp_path / "modified")
+    (modified / "development.jsonl").write_text("tampered input\n")
+    monkeypatch.setattr(semantic_hosted, "FIXTURES", modified)
+    before = usage.path.read_bytes()
+    with patch.object(DevelopmentTransport, "from_env") as setup:
+        report = semantic_hosted.hosted("pilot")
+        setup.assert_not_called()
+    assert report["execution"]["stop"]["category"] == "security"
+    assert report["execution"]["stop"]["stage"] == "setup"
+    assert report["execution"]["security_stops"] == 1
+    assert report["execution"]["unattempted_cases"] == 6
+    assert report["provider_attempts"] == 0
+    assert usage.path.read_bytes() == before
 
 
 def test_hosted_pilot_reuses_index_and_query_across_strategies(standing, monkeypatch):

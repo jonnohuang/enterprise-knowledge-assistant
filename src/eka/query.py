@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Literal, cast
 from uuid import uuid4
 
-from .egress import CampaignFailure
+from .egress import CampaignFailure, EgressDenied
 from .embeddings import EmbeddingProvider
 from .generation import (
     AbstentionReason,
@@ -70,6 +70,10 @@ class QueryResult:
 
 class GenerationUnavailable(RuntimeError):
     """The generator failed to provide a result."""
+
+
+class GenerationEgressDenied(GenerationUnavailable):
+    """The generation request did not pass outbound policy."""
 
 
 class InvalidGeneration(RuntimeError):
@@ -147,7 +151,9 @@ class QueryService:
                 metrics["index_generation"] = build.index_generation
         return self.answer_from_snapshot(principal_id, question, firmware, build, hits)
 
-    def answer_from_snapshot(self, principal_id, question, firmware, build, hits):
+    def answer_from_snapshot(
+        self, principal_id, question, firmware, build, hits, *, grounded_generation=None
+    ):
         """Generate from a trusted ranked or curated snapshot with current authorization."""
         request_id = str(uuid4())
         if build is None:
@@ -162,7 +168,7 @@ class QueryService:
                 selected.append(hit["evidence_id"])
                 remaining -= size
         rows = self._store.revalidate(principal_id, build, tuple(selected), firmware=firmware)
-        if not rows:
+        if not rows and grounded_generation is None:
             event("query_outcome", result="abstained", reason="insufficient_evidence")
             return QueryResult(request_id, "abstained", (), (), "insufficient_evidence")
 
@@ -176,9 +182,15 @@ class QueryService:
             with stage(
                 "generation", context_chunks=len(rows), context_chars=CONTEXT_CHARACTERS - remaining
             ):
-                raw = self._generation.generate(request)
+                raw = (
+                    self._generation.generate(request)
+                    if grounded_generation is None
+                    else grounded_generation(request, rows)
+                )
         except CampaignFailure:
             raise
+        except EgressDenied:
+            raise GenerationEgressDenied("Generation provider failed") from None
         except Exception:
             raise GenerationUnavailable("Generation provider failed") from None
 

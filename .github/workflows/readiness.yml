@@ -31,6 +31,7 @@ jobs:
           uv run --locked python -m src.eka.evaluate_hosted check
           uv run --locked python -m src.eka.evaluate_retrieval --check --repeats 1
           uv run --locked python -m src.eka.evaluate_semantic_retrieval --split development
+          uv run --locked python -m src.eka.evaluate_grounding
       - name: Browser sessions and static replay
         run: |
           uv run --locked node scripts/hosted-browser.mjs

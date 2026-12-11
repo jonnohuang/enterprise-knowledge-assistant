@@ -90,6 +90,10 @@ class IndexUnavailable(RuntimeError):
     """The published index is absent, stale, or incompatible."""
 
 
+class EvidenceUnavailable(IndexUnavailable):
+    """A requested reference fails current authorization or firmware applicability."""
+
+
 @dataclass(frozen=True)
 class BuildSnapshot:
     namespace: str
@@ -427,7 +431,7 @@ class VectorStore(CorpusStore):
                 if item is None or (
                     check_firmware and item["firmware"] and firmware not in item["firmware"]
                 ):
-                    raise IndexUnavailable("Query evidence is unavailable")
+                    raise EvidenceUnavailable("Query evidence is unavailable")
                 evidence.append(item)
             return evidence
 

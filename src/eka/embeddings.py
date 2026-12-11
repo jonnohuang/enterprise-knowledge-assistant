@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from .egress import CampaignFailure
+from .egress import CampaignFailure, EgressDenied
 
 MAX_BATCH = 64
 MAX_DIMENSION = 4096
@@ -44,6 +44,10 @@ class EmbeddingError(ValueError):
     """The provider failed or violated the embedding contract."""
 
 
+class EmbeddingEgressDenied(EmbeddingError):
+    """The embedding request did not pass outbound policy."""
+
+
 def embed_normalized(
     provider: EmbeddingProvider,
     profile: EmbeddingProfile,
@@ -69,6 +73,8 @@ def embed_normalized(
             raise EmbeddingError("Embedding profile changed")
     except CampaignFailure:
         raise
+    except EgressDenied:
+        raise EmbeddingEgressDenied("Embedding provider failed") from None
     except Exception:
         raise EmbeddingError("Embedding provider failed") from None
     if not isinstance(vectors, Sequence) or len(vectors) != len(texts):

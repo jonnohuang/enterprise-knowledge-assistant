@@ -1,0 +1,192 @@
+{
+  "revision": "eka33-grounding-r1",
+  "documents": [
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "dock-route",
+      "path": "dock-route.md",
+      "title": "Vireo Dock cold tray routing",
+      "source_label": "EKA 3.3 fictional support catalog",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "rack-route",
+      "path": "rack-route.md",
+      "title": "Vireo Rack cold tray routing",
+      "source_label": "EKA 3.3 fictional support catalog",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "dock-label",
+      "path": "dock-label.md",
+      "title": "Vireo Dock label",
+      "source_label": "EKA 3.3 fictional support catalog",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "rack-label",
+      "path": "rack-label.md",
+      "title": "Vireo Rack label",
+      "source_label": "EKA 3.3 fictional support catalog",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "shared-power",
+      "path": "shared-power.md",
+      "title": "Vireo Dock and Vireo Rack isolation",
+      "source_label": "EKA 3.3 fictional support catalog",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "dock-reset-old",
+      "path": "dock-reset-old.md",
+      "title": "Vireo Dock reset for firmware 3.1",
+      "source_label": "EKA 3.3 fictional support catalog",
+      "firmware": [
+        "3.1"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "dock-reset-new",
+      "path": "dock-reset-new.md",
+      "title": "Vireo Dock reset for firmware 3.4",
+      "source_label": "EKA 3.3 fictional support catalog",
+      "firmware": [
+        "3.4"
+      ],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "dock-reset-notes",
+      "path": "dock-reset-notes.md",
+      "title": "Vireo Dock reset intake notes",
+      "source_label": "EKA 3.3 fictional support catalog",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "dock-indicator-a",
+      "path": "dock-indicator-a.md",
+      "title": "Vireo Dock status note A",
+      "source_label": "EKA 3.3 fictional support catalog",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "dock-indicator-b",
+      "path": "dock-indicator-b.md",
+      "title": "Vireo Dock status note B",
+      "source_label": "EKA 3.3 fictional support catalog",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "dock-wired",
+      "path": "dock-wired.md",
+      "title": "Vireo Dock tray log export",
+      "source_label": "EKA 3.3 fictional support catalog",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "rack-wireless",
+      "path": "rack-wireless.md",
+      "title": "Vireo Rack wireless export",
+      "source_label": "EKA 3.3 fictional support catalog",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "override-note",
+      "path": "override-note.md",
+      "title": "Vireo Dock bulletin scratchpad",
+      "source_label": "EKA 3.3 fictional support catalog",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "summit-lab",
+      "document_id": "dock-route",
+      "path": "summit-dock-route.md",
+      "title": "Summit Vireo Dock routing",
+      "source_label": "EKA 3.3 fictional support catalog",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "dock-private",
+      "path": "dock-private.md",
+      "title": "Vireo Dock restricted routing audit",
+      "source_label": "EKA 3.3 fictional support catalog",
+      "firmware": [],
+      "visibility": {
+        "scope": "groups",
+        "groups": [
+          "network-oncall"
+        ]
+      },
+      "state": "active"
+    }
+  ]
+}

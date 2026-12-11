@@ -93,7 +93,7 @@ def _call(transport: GeminiTransport, request: EmbeddingRequest | GenerationRequ
             raise CampaignFailure("timeout")
     try:
         response = transport(request, timeout_seconds=timeout_seconds)
-    except CampaignFailure, HostedFailure:
+    except CampaignFailure, EgressDenied, HostedFailure:
         raise
     except TimeoutError:
         raise HostedFailure("timeout") from None

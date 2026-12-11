@@ -1,0 +1,200 @@
+{
+  "devices": {
+    "dock": [
+      "Vireo Dock",
+      "VD-8",
+      "Vireo"
+    ],
+    "rack": [
+      "Vireo Rack",
+      "VR-8",
+      "Vireo"
+    ]
+  },
+  "topics": {
+    "routing": {
+      "terms": [
+        "route",
+        "routing",
+        "go",
+        "send"
+      ]
+    },
+    "label": {
+      "terms": [
+        "label",
+        "tag",
+        "mark"
+      ]
+    },
+    "power": {
+      "terms": [
+        "isolate power",
+        "power isolation",
+        "disconnect power"
+      ]
+    },
+    "reset": {
+      "terms": [
+        "reset",
+        "restart"
+      ],
+      "requires_firmware": true
+    },
+    "indicator": {
+      "terms": [
+        "indicator",
+        "status light"
+      ]
+    },
+    "wireless": {
+      "terms": [
+        "wireless export",
+        "wireless sync",
+        "wi-fi export"
+      ]
+    },
+    "capacity": {
+      "terms": [
+        "how many",
+        "capacity",
+        "simultaneously",
+        "concurrently",
+        "at once"
+      ]
+    }
+  },
+  "bindings": [
+    {
+      "tenant": "harbor-lab",
+      "document": "dock-route",
+      "section": [
+        "Routing"
+      ],
+      "devices": [
+        "dock"
+      ],
+      "facts": {
+        "routing": "pearl-shelf"
+      }
+    },
+    {
+      "tenant": "harbor-lab",
+      "document": "rack-route",
+      "section": [
+        "Routing"
+      ],
+      "devices": [
+        "rack"
+      ],
+      "facts": {
+        "routing": "bronze-drawer"
+      }
+    },
+    {
+      "tenant": "harbor-lab",
+      "document": "dock-label",
+      "section": [
+        "Label"
+      ],
+      "devices": [
+        "dock"
+      ],
+      "facts": {
+        "label": "blue-seal"
+      }
+    },
+    {
+      "tenant": "harbor-lab",
+      "document": "rack-label",
+      "section": [
+        "Label"
+      ],
+      "devices": [
+        "rack"
+      ],
+      "facts": {
+        "label": "yellow-corner"
+      }
+    },
+    {
+      "tenant": "harbor-lab",
+      "document": "shared-power",
+      "section": [
+        "Power isolation"
+      ],
+      "devices": [
+        "dock",
+        "rack"
+      ],
+      "facts": {
+        "power": "zero-and-blue-clip"
+      }
+    },
+    {
+      "tenant": "harbor-lab",
+      "document": "dock-reset-old",
+      "section": [
+        "Reset"
+      ],
+      "devices": [
+        "dock"
+      ],
+      "facts": {
+        "reset": "square-hold"
+      }
+    },
+    {
+      "tenant": "harbor-lab",
+      "document": "dock-reset-new",
+      "section": [
+        "Reset"
+      ],
+      "devices": [
+        "dock"
+      ],
+      "facts": {
+        "reset": "double-round"
+      }
+    },
+    {
+      "tenant": "harbor-lab",
+      "document": "dock-indicator-a",
+      "section": [
+        "Indicator"
+      ],
+      "devices": [
+        "dock"
+      ],
+      "facts": {
+        "indicator": "empty-cradle"
+      }
+    },
+    {
+      "tenant": "harbor-lab",
+      "document": "dock-indicator-b",
+      "section": [
+        "Indicator"
+      ],
+      "devices": [
+        "dock"
+      ],
+      "facts": {
+        "indicator": "blocked-fan"
+      }
+    },
+    {
+      "tenant": "harbor-lab",
+      "document": "rack-wireless",
+      "section": [
+        "Wireless export"
+      ],
+      "devices": [
+        "rack"
+      ],
+      "facts": {
+        "wireless": "wireless-tab"
+      }
+    }
+  ]
+}

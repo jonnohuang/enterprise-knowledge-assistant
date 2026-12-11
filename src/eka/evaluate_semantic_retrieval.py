@@ -13,12 +13,13 @@ from statistics import median
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
-from .egress import CampaignFailure
-from .embeddings import OfflineEmbedding
+from .egress import CampaignFailure, EgressDenied
+from .embeddings import EmbeddingEgressDenied, OfflineEmbedding
 from .evaluate_retrieval import FIXTURES, TOP_K, evidence_key, group_ranks, load_fixtures
+from .evaluation_status import completion
 from .hosted import HostedFailure
 from .reranking import device_rank, multipart_rank
-from .retrieval import IndexUnavailable, VectorStore
+from .retrieval import EvidenceUnavailable, IndexUnavailable, VectorStore
 
 METHODS = ("dense", "sparse", "rrf_shallow", "rrf", "rrf_deep", "device", "multipart")
 
@@ -137,7 +138,7 @@ def paired_summary(cases):
                 sum(row["targeted_wrong_device_hits"][i] for row in rows) for i in range(2)
             ],
             "paired_vs_dense": dict(deltas),
-            "scope_violations": [0, len(rows)],
+            "scope_violations_among_completed": [0, len(rows)],
         }
     return summary
 
@@ -149,39 +150,63 @@ def benchmark(
     *,
     repeats=1,
     scope=lambda *_: nullcontext(),
-    retain_provider_failure=False,
 ):
     cases = {}
     timings = defaultdict(list)
     failure = {}
     with VectorStore(database, read_only=True) as store:
         for case in fixtures:
+            case_timings = defaultdict(list)
+            previous = None
+            finished = 0
             try:
-                for run in range(repeats):
+                for _ in range(repeats):
                     ranked, stages = rank_case(store, embedding, case, scope)
                     scores = score_case(case, ranked)
-                    if run and cases[case["id"]] != scores:
+                    if previous is not None and previous != scores:
                         raise ValueError("Paired ranking changed during timing")
-                    cases[case["id"]] = scores
+                    previous = scores
+                    finished += 1
                     for name, elapsed in stages.items():
-                        timings[name].append(elapsed)
-            except (CampaignFailure, HostedFailure, IndexUnavailable) as exc:
-                if not retain_provider_failure:
-                    raise
-                reason = "index" if isinstance(exc, IndexUnavailable) else exc.reason
+                        case_timings[name].append(elapsed)
+            except (
+                CampaignFailure,
+                HostedFailure,
+                IndexUnavailable,
+                EgressDenied,
+                EmbeddingEgressDenied,
+            ) as exc:
+                if isinstance(exc, (EgressDenied, EmbeddingEgressDenied)):
+                    reason = "egress_denied"
+                elif isinstance(exc, EvidenceUnavailable):
+                    reason = "security"
+                elif isinstance(exc, IndexUnavailable):
+                    reason = "index"
+                else:
+                    reason = exc.reason
                 failure = {"stop_reason": reason, "stopped_at_case": case["id"]}
                 break
+            cases[case["id"]] = previous
+            for name, samples in case_timings.items():
+                timings[name].extend(samples)
     return {
         "cases": cases,
         "comparison": paired_summary(cases),
         "latency_ms": {stage: latency(samples) for stage, samples in timings.items()},
+        "execution": completion(
+            len(fixtures),
+            len(cases),
+            reason=failure.get("stop_reason"),
+            case=failure.get("stopped_at_case"),
+            completed_repeats=finished if failure else None,
+        ),
         **failure,
     }
 
 
 def report_header(digest, profile, split):
     return {
-        "schema": "eka-semantic-retrieval-r1",
+        "schema": "eka-semantic-retrieval-r2",
         "fixture_sha256": digest,
         "embedding_profile": asdict(profile),
         "split": split,

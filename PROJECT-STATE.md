@@ -996,3 +996,32 @@ remains open. The locked local suite passed 313 tests, including the
 standing-path transport mock, quota denial, stale-build regression and
 HTTP v1 consumer contract. Chromium and the ARM64 offline container smoke
 passed. Readiness runs the comparative evaluator in offline mode.
+
+## EKA 3.3 experimental grounding
+
+The [EKA 3.3 report](docs/GROUNDING-EXPERIMENT-R1.md) continues from accepted
+development commit `4f7142960b9de285c0d5c029bc99e5165cf66f30`. A separately
+versioned catalog and 21 fictional scenarios compare the existing and
+revised generation instructions under controlled mocks and a structured
+local selector. Fixed curated context isolates generation from ranking.
+The runtime still defaults to dense, with device-aware RRF and clause
+selection disabled as the leading retrieval challenger.
+
+The structured path completed 9/10 answerable curated cases versus 4/10
+and 5/10 under the two prompt mocks. It produced 2/11 false answers and
+1/10 false abstentions. With dense or device-aware RRF it completed 10/11
+answerable cases, with 1/11 false answers and 1/11 false abstentions.
+All completed comparisons passed exact citation and scope checks.
+Unmodeled operating conditions, incomplete conflict visibility and
+out-of-vocabulary paraphrases require independent semantic review.
+
+Evaluation output now reports security stops separately from completed
+cases, with partial counts and prior results preserved. The single
+standing-ledger preflight found seven attempts available against the
+Gemini pilot's 29-attempt minimum. There were zero external inference
+calls and $0 inference spend. The hosted retrieval pilot is pending.
+
+All 325 locked tests passed, including v1 consumer and new security
+regressions. Deterministic gates, local Chromium demo/replay checks and
+the non-root ARM64 container smoke passed. Readiness runs the new
+grounding evaluator in offline mode.
