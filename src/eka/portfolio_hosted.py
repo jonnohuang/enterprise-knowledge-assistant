@@ -4,6 +4,7 @@ import json
 from contextlib import closing, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -52,7 +53,7 @@ class PortfolioAllowance:
 LIVE_ALLOWANCE: PortfolioAllowance | None = PortfolioAllowance(
     GRANT,
     "063fbc6c440872a2b2a032f0e861a0fe4ae5f7ec524327a47d34cce70dd524f1",
-    spend.END,
+    datetime.fromisoformat("2026-12-12T14:00:00-08:00").timestamp(),
 )
 
 

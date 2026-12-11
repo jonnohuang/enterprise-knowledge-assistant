@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 from pathlib import Path
 from secrets import token_urlsafe
 from types import SimpleNamespace
@@ -102,6 +103,18 @@ def test_unapproved_customer_runtime_stops_before_opening_transport(tmp_path, mo
     with pytest.raises(ValueError, match="exact egress authorization"):
         create_app(config)
     assert not config.database.exists()
+
+
+def test_published_customer_allowance_expires_before_any_extended_paid_window(monkeypatch):
+    expiry = datetime.fromisoformat("2026-12-12T14:00:00-08:00").timestamp()
+    monkeypatch.setattr(portfolio_hosted, "time", lambda: expiry)
+    monkeypatch.setattr(development_spend, "END", expiry + 86400)
+    monkeypatch.setattr(
+        development.DevelopmentTransport, "from_env", lambda **_: pytest.fail("opened transport")
+    )
+    with pytest.raises(CampaignFailure) as denied:
+        PortfolioRuntime.from_env()
+    assert denied.value.reason == "spend_expired"
 
 
 def test_source_changes_and_group_documents_fail_packet_verification(sources):
