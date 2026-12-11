@@ -1,34 +1,18 @@
-# Static GitHub Pages preview
+# Recorded browser demo
 
-**[Open the static replay](https://jonnohuang.github.io/enterprise-knowledge-assistant/).**
+**[Open the published synthetic replay](https://jonnohuang.github.io/enterprise-knowledge-assistant/).** The published site uses the earlier fictional device scenario and illustrates role changes.
 
-From the checkout, package the preview and serve it locally:
+## Preview this candidate locally
+
+From the checkout, use the [pinned toolchain](../QUALITY-GATES.md#toolchain-setup).
 
 ```sh
 uv run --locked --no-dev python -m scripts.build_preview
-uv run --locked --no-dev python -m http.server 8001 --bind 127.0.0.1 --directory var/pages-preview
+uv run --locked --no-dev python -m http.server 8001 --bind 127.0.0.1 --directory var/portfolio-replay
 ```
 
-Open [the preview](http://127.0.0.1:8001). Choose a sample question, inspect
-the citation, and try the escalation question as a support operator and
-as an escalation operator.
+Open [the local candidate replay](http://127.0.0.1:8001/). Choose a scenario, select a question and open a citation. Try the last question in each scenario for an abstention. The page labels itself **Recorded replay** and serves the checked-in [public fixture](../preview/replay-v2.json). It makes no inference or backend API calls. For the live role and evidence-access check use the [offline Quick Start](../README.md#quick-start).
 
-The preview uses the normal Evidence Desk renderer and a small static
-replay. Its [versioned fixture](../preview/replay-v1.json) was captured by
-running EKA's offline retrieval and generation against the included
-synthetic corpus. Role behavior is illustrative and every replay response
-is public. The site runs without FastAPI, provider calls or an LLM.
+To refresh the fixture after a reviewed offline change, build with `--capture`. Capture runs the offline SQLite and answer path with a temporary database as the support agent. It omits the access exercise, private excerpts and live request and evidence identifiers. The existing [synthetic fixture](../preview/replay-v1.json) is retained for compatibility checks.
 
-## GitHub Pages publication
-
-1. Review the files produced under `var/pages-preview` and the visible
-   replay notice. The folder should contain only HTML, CSS, JavaScript,
-   the approved synthetic JSON fixture and `.nojekyll`.
-2. Publish just those files to the root of the `gh-pages` branch, the
-   repository's Pages source. Keep source changes on `main`.
-3. Open the resulting project URL and verify sample selection, evidence
-   links, abstentions, and role switching under the project subpath.
-
-To refresh recorded results for review, run the build command with
-`--capture`. Capture uses a temporary synthetic index and excludes request
-correlation IDs and browser sessions.
+Review a fresh output directory before any future publication. It should contain HTML, CSS, JavaScript, the recorded JSON, data notices and `.nojekyll`. Cite the [data notices](../src/eka/portfolio_data/data-notices.txt) alongside the replay. The candidate preview is prepared for review under a project subpath.

@@ -14,15 +14,16 @@ from src.eka.campaign import Campaign, HostedRuntime
 from src.eka.campaign_transport import CampaignTransport, UsageLedger
 from src.eka.embeddings import OfflineEmbedding
 from src.eka.evaluate_hosted import mock_wire
+from src.eka.portfolio_demo import prepare_portfolio
 from src.eka.retrieval import VectorStore
 
 
 def main():
     directory = Path(os.environ["EKA_BROWSER_WORKDIR"])
     mode = os.getenv("EKA_BROWSER_MODE")
-    if mode == "preview":
+    if mode in {"preview", "portfolio-preview"}:
         site = directory / "project"
-        build(site)
+        build(site, legacy=mode == "preview")
         with ThreadingHTTPServer(
             ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=directory)
         ) as server:
@@ -31,7 +32,9 @@ def main():
         return
     runtime = None
     database = directory / "index.db"
-    if mode == "offline":
+    if mode == "portfolio":
+        prepare_portfolio(database)
+    elif mode == "offline":
         with VectorStore(database) as store:
             generation = store.publish(
                 Path("data/synthetic/ag-100").resolve(), expected_generation=0
@@ -49,6 +52,7 @@ def main():
         os.environ["EKA_BROWSER_TOKEN"],
         provider="offline" if runtime is None else "gemini",
         browser_sessions=True,
+        portfolio=mode == "portfolio",
     )
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))

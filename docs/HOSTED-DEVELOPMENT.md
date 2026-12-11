@@ -2,6 +2,10 @@
 
 ## Public hosted demo
 
+The hosted demo is an experimental Gemini sample. The WixQA and IBM workflows run in
+the offline portfolio app and its recorded replay. Hosted egress remains limited to
+the existing approved synthetic sample. [Portfolio candidate](PORTFOLIO-V1.md)
+
 Use macOS or Linux with the [pinned uv version](../QUALITY-GATES.md) and
 curl 8.4 or later. Copy [`.env.example`](../.env.example) to `.env` and
 set `GEMINI_API_KEY` to your own Gemini Developer API key. You can also export

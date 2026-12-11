@@ -1,0 +1,164 @@
+{
+  "revision": "eka-portfolio-v1",
+  "documents": [
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "wix-propagation",
+      "path": "wix-propagation.md",
+      "title": "Domain propagation after DNS changes",
+      "source_label": "WixQA-derived support note",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "wix-nameservers",
+      "path": "wix-nameservers.md",
+      "title": "Connect through Wix name servers",
+      "source_label": "WixQA-derived support note",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "wix-pointing",
+      "path": "wix-pointing.md",
+      "title": "Connect a domain by pointing",
+      "source_label": "WixQA-derived support note",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "wix-dns-check",
+      "path": "wix-dns-check.md",
+      "title": "Verify pointing records from multiple locations",
+      "source_label": "WixQA-derived support note",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "wix-cloudflare",
+      "path": "wix-cloudflare.md",
+      "title": "Check Cloudflare proxy status for a Wix domain",
+      "source_label": "WixQA-derived support note",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "wix-transfer",
+      "path": "wix-transfer.md",
+      "title": "Troubleshoot a failed domain transfer",
+      "source_label": "WixQA-derived support note",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "wix-https",
+      "path": "wix-https.md",
+      "title": "HTTPS for Wix-hosted websites",
+      "source_label": "WixQA-derived support note",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "tech-atlas-index",
+      "path": "tech-atlas-index.md",
+      "title": "IBM Atlas database indexing errors",
+      "source_label": "NVIDIA TechQA-RAG-Eval / IBM Technote",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "tech-atlas-search",
+      "path": "tech-atlas-search.md",
+      "title": "IBM Atlas search with reserved characters",
+      "source_label": "NVIDIA TechQA-RAG-Eval / IBM Technote",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "tech-atlas-logging",
+      "path": "tech-atlas-logging.md",
+      "title": "IBM Atlas Extensions 6.0.3.3 logging",
+      "source_label": "NVIDIA TechQA-RAG-Eval / IBM Technote",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "tech-jazz-scan",
+      "path": "tech-jazz-scan.md",
+      "title": "IBM JazzSM and DASH prerequisite scan",
+      "source_label": "NVIDIA TechQA-RAG-Eval / IBM Technote",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "tech-mysql-monitor",
+      "path": "tech-mysql-monitor.md",
+      "title": "IBM monitoring agent for MySQL 5.7",
+      "source_label": "NVIDIA TechQA-RAG-Eval / IBM Technote",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      },
+      "state": "active"
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "demo-escalation",
+      "path": "demo-escalation.md",
+      "title": "Fictional technical support escalation runbook",
+      "source_label": "EKA synthetic fixture",
+      "firmware": [],
+      "visibility": {
+        "scope": "groups",
+        "groups": [
+          "network-oncall"
+        ]
+      },
+      "state": "active"
+    }
+  ]
+}

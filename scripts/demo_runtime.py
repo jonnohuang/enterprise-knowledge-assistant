@@ -18,6 +18,7 @@ from time import monotonic, sleep
 
 from src.eka.egress import CampaignFailure
 from src.eka.embeddings import OfflineEmbedding
+from src.eka.portfolio_demo import prepare_portfolio
 from src.eka.retrieval import IndexUnavailable, VectorStore
 from src.eka.sample_demo import GENERATION_MODELS, SampleRuntime, sample_profile
 
@@ -146,7 +147,11 @@ def load_settings():
 
 def local_config(mode, state):
     if mode == "offline":
-        return {"EKA_PROVIDER": "offline", "EKA_DATABASE": str(state / "offline.db")}
+        return {
+            "EKA_PROVIDER": "offline",
+            "EKA_DATABASE": str(state / "portfolio-v1.db"),
+            "EKA_PORTFOLIO_DEMO": "1",
+        }
     load_settings()
     profile = sample_profile()
     return {
@@ -215,7 +220,12 @@ def start(record, state, config, port, mode):
     with reserve_listener(host, port) as listener:
         port = listener.getsockname()[1]
         os.environ.update(config)
-        prepare(Path(config["EKA_DATABASE"]), config["EKA_PROVIDER"])
+        database = Path(config["EKA_DATABASE"])
+        portfolio = config.get("EKA_PORTFOLIO_DEMO") == "1"
+        if portfolio:
+            prepare_portfolio(database)
+        else:
+            prepare(database, config["EKA_PROVIDER"])
 
         token = secrets.token_urlsafe(32)
         environment = {
@@ -224,6 +234,7 @@ def start(record, state, config, port, mode):
             "EKA_DEMO_PRINCIPAL": "aster-operator",
             "EKA_DEMO_TOKEN": token,
             "EKA_BROWSER_SESSIONS": "1",
+            "EKA_PORTFOLIO_DEMO": "1" if portfolio else "0",
         }
         if mode == "offline":
             environment.pop("GEMINI_API_KEY", None)

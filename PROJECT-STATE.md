@@ -1103,3 +1103,28 @@ missed a requested operating condition. This misses the 90% abstention
 floor. Independent semantic acceptance is also pending. Keep the hosted
 candidate opt-in and use the accepted offline or replay path for public
 demonstration.
+
+## EKA 4 portfolio candidate
+
+EAEP handoff `2026-12-11-EKA3-R17` accepts EKA 3 at scoped functional
+portfolio engineering level. The handoff identifies EAEP main
+`58f8439fcd78cb5eb5a0f9dbf3c3adc2c58a061f`. EKA GitHub main
+`2b817e431bf058dcfb288fbd56e22745ed0bca27` and EKA 3 candidate
+`803a0820fcbc08e959bd006f7b62dd54cfcd3204` matched the handoff.
+Accepted main is an ancestor of the starting candidate.
+
+The [v1.0 portfolio candidate](docs/PORTFOLIO-V1.md) adds seven guided
+questions each for Wix-based Customer Support and IBM-based Enterprise
+Technical Support. It uses pinned public mirrors, original Wix fact
+summaries and Apache-licensed TechQA-RAG-Eval excerpts. Direct
+Hugging Face revision parity remains unverified. The default launcher
+builds its curated local index and the [recorded replay](docs/PAGES-PREVIEW.md)
+packages 13 public outcomes. The private escalation exercise requires
+a live offline session.
+
+Linux ARM64 clean-start and pinned bootstrap, 349 locked tests, the
+deterministic gates, Chromium desktop and mobile flows and the non-root
+container smoke passed. The portfolio report records exact citation
+checks, source attribution, verified limitations and screenshots.
+The hosted sample remains experimental and uses the existing synthetic
+egress scope. The EKA 4 evidence includes no paid inference.

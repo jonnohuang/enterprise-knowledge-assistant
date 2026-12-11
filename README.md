@@ -1,54 +1,56 @@
 # Enterprise Knowledge Assistant
 
-EKA helps support engineers answer technical questions with evidence they can inspect.
+Support teams lose time searching documentation and risk giving the wrong advice when the answer is incomplete or out of date. EKA gives agents an answer from the sources they can access, with citations they can inspect. When the available evidence falls short, it leaves the decision with the agent.
 
-**[Open the browser demo](https://jonnohuang.github.io/enterprise-knowledge-assistant/)** · Static replay of recorded synthetic results.
+**[Try the public recorded demo](https://jonnohuang.github.io/enterprise-knowledge-assistant/)** · **[Run this candidate](#quick-start)**
+
+The published replay uses a fictional device scenario. The candidate adds the Wix and IBM workflows below.
+
+## Try a customer workflow
+
+| Scenario | Start here | See where it stops |
+| --- | --- | --- |
+| **Customer Support** | Help a Wix site owner choose between name servers and pointing. Open both citations to verify who manages DNS with each method. | Ask for a guaranteed downtime window. |
+| **Enterprise Technical Support** | Diagnose an IBM Atlas index failure and verify how to search for a term with a hyphen. Inspect the two technical sources. | Ask about the missing DataPower metric. In the offline app, try the escalation handoff as a support agent and then as an escalation lead. |
+
+Both scenarios have seven guided questions. The local demo uses WixQA-derived support notes and NVIDIA TechQA-RAG-Eval excerpts. It is a single-developer portfolio demonstration of support discovery, delivery and authorization. [Source notices](src/eka/portfolio_data/data-notices.txt)
+
+![Evidence Desk showing Customer Support, the name-server versus pointing answer, and an open source excerpt](docs/images/customer-support-evidence.png)
 
 ## Quick Start
 
-From the checkout on macOS or Linux:
+From a checkout on macOS or Linux (ARM64 or x86-64), run:
 
 ```sh
 ./scripts/start-demo.sh
 ```
 
-The offline demo builds its sample index and opens a browser. If uv needs
-setup, accept the prompt for an isolated, pinned copy. For noninteractive
-setup, add `--prepare-toolchain`. The launcher uses port 8000 when available
-and picks a free port otherwise. Use `--port` to require a specific port.
-Stop with `./scripts/stop-demo.sh`. Windows users can try the Linux path in WSL2.
+The launcher prepares the pinned Python environment, builds a local SQLite index, picks an available port and opens your browser when a desktop opener is available. In a headless shell, use the URL it prints. The first run needs network access to download uncached tools and dependencies. With uv 0.13.13 missing, accept the prompt for an isolated copy, or use `./scripts/start-demo.sh --prepare-toolchain` in a noninteractive shell. Automatic uv setup uses curl, tar and a system SHA-256 utility. The local workflow requires no API key, Docker or manual database setup.
 
-**Hosted with your own Gemini key.** Export `GEMINI_API_KEY` or copy
-[`.env.example`](.env.example) to `.env` and fill in the key. Run
-`./scripts/start-demo.sh --hosted`. The first launch embeds the included
-training-timer sample. Compatible indexes are reused. Stop with
-`./scripts/stop-demo.sh`. See [hosted settings](docs/HOSTED-DEVELOPMENT.md#public-hosted-demo).
+Stop with `./scripts/stop-demo.sh`. The app binds to loopback and uses port 8000 when available. Use `--port PORT` to require a specific port.
 
-**Existing owner sandbox.** On the Mac with `eka-dev`, use
-`./scripts/start-demo.sh --sandbox` and `./scripts/stop-demo.sh --sandbox`.
-The launcher reuses the sandbox's hosted index and credential and checks
-the forwarded UI through Mac localhost.
+| Mode | What runs |
+| --- | --- |
+| **Offline Quick Start** | SQLite retrieval, access checks, reviewed passage selection and a fresh evidence lookup. Guided questions exercise a bounded, deterministic answer path. |
+| **Recorded replay** | A static website that presents saved answers and citations. [Build the candidate replay locally](docs/PAGES-PREVIEW.md) |
+| **Experimental hosted inference** | A separate synthetic sample using Gemini with your key, quotas and billing. [Hosted setup](docs/HOSTED-DEVELOPMENT.md#public-hosted-demo) |
 
-## Project guides
+## Architecture
 
-- [Specification and architecture](docs/SPECIFICATION.md)
-- [Static replay build and publication](docs/PAGES-PREVIEW.md)
-- [HTTP and EWA contract](docs/CONTRACTS.md)
-- [Evaluation and acceptance](docs/EVALUATION.md)
-- [Security requirements](docs/SECURITY.md)
-- [Design decisions](docs/DECISIONS.md) and [milestones](docs/ROADMAP.md)
-- [Application state](PROJECT-STATE.md), [agent instructions](AGENTS.md), [quality gates](QUALITY-GATES.md) and [completion checklist](COMPLETION.md)
-- Task guides for [implementation](skills/implement-feature/SKILL.md), [review](skills/review-changes/SKILL.md) and [knowledge maintenance](skills/update-project-knowledge/SKILL.md)
-- [Optional memory integration](CLAUDE-MEM.md)
+```text
+Reviewed sources ── ingest and index ──► SQLite
+                                          │
+Browser ──► FastAPI ──► authorize and rank passages
+   ▲                                      │
+   └── cited answer or abstention ◄── verify evidence before release
+```
 
-## EKA 1 acceptance
+Opening a citation makes a second authorized read against the current index. The API returns the same unavailable response for a citation outside the caller's scope or an unknown citation. The offline browser roles demonstrate these boundaries on sample data.
 
-The [offline acceptance and demonstration guide](docs/OFFLINE-ACCEPTANCE.md)
-has the versioned evaluation, container build and smoke commands, and the
-host browser acceptance steps.
+## Engineering evidence
 
-## Hosted synthetic development
+- See the [portfolio walk-through and verification](docs/PORTFOLIO-V1.md) for customer discovery, guided outcomes, browser checks and the release scope.
+- See the [HTTP contract](docs/CONTRACTS.md), [security design](docs/SECURITY.md) and [quality gates](QUALITY-GATES.md) for the implementation boundaries.
+- See the [EKA 3 experiment record](docs/PORTFOLIO-RELEASE-CANDIDATE.md) for measured hosted quality and the abstention result that kept that configuration experimental.
 
-The [hosted development guide](docs/HOSTED-DEVELOPMENT.md) covers the
-Gemini-backed browser demo, model comparison, and resumable evaluation
-against the existing synthetic index.
+[Local development](docs/LOCAL-DEVELOPMENT.md) · [Project state](PROJECT-STATE.md) · [Agent instructions](AGENTS.md) · [Completion checklist](COMPLETION.md)

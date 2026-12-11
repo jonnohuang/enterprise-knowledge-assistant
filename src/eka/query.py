@@ -141,6 +141,7 @@ class QueryService:
         question: str,
         *,
         firmware: str | None = None,
+        grounded_generation=None,
     ) -> QueryResult:
         """Run a read-only query for a principal resolved by trusted server code."""
         question = query_inputs(question, firmware)
@@ -165,7 +166,9 @@ class QueryService:
             metrics["hits"] = len(hits)
             if build is not None:
                 metrics["index_generation"] = build.index_generation
-        return self.answer_from_snapshot(principal_id, question, firmware, build, hits)
+        return self.answer_from_snapshot(
+            principal_id, question, firmware, build, hits, grounded_generation=grounded_generation
+        )
 
     def answer_from_snapshot(
         self, principal_id, question, firmware, build, hits, *, grounded_generation=None

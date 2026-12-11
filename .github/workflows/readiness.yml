@@ -37,6 +37,8 @@ jobs:
           uv run --locked node scripts/hosted-browser.mjs
           EKA_BROWSER_MODE=offline uv run --locked node scripts/hosted-browser.mjs
           EKA_BROWSER_MODE=preview uv run --locked node scripts/hosted-browser.mjs
+          EKA_BROWSER_MODE=portfolio uv run --locked node scripts/hosted-browser.mjs
+          EKA_BROWSER_MODE=portfolio-preview uv run --locked node scripts/hosted-browser.mjs
 
   secret-scan:
     runs-on: ubuntu-24.04

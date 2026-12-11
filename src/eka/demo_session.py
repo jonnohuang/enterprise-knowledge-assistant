@@ -15,6 +15,11 @@ ROLES = {
     "aster-escalation": "Harbor escalation operator",
     "partner-operator": "Summit partner operator",
 }
+PORTFOLIO_ROLES = {
+    "aster-operator": "Support agent",
+    "aster-escalation": "Escalation lead",
+    "partner-operator": "Partner support",
+}
 OFFLINE_SAMPLES = (
     {"label": "Answer with a citation", "question": "What does E42 mean?", "firmware": "2.3"},
     {
@@ -31,10 +36,12 @@ OFFLINE_SAMPLES = (
 
 
 class DemoSessions:
-    def __init__(self, default: str, *, offline: bool):
+    def __init__(self, default: str, *, offline: bool, portfolio: bool = False):
         self.key = token_bytes(32)
         self.default = default
-        self.roles = ROLES if offline else {default: ROLES[default]}
+        self.roles = (
+            (PORTFOLIO_ROLES if portfolio else ROLES) if offline else {default: ROLES[default]}
+        )
 
     def _signature(self, fields: str) -> str:
         return digest(self.key, fields.encode(), "sha256").hex()

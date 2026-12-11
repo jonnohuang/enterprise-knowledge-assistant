@@ -55,7 +55,7 @@ local_guest() {
 
 show_demo() {
     printf 'Open %s\n' "$url"
-    printf 'Select a sample question, then choose Ask EKA.\n'
+    printf 'Choose a guided question to get started.\n'
     if [ "$(uname -s)" = Darwin ]; then
         open -a "Google Chrome" "$url" 2>/dev/null || open "$url" || :
     elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1; then

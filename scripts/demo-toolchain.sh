@@ -51,24 +51,25 @@ prepare_uv() (
 )
 
 resolve_uv() {
+    eka_uv="$eka_tools/uv"
     if [ ! -x "$eka_tools/uv" ] || ! compatible_uv "$eka_tools/uv"; then
         if command -v uv >/dev/null 2>&1 && compatible_uv uv; then
             eka_uv=uv
-            return
-        fi
-        if [ "${eka_prepare_toolchain:-}" != yes ]; then
-            printf 'Quick Start needs uv %s.\n' "$eka_uv_version" >&2
-            if [ ! -t 0 ]; then
-                fail "Run ./scripts/start-demo.sh --prepare-toolchain to prepare it for this checkout."
+        else
+            if [ "${eka_prepare_toolchain:-}" != yes ]; then
+                printf 'Quick Start needs uv %s.\n' "$eka_uv_version" >&2
+                if [ ! -t 0 ]; then
+                    fail "Run ./scripts/start-demo.sh --prepare-toolchain to prepare it for this checkout."
+                fi
+                printf 'Download and prepare an isolated copy for this checkout? [y/N] ' >&2
+                read -r answer || exit 1
+                case "$answer" in y|Y|yes|YES) ;; *) fail "Toolchain setup canceled." ;; esac
             fi
-            printf 'Download and prepare an isolated copy for this checkout? [y/N] ' >&2
-            read -r answer || exit 1
-            case "$answer" in y|Y|yes|YES) ;; *) fail "Toolchain setup canceled." ;; esac
+            prepare_uv || fail "Could not prepare the isolated uv toolchain."
         fi
-        prepare_uv || fail "Could not prepare the isolated uv toolchain."
     fi
-    eka_uv="$eka_tools/uv"
     export UV_CACHE_DIR="${UV_CACHE_DIR:-$eka_tools/cache}"
     export UV_PYTHON_INSTALL_DIR="${UV_PYTHON_INSTALL_DIR:-$eka_tools/python}"
-    export UV_PROJECT_ENVIRONMENT="${UV_PROJECT_ENVIRONMENT:-$eka_tools/venv}"
+    export UV_PROJECT_ENVIRONMENT="${UV_PROJECT_ENVIRONMENT:-$eka_tools/venv-$(uname -s)-$(uname -m)}"
+    export UV_MANAGED_PYTHON=1
 }

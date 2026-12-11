@@ -7,8 +7,16 @@ const firmware = document.querySelector("#firmware");
 const status = document.querySelector("#status");
 const result = document.querySelector("#result");
 const source = document.querySelector("#source");
-const button = form.querySelector("button");
+const button = document.querySelector("#ask");
 const role = document.querySelector("#demo-role");
+const sample = document.querySelector("#sample");
+const scenarios = document.querySelector("#scenarios");
+const guided = document.querySelector("#guided-questions");
+const modes = {
+  offline: ["Offline demo", "Runs locally against a curated index. Guided questions use reviewed source passages."],
+  replay: ["Recorded replay", "Browse recorded answers and citations. All replay content is public."],
+  hosted: ["Experimental hosted inference", "Included examples use Gemini with the configured project's quota."],
+};
 const reasons = {
   ambiguous_firmware: "Specify the appliance firmware and try again.",
   insufficient_evidence: "No matching evidence was found.",
@@ -17,48 +25,30 @@ const reasons = {
 };
 let pendingEvidence;
 let browserSession = true;
-
-const sample = document.querySelector("#sample");
-async function initialize() {
-  try {
-    let session;
-    try {
-      session = await request("/demo/session");
-      if (!session.role) session = await request("/demo/session", { method: "POST" });
-    } catch (error) {
-      if (error.status !== 404) throw error;
-      browserSession = false;
-      document.querySelector("#manual-access").hidden = false;
-      token.required = true;
-    }
-    if (session?.roles.length > 1) {
-      for (const item of session.roles) role.add(new Option(item.label, item.id));
-      role.value = session.role;
-      document.querySelector("#role-picker").hidden = false;
-    }
-    const samples = await request("/demo/samples");
-    button.disabled = false;
-    if (!samples.length) return;
-    for (const item of samples) sample.add(new Option(item.label, String(sample.options.length)));
-    question.placeholder = samples[0].question;
-    firmware.placeholder = samples[0].firmware ?? "";
-    sample.addEventListener("change", () => {
-      if (!sample.selectedIndex) return;
-      const item = samples[sample.selectedIndex - 1];
-      question.value = item.question;
-      firmware.value = item.firmware ?? "";
-    });
-    document.querySelector("#sample-picker").hidden = false;
-  } catch (error) {
-    status.textContent = error.message;
-  }
-}
+let portfolio = false;
+let mode = "offline";
+let activeRole;
 
 function node(tag, text, parent) {
   const element = document.createElement(tag);
   element.textContent = text;
   parent.append(element);
   return element;
+}
+
+function setBusy(busy) {
+  button.disabled = busy;
+  role.disabled = busy;
+  for (const control of document.querySelectorAll("#scenarios button, #guided-questions button")) {
+    control.disabled = busy;
+  }
+}
+
+function setMode(value) {
+  mode = value;
+  const [label, description] = modes[mode];
+  document.querySelector("#mode").textContent = label;
+  document.querySelector("#mode-description").textContent = description;
 }
 
 async function request(path, options = {}) {
@@ -83,8 +73,92 @@ async function request(path, options = {}) {
   return body;
 }
 
+function highlight(example) {
+  for (const control of guided.querySelectorAll("button")) {
+    control.classList.toggle("is-selected", control === example);
+  }
+}
+
+function renderGuide(data) {
+  function selectScenario(scenario, selected) {
+    for (const control of scenarios.querySelectorAll("button")) {
+      control.setAttribute("aria-pressed", String(control === selected));
+    }
+    document.querySelector("#scenario-description").textContent = scenario.description;
+    const dataset = document.querySelector("#dataset-link");
+    dataset.textContent = scenario.source;
+    dataset.href = scenario.source_url;
+    guided.replaceChildren();
+    question.value = "";
+    idleAnswer();
+    for (const example of scenario.questions) {
+      const action = node("button", example.label, node("li", "", guided));
+      action.type = "button";
+      if (example.kind) node("small", example.kind, action);
+      action.addEventListener("click", () => {
+        highlight(action);
+        question.value = example.question;
+        form.requestSubmit();
+      });
+    }
+  }
+
+  for (const scenario of data.scenarios) {
+    const control = node("button", scenario.title, scenarios);
+    control.type = "button";
+    control.setAttribute("aria-pressed", "false");
+    control.addEventListener("click", () => selectScenario(scenario, control));
+  }
+  selectScenario(data.scenarios[0], scenarios.firstElementChild);
+  document.querySelector("#guide").hidden = false;
+  document.querySelector("#firmware-field").hidden = true;
+  document.querySelector("#role-hint").hidden = mode !== "offline";
+  if (mode === "replay") {
+    question.readOnly = true;
+    question.placeholder = "Choose a guided question";
+  }
+}
+
+async function initialize() {
+  try {
+    try {
+      let session = await request("/demo/session");
+      if (!session.role) session = await request("/demo/session", { method: "POST" });
+      activeRole = session.role;
+      for (const item of session.roles) node("option", item.label, role).value = item.id;
+      role.value = activeRole;
+      document.querySelector("#role-picker").hidden = session.roles.length < 2;
+    } catch (error) {
+      if (error.status !== 404) throw error;
+      browserSession = false;
+      document.querySelector("#manual-access").hidden = false;
+    }
+    const data = await request("/demo/samples");
+    portfolio = !Array.isArray(data);
+    setMode(window.ekaPreview ? "replay" : (portfolio ? data.mode : data[0]?.mode) ?? "offline");
+    if (portfolio) {
+      renderGuide(data);
+    } else if (data.length) {
+      if (mode === "replay") document.querySelector("#mode-description").textContent =
+        "Static replay of synthetic offline results. Roles illustrate access rules. All replay data is public.";
+      for (const item of data) node("option", item.label, sample);
+      sample.addEventListener("change", () => {
+        const item = data[sample.selectedIndex - 1];
+        if (!item) return;
+        question.value = item.question;
+        firmware.value = item.firmware ?? "";
+      });
+      document.querySelector("#sample-picker").hidden = false;
+    }
+    setBusy(false);
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
 async function showEvidence(event, path) {
   event.preventDefault();
+  const citation = event.currentTarget;
   pendingEvidence?.abort();
   const controller = new AbortController();
   pendingEvidence = controller;
@@ -95,8 +169,13 @@ async function showEvidence(event, path) {
     const item = await request(path, { signal: controller.signal });
     if (controller.signal.aborted) return;
     node("h2", item.title, source);
-    node("p", item.section.join(" › ") + " · Lines " + item.start_line + "–" + item.end_line, source);
+    const location = item.start_line === item.end_line
+      ? "Line " + item.start_line : "Lines " + item.start_line + "–" + item.end_line;
+    node("p", [...item.section, location].join(" · "), source);
     node("blockquote", item.excerpt, source);
+    const back = node("button", "Back to citation", source);
+    back.type = "button";
+    back.addEventListener("click", () => citation.focus());
     source.hidden = false;
     source.focus();
     status.textContent = "";
@@ -106,10 +185,13 @@ async function showEvidence(event, path) {
 }
 
 function renderAnswer(body) {
+  result.replaceChildren();
+  result.dataset.state = body.status;
   if (body.status === "abstained") {
     node("h2", "No answer", result);
     node("p", Object.hasOwn(reasons, body.abstention_reason)
       ? reasons[body.abstention_reason] : "The answer could not be verified.", result);
+    if (portfolio) node("p", "Check the source directly or pass this question to a support specialist.", result);
     return;
   }
 
@@ -128,49 +210,58 @@ function renderAnswer(body) {
   }
 }
 
-function clearAnswer() {
+function idleAnswer() {
   pendingEvidence?.abort();
-  result.replaceChildren();
   source.replaceChildren();
   source.hidden = true;
+  result.replaceChildren();
+  result.dataset.state = "idle";
+  node("h2", "Answer and evidence", result);
+  node("p", "Ask a question to see the answer, open its citations, or see why EKA abstained.", result);
+  status.textContent = "";
 }
 
 role.addEventListener("change", async () => {
-  clearAnswer();
-  button.disabled = true;
-  role.disabled = true;
+  idleAnswer();
+  setBusy(true);
   try {
-    await request("/demo/session?role=" + encodeURIComponent(role.value), { method: "POST" });
-    status.textContent = "";
-    button.disabled = false;
+    const session = await request("/demo/session?role=" + encodeURIComponent(role.value), { method: "POST" });
+    activeRole = session.role;
+    status.textContent = "Role changed to " + role.selectedOptions[0].textContent + ". Ask again to check access.";
   } catch (error) {
+    role.value = activeRole;
     status.textContent = error.message;
   } finally {
-    role.disabled = false;
+    setBusy(false);
+    role.focus();
   }
 });
+
+question.addEventListener("input", () => highlight(null));
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
-  clearAnswer();
+  if (button.disabled) return;
+  idleAnswer();
   const body = { question: question.value.trim() };
   if (firmware.value.trim()) body.firmware = firmware.value.trim();
-  button.disabled = true;
-  role.disabled = true;
+  setBusy(true);
   status.textContent = "Checking evidence…";
   try {
-    renderAnswer(await request(browserSession ? "/demo/query" : "/v1/query", {
+    const answer = await request(browserSession ? "/demo/query" : "/v1/query", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    }));
+    });
+    renderAnswer(answer);
     status.textContent = "";
+    result.focus();
   } catch (error) {
     status.textContent = error.message;
   } finally {
-    button.disabled = false;
-    role.disabled = false;
+    setBusy(false);
   }
 });
 
+idleAnswer();
 initialize();

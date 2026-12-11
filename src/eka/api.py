@@ -33,7 +33,9 @@ from .egress import CampaignFailure
 from .embeddings import EmbeddingError, OfflineEmbedding
 from .generation import OfflineGeneration
 from .ingest import unique_keys
+from .portfolio_demo import CORPUS, PORTFOLIO_TOP_K, PortfolioGuide
 from .query import (
+    CONTEXT_CHUNKS,
     Evidence,
     GenerationUnavailable,
     InvalidGeneration,
@@ -102,11 +104,13 @@ class DemoConfig:
     allow_read: bool = True
     provider: Literal["offline", "gemini", "gemini-development", "gemini-sample"] = "offline"
     browser_sessions: bool = False
+    portfolio: bool = False
 
     def __post_init__(self):
         if (
             self.mode not in {"demo", "test"}
             or self.provider not in {"offline", "gemini", "gemini-development", "gemini-sample"}
+            or (self.portfolio and self.provider != "offline")
             or _principal_params(self.principal_id) is None
             or not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", self.token)
         ):
@@ -126,6 +130,7 @@ class DemoConfig:
             os.environ.get("EKA_DEMO_TOKEN", ""),
             provider=os.environ.get("EKA_PROVIDER", "offline"),
             browser_sessions=os.environ.get("EKA_BROWSER_SESSIONS") == "1",
+            portfolio=os.environ.get("EKA_PORTFOLIO_DEMO") == "1",
         )
 
 
@@ -297,8 +302,11 @@ def create_app(
     forward_peer: str | None = None,
 ):
     config = config if config is not None else DemoConfig.from_env()
+    guide = PortfolioGuide() if config.portfolio else None
     sessions = (
-        DemoSessions(config.principal_id, offline=config.provider == "offline")
+        DemoSessions(
+            config.principal_id, offline=config.provider == "offline", portfolio=config.portfolio
+        )
         if config.browser_sessions
         else None
     )
@@ -397,19 +405,23 @@ def create_app(
                 if hosted is not None
                 else nullcontext()
             )
-            service = (
-                QueryService(
-                    store,
-                    embedding,
-                    generator,
-                    top_k=TOP_K,
-                    device_aware=getattr(hosted, "device_aware", False),
-                )
-                if hosted is not None
-                else QueryService(store, embedding, generator)
+            top_k = TOP_K if hosted is not None else CONTEXT_CHUNKS
+            if guide is not None:
+                top_k = PORTFOLIO_TOP_K
+            service = QueryService(
+                store,
+                embedding,
+                generator,
+                top_k=top_k,
+                device_aware=getattr(hosted, "device_aware", False),
             )
             with scope:
-                result = service.query(account, body.question, firmware=body.firmware)
+                result = service.query(
+                    account,
+                    body.question,
+                    firmware=body.firmware,
+                    grounded_generation=guide.generate if guide else None,
+                )
             response = JSONResponse(
                 jsonable_encoder(replace(result, request_id=request.state.request_id))
             )
@@ -495,6 +507,8 @@ def create_app(
 
     @app.get("/demo/samples", include_in_schema=False)
     def samples():
+        if guide is not None:
+            return {"mode": "offline", "scenarios": guide.scenarios}
         if isinstance(hosted, DevelopmentRuntime):
             labels = {
                 "timer-start": "Start the training timer",
@@ -508,6 +522,7 @@ def create_app(
                     "label": labels[row["id"]],
                     "question": row["question"],
                     "firmware": row["firmware"],
+                    "mode": "hosted",
                 }
                 for row in hosted.campaign.cases["development"]
                 if row["id"] in labels and row["principal"] == config.principal_id
@@ -520,12 +535,19 @@ def create_app(
                         "label": "Answer with a citation",
                         "question": case["question"],
                         "firmware": case["firmware"],
+                        "mode": "hosted",
                     }
                 ]
                 if case["principal"] == config.principal_id
                 else []
             )
         return OFFLINE_SAMPLES
+
+    if guide is not None:
+
+        @app.get("/data-notices.txt", include_in_schema=False)
+        def data_notices():
+            return FileResponse(CORPUS / "data-notices.txt", media_type="text/plain")
 
     @app.get("/ui.js", include_in_schema=False)
     def script():

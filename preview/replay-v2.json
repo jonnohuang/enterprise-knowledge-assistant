@@ -1,0 +1,462 @@
+{
+  "version": 2,
+  "scenarios": [
+    {
+      "id": "customer-support",
+      "title": "Customer Support",
+      "description": "Help a site owner connect a domain and diagnose launch issues.",
+      "source": "WixQA",
+      "source_url": "https://huggingface.co/datasets/Wix/WixQA",
+      "questions": [
+        {
+          "label": "A connected site still shows the old page",
+          "question": "I changed the DNS for a Wix site. Why do some visitors still see the old site?",
+          "kind": ""
+        },
+        {
+          "label": "Name servers or pointing?",
+          "question": "Who manages my DNS if I use Wix name servers instead of pointing?",
+          "kind": "Two sources"
+        },
+        {
+          "label": "Verify A and CNAME records",
+          "question": "How do I check the A and CNAME records for a domain I pointed at Wix?",
+          "kind": ""
+        },
+        {
+          "label": "Check Cloudflare settings",
+          "question": "Where do I check the Cloudflare proxy status for a domain I pointed at Wix?",
+          "kind": ""
+        },
+        {
+          "label": "Diagnose a failed domain transfer",
+          "question": "What should I check if a domain transfer to Wix failed?",
+          "kind": ""
+        },
+        {
+          "label": "A new connection still shows an HTTPS warning",
+          "question": "Does Wix provide a certificate for my connected domain, and when is it issued?",
+          "kind": "Two sources"
+        },
+        {
+          "label": "Ask for a downtime guarantee",
+          "question": "What downtime does Wix guarantee when I change my domain's name servers?",
+          "kind": "Missing evidence"
+        }
+      ]
+    },
+    {
+      "id": "technical-support",
+      "title": "Enterprise Technical Support",
+      "description": "Triage IBM software support requests and verify the handoff.",
+      "source": "NVIDIA TechQA-RAG-Eval",
+      "source_url": "https://huggingface.co/datasets/nvidia/TechQA-RAG-Eval",
+      "questions": [
+        {
+          "label": "Find the document that failed indexing",
+          "question": "How can I identify which document failed to index in IBM Atlas?",
+          "kind": ""
+        },
+        {
+          "label": "Search for a term with a hyphen",
+          "question": "How do I search for a term containing a hyphen in IBM Atlas?",
+          "kind": ""
+        },
+        {
+          "label": "Triage an index failure and verify a search",
+          "question": "In IBM Atlas, how do I identify the document that failed indexing and escape a hyphen when searching for a term?",
+          "kind": "Two sources"
+        },
+        {
+          "label": "Locate the Atlas Extensions log settings",
+          "question": "Where did the logging configuration move in Atlas Extensions 6.0.3.3?",
+          "kind": ""
+        },
+        {
+          "label": "Run the DASH and JazzSM preflight",
+          "question": "Which product codes should the prerequisite scanner receive for a combined DASH and JazzSM install?",
+          "kind": ""
+        },
+        {
+          "label": "Investigate a missing DataPower metric",
+          "question": "How do I restore the missing ITCAM DataPower top 10 HTTP mean transaction time view?",
+          "kind": "Missing evidence"
+        }
+      ]
+    }
+  ],
+  "results": {
+    "I changed the DNS for a Wix site. Why do some visitors still see the old site?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "Allow up to 48 hours for the changed DNS records to reach resolvers. Some visitors may still see the former site or have trouble reaching it while this is happening. Wix issues the certificate after propagation is complete.",
+          "evidence_ids": [
+            "8877a3f1b3eab94188054ff7081e1452a7d8d4f0bedd31fa9276a2fb256fc752"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "8877a3f1b3eab94188054ff7081e1452a7d8d4f0bedd31fa9276a2fb256fc752",
+          "document_id": "wix-propagation",
+          "version_id": "bfd587c8cdb446413864e6ddd4ec77ecf4d0f96dc951a18256b6e37fe7176069",
+          "title": "Domain propagation after DNS changes",
+          "section": [
+            "Propagation and certificate timing"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "Allow up to 48 hours for the changed DNS records to reach resolvers. Some visitors may still see the former site or have trouble reaching it while this is happening. Wix issues the certificate after propagation is complete.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "Who manages my DNS if I use Wix name servers instead of pointing?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "When you connect through Wix name servers, Wix manages your DNS records. The domain stays registered with the registrar you already use. Use the name servers shown for the domain in your Wix account.",
+          "evidence_ids": [
+            "f68b72fc24e59e86db33a7b836368128960c2c447877bfffcb80271c304ec0c9"
+          ]
+        },
+        {
+          "text": "With pointing, your current DNS host continues to manage the records. Apply both values Wix shows in the Domains setup: the A record for the root domain and the CNAME for www.",
+          "evidence_ids": [
+            "f08d791c67a29682ee70c158e208623577dd8d88fc908a4d7375edbfcb637d1d"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "f68b72fc24e59e86db33a7b836368128960c2c447877bfffcb80271c304ec0c9",
+          "document_id": "wix-nameservers",
+          "version_id": "8e51fa82aee7ebef3c1fba4810592bb15e6fc87ea3b3ca2a1bf62e0363189853",
+          "title": "Connect through Wix name servers",
+          "section": [
+            "Where DNS and registration are managed"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "When you connect through Wix name servers, Wix manages your DNS records. The domain stays registered with the registrar you already use. Use the name servers shown for the domain in your Wix account.",
+          "url": "#source"
+        },
+        {
+          "evidence_id": "f08d791c67a29682ee70c158e208623577dd8d88fc908a4d7375edbfcb637d1d",
+          "document_id": "wix-pointing",
+          "version_id": "f7e877264e4891abb76785cb401471718cc708203cedc2005e2e882871a14b64",
+          "title": "Connect a domain by pointing",
+          "section": [
+            "Keep DNS with your existing host"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "With pointing, your current DNS host continues to manage the records. Apply both values Wix shows in the Domains setup: the A record for the root domain and the CNAME for www.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "How do I check the A and CNAME records for a domain I pointed at Wix?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "Look up the root domain as an A record and look up the www hostname as a CNAME. Compare responses from several locations with the values Wix provided for the connection. If only some locations agree after a recent change, DNS may still be propagating.",
+          "evidence_ids": [
+            "dcaf94f3b86cfdcfd879759783a789c5f9fa426926e729922f0c5257dec3a929"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "dcaf94f3b86cfdcfd879759783a789c5f9fa426926e729922f0c5257dec3a929",
+          "document_id": "wix-dns-check",
+          "version_id": "f66ee0bf5fe03e8c678a1604131a2a5c789d3ee9b6eef4a3c007c83955d0245c",
+          "title": "Verify pointing records from multiple locations",
+          "section": [
+            "Check A and CNAME lookups"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "Look up the root domain as an A record and look up the www hostname as a CNAME. Compare responses from several locations with the values Wix provided for the connection. If only some locations agree after a recent change, DNS may still be propagating.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "Where do I check the Cloudflare proxy status for a domain I pointed at Wix?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "In Cloudflare, choose the domain and open its DNS records. If the domain points to Wix, check the A and CNAME records. Wix's connection instructions require DNS Only for both records.",
+          "evidence_ids": [
+            "fa0a8b3d18cce3f3659a2d0267e596d976bbc7035b0773e4cd3cb257546e6d5c"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "fa0a8b3d18cce3f3659a2d0267e596d976bbc7035b0773e4cd3cb257546e6d5c",
+          "document_id": "wix-cloudflare",
+          "version_id": "6abfcef96f2e001730a36b5e2a9ae387fcee493618b23d3b723471ff270c2c6c",
+          "title": "Check Cloudflare proxy status for a Wix domain",
+          "section": [
+            "Review pointing records"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "In Cloudflare, choose the domain and open its DNS records. If the domain points to Wix, check the A and CNAME records. Wix's connection instructions require DNS Only for both records.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "What should I check if a domain transfer to Wix failed?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "Ask the current registrar whether a transfer lock applies. If the domain is eligible to move, retry with the exact EPP authorization code from the registrar, with no added spaces.",
+          "evidence_ids": [
+            "b3c3bc8b62d572cc4ad1ac99b6e5f29f7cb863329e2ffcc07c3f45c0587004d8"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "b3c3bc8b62d572cc4ad1ac99b6e5f29f7cb863329e2ffcc07c3f45c0587004d8",
+          "document_id": "wix-transfer",
+          "version_id": "19272eaab616eb89fa34b742bfc4c265066a8be5b7ab35c2e4233454e66e9ce8",
+          "title": "Troubleshoot a failed domain transfer",
+          "section": [
+            "Registrar locks and transfer codes"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "Ask the current registrar whether a transfer lock applies. If the domain is eligible to move, retry with the exact EPP authorization code from the registrar, with no added spaces.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "Does Wix provide a certificate for my connected domain, and when is it issued?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "Wix includes HTTPS and a certificate for sites it hosts. Wix also provisions certificates for connected custom domains or subdomains serving Wix sites.",
+          "evidence_ids": [
+            "e74df5117a43764a4e60abda6d9fafbd6d79f7779c20704fe5759589f0604dd5"
+          ]
+        },
+        {
+          "text": "Allow up to 48 hours for the changed DNS records to reach resolvers. Some visitors may still see the former site or have trouble reaching it while this is happening. Wix issues the certificate after propagation is complete.",
+          "evidence_ids": [
+            "8877a3f1b3eab94188054ff7081e1452a7d8d4f0bedd31fa9276a2fb256fc752"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "e74df5117a43764a4e60abda6d9fafbd6d79f7779c20704fe5759589f0604dd5",
+          "document_id": "wix-https",
+          "version_id": "9cdd07e4ba3493e59f14ff7b1e9fa7893f04ed4c1290472f8267891474475679",
+          "title": "HTTPS for Wix-hosted websites",
+          "section": [
+            "Wix-managed site certificates"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "Wix includes HTTPS and a certificate for sites it hosts. Wix also provisions certificates for connected custom domains or subdomains serving Wix sites.",
+          "url": "#source"
+        },
+        {
+          "evidence_id": "8877a3f1b3eab94188054ff7081e1452a7d8d4f0bedd31fa9276a2fb256fc752",
+          "document_id": "wix-propagation",
+          "version_id": "bfd587c8cdb446413864e6ddd4ec77ecf4d0f96dc951a18256b6e37fe7176069",
+          "title": "Domain propagation after DNS changes",
+          "section": [
+            "Propagation and certificate timing"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "excerpt": "Allow up to 48 hours for the changed DNS records to reach resolvers. Some visitors may still see the former site or have trouble reaching it while this is happening. Wix issues the certificate after propagation is complete.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "What downtime does Wix guarantee when I change my domain's name servers?": {
+      "status": "abstained",
+      "claims": [],
+      "evidence": [],
+      "abstention_reason": "insufficient_evidence"
+    },
+    "How can I identify which document failed to index in IBM Atlas?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "1. Login to Atlas database as PSSAPL user\n 2. Run select * from ctx_user_index_errors;\n 3. Copy the value in the ERR_TEXTKEY Field\n 4. Run select * from documentlibrary where rowid='<value from Step 3> ';\n 5. This will list the document which has the indexing error",
+          "evidence_ids": [
+            "06f7dab0911bbfdff238a230eab483b29455f3d727fb5c5a7113db836526dfb8"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "06f7dab0911bbfdff238a230eab483b29455f3d727fb5c5a7113db836526dfb8",
+          "document_id": "tech-atlas-index",
+          "version_id": "28cf815b4af00cad1326b2ac8076ecedef3a5dbd0629bf8bcaf333ed8cc9ad42",
+          "title": "IBM Atlas database indexing errors",
+          "section": [
+            "IBM Technote swg21982458 · EKA excerpt",
+            "Identify the affected document"
+          ],
+          "start_line": 5,
+          "end_line": 9,
+          "excerpt": "1. Login to Atlas database as PSSAPL user\n 2. Run select * from ctx_user_index_errors;\n 3. Copy the value in the ERR_TEXTKEY Field\n 4. Run select * from documentlibrary where rowid='<value from Step 3> ';\n 5. This will list the document which has the indexing error",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "How do I search for a term containing a hyphen in IBM Atlas?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "When there is a \"-\" in a string you are searching for, you need to use \"\\\" in front of the \"-\"\n\nFor example - \"String1-String2\" should be searched as \"String1\\-String2\"",
+          "evidence_ids": [
+            "df77d21f29917fdeb437c38c2a3a7d3dd5cb81af240f73f6a43a7e8f0ed32840"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "df77d21f29917fdeb437c38c2a3a7d3dd5cb81af240f73f6a43a7e8f0ed32840",
+          "document_id": "tech-atlas-search",
+          "version_id": "f28ffe7263dd7c92307480b8eb7d2cf8dfaad6440daf124f58f518420de4f961",
+          "title": "IBM Atlas search with reserved characters",
+          "section": [
+            "IBM Technote swg21982451 · EKA excerpt",
+            "Escape a hyphen"
+          ],
+          "start_line": 5,
+          "end_line": 7,
+          "excerpt": "When there is a \"-\" in a string you are searching for, you need to use \"\\\" in front of the \"-\"\n\nFor example - \"String1-String2\" should be searched as \"String1\\-String2\"",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "In IBM Atlas, how do I identify the document that failed indexing and escape a hyphen when searching for a term?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "1. Login to Atlas database as PSSAPL user\n 2. Run select * from ctx_user_index_errors;\n 3. Copy the value in the ERR_TEXTKEY Field\n 4. Run select * from documentlibrary where rowid='<value from Step 3> ';\n 5. This will list the document which has the indexing error",
+          "evidence_ids": [
+            "06f7dab0911bbfdff238a230eab483b29455f3d727fb5c5a7113db836526dfb8"
+          ]
+        },
+        {
+          "text": "When there is a \"-\" in a string you are searching for, you need to use \"\\\" in front of the \"-\"\n\nFor example - \"String1-String2\" should be searched as \"String1\\-String2\"",
+          "evidence_ids": [
+            "df77d21f29917fdeb437c38c2a3a7d3dd5cb81af240f73f6a43a7e8f0ed32840"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "df77d21f29917fdeb437c38c2a3a7d3dd5cb81af240f73f6a43a7e8f0ed32840",
+          "document_id": "tech-atlas-search",
+          "version_id": "f28ffe7263dd7c92307480b8eb7d2cf8dfaad6440daf124f58f518420de4f961",
+          "title": "IBM Atlas search with reserved characters",
+          "section": [
+            "IBM Technote swg21982451 · EKA excerpt",
+            "Escape a hyphen"
+          ],
+          "start_line": 5,
+          "end_line": 7,
+          "excerpt": "When there is a \"-\" in a string you are searching for, you need to use \"\\\" in front of the \"-\"\n\nFor example - \"String1-String2\" should be searched as \"String1\\-String2\"",
+          "url": "#source"
+        },
+        {
+          "evidence_id": "06f7dab0911bbfdff238a230eab483b29455f3d727fb5c5a7113db836526dfb8",
+          "document_id": "tech-atlas-index",
+          "version_id": "28cf815b4af00cad1326b2ac8076ecedef3a5dbd0629bf8bcaf333ed8cc9ad42",
+          "title": "IBM Atlas database indexing errors",
+          "section": [
+            "IBM Technote swg21982458 · EKA excerpt",
+            "Identify the affected document"
+          ],
+          "start_line": 5,
+          "end_line": 9,
+          "excerpt": "1. Login to Atlas database as PSSAPL user\n 2. Run select * from ctx_user_index_errors;\n 3. Copy the value in the ERR_TEXTKEY Field\n 4. Run select * from documentlibrary where rowid='<value from Step 3> ';\n 5. This will list the document which has the indexing error",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "Where did the logging configuration move in Atlas Extensions 6.0.3.3?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "In Atlas 6.0.3.3, the Atlas Extensions logging configuration has moved to log4j.properties file.",
+          "evidence_ids": [
+            "7d7ebcdc1b8c1698d30483908e1c30588ee85a103b43bb878e43b22e83fc40a3"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "7d7ebcdc1b8c1698d30483908e1c30588ee85a103b43bb878e43b22e83fc40a3",
+          "document_id": "tech-atlas-logging",
+          "version_id": "67decc08418d77cb194255950aff66a29517ef870137603741e8d1c8cea4516d",
+          "title": "IBM Atlas Extensions 6.0.3.3 logging",
+          "section": [
+            "IBM Technote swg21981881 · EKA excerpt",
+            "Logging configuration location"
+          ],
+          "start_line": 5,
+          "end_line": 5,
+          "excerpt": "In Atlas 6.0.3.3, the Atlas Extensions logging configuration has moved to log4j.properties file.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "Which product codes should the prerequisite scanner receive for a combined DASH and JazzSM install?": {
+      "status": "answered",
+      "claims": [
+        {
+          "text": "In order to accurately determine if the installation prerequisites have been met, the user must pass both product codes to the prerequisite scanner. In this case, the user must pass the codes for DASH and Jazz simultaneously to the prerequisite scanner script.",
+          "evidence_ids": [
+            "10b82c4e70155bbcf0289248693600374581b2d02815a348131736fef87e36e4"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "10b82c4e70155bbcf0289248693600374581b2d02815a348131736fef87e36e4",
+          "document_id": "tech-jazz-scan",
+          "version_id": "c9cbc8715f3fa815e0b829a4685947e8fe88512514f50b5d2b00c4f549c0f856",
+          "title": "IBM JazzSM and DASH prerequisite scan",
+          "section": [
+            "IBM Technote swg21696179 · EKA excerpt",
+            "Scan the prerequisites for both components"
+          ],
+          "start_line": 5,
+          "end_line": 5,
+          "excerpt": "In order to accurately determine if the installation prerequisites have been met, the user must pass both product codes to the prerequisite scanner. In this case, the user must pass the codes for DASH and Jazz simultaneously to the prerequisite scanner script.",
+          "url": "#source"
+        }
+      ],
+      "abstention_reason": null
+    },
+    "How do I restore the missing ITCAM DataPower top 10 HTTP mean transaction time view?": {
+      "status": "abstained",
+      "claims": [],
+      "evidence": [],
+      "abstention_reason": "insufficient_evidence"
+    }
+  }
+}

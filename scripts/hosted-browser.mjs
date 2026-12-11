@@ -6,11 +6,14 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { checkPortfolio } from "./portfolio-browser.mjs";
 
 const manifest = JSON.parse(await readFile("evaluation/hosted-r1/campaign.json", "utf8"));
 const live = process.env.EKA_PROVIDER === "gemini-development";
-const preview = process.env.EKA_BROWSER_MODE === "preview";
-const offline = preview || process.env.EKA_BROWSER_MODE === "offline";
+const mode = process.env.EKA_BROWSER_MODE;
+const preview = ["preview", "portfolio-preview"].includes(mode);
+const portfolio = ["portfolio", "portfolio-preview"].includes(mode);
+const offline = preview || ["offline", "portfolio"].includes(mode);
 const developmentCases = live
   ? (await readFile("evaluation/hosted-r1/development.jsonl", "utf8")).trim().split("\n").map(line => JSON.parse(line))
   : [];
@@ -55,7 +58,7 @@ try {
     "--headless", "--no-sandbox", "--no-first-run", "--disable-background-networking",
     "--disable-component-update", "--disable-sync", "--disable-dev-shm-usage",
     "--no-proxy-server", "--window-size=1280,1100",
-    "--remote-debugging-port=0", "--user-data-dir=" + profile, page,
+    "--remote-debugging-port=0", "--user-data-dir=" + profile, "about:blank",
   ], { stdio: "ignore", env: { ...process.env, GEMINI_API_KEY: "" } });
   const chromeFailure = new Promise((_, reject) => chrome.once("error", reject));
   const devtoolsFile = await Promise.race([
@@ -65,7 +68,7 @@ try {
   const [browserPort] = devtoolsFile.split("\n");
   const tab = await until(async () => {
     const response = await fetch("http://127.0.0.1:" + browserPort + "/json/list");
-    return (await response.json()).find(item => item.url === page);
+    return (await response.json()).find(item => item.type === "page");
   });
   client = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
@@ -96,92 +99,98 @@ try {
   async function evaluate(expression) {
     return (await call("Runtime.evaluate", { expression, returnByValue: true })).result.value;
   }
+  await call("Page.navigate", { url: page });
   await until(() => evaluate("document.readyState === 'complete' && !!document.querySelector('#query')"));
-  await until(() => evaluate('!document.querySelector("#sample-picker").hidden'));
-  assert.equal(await evaluate('document.querySelector("#manual-access").hidden'), true);
-  const filled = await evaluate(`(() => {
-    const sample = document.querySelector("#sample");
-    sample.selectedIndex = 1;
-    sample.dispatchEvent(new Event("change"));
-    return document.querySelector("#question").value === ${JSON.stringify(caseData.question)}
-      && document.querySelector("#firmware").value === ${JSON.stringify(caseData.firmware)};
-  })()`);
-  assert.equal(filled, true);
-  const submit = (question, firmware = "") => evaluate(`
-    document.querySelector("#question").value = ${JSON.stringify(question)};
-    document.querySelector("#firmware").value = ${JSON.stringify(firmware)};
-    document.querySelector("#query button").click();
-    true;
-  `);
-  if (!offline) {
-    await submit("Unapproved browser question");
-    await until(() => evaluate('document.querySelector("#status").textContent === "Access is denied."'));
-  }
-  await submit(caseData.question, caseData.firmware);
-  const outcome = () => until(() => evaluate(`
-    document.querySelector("#query button").disabled ? null :
-    document.querySelector("#result h2")?.textContent || document.querySelector("#status").textContent
-  `), 65_000);
-  assert.equal(await outcome(), "Answer");
-  assert.equal(await evaluate('!!document.querySelector("#result a")'), true);
-  await evaluate('document.querySelector("#result a").click()');
-  await until(() => evaluate('!document.querySelector("#source").hidden'));
-  assert.equal(await evaluate('document.activeElement.id'), "source");
-  assert.equal(await evaluate(`document.querySelector("#source blockquote")?.textContent
-    === document.querySelector("#result p")?.textContent`), true);
-  snapshot = await evaluate(`JSON.stringify({
-    heading: document.querySelector("#result h2").textContent,
-    claim: document.querySelector("#result p").textContent,
-    citation: document.querySelector("#result a").textContent,
-    source: document.querySelector("#source blockquote").textContent,
-    evidenceFocus: document.activeElement.id,
-    claims: Array.from(document.querySelectorAll("#result p"), item => item.textContent)
-  })`);
-  const evidence = JSON.parse(snapshot);
-  if (offline) {
-    const escalation = "Where should I send repeated E42 after a confirmed activation?";
-    assert.equal(await evaluate('document.querySelector("#demo-role").value'), "aster-operator");
-    await submit(escalation, caseData.firmware);
-    assert.equal(await outcome(), "No answer");
-    await evaluate(`(() => {
-      const role = document.querySelector("#demo-role");
-      role.value = "aster-escalation";
-      role.dispatchEvent(new Event("change"));
+  if (portfolio) await checkPortfolio({ call, evaluate, until, replay: preview });
+  else await checkLegacy();
+
+  async function checkLegacy() {
+    await until(() => evaluate('!document.querySelector("#sample-picker").hidden'));
+    assert.equal(await evaluate('document.querySelector("#manual-access").hidden'), true);
+    const filled = await evaluate(`(() => {
+      const sample = document.querySelector("#sample");
+      sample.selectedIndex = 1;
+      sample.dispatchEvent(new Event("change"));
+      return document.querySelector("#question").value === ${JSON.stringify(caseData.question)}
+        && document.querySelector("#firmware").value === ${JSON.stringify(caseData.firmware)};
     })()`);
-    await until(() => evaluate('!document.querySelector("#query button").disabled'));
-    await submit(escalation, caseData.firmware);
+    assert.equal(filled, true);
+    const submit = (question, firmware = "") => evaluate(`
+      document.querySelector("#question").value = ${JSON.stringify(question)};
+      document.querySelector("#firmware").value = ${JSON.stringify(firmware)};
+      document.querySelector("#query button").click();
+      true;
+    `);
+    if (!offline) {
+      await submit("Unapproved browser question");
+      await until(() => evaluate('document.querySelector("#status").textContent === "Access is denied."'));
+    }
+    await submit(caseData.question, caseData.firmware);
+    const outcome = () => until(() => evaluate(`
+      document.querySelector("#query button").disabled ? null :
+      document.querySelector("#result h2")?.textContent || document.querySelector("#status").textContent
+    `), 65_000);
     assert.equal(await outcome(), "Answer");
-    assert.match(await evaluate('document.querySelector("#result p").textContent'), /Harbor Template Review/);
-    if (preview) assert.equal(await evaluate('document.body.textContent.includes("Static replay")'), true);
-  }
-  if (live) {
-    assert.equal(evidence.claims.length, 2);
-    if (process.env.EKA_BROWSER_SCREENSHOT) {
-      const screenshot = await call("Page.captureScreenshot", { format: "png" });
-      await writeFile(process.env.EKA_BROWSER_SCREENSHOT, Buffer.from(screenshot.data, "base64"), { flag: "wx" });
+    assert.equal(await evaluate('!!document.querySelector("#result a")'), true);
+    await evaluate('document.querySelector("#result a").click()');
+    await until(() => evaluate('!document.querySelector("#source").hidden'));
+    assert.equal(await evaluate('document.activeElement.id'), "source");
+    assert.equal(await evaluate(`document.querySelector("#source blockquote")?.textContent
+      === document.querySelector("#result p")?.textContent`), true);
+    snapshot = await evaluate(`JSON.stringify({
+      heading: document.querySelector("#result h2").textContent,
+      claim: document.querySelector("#result p").textContent,
+      citation: document.querySelector("#result a").textContent,
+      source: document.querySelector("#source blockquote").textContent,
+      evidenceFocus: document.activeElement.id,
+      claims: Array.from(document.querySelectorAll("#result p"), item => item.textContent)
+    })`);
+    const evidence = JSON.parse(snapshot);
+    if (offline) {
+      const escalation = "Where should I send repeated E42 after a confirmed activation?";
+      assert.equal(await evaluate('document.querySelector("#demo-role").value'), "aster-operator");
+      await submit(escalation, caseData.firmware);
+      assert.equal(await outcome(), "No answer");
+      await evaluate(`(() => {
+        const role = document.querySelector("#demo-role");
+        role.value = "aster-escalation";
+        role.dispatchEvent(new Event("change"));
+      })()`);
+      await until(() => evaluate('!document.querySelector("#query button").disabled'));
+      await submit(escalation, caseData.firmware);
+      assert.equal(await outcome(), "Answer");
+      assert.match(await evaluate('document.querySelector("#result p").textContent'), /Harbor Template Review/);
+      if (preview) assert.equal(await evaluate('document.body.textContent.includes("Static replay")'), true);
     }
-    const missing = developmentCases.find(row => row.id === "reed-missing-fact");
-    await submit(missing.question, missing.firmware);
-    assert.equal(await outcome(), "No answer");
-    evidence.abstention = await evaluate('document.querySelector("#result p").textContent');
-    assert.equal(evidence.abstention, "No matching evidence was found.");
-    const foreign = process.env.EKA_BROWSER_FOREIGN;
-    if (foreign) {
-      assert.match(foreign, /^[0-9a-f]{64}$/);
-      const denied = await fetch(site + "/v1/evidence/" + foreign, {
-        headers: { Authorization: "Bearer " + token },
-      });
-      assert.equal(denied.status, 404);
-      evidence.foreignEvidence = denied.status;
+    if (live) {
+      assert.equal(evidence.claims.length, 2);
+      if (process.env.EKA_BROWSER_SCREENSHOT) {
+        const screenshot = await call("Page.captureScreenshot", { format: "png" });
+        await writeFile(process.env.EKA_BROWSER_SCREENSHOT, Buffer.from(screenshot.data, "base64"), { flag: "wx" });
+      }
+      const missing = developmentCases.find(row => row.id === "reed-missing-fact");
+      await submit(missing.question, missing.firmware);
+      assert.equal(await outcome(), "No answer");
+      evidence.abstention = await evaluate('document.querySelector("#result p").textContent');
+      assert.equal(evidence.abstention, "No matching evidence was found.");
+      const foreign = process.env.EKA_BROWSER_FOREIGN;
+      if (foreign) {
+        assert.match(foreign, /^[0-9a-f]{64}$/);
+        const denied = await fetch(site + "/v1/evidence/" + foreign, {
+          headers: { Authorization: "Bearer " + token },
+        });
+        assert.equal(denied.status, 404);
+        evidence.foreignEvidence = denied.status;
+      }
     }
+    if (!offline) evidence.unapprovedQuestion = 403;
+    if (process.env.EKA_BROWSER_REPORT) {
+      await writeFile(process.env.EKA_BROWSER_REPORT, JSON.stringify(evidence, null, 2) + "\n", { flag: "wx" });
+    }
+    console.log(preview ? "Static replay browser flow passed"
+      : offline ? "Offline session browser flow passed"
+      : live ? "Live Gemini browser flow passed" : "Mocked hosted Chrome flow passed");
   }
-  if (!offline) evidence.unapprovedQuestion = 403;
-  if (process.env.EKA_BROWSER_REPORT) {
-    await writeFile(process.env.EKA_BROWSER_REPORT, JSON.stringify(evidence, null, 2) + "\n", { flag: "wx" });
-  }
-  console.log(preview ? "Static replay browser flow passed"
-    : offline ? "Offline session browser flow passed"
-    : live ? "Live Gemini browser flow passed" : "Mocked hosted Chrome flow passed");
 } finally {
   client?.close();
   if (chrome) {

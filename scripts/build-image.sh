@@ -16,5 +16,5 @@ python3.14 -m pip download --disable-pip-version-check --only-binary=:all: --req
 cp Dockerfile .dockerignore pyproject.toml uv.lock "$context/"
 mkdir -p "$context/src/eka"
 cp src/eka/*.py "$context/src/eka/"
-cp -R src/eka/ui "$context/src/eka/"
+cp -R src/eka/ui src/eka/portfolio_data "$context/src/eka/"
 docker build --platform "linux/$docker_arch" --network none --tag "${1:-eka:offline}" "$context"
