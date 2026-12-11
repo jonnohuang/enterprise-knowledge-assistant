@@ -69,3 +69,12 @@ def test_missing_bound_and_untracked_attempt_fail_closed(tmp_path, monkeypatch):
     with pytest.raises(CampaignFailure) as denied:
         usage.reserve(MODEL, "metadata", now + 20, None, input_tokens=0)
     assert denied.value.reason == "spend_unreconciled"
+
+
+def test_standing_transport_cannot_switch_to_an_untracked_ledger(tmp_path, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "sbx-cs-synthetic-test")
+    monkeypatch.setattr(development, "_sandbox_proxy", lambda: None)
+    monkeypatch.setattr(development, "check_curl", lambda: None)
+    DevelopmentUsage(tmp_path)
+    with pytest.raises(ValueError, match="existing shared ledger"):
+        development.DevelopmentTransport.from_env(existing_state=tmp_path)

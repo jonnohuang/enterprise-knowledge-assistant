@@ -294,7 +294,10 @@ class DevelopmentTransport:
         directory = existing_state or os.environ.get("EKA_DEVELOPMENT_STATE")
         if not directory:
             raise ValueError("EKA_DEVELOPMENT_STATE is required")
-        usage = DevelopmentUsage(directory, require_existing=True)
+        shared = Path.home() / ".local/share/eka/eka23-development"
+        if Path(directory).resolve() != shared.resolve():
+            raise ValueError("Standing Gemini must use its existing shared ledger")
+        usage = DevelopmentUsage(shared, require_existing=True)
 
         def wire(url, data, deadline):
             return _request(url, credential, data, deadline)

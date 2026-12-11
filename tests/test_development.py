@@ -73,11 +73,18 @@ def completed_index(tmp_path_factory):
     return index, campaign
 
 
-def test_normal_http_flow_uses_two_calls_and_authorized_excerpts(completed_index, tmp_path):
+@pytest.mark.parametrize("portfolio_retrieval", [None, "device"])
+def test_normal_http_flow_uses_two_calls_and_authorized_excerpts(
+    completed_index, tmp_path, portfolio_retrieval
+):
     index, catalog = completed_index
     initial = index.read_bytes()
     usage = DevelopmentUsage(tmp_path)
-    runtime = DevelopmentRuntime(DevelopmentTransport(usage, success, GENERATION_MODEL), catalog)
+    runtime = DevelopmentRuntime(
+        DevelopmentTransport(usage, success, GENERATION_MODEL),
+        catalog,
+        portfolio_retrieval=portfolio_retrieval,
+    )
     config = DemoConfig(
         "test", index, "aster-operator", secrets.token_urlsafe(), provider="gemini-development"
     )

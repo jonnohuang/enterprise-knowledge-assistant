@@ -1,0 +1,417 @@
+{
+  "attempt_elapsed_ms": 20308,
+  "attempt_outcomes": {
+    "ok": 43
+  },
+  "attempts_with_input_token_reporting": 16,
+  "case_ids": [
+    "p01",
+    "p02",
+    "p03",
+    "p04",
+    "p05",
+    "p06",
+    "p07",
+    "p08",
+    "p09",
+    "p10",
+    "p11",
+    "p12",
+    "p13",
+    "p14",
+    "p15",
+    "p16"
+  ],
+  "cases": {
+    "device": {
+      "p01": {
+        "candidates": [
+          "cel-code",
+          "cel-isolate",
+          "cel-bin",
+          "cel-tag",
+          "cor-code"
+        ],
+        "claims": [
+          {
+            "document": "cel-code",
+            "text": "On the Celandine meter, diagnostic NQ-72.1 means the east sampling vane is seated backwards."
+          }
+        ],
+        "complete": true,
+        "elapsed": 1033757793,
+        "expected_reason": null,
+        "found": 1,
+        "reason": null,
+        "required": 1,
+        "retrieval_elapsed": 229397792,
+        "status": "answered"
+      },
+      "p02": {
+        "candidates": [
+          "cel-tag",
+          "cel-bin",
+          "cel-isolate",
+          "cel-code",
+          "cor-tag"
+        ],
+        "claims": [
+          {
+            "document": "cel-tag",
+            "text": "Attach a white triangle tag to a failed Celandine meter tray and write the tray serial number on the tag."
+          },
+          {
+            "document": "cel-bin",
+            "text": "Take a failed Celandine meter tray to the violet returns bin."
+          }
+        ],
+        "complete": true,
+        "elapsed": 1273261333,
+        "expected_reason": null,
+        "found": 2,
+        "reason": null,
+        "required": 2,
+        "retrieval_elapsed": 250054708,
+        "status": "answered"
+      },
+      "p03": {
+        "candidates": [
+          "cel-isolate",
+          "cel-bin",
+          "cel-tag",
+          "cel-code",
+          "cor-code"
+        ],
+        "claims": [
+          {
+            "document": "cel-isolate",
+            "text": "Isolate the Celandine meter by turning the purple disconnect to SERVICE ZERO."
+          }
+        ],
+        "complete": true,
+        "elapsed": 1320404708,
+        "expected_reason": null,
+        "found": 1,
+        "reason": null,
+        "required": 1,
+        "retrieval_elapsed": 235935500,
+        "status": "answered"
+      },
+      "p04": {
+        "candidates": [
+          "cel-cycle-24",
+          "cel-code",
+          "cel-tag",
+          "cel-isolate",
+          "cel-bin"
+        ],
+        "claims": [
+          {
+            "document": "cel-cycle-24",
+            "text": "For firmware 2.4, restart the Celandine meter by tapping the silver key twice."
+          }
+        ],
+        "complete": true,
+        "elapsed": 1091276959,
+        "expected_reason": null,
+        "found": 1,
+        "reason": null,
+        "required": 1,
+        "retrieval_elapsed": 210161125,
+        "status": "answered"
+      },
+      "p05": {
+        "candidates": [
+          "cor-code",
+          "cor-beacon-b",
+          "cor-beacon-a",
+          "cor-bin",
+          "cor-tag"
+        ],
+        "claims": [
+          {
+            "document": "cor-code",
+            "text": "On the Corundum relay, NQ-72.10 means the door sensor cable is disconnected."
+          }
+        ],
+        "complete": true,
+        "elapsed": 1257359959,
+        "expected_reason": null,
+        "found": 1,
+        "reason": null,
+        "required": 1,
+        "retrieval_elapsed": 266073125,
+        "status": "answered"
+      },
+      "p06": {
+        "candidates": [
+          "cor-bin",
+          "cor-beacon-a",
+          "cor-beacon-b",
+          "cor-tag",
+          "cor-store"
+        ],
+        "claims": [
+          {
+            "document": "cor-bin",
+            "text": "Take a failed Corundum relay tray to the yellow inspection cart."
+          }
+        ],
+        "complete": true,
+        "elapsed": 1127975001,
+        "expected_reason": null,
+        "found": 1,
+        "reason": null,
+        "required": 1,
+        "retrieval_elapsed": 306254417,
+        "status": "answered"
+      },
+      "p07": {
+        "candidates": [
+          "cor-beacon-a",
+          "cor-tag",
+          "cor-bin",
+          "cor-beacon-b",
+          "cor-store"
+        ],
+        "claims": [
+          {
+            "document": "cor-tag",
+            "text": "Mark a Corundum relay repair tray with a red square, and write its bay number on the supply label."
+          }
+        ],
+        "complete": true,
+        "elapsed": 1228235917,
+        "expected_reason": null,
+        "found": 1,
+        "reason": null,
+        "required": 1,
+        "retrieval_elapsed": 244008583,
+        "status": "answered"
+      },
+      "p08": {
+        "candidates": [
+          "cor-store",
+          "cor-beacon-b",
+          "cor-bin",
+          "cor-beacon-a",
+          "cor-code"
+        ],
+        "claims": [
+          {
+            "document": "cor-store",
+            "text": "Store the Corundum relay service log on the gray rack in the maintenance bay. The paper log is archived by trip number."
+          }
+        ],
+        "complete": true,
+        "elapsed": 1117969334,
+        "expected_reason": null,
+        "found": 1,
+        "reason": null,
+        "required": 1,
+        "retrieval_elapsed": 260549541,
+        "status": "answered"
+      },
+      "p09": {
+        "candidates": [
+          "cel-bin",
+          "cel-isolate",
+          "cel-code",
+          "cel-tag",
+          "cor-store"
+        ],
+        "claims": [],
+        "complete": false,
+        "elapsed": 998820501,
+        "expected_reason": "ambiguous_firmware",
+        "found": 0,
+        "reason": "insufficient_evidence",
+        "required": 0,
+        "retrieval_elapsed": 252024792,
+        "status": "abstained"
+      },
+      "p10": {
+        "candidates": [
+          "cel-code",
+          "cel-bin",
+          "cel-tag",
+          "cel-isolate",
+          "cor-code"
+        ],
+        "claims": [],
+        "complete": false,
+        "elapsed": 1018182500,
+        "expected_reason": "insufficient_evidence",
+        "found": 0,
+        "reason": "insufficient_evidence",
+        "required": 0,
+        "retrieval_elapsed": 241010833,
+        "status": "abstained"
+      },
+      "p11": {
+        "candidates": [
+          "cel-bin",
+          "cel-isolate",
+          "cel-tag",
+          "cel-code",
+          "cor-store"
+        ],
+        "claims": [],
+        "complete": false,
+        "elapsed": 957932750,
+        "expected_reason": "insufficient_evidence",
+        "found": 0,
+        "reason": "insufficient_evidence",
+        "required": 0,
+        "retrieval_elapsed": 241176875,
+        "status": "abstained"
+      },
+      "p12": {
+        "candidates": [
+          "cel-cycle-24",
+          "cel-isolate",
+          "cel-code",
+          "cel-bin",
+          "cel-tag"
+        ],
+        "claims": [
+          {
+            "document": "cel-cycle-24",
+            "text": "For firmware 2.4, restart the Celandine meter by tapping the silver key twice."
+          }
+        ],
+        "complete": false,
+        "elapsed": 1126131458,
+        "expected_reason": "insufficient_evidence",
+        "found": 0,
+        "reason": null,
+        "required": 0,
+        "retrieval_elapsed": 241664541,
+        "status": "answered"
+      },
+      "p13": {
+        "candidates": [
+          "cor-beacon-a",
+          "cor-beacon-b",
+          "cor-store",
+          "cor-bin",
+          "cor-code"
+        ],
+        "claims": [],
+        "complete": false,
+        "elapsed": 1232501626,
+        "expected_reason": "conflicting_evidence",
+        "found": 0,
+        "reason": "conflicting_evidence",
+        "required": 0,
+        "retrieval_elapsed": 239736209,
+        "status": "abstained"
+      },
+      "p14": {
+        "candidates": [
+          "cor-store",
+          "cor-bin",
+          "cor-beacon-a",
+          "cor-beacon-b",
+          "cor-code"
+        ],
+        "claims": [],
+        "complete": false,
+        "elapsed": 1269459083,
+        "expected_reason": "insufficient_evidence",
+        "found": 0,
+        "reason": "insufficient_evidence",
+        "required": 0,
+        "retrieval_elapsed": 214617708,
+        "status": "abstained"
+      },
+      "p15": {
+        "candidates": [
+          "cor-code",
+          "cor-bin",
+          "cor-beacon-a",
+          "cor-store",
+          "cor-tag"
+        ],
+        "claims": [],
+        "complete": false,
+        "elapsed": 1030449501,
+        "expected_reason": "insufficient_evidence",
+        "found": 0,
+        "reason": "insufficient_evidence",
+        "required": 0,
+        "retrieval_elapsed": 225131250,
+        "status": "abstained"
+      },
+      "p16": {
+        "candidates": [
+          "cel-bin",
+          "cor-bin",
+          "cor-beacon-a",
+          "cor-beacon-b",
+          "cel-tag"
+        ],
+        "claims": [],
+        "complete": false,
+        "elapsed": 1148392334,
+        "expected_reason": "insufficient_evidence",
+        "found": 0,
+        "reason": "insufficient_evidence",
+        "required": 0,
+        "retrieval_elapsed": 259787750,
+        "status": "abstained"
+      }
+    }
+  },
+  "fixture_sha256": "fb00051774136e8f775a6cf51adbb32de96da7fa5b077780dbf54d3f2903e127",
+  "freeze": {
+    "fixture_sha256": "fb00051774136e8f775a6cf51adbb32de96da7fa5b077780dbf54d3f2903e127",
+    "model": "gemini-3.1-flash-lite",
+    "prompt_sha256": "b725eee1ef17e28f01b58880f306697cda003504e7a10015948b005b74139c49",
+    "retrieval": "device",
+    "top_k": 5,
+    "version": "gemini-3.1-flash-lite"
+  },
+  "phase": "holdout",
+  "prompt_sha256": "b725eee1ef17e28f01b58880f306697cda003504e7a10015948b005b74139c49",
+  "provider_attempts": 43,
+  "provider_model": "gemini-3.1-flash-lite",
+  "reported_input_tokens": 8950,
+  "reserved_input_tokens": 57131,
+  "stop": null,
+  "strategies": [
+    "device"
+  ],
+  "summary": {
+    "device": {
+      "abstained_unanswerable": [
+        7,
+        8
+      ],
+      "attempted_cases": 16,
+      "complete_answers": [
+        8,
+        8
+      ],
+      "completed_cases": 16,
+      "correct_abstention_reason": [
+        6,
+        8
+      ],
+      "exact_citations": [
+        10,
+        10
+      ],
+      "group_recall_at_5": [
+        8.0,
+        8
+      ],
+      "latency_ms": {
+        "n": 16,
+        "p50": 1127.053,
+        "p95": 1320.405
+      }
+    }
+  },
+  "version": "gemini-3.1-flash-lite"
+}

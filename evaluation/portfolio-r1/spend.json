@@ -1,0 +1,107 @@
+{
+  "accepted_hosted_index_sha256": "9e1e0642bb49ef19c756630e6bc3fafc6548f96cd814eee57b85db22f2f5e6be",
+  "accounted_nano_usd": 1719920000,
+  "attempts": 75,
+  "authorized_nano_usd": 5000000000,
+  "ends_utc": "2026-12-12T22:00:00+00:00",
+  "estimated_reported_usage_nano_usd": 255300000,
+  "independently_verified_billing_nano_usd": null,
+  "model_usage": [
+    {
+      "accounted_nano_usd": 229630000,
+      "attempts": 37,
+      "method": "generateContent",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "reported_input_tokens": 17745,
+      "reported_output_including_thinking": 2609,
+      "status": 200,
+      "unreconciled_nano_usd": 0
+    },
+    {
+      "accounted_nano_usd": 0,
+      "attempts": 1,
+      "method": "metadata",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "reported_input_tokens": null,
+      "reported_output_including_thinking": null,
+      "status": 200,
+      "unreconciled_nano_usd": 0
+    },
+    {
+      "accounted_nano_usd": 25670000,
+      "attempts": 6,
+      "method": "generateContent",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "ok",
+      "reported_input_tokens": 1817,
+      "reported_output_including_thinking": 375,
+      "status": 200,
+      "unreconciled_nano_usd": 0
+    },
+    {
+      "accounted_nano_usd": 0,
+      "attempts": 1,
+      "method": "metadata",
+      "model": "gemini-3.5-flash-lite",
+      "outcome": "ok",
+      "reported_input_tokens": null,
+      "reported_output_including_thinking": null,
+      "status": 200,
+      "unreconciled_nano_usd": 0
+    },
+    {
+      "accounted_nano_usd": 1340910000,
+      "attempts": 1,
+      "method": "generateContent",
+      "model": "gemini-3.8-flash",
+      "outcome": "provider_rejected",
+      "reported_input_tokens": null,
+      "reported_output_including_thinking": null,
+      "status": 400,
+      "unreconciled_nano_usd": 1340910000
+    },
+    {
+      "accounted_nano_usd": 0,
+      "attempts": 1,
+      "method": "metadata",
+      "model": "gemini-3.8-flash",
+      "outcome": "ok",
+      "reported_input_tokens": null,
+      "reported_output_including_thinking": null,
+      "status": 200,
+      "unreconciled_nano_usd": 0
+    },
+    {
+      "accounted_nano_usd": 123710000,
+      "attempts": 27,
+      "method": "embedContent",
+      "model": "gemini-embedding-001",
+      "outcome": "ok",
+      "reported_input_tokens": null,
+      "reported_output_including_thinking": null,
+      "status": 200,
+      "unreconciled_nano_usd": 123710000
+    },
+    {
+      "accounted_nano_usd": 0,
+      "attempts": 1,
+      "method": "metadata",
+      "model": "gemini-embedding-001",
+      "outcome": "ok",
+      "reported_input_tokens": null,
+      "reported_output_including_thinking": null,
+      "status": 200,
+      "unreconciled_nano_usd": 0
+    }
+  ],
+  "opens_utc": "2026-12-11T18:44:00+00:00",
+  "original_273_row_digest_verified": true,
+  "planning_rate_nano_usd_per_input_token": 10000,
+  "planning_rate_nano_usd_per_output_token": 20000,
+  "prior_attempt_rows": 347,
+  "retrieval_index_sha256": "f749237604d518ffa4b2d64dc0fe14a371393adac57f277bce19c84f74832ccb",
+  "schema": "eka-portfolio-spend-r1",
+  "unreconciled_holds_nano_usd": 1464620000
+}

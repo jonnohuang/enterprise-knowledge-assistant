@@ -1070,3 +1070,36 @@ The milestone recorded 41 embedding and 33 generation attempts on the
 existing billing-disabled Free-tier project, with expected spend $0.
 All 341 locked tests and the deterministic gates, browser verification
 and non-root ARM64 container smoke passed.
+
+## EKA 3 portfolio release candidate
+
+The owner approved a portfolio-first release scope, temporary Tier 1
+inference and a cumulative $5 cap through December 12, 2026 at 2 p.m.
+Pacific. The owner reports a $5 prepayment, disabled automatic
+replenishment and eligible promotional credits. The
+[portfolio candidate report](docs/PORTFOLIO-RELEASE-CANDIDATE.md) records
+this decision for the next consolidated EAEP update. Preserve the
+standing R1 record and carry the temporary window, model quotas and
+single-developer scope forward.
+
+The paid guard uses the existing private ledger and records input and
+maximum billed-output reservations, including thinking and uncertain
+outcomes, before dispatch. It fences both cap and expiry. The 75
+attempts used $0.25530 at conservative planning rates for reported
+usage and retain $1.46462 in unknown-usage holds, for $1.71992
+accounted against the cap. Actual billing remains unverified.
+
+The interrupted grounding checkpoint finished all 21 curated cases.
+The bounded same-context comparison found no labeled quality advantage
+for 3.5 Flash-Lite. 3.8 Flash returned HTTP 400 on its first generation.
+The selected private profile uses 3.1 Flash-Lite with revised selection
+instructions and device-aware RRF. It reuses the existing Gemini
+Embedding 1 index for established development evidence.
+
+On frozen portfolio fixtures, the candidate retrieved 8/8
+case-equivalents, completed 8/8 answerable cases, abstained on 7/8
+unanswerable cases and released 10/10 exact citations. The false answer
+missed a requested operating condition. This misses the 90% abstention
+floor. Independent semantic acceptance is also pending. Keep the hosted
+candidate opt-in and use the accepted offline or replay path for public
+demonstration.
