@@ -79,6 +79,11 @@ _REPAIR = (
     r"\b(?:brok\w*|breaks?|repair\w*|damaged|faulty|stop(?:s|ped)? charging|"
     r"(?:will not|won['’]t) charge)\b"
 )
+_IT_SUPPORT = (
+    r"\b(?:help from it|it (?:help|support)|technical support|support ticket|"
+    r"helpdesk|help desk|service desk)\b"
+)
+_SUPPORT_DESTINATION = re.compile(r"\b(?:issue tracker|it break\s*[/–-]\s*fix)\b", re.I)
 
 # Synonyms inform ranking. They never determine whether a question is admitted.
 _SYNONYMS = (
@@ -104,11 +109,7 @@ _SYNONYMS = (
     (r"\b(?:arrange|book|buy)\b.{0,25}\b(?:flights?|airfare)\b", "book navan airfare"),
     (_EQUIPMENT, "laptop equipment hardware"),
     (_REPAIR, "repair repairs damage replacement broken"),
-    (
-        r"\b(?:help from it|it (?:help|support)|technical support|support ticket|"
-        r"helpdesk|help desk|service desk)\b",
-        "technical support helpdesk compass service break fix requests",
-    ),
+    (_IT_SUPPORT, "technical support helpdesk compass service break fix issue tracker"),
     (
         r"\b(?:career|upskill|course|training|professional development)\b",
         "learning growth development",
@@ -340,6 +341,8 @@ def _relevance(question, title, body):
         score -= 12
     if re.search(_EQUIPMENT, question, re.I) and re.search(_REPAIR, question, re.I):
         score += 12 * bool(heading & {"repair", "repairs"})
+    if re.search(_IT_SUPPORT, question, re.I) and _SUPPORT_DESTINATION.search(body):
+        score += 12
     return score
 
 
