@@ -302,7 +302,7 @@ def test_recorded_synthesis_routes_once_and_keeps_exact_support(browser):
             assert wire["generationConfig"]["thinkingConfig"]["thinkingLevel"] == "MINIMAL"
             return {
                 "outcome": "answered",
-                "message": "A supporting note that belongs outside the answer.",
+                "message": "A supporting note that belongs outside the answer. " * 8,
                 "claims": [
                     {
                         "text": SYNTHESIS,
@@ -334,11 +334,19 @@ def test_recorded_synthesis_routes_once_and_keeps_exact_support(browser):
     assert {item["document_id"] for item in answer["evidence"]} == {"vacation", "laptops"}
 
 
-@pytest.mark.parametrize("failure", ["span", "foreign", "conflict"])
+@pytest.mark.parametrize("failure", ["span", "foreign", "ellipsis", "conflict"])
 def test_grounding_failures_abstain(browser, failure):
     def record(item):
         if failure == "conflict":
-            return {"outcome": "conflict", "message": "", "claims": []}
+            return {
+                "outcome": "conflict",
+                "message": "Ancillary provider explanation.",
+                "claims": [],
+            }
+        quote = {
+            "span": "No such words in the evidence.",
+            "ellipsis": "Submit the request ... and confirm team coverage with your manager.",
+        }.get(failure, DRAFT)
         return {
             "outcome": "answered",
             "message": "",
@@ -348,11 +356,9 @@ def test_grounding_failures_abstain(browser, failure):
                     "support": [
                         {
                             "evidence_id": item.evidence[0]["evidence_id"]
-                            if failure == "span"
+                            if failure in {"span", "ellipsis"}
                             else "0" * 64,
-                            "quote": "No such words in the evidence."
-                            if failure == "span"
-                            else DRAFT,
+                            "quote": quote,
                         }
                     ],
                 }
