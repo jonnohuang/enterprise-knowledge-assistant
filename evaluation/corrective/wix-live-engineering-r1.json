@@ -1,0 +1,930 @@
+{
+  "grant": "EAEP-2026-12-12-EKA4-CORRECTIVE-R1",
+  "mode": "real private Wix engineering",
+  "preflight": {
+    "baseline": {
+      "accounted_nano_usd": 2218369200,
+      "attempts": 660,
+      "unresolved_nano_usd": 1776116200
+    },
+    "billing_evidence": "Owner confirmed current funded capacity for the existing dedicated Paid Tier 1 project. The current private AI Studio capture corroborates the funding and billing preflight.",
+    "candidate": "2847e000b60ae96ab36cb48a814377a6ea56320b",
+    "engineering_max_reservation_nano_usd": 1140515200,
+    "executable": "3b9fce1cf2020af5fe5ea780c3b4f0fff9292d61",
+    "expires_at": "2026-12-15T12:59:13.223116-08:00",
+    "index_max_reservation_nano_usd": 1064745,
+    "missing_vectors": 8,
+    "owner_floor_nano_usd": 1370000000,
+    "owner_max_reservation_nano_usd": 1368618240,
+    "reference": "EAEP-2026-12-12-EKA4-CORRECTIVE-R1",
+    "starts_at": "2026-12-12T12:59:13.223116-08:00",
+    "synthetic_max_reservation_nano_usd": 280644375,
+    "vectors_reused": 462,
+    "wix_chunks": 470,
+    "wix_documents": 258,
+    "wix_input_digest": "3e86b7233f71adc828aa1b90d8fda5de7c8aea22d6640e2ef9f303e9c0b7891f",
+    "wix_manifest_sha256": "1b0c8dd8d5af54579249b717a269ac1f8715ff092b4d6304322d2219e7abb138",
+    "quota_verification": "Owner confirmed current project quota. The validated local project-console record accommodates the bounded phase limits."
+  },
+  "compatibility": {
+    "attempts": [
+      {
+        "accounted": 1066725,
+        "billed_output": 225,
+        "http": 200,
+        "id": 1008,
+        "input": 168,
+        "latency_ms": 2636,
+        "method": "generateContent",
+        "model": "gemini-3.8-flash",
+        "outcome": "ok",
+        "reported_input": 168,
+        "reported_output": 225,
+        "reserved": 280644375,
+        "stage": "passed",
+        "version": "gemini-3.8-flash"
+      }
+    ],
+    "billed_output_proven": false,
+    "diagnostics": {
+      "accounting": "Usage accounted at approved rates",
+      "estimated_cost_usd": 0.001066725,
+      "finish_reason": "STOP",
+      "generation_model": "gemini-3.8-flash",
+      "input_tokens": 168,
+      "output_tokens": 62,
+      "reserved_cost_usd": null,
+      "thinking_tokens": 163
+    },
+    "outcome": "no verified synthetic answer",
+    "requested_model": "gemini-3.8-flash",
+    "requested_output": 2048,
+    "requested_thinking": "MEDIUM",
+    "selected_routing": "gemini-3.1-flash-lite"
+  },
+  "vector_inventory": {
+    "wix_verified_total": 470,
+    "wix_reused": 462,
+    "wix_new": 8,
+    "gitlab_provider_attempts": 0,
+    "historical_index_preserved": true
+  },
+  "controls": {
+    "consent_required": 403,
+    "cross_origin": 403,
+    "private_input": 403,
+    "profile_modes": {
+      "employee-knowledge": "offline",
+      "wix-support": "live"
+    },
+    "provider_attempts": 0,
+    "unknown_evidence": 404,
+    "unknown_profile": 422,
+    "unsigned": 401
+  },
+  "cases": [
+    {
+      "id": "wix-introduction",
+      "question": "What is Wix?",
+      "http_status": 200,
+      "round_trip_ms": 2228,
+      "executable": "3b9fce1cf2020af5fe5ea780c3b4f0fff9292d61",
+      "outcome": "abstained",
+      "abstention_reason": "unverified_grounding",
+      "clarification": null,
+      "claims": [],
+      "citations": [],
+      "answer_details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 2,
+        "citation_integrity": "failed",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.000955625,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1948,
+        "input_tokens": 505,
+        "output_tokens": 495,
+        "passages_used": 2,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 6.5505e-05,
+        "retrieval_ms": 251,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 2222
+      },
+      "attempts": [
+        {
+          "accounted": 65505,
+          "billed_output": null,
+          "http": 200,
+          "id": 1017,
+          "input": null,
+          "latency_ms": 208,
+          "method": "embedContent",
+          "model": "gemini-embedding-001",
+          "outcome": "ok",
+          "reported_input": null,
+          "reported_output": null,
+          "reserved": 65505,
+          "stage": "response_json",
+          "version": null
+        },
+        {
+          "accounted": 955625,
+          "billed_output": 495,
+          "http": 200,
+          "id": 1018,
+          "input": 505,
+          "latency_ms": 1929,
+          "method": "generateContent",
+          "model": "gemini-3.1-flash-lite",
+          "outcome": "ok",
+          "reported_input": 505,
+          "reported_output": 495,
+          "reserved": 112463175,
+          "stage": "passed",
+          "version": "gemini-3.1-flash-lite"
+        }
+      ],
+      "assessment": "false abstention",
+      "assessment_detail": "General Wix introduction was answerable. The first executable rejected the finished draft at citation validation. The raw draft was not recorded for this case."
+    },
+    {
+      "id": "product-families",
+      "question": "What products does Wix offer?",
+      "http_status": 200,
+      "round_trip_ms": 1825,
+      "executable": "3b9fce1cf2020af5fe5ea780c3b4f0fff9292d61",
+      "outcome": "abstained",
+      "abstention_reason": "unverified_grounding",
+      "clarification": null,
+      "claims": [],
+      "citations": [],
+      "answer_details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 2,
+        "citation_integrity": "failed",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.000713625,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1534,
+        "input_tokens": 507,
+        "output_tokens": 348,
+        "passages_used": 2,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 6.831e-05,
+        "retrieval_ms": 261,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 1820
+      },
+      "attempts": [
+        {
+          "accounted": 68310,
+          "billed_output": null,
+          "http": 200,
+          "id": 1019,
+          "input": null,
+          "latency_ms": 223,
+          "method": "embedContent",
+          "model": "gemini-embedding-001",
+          "outcome": "ok",
+          "reported_input": null,
+          "reported_output": null,
+          "reserved": 68310,
+          "stage": "response_json",
+          "version": null
+        },
+        {
+          "accounted": 713625,
+          "billed_output": 348,
+          "http": 200,
+          "id": 1020,
+          "input": 507,
+          "latency_ms": 1513,
+          "method": "generateContent",
+          "model": "gemini-3.1-flash-lite",
+          "outcome": "ok",
+          "reported_input": 507,
+          "reported_output": 348,
+          "reserved": 112467850,
+          "stage": "passed",
+          "version": "gemini-3.1-flash-lite"
+        }
+      ],
+      "assessment": "false abstention",
+      "assessment_detail": "The pinned product overview covers this question. The first executable rejected the finished draft at citation validation. The raw draft was not recorded for this case."
+    },
+    {
+      "id": "downloadable-product",
+      "question": "Can I sell a downloadable knitting pattern through a Wix site?",
+      "http_status": 200,
+      "round_trip_ms": 1454,
+      "executable": "3b9fce1cf2020af5fe5ea780c3b4f0fff9292d61",
+      "outcome": "abstained",
+      "abstention_reason": "unverified_grounding",
+      "clarification": null,
+      "claims": [],
+      "citations": [],
+      "answer_details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 470,
+        "citation_integrity": "failed",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.0002145,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1052,
+        "input_tokens": 462,
+        "output_tokens": 53,
+        "passages_used": 1,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.3755e-05,
+        "retrieval_ms": 383,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 1447
+      },
+      "attempts": [
+        {
+          "accounted": 73755,
+          "billed_output": null,
+          "http": 200,
+          "id": 1021,
+          "input": null,
+          "latency_ms": 183,
+          "method": "embedContent",
+          "model": "gemini-embedding-001",
+          "outcome": "ok",
+          "reported_input": null,
+          "reported_output": null,
+          "reserved": 73755,
+          "stage": "response_json",
+          "version": null
+        },
+        {
+          "accounted": 214500,
+          "billed_output": 53,
+          "http": 200,
+          "id": 1022,
+          "input": 462,
+          "latency_ms": 1042,
+          "method": "generateContent",
+          "model": "gemini-3.1-flash-lite",
+          "outcome": "ok",
+          "reported_input": 462,
+          "reported_output": 53,
+          "reserved": 112452175,
+          "stage": "passed",
+          "version": "gemini-3.1-flash-lite"
+        }
+      ],
+      "assessment": "false abstention",
+      "assessment_detail": "Wix Stores supports digital products according to the pinned overview. The first executable rejected the finished draft at citation validation. The raw draft was not recorded for this case."
+    },
+    {
+      "id": "shopper-free-shipping",
+      "question": "Can I get free shipping when I check out from a Wix store?",
+      "http_status": 200,
+      "round_trip_ms": 1995,
+      "executable": "3b9fce1cf2020af5fe5ea780c3b4f0fff9292d61",
+      "outcome": "abstained",
+      "abstention_reason": "unverified_grounding",
+      "clarification": null,
+      "claims": [],
+      "citations": [],
+      "answer_details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 460,
+        "citation_integrity": "failed",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.000657525,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1525,
+        "input_tokens": 309,
+        "output_tokens": 347,
+        "passages_used": 1,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.3095e-05,
+        "retrieval_ms": 452,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 1987
+      },
+      "attempts": [
+        {
+          "accounted": 73095,
+          "billed_output": null,
+          "http": 200,
+          "id": 1023,
+          "input": null,
+          "latency_ms": 240,
+          "method": "embedContent",
+          "model": "gemini-embedding-001",
+          "outcome": "ok",
+          "reported_input": null,
+          "reported_output": null,
+          "reserved": 73095,
+          "stage": "response_json",
+          "version": null
+        },
+        {
+          "accounted": 657525,
+          "billed_output": 347,
+          "http": 200,
+          "id": 1024,
+          "input": 309,
+          "latency_ms": 1512,
+          "method": "generateContent",
+          "model": "gemini-3.1-flash-lite",
+          "outcome": "ok",
+          "reported_input": 309,
+          "reported_output": 347,
+          "reserved": 112272050,
+          "stage": "passed",
+          "version": "gemini-3.1-flash-lite"
+        }
+      ],
+      "assessment": "false abstention",
+      "assessment_detail": "The private trace contains the correct shopper guidance and two exact quote spans. A nonempty ancillary message caused the original validator to reject both claims. The captured draft passed after the correction."
+    },
+    {
+      "id": "shopper-retest",
+      "question": "Can I get free shipping when I check out from a Wix store?",
+      "http_status": 200,
+      "round_trip_ms": 2098,
+      "executable": "8a8b2d5e3b949d69c60b67053ecc61bc3e3a5288",
+      "outcome": "answered",
+      "abstention_reason": null,
+      "clarification": null,
+      "claims": [
+        {
+          "text": "Free shipping is determined by the seller's checkout rules, which may include regional eligibility, order subtotal thresholds, or the use of a valid coupon.",
+          "citations": [
+            1
+          ]
+        },
+        {
+          "text": "Shoppers should verify shipping policies and checkout options for their specific order and destination.",
+          "citations": [
+            1
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "title": "Free shipping eligibility for Wix Stores shoppers",
+          "document_id": "wix-shopper-free-shipping",
+          "section": [
+            "Free shipping eligibility for Wix Stores shoppers"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "foreign_profile_status": 404,
+          "original_source": "https://support.wix.com/en/article/wix-stores-setting-up-free-shipping",
+          "same_passage": true,
+          "source_license": "MIT",
+          "status": 200
+        }
+      ],
+      "answer_details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 460,
+        "citation_integrity": "exact spans verified",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.000657525,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1562,
+        "input_tokens": 309,
+        "output_tokens": 347,
+        "passages_used": 1,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.3095e-05,
+        "retrieval_ms": 519,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 2091
+      },
+      "attempts": [
+        {
+          "accounted": 73095,
+          "billed_output": null,
+          "http": 200,
+          "id": 1025,
+          "input": null,
+          "latency_ms": 303,
+          "method": "embedContent",
+          "model": "gemini-embedding-001",
+          "outcome": "ok",
+          "reported_input": null,
+          "reported_output": null,
+          "reserved": 73095,
+          "stage": "response_json",
+          "version": null
+        },
+        {
+          "accounted": 657525,
+          "billed_output": 347,
+          "http": 200,
+          "id": 1026,
+          "input": 309,
+          "latency_ms": 1546,
+          "method": "generateContent",
+          "model": "gemini-3.1-flash-lite",
+          "outcome": "ok",
+          "reported_input": 309,
+          "reported_output": 347,
+          "reserved": 112272050,
+          "stage": "passed",
+          "version": "gemini-3.1-flash-lite"
+        }
+      ],
+      "assessment": "pass",
+      "assessment_detail": "The answer identifies seller-specific checkout rules, eligible regions, subtotal thresholds and coupons. The shopper is directed to the store policy and checkout options. The cited shopper source supports both claims."
+    },
+    {
+      "id": "merchant-shipping-rule",
+      "question": "How do I offer free shipping above an order minimum in my Wix store?",
+      "http_status": 200,
+      "round_trip_ms": 1930,
+      "executable": "8a8b2d5e3b949d69c60b67053ecc61bc3e3a5288",
+      "outcome": "abstained",
+      "abstention_reason": "unverified_grounding",
+      "clarification": null,
+      "claims": [],
+      "citations": [],
+      "answer_details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 469,
+        "citation_integrity": "failed",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.000531025,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1464,
+        "input_tokens": 473,
+        "output_tokens": 243,
+        "passages_used": 1,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.4745e-05,
+        "retrieval_ms": 449,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 1925
+      },
+      "attempts": [
+        {
+          "accounted": 74745,
+          "billed_output": null,
+          "http": 200,
+          "id": 1027,
+          "input": null,
+          "latency_ms": 232,
+          "method": "embedContent",
+          "model": "gemini-embedding-001",
+          "outcome": "ok",
+          "reported_input": null,
+          "reported_output": null,
+          "reserved": 74745,
+          "stage": "response_json",
+          "version": null
+        },
+        {
+          "accounted": 531025,
+          "billed_output": 243,
+          "http": 200,
+          "id": 1028,
+          "input": 473,
+          "latency_ms": 1448,
+          "method": "generateContent",
+          "model": "gemini-3.1-flash-lite",
+          "outcome": "ok",
+          "reported_input": 473,
+          "reported_output": 243,
+          "reserved": 112449700,
+          "stage": "passed",
+          "version": "gemini-3.1-flash-lite"
+        }
+      ],
+      "assessment": "false abstention",
+      "assessment_detail": "The proper merchant article reached generation, and the answer described setting a shipping rule and a subtotal. Its quote changed whitespace, so the exact-span validator withheld it. The returned response provides no merchant steps."
+    },
+    {
+      "id": "natural-bookings",
+      "question": "Can clients pick a time slot with me through my Wix site?",
+      "http_status": 200,
+      "round_trip_ms": 1436,
+      "executable": "8a8b2d5e3b949d69c60b67053ecc61bc3e3a5288",
+      "outcome": "abstained",
+      "abstention_reason": "unverified_grounding",
+      "clarification": null,
+      "claims": [],
+      "citations": [],
+      "answer_details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 470,
+        "citation_integrity": "failed",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.000220825,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 984,
+        "input_tokens": 533,
+        "output_tokens": 45,
+        "passages_used": 1,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.293e-05,
+        "retrieval_ms": 434,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 1430
+      },
+      "attempts": [
+        {
+          "accounted": 72930,
+          "billed_output": null,
+          "http": 200,
+          "id": 1029,
+          "input": null,
+          "latency_ms": 226,
+          "method": "embedContent",
+          "model": "gemini-embedding-001",
+          "outcome": "ok",
+          "reported_input": null,
+          "reported_output": null,
+          "reserved": 72930,
+          "stage": "response_json",
+          "version": null
+        },
+        {
+          "accounted": 220825,
+          "billed_output": 45,
+          "http": 200,
+          "id": 1030,
+          "input": 533,
+          "latency_ms": 971,
+          "method": "generateContent",
+          "model": "gemini-3.1-flash-lite",
+          "outcome": "ok",
+          "reported_input": 533,
+          "reported_output": 45,
+          "reserved": 112498650,
+          "stage": "passed",
+          "version": "gemini-3.1-flash-lite"
+        }
+      ],
+      "assessment": "false abstention",
+      "assessment_detail": "The sparse gate admitted the question and both provider calls completed. The final context supplied an iDEAL payment article and missed Wix Bookings. Gemini abstained. The output validator also classified the returned draft as unverified."
+    },
+    {
+      "id": "conditional-dns",
+      "question": "How do pointing and Wix name servers differ, and who manages DNS in each setup?",
+      "http_status": 200,
+      "round_trip_ms": 2400,
+      "executable": "8a8b2d5e3b949d69c60b67053ecc61bc3e3a5288",
+      "outcome": "answered",
+      "abstention_reason": null,
+      "clarification": null,
+      "claims": [
+        {
+          "text": "When using pointing, the current domain host continues to manage the DNS records.",
+          "citations": [
+            1,
+            2
+          ]
+        },
+        {
+          "text": "When using Wix name servers, Wix manages the DNS records.",
+          "citations": [
+            3,
+            2
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "title": "Connect a domain by pointing",
+          "document_id": "wix-pointing",
+          "section": [
+            "Keep DNS with your existing host"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "foreign_profile_status": 404,
+          "original_source": "https://support.wix.com/en/article/connecting-a-domain-to-wix-using-the-pointing-method",
+          "same_passage": true,
+          "source_license": "MIT",
+          "status": 200
+        },
+        {
+          "title": "Transferring vs connecting your domain to Wix",
+          "document_id": "wixqa-transferring-vs-connecting-your-domain-to-wix",
+          "section": [
+            "Transferring vs connecting your domain to Wix"
+          ],
+          "start_line": 6,
+          "end_line": 8,
+          "foreign_profile_status": 404,
+          "original_source": "https://support.wix.com/en/article/transferring-vs-connecting-your-domain-to-wix",
+          "same_passage": true,
+          "source_license": "MIT",
+          "status": 200
+        },
+        {
+          "title": "Connect through Wix name servers",
+          "document_id": "wix-nameservers",
+          "section": [
+            "Where DNS and registration are managed"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "foreign_profile_status": 404,
+          "original_source": "https://support.wix.com/en/article/connecting-a-domain-to-the-wix-name-servers",
+          "same_passage": true,
+          "source_license": "MIT",
+          "status": 200
+        }
+      ],
+      "answer_details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 470,
+        "citation_integrity": "exact spans verified",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.0012342,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1902,
+        "input_tokens": 1452,
+        "output_tokens": 506,
+        "passages_used": 5,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.656e-05,
+        "retrieval_ms": 453,
+        "routing_reason": "multiple supported subquestions",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 2391
+      },
+      "attempts": [
+        {
+          "accounted": 76560,
+          "billed_output": null,
+          "http": 200,
+          "id": 1031,
+          "input": null,
+          "latency_ms": 228,
+          "method": "embedContent",
+          "model": "gemini-embedding-001",
+          "outcome": "ok",
+          "reported_input": null,
+          "reported_output": null,
+          "reserved": 76560,
+          "stage": "response_json",
+          "version": null
+        },
+        {
+          "accounted": 1234200,
+          "billed_output": 506,
+          "http": 200,
+          "id": 1032,
+          "input": 1452,
+          "latency_ms": 1876,
+          "method": "generateContent",
+          "model": "gemini-3.1-flash-lite",
+          "outcome": "ok",
+          "reported_input": 1452,
+          "reported_output": 506,
+          "reserved": 113418525,
+          "stage": "passed",
+          "version": "gemini-3.1-flash-lite"
+        }
+      ],
+      "assessment": "pass",
+      "assessment_detail": "The answer correctly distinguishes DNS managed by the current host when pointing from DNS managed by Wix with Wix name servers. Each claim has an exact verified passage from the relevant Wix source."
+    },
+    {
+      "id": "shipping-clarification",
+      "question": "Shipping options",
+      "http_status": 200,
+      "round_trip_ms": 3,
+      "executable": "8a8b2d5e3b949d69c60b67053ecc61bc3e3a5288",
+      "outcome": "clarified",
+      "abstention_reason": "insufficient_evidence",
+      "clarification": "Are you setting shipping rules for a Wix store or checking shipping as a shopper?",
+      "claims": [],
+      "citations": [],
+      "answer_details": {
+        "accounting": "No provider dispatch",
+        "authorized_candidates": null,
+        "citation_integrity": "not applicable",
+        "embedding_model": null,
+        "estimated_cost_usd": null,
+        "execution": "live",
+        "generation_model": null,
+        "generation_ms": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "passages_used": 0,
+        "planned_model": null,
+        "retrieval_ms": null,
+        "routing_reason": null,
+        "thinking_level": null,
+        "thinking_tokens": null,
+        "total_ms": 0
+      },
+      "attempts": [],
+      "assessment": "pass",
+      "assessment_detail": "The local response asks whether the user is configuring a store or checking shipping as a shopper. It makes no provider attempt."
+    },
+    {
+      "id": "foundational-retest",
+      "question": "What products does Wix offer, and can I sell a digital download with one of them?",
+      "http_status": 200,
+      "round_trip_ms": 2199,
+      "executable": "8a8b2d5e3b949d69c60b67053ecc61bc3e3a5288",
+      "outcome": "answered",
+      "abstention_reason": null,
+      "clarification": null,
+      "claims": [
+        {
+          "text": "Wix provides tools for website building, managing products and services, and handling payments.",
+          "citations": [
+            2
+          ]
+        },
+        {
+          "text": "Wix Stores allows you to sell physical or digital products.",
+          "citations": [
+            1,
+            2
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "title": "Wix Stores overview",
+          "document_id": "wix-stores-overview",
+          "section": [
+            "Wix Stores overview"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "foreign_profile_status": 404,
+          "original_source": "https://support.wix.com/en/article/wix-stores-about-wix-stores",
+          "same_passage": true,
+          "source_license": "MIT",
+          "status": 200
+        },
+        {
+          "title": "Wix product families and features",
+          "document_id": "wix-product-families",
+          "section": [
+            "Wix product families and features"
+          ],
+          "start_line": 3,
+          "end_line": 3,
+          "foreign_profile_status": 404,
+          "original_source": "https://support.wix.com/en/article/getting-started-with-wix",
+          "same_passage": true,
+          "source_license": "MIT",
+          "status": 200
+        }
+      ],
+      "answer_details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 470,
+        "citation_integrity": "exact spans verified",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.0010912,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1683,
+        "input_tokens": 1598,
+        "output_tokens": 395,
+        "passages_used": 5,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.689e-05,
+        "retrieval_ms": 485,
+        "routing_reason": "multiple supported subquestions",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 2194
+      },
+      "attempts": [
+        {
+          "accounted": 76890,
+          "billed_output": null,
+          "http": 200,
+          "id": 1033,
+          "input": null,
+          "latency_ms": 231,
+          "method": "embedContent",
+          "model": "gemini-embedding-001",
+          "outcome": "ok",
+          "reported_input": null,
+          "reported_output": null,
+          "reserved": 76890,
+          "stage": "response_json",
+          "version": null
+        },
+        {
+          "accounted": 1091200,
+          "billed_output": 395,
+          "http": 200,
+          "id": 1034,
+          "input": 1598,
+          "latency_ms": 1660,
+          "method": "generateContent",
+          "model": "gemini-3.1-flash-lite",
+          "outcome": "ok",
+          "reported_input": 1598,
+          "reported_output": 395,
+          "reserved": 113664925,
+          "stage": "passed",
+          "version": "gemini-3.1-flash-lite"
+        }
+      ],
+      "assessment": "partial",
+      "assessment_detail": "The answer describes Wix as a website-building and business-tools platform and identifies Wix Stores for digital sales. These claims are supported. It does not give a meaningful inventory of additional named product families."
+    }
+  ],
+  "phase_accounting": {
+    "compatibility": {
+      "attempts": 1,
+      "accounted_nano_usd": 1066725,
+      "unresolved_nano_usd": 0
+    },
+    "indexing": {
+      "attempts": 8,
+      "accounted_nano_usd": 1064745,
+      "unresolved_nano_usd": 1064745
+    },
+    "engineering": {
+      "attempts": 18,
+      "accounted_nano_usd": 6930935,
+      "unresolved_nano_usd": 654885
+    },
+    "owner": {
+      "attempts": 0,
+      "accounted_nano_usd": 0,
+      "unresolved_nano_usd": 0
+    }
+  },
+  "closeout": {
+    "engineering_listener_stopped": true,
+    "engineering_questions": 10,
+    "historical_ledger_integrity_verified": true,
+    "previous_scale_grant_revoked": true,
+    "active_corrective_bindings": 0,
+    "owner_phase_registered": false,
+    "owner_questions_available": 12,
+    "owner_provider_attempts_available": 24,
+    "protected_owner_nano_usd": 1370000000,
+    "paid_entries": 687,
+    "accounted_nano_usd": 2227431605,
+    "unresolved_nano_usd": 1777835830,
+    "incremental_accounted_nano_usd": 9062405,
+    "incremental_unresolved_nano_usd": 1719630,
+    "remaining_campaign_cap_nano_usd": 2790937595,
+    "historical_cumulative_headroom_nano_usd": 7772568395,
+    "independent_cloud_chat_review": "pending"
+  }
+}

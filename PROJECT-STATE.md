@@ -1538,3 +1538,33 @@ Verification passed 568 locked tests, six deterministic regression commands,
 and Chromium corrective offline, private simulation and historical browser
 checks. The private simulation sent zero provider requests. [Verification and
 code-reading guide](docs/CORRECTIVE-IMPLEMENTATION.md)
+
+## EKA 4 Wix-only corrective live engineering R1
+
+The owner approved `EAEP-2026-12-12-EKA4-CORRECTIVE-R1` against
+`2847e000b60ae96ab36cb48a814377a6ea56320b` and the exact Wix manifest.
+The verified 72-hour window began December 12 at 12:59:13 p.m. Pacific.
+The synthetic Flash 3.8 call reached Gemini with HTTP 200 and STOP.
+Citation validation withheld its synthetic answer and the response
+established no tighter billed-output bound. Wix used Flash-Lite for both routes.
+All 462 reusable vectors matched and eight new vectors completed the 470-vector
+Wix index. GitLab remained separately offline.
+
+Four initial live answers abstained. A shopper trace showed the provider
+returned exact citations alongside an ancillary message, which the
+original validator rejected. Correction `8a8b2d5e3b949d69c60b67053ecc61bc3e3a5288`
+preserves all exact-span and safety checks and discards the ancillary message
+from successful answers. The shopper retest passed. Merchant shipping and
+unfamiliar booking phrasing still falsely abstained, and the product
+families and digital-download retest was partial. The engineering listener
+stopped at ten questions and eighteen provider attempts.
+
+The ledger retains 687 paid entries and $2.227431605 accounted, including
+$1.777835830 unresolved. The closed compatibility, indexing and engineering
+bindings used $0.009062405 incremental accounting. Historical attempt rows
+verified unchanged and the Scale grant remains revoked. The owner phase is
+unopened with twelve questions, twenty-four attempts and $1.37 protected
+through December 15 at 12:59:13 p.m. Pacific, subject to the written grant
+conditions and independent Cloud Chat review.
+[Engineering handoff](docs/CORRECTIVE-WIX-LIVE-R1.md) ·
+[Redacted evidence](evaluation/corrective/wix-live-engineering-r1.json)
