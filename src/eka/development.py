@@ -187,6 +187,7 @@ class DevelopmentUsage:
         require_paid=False,
         authorized_end=None,
         record_attempt=None,
+        budget=None,
     ):
         if monotonic() + backoff >= deadline:
             raise CampaignFailure("timeout")
@@ -198,7 +199,13 @@ class DevelopmentUsage:
                     db.execute("BEGIN IMMEDIATE")
                     now = time()
                     paid = spend.planned_reservation(
-                        db, model, method, input_tokens, now, authorized_end=authorized_end
+                        db,
+                        model,
+                        method,
+                        input_tokens,
+                        now,
+                        authorized_end=authorized_end,
+                        budget=budget,
                     )
                     if require_paid and paid is None:
                         raise CampaignFailure("spend_policy")
@@ -210,7 +217,7 @@ class DevelopmentUsage:
                             raise CampaignFailure("timeout")
                         started = time()
                         if paid is not None:
-                            spend.check_time(started, authorized_end=authorized_end)
+                            spend.check_time(started, authorized_end=authorized_end, budget=budget)
                         if pacific_day(started) != pacific_day(now):
                             continue
                         attempt = db.execute(
@@ -229,6 +236,11 @@ class DevelopmentUsage:
                                    VALUES (?,?,?,?,?)""",
                                 (attempt, *paid),
                             )
+                            if budget is not None:
+                                db.execute(
+                                    "INSERT INTO development_spend_rates VALUES (?,?,?)",
+                                    (attempt, *budget.rates(model, method)),
+                                )
                         if record_attempt is not None:
                             record_attempt(db, attempt, pacific_day(started))
                         return attempt
@@ -297,6 +309,7 @@ class DevelopmentTransport:
         authorized_end=None,
         record_attempt=None,
         safety_settings=(),
+        budget=None,
     ):
         if model not in MODELS:
             raise ValueError("Unsupported development Gemini model")
@@ -311,6 +324,7 @@ class DevelopmentTransport:
         self.validate_dispatch = validate_dispatch
         self.authorized_end = authorized_end
         self.record_attempt = record_attempt
+        self.budget = budget
         self.safety_settings = safety_settings
         self._flight = ContextVar("development_flight", default=False)
 
@@ -410,6 +424,7 @@ class DevelopmentTransport:
                 require_paid=self.require_paid,
                 authorized_end=self.authorized_end,
                 record_attempt=self.record_attempt,
+                budget=self.budget,
             )
         except IndexUnavailable:
             raise CampaignFailure("index") from None
@@ -430,7 +445,10 @@ class DevelopmentTransport:
             if paid:
                 wire_deadline = min(
                     wire_deadline,
-                    monotonic() + spend.check_time(time(), authorized_end=self.authorized_end),
+                    monotonic()
+                    + spend.check_time(
+                        time(), authorized_end=self.authorized_end, budget=self.budget
+                    ),
                 )
             if self.record_attempt is not None:
                 guard()

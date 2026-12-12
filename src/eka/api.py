@@ -18,7 +18,7 @@ from uuid import UUID, uuid4
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.json_schema import SkipJsonSchema
@@ -54,6 +54,7 @@ from .portfolio_hosted import PortfolioRuntime
 from .portfolio_r2 import CONSENT_HEADER, MAX_QUESTION, PortfolioR2Runtime
 from .portfolio_r3 import PortfolioR3Runtime
 from .portfolio_scale import STRATEGY, ScaleRelease
+from .portfolio_scale_live import PortfolioScaleRuntime
 from .query import (
     CONTEXT_CHUNKS,
     Evidence,
@@ -132,6 +133,7 @@ class DemoConfig:
         "gemini-portfolio",
         "gemini-portfolio-r2",
         "gemini-portfolio-r3",
+        "gemini-portfolio-scale",
     ] = "offline"
     browser_sessions: bool = False
     portfolio: bool = False
@@ -149,12 +151,14 @@ class DemoConfig:
                 "gemini-portfolio",
                 "gemini-portfolio-r2",
                 "gemini-portfolio-r3",
+                "gemini-portfolio-scale",
             }
             or (self.portfolio and self.provider != "offline")
             or (self.portfolio_release is not None and not self.portfolio)
             or (self.provider == "gemini-portfolio" and self.principal_id != PORTFOLIO_PRINCIPAL)
             or (
-                self.provider in {"gemini-portfolio-r2", "gemini-portfolio-r3"}
+                self.provider
+                in {"gemini-portfolio-r2", "gemini-portfolio-r3", "gemini-portfolio-scale"}
                 and (self.principal_id != PORTFOLIO_PRINCIPAL or self.browser_sessions)
             )
             or _principal_params(self.principal_id) is None
@@ -381,6 +385,7 @@ def create_app(
     private_portfolio = {
         "gemini-portfolio-r2": PortfolioR2Runtime,
         "gemini-portfolio-r3": PortfolioR3Runtime,
+        "gemini-portfolio-scale": PortfolioScaleRuntime,
     }.get(config.provider)
     r2 = private_portfolio is not None
     if hosted is not None and (
@@ -414,6 +419,7 @@ def create_app(
                 "gemini-portfolio": PortfolioRuntime,
                 "gemini-portfolio-r2": PortfolioR2Runtime,
                 "gemini-portfolio-r3": PortfolioR3Runtime,
+                "gemini-portfolio-scale": PortfolioScaleRuntime,
             }[config.provider]
             hosted = runtime.from_env()
         embedding, generator = hosted.embedding, hosted.generation
@@ -564,13 +570,20 @@ def create_app(
                 generator,
                 top_k=top_k,
                 device_aware=getattr(hosted, "device_aware", False),
-                strategy=STRATEGY if scale else RetrievalStrategy.DENSE,
+                strategy=STRATEGY
+                if scale
+                else getattr(hosted, "retrieval_strategy", RetrievalStrategy.DENSE),
             )
 
             def guarded_selection(request, rows):
                 if r2 and not rows:
                     return generate_passages(request, rows)
-                return verify_selected_passages(request, rows, generator.generate(request))
+                return verify_selected_passages(
+                    request,
+                    rows,
+                    generator.generate(request),
+                    exact_identifiers=isinstance(hosted, PortfolioScaleRuntime),
+                )
 
             def collect_related(rows):
                 keywords = terms(body.question)
@@ -635,7 +648,8 @@ def create_app(
             if row is None or not evidence_is_safe(row):
                 raise HTTPException(404)
             payload = jsonable_encoder(evidence_payload(row))
-            if browser and scale and (reviewed := scale.by_id.get(row["document_id"])):
+            released = hosted.campaign if isinstance(hosted, PortfolioScaleRuntime) else scale
+            if browser and released and (reviewed := released.by_id.get(row["document_id"])):
                 payload["original_source"] = reviewed["source_url"]
             try:
                 unchanged = store.revalidate(
@@ -748,7 +762,7 @@ def create_app(
         def cloud_browser_evidence(
             evidence_id: str, account: Annotated[str, Depends(cloud_browser_principal)]
         ):
-            return read_evidence(account, evidence_id)
+            return read_evidence(account, evidence_id, browser=True)
 
     @app.get("/", include_in_schema=False)
     def page():
@@ -814,6 +828,9 @@ def create_app(
 
         @app.get("/data-notices.txt", include_in_schema=False)
         def data_notices():
+            released = hosted.campaign if isinstance(hosted, PortfolioScaleRuntime) else scale
+            if released is not None:
+                return PlainTextResponse(released.source_notices())
             return FileResponse(CORPUS / "data-notices.txt", media_type="text/plain")
 
     @app.get("/ui.js", include_in_schema=False)

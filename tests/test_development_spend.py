@@ -78,3 +78,41 @@ def test_standing_transport_cannot_switch_to_an_untracked_ledger(tmp_path, monke
     DevelopmentUsage(tmp_path)
     with pytest.raises(ValueError, match="existing shared ledger"):
         development.DevelopmentTransport.from_env(existing_state=tmp_path)
+
+
+def test_campaign_rates_bind_to_each_reservation_and_preserve_legacy_holds(tmp_path, monkeypatch):
+    now = spend.END - 3
+    monkeypatch.setattr(development, "time", lambda: now)
+    monkeypatch.setattr(development, "monotonic", lambda: now)
+    usage = DevelopmentUsage(tmp_path)
+    with closing(usage.connect()) as db, db:
+        db.execute("INSERT INTO development_spending_window VALUES(1,?)", (spend.WINDOW,))
+        db.execute("INSERT INTO development_billed_output_limit VALUES(?,65536)", (MODEL,))
+    old = usage.reserve(MODEL, "generateContent", now + 2, None, input_tokens=200)
+    budget = spend.CampaignBudget(
+        "test", spend.END, spend.END + 1000, 10**10, 300, 500, 3000, "mock evidence"
+    )
+    now = spend.END + 2
+    with pytest.raises(CampaignFailure, match="Hosted campaign") as denied:
+        usage.reserve(MODEL, "generateContent", now + 2, None, input_tokens=200, budget=budget)
+    assert denied.value.reason == "spend_policy"
+    with closing(usage.connect()) as db, db:
+        db.execute(
+            "INSERT INTO development_spend_approval VALUES(?,?)", (budget.reference, budget.binding)
+        )
+    new = usage.reserve(MODEL, "generateContent", now + 2, None, input_tokens=200, budget=budget)
+    generation_hold = 200 * 500 + 66_048 * 3000
+    with closing(usage.connect()) as db:
+        assert db.execute(
+            "SELECT accounted FROM development_spend WHERE attempt_id=?", (new,)
+        ).fetchone() == (generation_hold,)
+    usage.finish(new, now, 200, "ok", {}, (150, 40), MODEL, (150, 40))
+    usage.finish(new, now, 200, "ok", {}, (1, 1), MODEL, (1, 1))
+    with closing(usage.connect()) as db:
+        assert db.execute(
+            "SELECT attempt_id,accounted FROM development_spend ORDER BY attempt_id"
+        ).fetchall() == [(old, spend.cost(200, 66_048)), (new, 150 * 500 + 40 * 3000)]
+    now = budget.expires_at
+    with pytest.raises(CampaignFailure) as denied:
+        usage.reserve(MODEL, "generateContent", now + 2, None, input_tokens=200, budget=budget)
+    assert denied.value.reason == "spend_expired"

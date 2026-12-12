@@ -3,12 +3,15 @@
 import json
 import os
 from contextlib import closing
+from dataclasses import dataclass
 from datetime import datetime
+from math import isfinite
 from pathlib import Path
 
 from .development_quota import CONFIG_FILE
 from .egress import CampaignFailure
 from .hosted import MAX_OUTPUT_TOKENS
+from .ingest import digest
 
 WINDOW = "eka-portfolio-2026-12-11"
 START = datetime.fromisoformat("2026-12-11T10:44:00-08:00").timestamp()
@@ -19,6 +22,9 @@ CAP_NANO_USD = 5_000_000_000
 INPUT_RATE = 10_000
 OUTPUT_RATE = 20_000
 MAX_MODEL_OUTPUT = 65_536
+SCALE_CAP_NANO_USD = 10_000_000_000
+# Planning floors with a 2x margin. Activation also requires a current tariff record.
+CAMPAIGN_RATE_FLOORS = (300, 500, 3000)
 MODELS = {
     "gemini-embedding-001": (None, 3000, 1_000_000),
     "gemini-3.1-flash-lite": (150_000, 4000, 4_000_000),
@@ -44,7 +50,71 @@ CREATE TABLE IF NOT EXISTS development_spend (
     reported_input INTEGER,
     reported_output INTEGER
 );
+CREATE TABLE IF NOT EXISTS development_spend_rates (
+    attempt_id INTEGER PRIMARY KEY REFERENCES development_spend(attempt_id),
+    input_rate INTEGER NOT NULL,
+    output_rate INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS development_spend_approval (
+    reference TEXT PRIMARY KEY,
+    binding TEXT NOT NULL
+);
 """
+
+
+@dataclass(frozen=True)
+class CampaignBudget:
+    """Model-specific reservation ceilings bound to a separately activated grant."""
+
+    reference: str
+    starts_at: float
+    expires_at: float
+    cap: int
+    embedding_input_rate: int
+    generation_input_rate: int
+    generation_output_rate: int
+    tariff_record: str
+
+    def __post_init__(self):
+        if (
+            not self.reference
+            or not self.tariff_record
+            or not all(isfinite(value) for value in (self.starts_at, self.expires_at))
+            or not START <= self.starts_at < self.expires_at
+            or type(self.cap) is not int
+            or not 0 < self.cap <= SCALE_CAP_NANO_USD
+            or any(
+                type(rate) is not int or not minimum <= rate <= maximum
+                for rate, minimum, maximum in zip(
+                    (
+                        self.embedding_input_rate,
+                        self.generation_input_rate,
+                        self.generation_output_rate,
+                    ),
+                    CAMPAIGN_RATE_FLOORS,
+                    (INPUT_RATE, INPUT_RATE, OUTPUT_RATE),
+                    strict=True,
+                )
+            )
+        ):
+            raise ValueError("Invalid proposed spending policy")
+
+    @property
+    def binding(self):
+        return digest(vars(self))
+
+    def rates(self, model, method):
+        if model == "gemini-embedding-001" and method == "embedContent":
+            return self.embedding_input_rate, 0
+        if model == "gemini-3.1-flash-lite" and method == "generateContent":
+            return self.generation_input_rate, self.generation_output_rate
+        raise CampaignFailure("spend_policy")
+
+    def confirm(self, db):
+        if db.execute(
+            "SELECT binding FROM development_spend_approval WHERE reference=?", (self.reference,)
+        ).fetchone() != (self.binding,):
+            raise CampaignFailure("spend_policy")
 
 
 def active(db):
@@ -54,17 +124,21 @@ def active(db):
     return row is not None
 
 
-def check_time(now, *, authorized_end=None):
+def check_time(now, *, authorized_end=None, budget=None):
     end = END if authorized_end is None else authorized_end
-    if not START <= now < end:
+    start = START
+    if budget is not None:
+        start = budget.starts_at
+        end = budget.expires_at if authorized_end is None else min(end, budget.expires_at)
+    if not start <= now < end:
         raise CampaignFailure("spend_expired")
     return end - now
 
 
-def planned_reservation(db, model, method, input_tokens, now, *, authorized_end=None):
+def planned_reservation(db, model, method, input_tokens, now, *, authorized_end=None, budget=None):
     if not active(db):
         return None
-    check_time(now, authorized_end=authorized_end)
+    check_time(now, authorized_end=authorized_end, budget=budget)
     if model not in MODELS or method not in ("metadata", "generateContent", "embedContent"):
         raise CampaignFailure("spend_policy")
     if db.execute(
@@ -73,6 +147,10 @@ def planned_reservation(db, model, method, input_tokens, now, *, authorized_end=
         (START,),
     ).fetchone():
         raise CampaignFailure("spend_unreconciled")
+    rates, cap = (INPUT_RATE, OUTPUT_RATE), CAP_NANO_USD
+    if budget is not None:
+        budget.confirm(db)
+        rates, cap = budget.rates(model, method), budget.cap
     output = 0
     if method == "generateContent":
         row = db.execute(
@@ -83,26 +161,29 @@ def planned_reservation(db, model, method, input_tokens, now, *, authorized_end=
         # Reserve the entire model output limit for possible thinking plus the
         # requested visible maximum. Do not infer a ceiling from MINIMAL.
         output = row[0] + MAX_OUTPUT_TOKENS
-    reserved = cost(input_tokens, output)
+    reserved = cost(input_tokens, output, rates=rates)
     used = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
-    if used + reserved > CAP_NANO_USD:
+    if used + reserved > cap:
         raise CampaignFailure("spend_limit")
     return input_tokens, output, reserved, reserved
 
 
-def cost(inputs, outputs):
-    return inputs * INPUT_RATE + outputs * OUTPUT_RATE
+def cost(inputs, outputs, *, rates=None):
+    input_rate, output_rate = (INPUT_RATE, OUTPUT_RATE) if rates is None else rates
+    return inputs * input_rate + outputs * output_rate
 
 
 def settle(db, attempt, reported):
     row = db.execute(
-        "SELECT input_limit,output_limit,reserved FROM development_spend WHERE attempt_id=?",
+        """SELECT input_limit, output_limit, reserved, input_rate, output_rate
+           FROM development_spend LEFT JOIN development_spend_rates USING(attempt_id)
+           WHERE attempt_id=? AND reported_input IS NULL""",
         (attempt,),
     ).fetchone()
     if row is None or reported is None:
         return
     inputs, outputs = reported
-    estimate = cost(inputs, outputs)
+    estimate = cost(inputs, outputs, rates=tuple(row[3:]) if row[3] is not None else None)
     # An unexpected count keeps the original hold and stops future reservations.
     exceeds = inputs > row[0] or outputs > row[1]
     db.execute(

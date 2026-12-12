@@ -54,12 +54,16 @@ def generate_passages(request, rows, *, exact_identifiers=False):
     }
 
 
-def verify_selected_passages(request, rows, draft):
+def verify_selected_passages(request, rows, draft, *, exact_identifiers=False):
     """Keep an exact provider citation only if its cited set covers the question."""
     if not draft["claims"]:
         return draft
     cited = {key for claim in draft["claims"] for key in claim["evidence_ids"]}
-    supported = select(request.question, [row for row in rows if row["evidence_id"] in cited])
+    supported = select(
+        request.question,
+        [row for row in rows if row["evidence_id"] in cited],
+        exact_identifiers=exact_identifiers,
+    )
     if not supported or {row["evidence_id"] for row in supported} != cited:
         return {**draft, "claims": [], "abstention_reason": "unverified_grounding"}
     return draft

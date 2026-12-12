@@ -163,6 +163,23 @@ class PortfolioR2Runtime:
         self.grant = grant
         self.usage = transport.usage
         self._scope = ContextVar("portfolio_r2_scope", default=None)
+        self.configure_scope(catalog)
+        self.transport = transport
+        if (
+            transport.model != GENERATION_MODEL
+            or transport.embedding_profile != PROFILE
+            or transport.allow_document_embeddings
+        ):
+            raise ValueError("R2 requires the reviewed query-only provider configuration")
+        transport.require_paid = True
+        transport.authorized_end = grant.expires_at
+        transport.record_attempt = self.record_attempt
+        transport.validate_dispatch = self.validate_dispatch
+        transport.safety_settings = SAFETY_SETTINGS
+        self.embedding = GeminiEmbedding(transport, self, PROFILE)
+        self.generation = GeminiGeneration(transport, self, INSTRUCTION, GENERATION_MODEL)
+
+    def configure_scope(self, catalog):
         document_ids = {doc["document_id"] for doc in catalog.corpus}
         topics = [topic for topic in TOPICS if topic[0] in document_ids]
         self._topics = tuple(re.compile(pattern) for _, _, pattern in topics)
@@ -183,20 +200,6 @@ class PortfolioR2Runtime:
             }
             for scenario in catalog.scenarios
         )
-        self.transport = transport
-        if (
-            transport.model != GENERATION_MODEL
-            or transport.embedding_profile != PROFILE
-            or transport.allow_document_embeddings
-        ):
-            raise ValueError("R2 requires the reviewed query-only provider configuration")
-        transport.require_paid = True
-        transport.authorized_end = grant.expires_at
-        transport.record_attempt = self.record_attempt
-        transport.validate_dispatch = self.validate_dispatch
-        transport.safety_settings = SAFETY_SETTINGS
-        self.embedding = GeminiEmbedding(transport, self, PROFILE)
-        self.generation = GeminiGeneration(transport, self, INSTRUCTION, GENERATION_MODEL)
 
     @classmethod
     def approved_configuration(cls):
@@ -294,19 +297,22 @@ class PortfolioR2Runtime:
             (attempt, self.grant.reference, self.grant.subject),
         )
 
+    def in_scope(self, question):
+        clauses = [
+            item.strip() for item in _SEPARATE_REQUEST.split(normalized(question)) if item.strip()
+        ]
+        return question in self._guided_questions or (
+            clauses
+            and all(any(topic.search(clause) for topic in self._topics) for clause in clauses)
+        )
+
     @contextmanager
     def browser_query(self, account, question, firmware, consent, build, store, deadline):
         if account != PRINCIPAL or consent != [self.disclosure] or firmware is not None:
             raise CampaignFailure("forbidden")
         if not _safe_text(question, MAX_QUESTION):
             raise CampaignFailure("unsafe_input")
-        clauses = [
-            item.strip() for item in _SEPARATE_REQUEST.split(normalized(question)) if item.strip()
-        ]
-        if question not in self._guided_questions and not (
-            clauses
-            and all(any(topic.search(clause) for topic in self._topics) for clause in clauses)
-        ):
+        if not self.in_scope(question):
             raise CampaignFailure("outside_scope")
 
         def guard():
@@ -357,18 +363,22 @@ class PortfolioR2Runtime:
             or not all(_safe_text(item.excerpt, 1200) for item in evidence)
         ):
             raise CampaignFailure("forbidden")
-        case = Case("r2", "runtime", PRINCIPAL, scope.question, None)
-        reviewed = self.campaign.allowed_context(case, scope.build)
         rows = scope.store.revalidate(
             PRINCIPAL, scope.build, tuple(item.evidence_id for item in evidence)
         )
         if any(
-            not evidence_is_safe(row)
-            or reviewed.get(item) != row["document_id"]
-            or item.excerpt != row["excerpt"]
+            not evidence_is_safe(row) or item.excerpt != row["excerpt"]
             for item, row in zip(evidence, rows, strict=True)
-        ):
+        ) or not self.reviewed_evidence(scope, evidence, rows):
             raise CampaignFailure("forbidden")
+
+    def reviewed_evidence(self, scope, evidence, rows):
+        case = Case("r2", "runtime", PRINCIPAL, scope.question, None)
+        reviewed = self.campaign.allowed_context(case, scope.build)
+        return all(
+            reviewed.get(item) == row["document_id"]
+            for item, row in zip(evidence, rows, strict=True)
+        )
 
     def validate_dispatch(self, request, url, encoded):
         schema = None

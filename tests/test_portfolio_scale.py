@@ -234,3 +234,51 @@ def test_inventory_checks_pin_and_emits_only_safe_metadata(tmp_path, monkeypatch
     train.write_bytes(blob + b" ")
     with pytest.raises(ValueError, match="integrity"):
         source_inventory.inventory(tree, train)
+
+
+def test_official_wix_queue_preserves_provenance_and_withholds_source_bodies(tmp_path, monkeypatch):
+    clean = (
+        "Review the DNS record type and wait for the resolver to use the updated configuration. "
+        * 3
+    )
+    article = {
+        "id": "public-document-1",
+        "url": "https://support.wix.com/en/article/verify-dns-settings",
+        "contents": clean,
+        "article_type": "article",
+    }
+    rows = [
+        article,
+        {
+            **article,
+            "id": "public-document-2",
+            "url": "https://support.wix.com/en/article/check-dns-settings",
+        },
+        {
+            **article,
+            "id": "public-document-3",
+            "url": "https://support.wix.com/en/article/backup-dns-settings",
+            "contents": clean + "Patient identifier: ZZ-119084",
+        },
+    ]
+    snapshot = ("\n".join(json.dumps(row) for row in rows) + "\n").encode()
+    fixture = tmp_path / "wix.jsonl"
+    fixture.write_bytes(snapshot)
+    monkeypatch.setattr(source_inventory, "WIX_UPSTREAM_BYTES", len(snapshot))
+    monkeypatch.setattr(
+        source_inventory, "WIX_UPSTREAM_SHA256", hashlib.sha256(snapshot).hexdigest()
+    )
+    mirror = [
+        {
+            "source_id": "verify-dns-settings.md",
+            "snapshot_hashes": [source_inventory.object_sha("blob", clean.encode())],
+        }
+    ]
+    selected, excluded = source_inventory.official_wix_candidates(fixture, mirror)
+    assert excluded == {"duplicate": 1, "length_or_screen": 1}
+    assert len(selected) == 1 and selected[0]["mirror_body_match"]
+    assert selected[0]["upstream_id"] == "public-document-1"
+    assert clean not in json.dumps(selected)
+    fixture.write_bytes(snapshot.replace(b"configuration", b"documentation"))
+    with pytest.raises(ValueError, match="integrity"):
+        source_inventory.official_wix_candidates(fixture, mirror)

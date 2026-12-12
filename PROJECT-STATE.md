@@ -1342,3 +1342,33 @@ intact. A new grant must bind the exact rights-cleared packet, paid
 processing scope, quotas, expiry and funded ceiling before the expanded
 live pass. Cloud execution and comprehensive owner acceptance remain
 gated on that pass.
+
+### Official source and private scale checkpoint
+
+The newly approved Hugging Face metadata route verified WixQA MIT and
+NVIDIA Apache 2.0 dataset cards at pinned official revisions. The
+published NVIDIA training blob matches the pinned mirror exactly. The
+Wix knowledge-base LFS object has a pinned hash, and its download still
+requires the scoped Hugging Face CDN approval. IBM underlying document
+rights and independent Gemini pricing need the pending official-source
+checks. No new dataset bodies were ingested into the candidate.
+
+The private scale profile now has exact packet review, protected
+indexing/engineering/owner quotas, Gemini hybrid retrieval and source
+links. It preserves the existing R3 screen, authorization and exact
+transport checks. New quote-specific reservations are atomic in the
+shared ledger and retain historical per-attempt costs and unresolved
+holds. The campaign ceiling is $10 cumulative when the exact packet
+and verified terms receive a new grant. The published code has no
+active scale allowance. Actual live inference, independent real-corpus
+evaluation and the guided owner session remain pending.
+[Source evidence and exact continuation steps](docs/PORTFOLIO-SCALE.md)
+
+The checkpoint passed 178 focused Python regressions, lock and Ruff
+checks, and Chromium checks for the reviewed local release, recorded
+preview and R3 recording transport. The scale recording test builds
+and reuses the semantic index, exercises both customer scenarios, and
+verifies exact citations, abstention, local denial before reservation,
+separate owner quota and revocation. The production ledger remained
+at 117 paid attempts, with $1.99600 accounted and $1.58416 held. This
+checkpoint made zero Gemini calls.

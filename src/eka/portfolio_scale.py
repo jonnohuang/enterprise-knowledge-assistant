@@ -8,7 +8,6 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 from secrets import token_urlsafe
-from shutil import copyfile
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
@@ -30,10 +29,23 @@ from .portfolio_demo import CORPUS, PortfolioGuide, generate_passages
 from .portfolio_hosted import PROFILE
 from .retrieval import RetrievalStrategy, VectorStore
 from .safety import screen
-from .source_inventory import SLUG, TECH, TECH_COMMIT, TECHNOTE, WIX, WIX_COMMIT
+from .source_inventory import (
+    SLUG,
+    TECH,
+    TECH_COMMIT,
+    TECH_UPSTREAM,
+    TECHNOTE,
+    WIX,
+    WIX_COMMIT,
+    WIX_UPSTREAM,
+)
 from .sufficiency import terms
 
-DATASETS = {WIX: WIX_COMMIT, TECH: TECH_COMMIT, "synthetic": "scale-fixture-v1"}
+DATASETS = {
+    WIX: (WIX_COMMIT, WIX_UPSTREAM),
+    TECH: (TECH_COMMIT, TECH_UPSTREAM),
+    "synthetic": ("scale-fixture-v1",),
+}
 ROLE = "aster-operator"
 STRATEGY = RetrievalStrategy.SPARSE
 BOUNDARY = {"documents": 1000, "question_chars": 1000}
@@ -59,6 +71,29 @@ _FIELDS = {
 _HEX = re.compile(r"[0-9a-f]{64}\Z")
 _SOURCE_HASH = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
 _CHAT = re.compile(r"(?im)^\s*(?:user|assistant|customer|agent)\s*:")
+_WIX_NOTICE = """WixQA knowledge-base corpus by Wix.com AI Research.
+https://huggingface.co/datasets/Wix/WixQA
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
 
 
 def _sha(text):
@@ -110,9 +145,11 @@ def _source_link(row):
 def _validate_record(row):
     if (
         type(row) is not dict
-        or row.keys() != _FIELDS
+        or not _FIELDS <= row.keys() <= _FIELDS | {"upstream_id"}
         or row["dataset"] not in DATASETS
-        or row["revision"] != DATASETS[row["dataset"]]
+        or row["revision"] not in DATASETS[row["dataset"]]
+        or (row["revision"] == WIX_UPSTREAM and not _label(row.get("upstream_id")))
+        or ("upstream_id" in row and not _label(row["upstream_id"]))
         or not is_slug(row["document_id"])
         or not markdown_path(row["path"])
         or any(not _label(row[key]) for key in ("title", "product", "rights", "source_id"))
@@ -284,6 +321,11 @@ class ScaleRelease:
                         DocumentEmbeddingInput(chunk["chunk_id"], visibility, chunk["text"])
                     )
             self.inputs = frozenset(documents)
+        self.outbound_inputs = frozenset(
+            item
+            for item in documents
+            if self.by_id[self.chunk_documents[item.chunk_id]]["provider_review"] is not None
+        )
 
     def verify_index(self, store, embedding):
         from .retrieval import IndexUnavailable
@@ -296,15 +338,19 @@ class ScaleRelease:
     def generate(self, request, rows):
         return generate_passages(request, rows, exact_identifiers=True)
 
-    def embedding_plan(self):
-        reviewed = sorted(
-            (
-                item
-                for item in self.inputs
-                if self.by_id[self.chunk_documents[item.chunk_id]]["provider_review"] is not None
-            ),
-            key=lambda item: item.chunk_id,
+    def source_notices(self):
+        base = (CORPUS / "data-notices.txt").read_text(encoding="utf-8")
+        if any(row["revision"] == WIX_UPSTREAM for row in self.records):
+            base += "\n\n" + _WIX_NOTICE
+        sources = "\n".join(
+            f"{row['document_id']} — {row['representation']} — {row['source_url']}"
+            for row in self.records
+            if row["dataset"] != "synthetic"
         )
+        return f"{base}\n\nSources in this reviewed release\n{sources}\n"
+
+    def embedding_plan(self):
+        reviewed = sorted(self.outbound_inputs, key=lambda item: item.chunk_id)
         tokens = 0
         for item in reviewed:
             _, payload = _request_payload(
@@ -427,7 +473,7 @@ def build_release(review, source, output, *, reuse=None):
                     previous.verify_index(prior, embedding)
                     store.build_index(embedding, expected_generation=generation, reuse_from=prior)
             release.verify_index(store, embedding)
-        copyfile(CORPUS / "data-notices.txt", staging / "data-notices.txt")
+        (staging / "data-notices.txt").write_text(release.source_notices(), encoding="utf-8")
         staging.rename(output)
     return ScaleRelease(output).embedding_plan()
 
