@@ -421,7 +421,9 @@ def _validated_draft(raw, excerpts):
             "conflicting_evidence" if outcome == "conflict" else "insufficient_evidence",
             None,
         )
-    if outcome != "answered" or not 1 <= len(drafts) <= 5 or message:
+    # Gemini may populate the clarification field even for an answer. Only
+    # claim text can reach the answer, and every claim still needs exact support.
+    if outcome != "answered" or not 1 <= len(drafts) <= 5:
         return (), "unverified_grounding", None
     claims = []
     for claim in drafts:

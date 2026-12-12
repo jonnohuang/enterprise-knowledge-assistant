@@ -189,7 +189,7 @@ def test_recorded_synthesis_routes_once_and_keeps_exact_support(browser):
             assert wire["generationConfig"]["thinkingConfig"]["thinkingLevel"] == "MINIMAL"
             return {
                 "outcome": "answered",
-                "message": "",
+                "message": "A supporting note that belongs outside the answer.",
                 "claims": [
                     {
                         "text": SYNTHESIS,
@@ -209,6 +209,7 @@ def test_recorded_synthesis_routes_once_and_keeps_exact_support(browser):
     request = browser(recording)
     _, answer = request("/demo/query", question="Vacation")
     assert answer["claims"][0]["text"] == SYNTHESIS
+    assert answer["message"] is None
     assert answer["answer_details"]["execution"] == "simulated"
     assert answer["answer_details"]["generation_model"] is None
     assert len(calls) == 1
