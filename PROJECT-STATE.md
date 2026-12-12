@@ -1568,3 +1568,8 @@ through December 15 at 12:59:13 p.m. Pacific, subject to the written grant
 conditions and independent Cloud Chat review.
 [Engineering handoff](docs/CORRECTIVE-WIX-LIVE-R1.md) ·
 [Redacted evidence](evaluation/corrective/wix-live-engineering-r1.json)
+
+The first Readiness run on the published handoff exposed a Windows Chrome
+startup file lock in the standalone replay test. The browser harness now
+waits through that transient lock within its existing deadline. The verified
+Wix executable, captured live results and container inputs are unchanged.

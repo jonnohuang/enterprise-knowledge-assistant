@@ -75,7 +75,15 @@ try {
   ], { stdio: "ignore", env: { ...process.env, GEMINI_API_KEY: "" } });
   const chromeFailure = new Promise((_, reject) => chrome.once("error", reject));
   const devtoolsFile = await Promise.race([
-    until(() => readFile(join(profile, "DevToolsActivePort"), "utf8")),
+    until(async () => {
+      try {
+        return await readFile(join(profile, "DevToolsActivePort"), "utf8");
+      } catch (error) {
+        // Chrome can briefly hold an exclusive lock while writing this file.
+        if (process.platform === "win32" && error.code === "EBUSY") return null;
+        throw error;
+      }
+    }),
     chromeFailure,
   ]);
   const [browserPort] = devtoolsFile.split("\n");
