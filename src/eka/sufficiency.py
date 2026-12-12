@@ -8,6 +8,10 @@ _ALIASES = (
     (r"\bpoint(?:ed|ing|s)?\b", "pointing"),
     (r"\bold site\b|\bformer site\b|\bprevious (?:site|website)\b|\bold page\b", "oldsite"),
     (r"\b(?:manag\w+|controls?|hosts?|hosting) (?:my |the |your |its |our )?dns\b", "manage dns"),
+    (
+        r"\b(?:company|provider) (?:i|we|you) (?:bought|registered) (?:the|my|our|your) domain (?:from|with)\b",
+        "registrar",
+    ),
     (r"\b(?:stored|located|move[ds]?)\b", "location"),
     (r"\b(?:indexing|indexed|index|text-index)\b", "index"),
     (r"\b(?:hyphenated|hyphens?|dashes?)\b", "hyphen"),
@@ -39,6 +43,7 @@ _ANCHORS = frozenset(
 _RELATIONS = {
     "guarantee": r"\bguarantee\b",
     "management": r"\b(?:manag\w*|responsib\w*|administer\w*)\b",
+    "registration": r"\b(?:regist(?:ered|ration)|registrar)\b",
     "timing": r"\b(?:after|before|during|until|within|hours?|minutes?|days?|wait)\b",
     "cost": r"\b(?:cost|pric\w*|fee|free|charg\w*)\b",
     "restore": r"\b(?:restor\w*|recover\w*|re-enabl\w*|reinstat\w*)\b",
@@ -48,7 +53,7 @@ _RELATIONS = {
     "provide": r"\bprovide\b",
 }
 _SPLIT = re.compile(
-    r"(?:\band\s+(?=(?:how|when|who|where|why|what|escape|verify|search|identify|configure|enable|disable|restore|reset|remove|delete)\b)|\binstead of\b|\bversus\b|\bvs\.?\s+|(?<=\?)\s+)"
+    r"(?:\band\s+(?=(?:how|when|who|where|why|what|does|will|escape|verify|search|identify|configure|enable|disable|restore|reset|remove|delete)\b)|\binstead of\b|\bversus\b|\bvs\.?\s+|(?<=\?)\s+)"
 )
 
 
@@ -85,6 +90,10 @@ def requirements(question):
                 name
                 for name, trigger in (
                     ("guarantee", r"\bguarantee\b"),
+                    (
+                        "registration",
+                        r"\b(?:registrar|domain registration)\b.*\b(?:change|stay|remain)\b|\b(?:keep|change|switch)\b.*\bregistrar\b",
+                    ),
                     (
                         "management",
                         r"\b(?:who|which (?:company|organization|provider))\b.*\bmanage\b",

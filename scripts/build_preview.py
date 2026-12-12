@@ -126,7 +126,10 @@ def standalone_html():
             '<link rel="stylesheet" href="/ui.css">\n  <script src="/ui.js" defer></script>',
             f'<meta http-equiv="Content-Security-Policy" content="{csp}">\n  <style>{css}</style>',
         )
-        .replace('href="data-notices.txt"', 'href="#source-terms"')
+        .replace(
+            'href="data-notices.txt" target="_blank" rel="noopener noreferrer"',
+            'href="#source-terms"',
+        )
         .replace(
             "  </main>",
             '    <details id="source-terms"><summary>Source terms and attribution</summary>'

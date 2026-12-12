@@ -1,9 +1,11 @@
 """Owner-authenticated, free-form Gemini portfolio runtime."""
 
 import json
+import re
 from contextlib import closing, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from math import isfinite
 from os import getenv
 from pathlib import Path
@@ -13,6 +15,7 @@ from . import development_spend as spend
 from .campaign import Case
 from .controlled_inference import _NATIVE_SAFETY, DISCLOSURE
 from .development import DevelopmentTransport, DevelopmentUsage, selection_schema
+from .development_quota import PACIFIC
 from .egress import CampaignFailure, _safe_text, dispatch_guard
 from .gemini_http import _ENDPOINT, _request_payload
 from .hosted import (
@@ -25,10 +28,46 @@ from .hosted import (
 )
 from .ingest import digest
 from .portfolio_hosted import INSTRUCTION, PRINCIPAL, PROFILE, PortfolioCatalog
-from .sufficiency import terms
+from .sufficiency import normalized
 
 CONSENT_HEADER = "x-eka-inference-consent"
 MAX_QUESTION = 1000
+ATTEMPTS_PER_QUESTION = 2
+TOPICS = (
+    (
+        "wix-nameservers",
+        "DNS hosting and registration with Wix name servers",
+        r"\bnameserver\b|\bdomain registration\b|\bdomain.{0,32}\bregistrar\b|\b(?:my|current|existing) registrar\b",
+    ),
+    (
+        "wix-pointing",
+        "DNS records for Wix pointing",
+        r"\b(?:pointing|cname|dns host|manage dns|dns provider|dns records?|dns zone|zone file|authoritative dns)\b",
+    ),
+    (
+        "wix-propagation",
+        "DNS propagation and certificate timing",
+        r"\bdns.{0,45}\b(?:propagation|delay|availability)\b|\b(?:propagation|oldsite|old website)\b|\b(?:wix|certificate).{0,55}\b(?:certificate|https|ssl|issue|wait)\b",
+    ),
+    (
+        "tech-atlas-index",
+        "Find a document that failed Atlas indexing",
+        r"\b(?:atlas|document|record|failure)\b.{0,55}\bindex\b|\bindex\b.{0,55}\b(?:failure|document|record|atlas|job)\b|\b(?:ctx_user_index_errors|err_textkey|documentlibrary)\b",
+    ),
+    (
+        "tech-atlas-search",
+        "Search for a literal hyphen in Atlas",
+        r"\b(?:atlas|search|literal|identifier)\b.{0,55}\bhyphen\b|\bhyphen\b.{0,55}\b(?:atlas|search|term|identifier)\b",
+    ),
+    (
+        "tech-mysql-monitor",
+        "Missing IBM MySQL monitoring attributes",
+        r"\bmysql\b.{0,55}\b(?:monitor\w*|agent|attributes?)\b|\b(?:monitor\w*|agent|attributes?)\b.{0,55}\bmysql\b",
+    ),
+)
+_SEPARATE_REQUEST = re.compile(
+    r"(?<=[?!])\s+|[\r\n]+|\band\s+(?=(?:also\s+)?(?:tell|write|explain|calculate|summari[sz]e|what is|where is)\b)"
+)
 SAFETY_SETTINGS = tuple(
     {"category": category, "threshold": "BLOCK_MEDIUM_AND_ABOVE"} for category in _NATIVE_SAFETY
 )
@@ -109,8 +148,25 @@ class PortfolioR2Runtime:
         self.grant = grant
         self.usage = transport.usage
         self._scope = ContextVar("portfolio_r2_scope", default=None)
-        self._topics = tuple(terms(chunk.text) for chunk in catalog.documents) + tuple(
-            terms(case.question) for case in catalog.approvals
+        document_ids = {doc["document_id"] for doc in catalog.corpus}
+        topics = [topic for topic in TOPICS if topic[0] in document_ids]
+        self._topics = tuple(re.compile(pattern) for _, _, pattern in topics)
+        self._guided_questions = {case.question for case in catalog.approvals}
+        self.scenarios = tuple(
+            {
+                **scenario,
+                "description": (
+                    "A registrar maintains domain registration. A DNS host manages the DNS records."
+                    if scenario["id"] == "customer-support"
+                    else "Ask about the reviewed Atlas and MySQL support notes."
+                ),
+                "topics": [
+                    label
+                    for key, label, _ in topics
+                    if key.startswith("wix-" if scenario["id"] == "customer-support" else "tech-")
+                ],
+            }
+            for scenario in catalog.scenarios
         )
         self.transport = transport
         if (
@@ -184,17 +240,36 @@ class PortfolioR2Runtime:
                 (self.grant.reference, self.grant.binding),
             )
 
-    def record_attempt(self, db, attempt, day):
-        """Run within the transaction that adds the paid reservation."""
-        self._check_grant(db)
+    def _remaining(self, db, day):
         count, per_user = db.execute(
             """SELECT count(*), count(CASE WHEN r.subject=? THEN 1 END)
                FROM portfolio_r2_attempt r JOIN development_attempt a ON a.id=r.attempt_id
                WHERE r.reference=? AND a.day=?""",
             (self.grant.subject, self.grant.reference, day),
         ).fetchone()
-        if count >= self.grant.daily_attempts or per_user >= self.grant.per_user_attempts:
-            raise CampaignFailure("quota")
+        return max(
+            0, min(self.grant.daily_attempts - count, self.grant.per_user_attempts - per_user)
+        )
+
+    def usage_summary(self):
+        now = datetime.fromtimestamp(time(), PACIFIC)
+        reset = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        expiry = datetime.fromtimestamp(self.grant.expires_at, PACIFIC)
+        with closing(self.usage.connect()) as db:
+            self._check_grant(db)
+            remaining = self._remaining(db, now.date().isoformat())
+        return {
+            "remaining": remaining,
+            "typical_attempts": ATTEMPTS_PER_QUESTION,
+            "reset_at": reset.isoformat() if reset < expiry else None,
+            "expires_at": expiry.isoformat(),
+        }
+
+    def record_attempt(self, db, attempt, day):
+        """Run within the transaction that adds the paid reservation."""
+        self._check_grant(db)
+        if not self._remaining(db, day):
+            raise CampaignFailure("r2_quota")
         db.execute(
             "INSERT INTO portfolio_r2_attempt VALUES (?,?,?)",
             (attempt, self.grant.reference, self.grant.subject),
@@ -206,8 +281,13 @@ class PortfolioR2Runtime:
             raise CampaignFailure("forbidden")
         if not _safe_text(question, MAX_QUESTION):
             raise CampaignFailure("unsafe_input")
-        question_terms = terms(question)
-        if not any(len(question_terms & topic) >= 2 for topic in self._topics):
+        clauses = [
+            item.strip() for item in _SEPARATE_REQUEST.split(normalized(question)) if item.strip()
+        ]
+        if question not in self._guided_questions and not (
+            clauses
+            and all(any(topic.search(clause) for topic in self._topics) for clause in clauses)
+        ):
             raise CampaignFailure("outside_scope")
 
         def guard():
@@ -217,6 +297,8 @@ class PortfolioR2Runtime:
 
         with self.transport.single_flight():
             guard()
+            if self.usage_summary()["remaining"] < ATTEMPTS_PER_QUESTION:
+                raise CampaignFailure("r2_quota")
             time_token = provider_deadline.set(
                 min(
                     deadline,

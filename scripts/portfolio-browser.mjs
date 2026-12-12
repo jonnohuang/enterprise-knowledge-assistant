@@ -13,7 +13,10 @@ export async function checkPortfolio({ call, evaluate, until, replay }) {
   assert.equal(await evaluate('document.querySelector("#manual-access").hidden'), true);
 
   const guide = index => `document.querySelectorAll("#guided-questions button")[${index}]`;
-  const choose = index => evaluate(`${guide(index)}.click()`);
+  const choose = async index => {
+    await evaluate(`${guide(index)}.click()`);
+    if (!replay) await evaluate('document.querySelector("#ask").click()');
+  };
   const outcome = () => until(() => evaluate(`(() => {
     if (document.querySelector("#ask").disabled) return null;
     if (document.querySelector("#result").dataset.state !== "idle") {
@@ -52,6 +55,12 @@ export async function checkPortfolio({ call, evaluate, until, replay }) {
   await call("Input.dispatchKeyEvent", { ...space, type: "keyDown", text: " " });
   await call("Input.dispatchKeyEvent", { ...space, type: "keyUp" });
   assert.match(await evaluate('document.querySelector("#question").value'), /Wix name servers/);
+  if (!replay) {
+    assert.equal(await evaluate('document.querySelector("#result").dataset.state'), "idle");
+    assert.equal(await evaluate('document.activeElement.id'), "question");
+    assert.equal(await evaluate('document.querySelector("#data-notices").target'), "_blank");
+    await evaluate('document.querySelector("#ask").click()');
+  }
   assert.equal(await outcome(), "Answer");
   assert.equal(await evaluate('document.querySelectorAll("#result a").length'), 2);
   assert.equal(await evaluate('document.activeElement.id'), "result");

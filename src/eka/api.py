@@ -174,12 +174,12 @@ class DemoConfig:
         )
 
 
-def error_response(request, status, headers=None, *, message=None):
-    code, default_message = ERRORS[status]
+def error_response(request, status, headers=None, *, message=None, code=None):
+    default_code, default_message = ERRORS[status]
     return JSONResponse(
         {
             "request_id": request.state.request_id,
-            "error": {"code": code, "message": message or default_message},
+            "error": {"code": code or default_code, "message": message or default_message},
         },
         status_code=status,
         headers=headers,
@@ -209,7 +209,7 @@ def service_errors():
     try:
         yield
     except CampaignFailure as exc:
-        if exc.reason in {"unsafe_input", "outside_scope"}:
+        if exc.reason in {"unsafe_input", "outside_scope", "r2_quota"}:
             raise
         status = {
             "forbidden": 403,
@@ -489,6 +489,7 @@ def create_app(
                 request,
                 403,
                 message="Use a technical support question without personal, confidential or credential information.",
+                code="unsafe_input" if r2 else None,
             )
         related = []
         try:
@@ -496,12 +497,19 @@ def create_app(
         except CampaignFailure as exc:
             messages = {
                 "unsafe_input": "Use a technical support question without personal, confidential or credential information.",
-                "outside_scope": "Ask about the Wix or IBM support topics shown in this desk.",
+                "outside_scope": "This question is outside the reviewed support topics. Try a topic shown under Guided questions.",
+                "r2_quota": "Fewer than two live provider attempts remain. Check the reset and grant expiry shown in Live usage.",
             }
             if exc.reason not in messages:
                 raise
-            event("input_safety", outcome="blocked")
-            return error_response(request, 403, message=messages[exc.reason])
+            if exc.reason == "unsafe_input":
+                event("input_safety", outcome="blocked")
+            return error_response(
+                request,
+                429 if exc.reason == "r2_quota" else 403,
+                message=messages[exc.reason],
+                code=exc.reason,
+            )
 
     def evaluate_query(request, account, body, related):
         with service_errors(), VectorStore(config.database, read_only=True) as store:
@@ -658,17 +666,47 @@ def create_app(
             return read_evidence(account, evidence_id)
 
     if cloud_host is not None or r2:
+        private_sessions = DemoSessions(config.principal_id, offline=False) if r2 else None
 
-        def cloud_browser_principal(request: Request):
-            if r2:
-                require_browser(request)
+        def browser_bearer(request: Request):
             presented = request.headers.getlist("x-eka-access")
-            credentials = (
+            return principal(
                 HTTPAuthorizationCredentials(scheme="Bearer", credentials=presented[0])
                 if len(presented) == 1
                 else None
             )
-            return principal(credentials)
+
+        def cloud_browser_principal(request: Request):
+            if private_sessions is not None:
+                require_browser(request)
+                account = private_sessions.identity(request)
+                if account is not None and config.allow_read:
+                    return account
+            return browser_bearer(request)
+
+        if private_sessions is not None:
+
+            @app.post("/demo/access", include_in_schema=False)
+            def sign_in(request: Request):
+                require_browser(request)
+                account = browser_bearer(request)
+                with service_errors():
+                    response = JSONResponse(hosted.usage_summary())
+                response.set_cookie(
+                    COOKIE,
+                    private_sessions.issue(account),
+                    max_age=LIFETIME,
+                    httponly=True,
+                    samesite="strict",
+                    secure=request.url.scheme == "https",
+                    path="/demo",
+                )
+                return response
+
+            @app.get("/demo/usage", include_in_schema=False)
+            def live_usage(account: Annotated[str, Depends(cloud_browser_principal)]):
+                with service_errors():
+                    return hosted.usage_summary()
 
         @app.post("/demo/query", include_in_schema=False)
         def cloud_browser_query(
@@ -693,7 +731,7 @@ def create_app(
         if r2:
             return {
                 "mode": "hosted-free-form",
-                "scenarios": hosted.campaign.scenarios,
+                "scenarios": hosted.scenarios,
                 "bearer_browser": True,
                 "external_consent": DISCLOSURE,
                 "max_question": MAX_QUESTION,

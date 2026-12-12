@@ -1245,3 +1245,52 @@ evidence, and restricted evidence was indistinguishable from missing
 evidence. Historical consumer fixtures remain unchanged. Browser R2
 cannot be invoked through `/v1/query`. Delegated identity and actual
 workflow integration are deferred.
+
+## EKA 4 private R2 owner authorization
+
+Jonathan Huang issued `EAEP-2026-12-11-EKA4-PUBLIC-DATA-R2` for
+one private local acceptance session, with later EAEP reconciliation.
+The approval covers Jonathan Huang only, the existing Paid Tier 1
+project `gen-lang-client-0921835702`, and the Gemini Developer API
+using `gemini-3.1-flash-lite` and `gemini-embedding-001`. It binds
+the existing six-source packet at
+`063fbc6c440872a2b2a032f0e861a0fe4ae5f7ec524327a47d34cce70dd524f1`
+and guides or free-form public technical questions up to 1,000
+characters. Personal, confidential, employer and credential data
+are excluded. Limits are 12 provider attempts per reviewer and
+24 shared per Pacific day, under the existing cumulative $5 cap
+with historical reservations preserved. Expiry is December 12,
+2026 at 2 p.m. Pacific, or earlier revocation when acceptance
+concludes. Record this direct owner decision for later EAEP
+reconciliation. Independent product acceptance is pending.
+
+The read-only preflight verified the six provenance hashes, packet,
+existing Gemini index, existing project-specific sandbox credential
+route and the 66,048-token potential generation output reservation.
+Shared accounting at preflight was 105 paid attempts, $0.35802
+in reported-use estimates, $1.55599 held, and $1.91401 total
+accounted. Arithmetic headroom was $3.08599. The paid-project
+credential association and terms review are recorded in the
+[R1 acceptance record](docs/CUSTOMER-LIVE-ACCEPTANCE.md).
+
+GCP delivery is gated on successful local live operation and the
+owner's product acceptance. Cloud execution requires its own approval.
+
+Local Chromium completed the Wix guided answer and the independently
+worded IBM answer through paid Gemini. All four citations reopened
+exactly. The Wix downtime guarantee was withheld and the synthetic
+safety rejection added zero provider attempts. Six calls raised
+shared accounting to $1.95552, including $1.57013 in unresolved holds,
+with $3.04448 arithmetic headroom. The owner tested the Mac session and withheld acceptance. The
+completed grant was revoked and the private service was stopped.
+[Live engineering results](docs/CUSTOMER-LIVE-R2.md#local-live-engineering-smoke)
+
+The first owner review exhausted 12 R2 reviewer attempts on December 11
+Pacific time. The cumulative ledger retained 117 paid attempts and
+$1.99600 accounted, including $1.58416 in unresolved holds. The
+correction candidate adds session-based browser access, one explicit
+submission action, scoped free-form guidance, exact titled citations,
+and authenticated usage reporting. Verification uses credential-free
+transports. Owner retesting needs separate approval after the original
+daily reset. Cloud provisioning remains gated.
+[Owner findings and corrections](docs/CUSTOMER-LIVE-R2.md#owner-findings-and-corrections)

@@ -1,5 +1,10 @@
 # Private Cloud Run deployment proposal
 
+Complete local live R2 engineering verification and the owner's product
+acceptance before seeking GCP provisioning approval. The bounded local grant
+and an authenticated Cloud Run pilot require distinct approvals.
+[Local acceptance record](CUSTOMER-LIVE-R2.md)
+
 ## Scope for approval
 
 | Component | Proposed resource |

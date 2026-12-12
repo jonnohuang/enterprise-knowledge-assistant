@@ -30,9 +30,10 @@
         <p id="scenario-description"></p>
         <p id="suggested-topics" hidden></p>
         <h3>Guided questions</h3>
+        <p id="guided-hint" hidden>Choose a question to review or edit before you send it.</p>
         <ul id="guided-questions" class="guided-questions"></ul>
         <p class="dataset"><a id="dataset-link" target="_blank" rel="noopener noreferrer"></a>
-          <a id="data-notices" href="data-notices.txt">Source terms</a></p>
+          <a id="data-notices" href="data-notices.txt" target="_blank" rel="noopener noreferrer">Source terms</a></p>
       </aside>
 
       <div class="conversation">
@@ -40,6 +41,7 @@
           <div id="manual-access" hidden>
             <label for="credential">Demo access token</label>
             <input id="credential" type="password" autocomplete="off" spellcheck="false">
+            <button id="sign-in" type="button" hidden>Sign in</button>
           </div>
           <div id="sample-picker" hidden>
             <label for="sample">Sample question</label>
@@ -47,7 +49,8 @@
               <option value="">Choose an example</option>
             </select>
           </div>
-          <label for="question">Your question</label>
+          <label for="question" id="question-label">Ask your own question</label>
+          <p id="own-question-hint" class="mode-description" hidden></p>
           <textarea id="question" required maxlength="2000" rows="2"
             placeholder="Choose a guided question or type your own"></textarea>
           <p id="input-note" class="mode-description" hidden>Keep personal, confidential or credential information out of questions.</p>
@@ -67,6 +70,7 @@
               <p id="role-hint" hidden>Under Enterprise Technical Support, try the escalation question as a support agent and as an escalation lead.</p>
             </details>
           </div>
+          <p id="live-usage" class="mode-description" aria-live="polite" hidden></p>
         </form>
         <p id="status" role="status" aria-atomic="true"></p>
         <section id="result" class="card answer" aria-label="Answer" tabindex="-1">

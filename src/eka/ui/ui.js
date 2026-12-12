@@ -13,6 +13,9 @@ const sample = document.querySelector("#sample");
 const scenarios = document.querySelector("#scenarios");
 const guided = document.querySelector("#guided-questions");
 const consent = document.querySelector("#external-consent");
+const signIn = document.querySelector("#sign-in");
+const access = document.querySelector("#manual-access");
+const usage = document.querySelector("#live-usage");
 const modes = {
   offline: ["Offline demo", "Ask in your own words or try a guided example. The desk checks what the retrieved sources support."],
   replay: ["Interactive recorded demo", "Explore saved answers and citations from an offline EKA run."],
@@ -32,6 +35,9 @@ let portfolio = false;
 let mode = "offline";
 let activeRole;
 let externalDisclosure;
+let busy = true;
+let liveAccess;
+let lastSuccessful;
 
 function node(tag, text, parent) {
   const element = document.createElement(tag);
@@ -40,8 +46,20 @@ function node(tag, text, parent) {
   return element;
 }
 
-function setBusy(busy) {
-  button.disabled = busy;
+function updateAsk() {
+  button.disabled = busy || Boolean(externalDisclosure && (
+    !liveAccess || liveAccess.remaining < liveAccess.typical_attempts
+    || normalizedQuestion() === lastSuccessful
+  ));
+}
+
+function normalizedQuestion() {
+  return question.value.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function setBusy(value) {
+  busy = value;
+  updateAsk();
   role.disabled = busy;
   for (const control of document.querySelectorAll("#scenarios button, #guided-questions button")) {
     control.disabled = busy;
@@ -70,12 +88,12 @@ async function request(path, options = {}) {
   const response = await fetch(path, {
     ...options,
     cache: "no-store",
-    credentials: browserSession ? "same-origin" : "omit",
+    credentials: browserSession || externalDisclosure ? "same-origin" : "omit",
     redirect: "error",
     headers: {
       ...options.headers,
-      ...(browserSession ? { "X-EKA-Demo": "browser" } : bearerBrowser
-        ? { "X-EKA-Access": token.value, ...(externalDisclosure ? { "X-EKA-Demo": "browser" } : {}) }
+      ...(browserSession || externalDisclosure ? { "X-EKA-Demo": "browser" } : bearerBrowser
+        ? { "X-EKA-Access": token.value }
         : { Authorization: "Bearer " + token.value }),
     },
   });
@@ -87,6 +105,35 @@ async function request(path, options = {}) {
     throw Object.assign(new Error(message), { status: response.status });
   }
   return body;
+}
+
+function showUsage(data) {
+  liveAccess = data;
+  access.hidden = Boolean(data);
+  usage.hidden = !data;
+  if (data) {
+    const pacific = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Los_Angeles", month: "short", day: "numeric",
+      hour: "numeric", minute: "2-digit", timeZoneName: "short",
+    });
+    const expiry = pacific.format(new Date(data.expires_at));
+    const timing = data.reset_at
+      ? "Daily attempts reset " + pacific.format(new Date(data.reset_at)) + ". Grant expires " + expiry + "."
+      : "Grant expires " + expiry + ".";
+    const exhausted = data.remaining < data.typical_attempts;
+    usage.textContent = "Live usage: " + data.remaining + " provider attempts remaining. A question usually uses "
+      + data.typical_attempts + ". " + (exhausted ? "There are too few attempts for another question. " : "") + timing;
+  }
+  updateAsk();
+}
+
+async function refreshUsage() {
+  try {
+    showUsage(await request("/demo/usage"));
+  } catch (error) {
+    showUsage(null);
+    if (error.status !== 401) status.textContent = error.message;
+  }
 }
 
 function highlight(example) {
@@ -110,6 +157,7 @@ function renderGuide(data) {
     guided.replaceChildren();
     question.value = "";
     idleAnswer();
+    updateAsk();
     for (const example of scenario.questions) {
       const action = node("button", example.label, node("li", "", guided));
       action.type = "button";
@@ -117,7 +165,12 @@ function renderGuide(data) {
       action.addEventListener("click", () => {
         highlight(action);
         question.value = example.question;
-        form.requestSubmit();
+        if (mode === "replay") form.requestSubmit();
+        else {
+          idleAnswer();
+          updateAsk();
+          question.focus();
+        }
       });
     }
   }
@@ -130,11 +183,13 @@ function renderGuide(data) {
   }
   selectScenario(data.scenarios[0], scenarios.firstElementChild);
   document.querySelector("#guide").hidden = false;
+  document.querySelector("#guided-hint").hidden = mode === "replay";
   document.querySelector("#firmware-field").hidden = true;
   document.querySelector("#role-hint").hidden = mode !== "offline";
   if (mode === "replay") {
     question.readOnly = true;
     question.placeholder = "Choose a guided question";
+    document.querySelector("#question-label").textContent = "Selected question";
   }
   if (mode === "hosted") question.placeholder = "Choose an approved question";
   const sourceTerms = document.querySelector("#source-terms");
@@ -165,8 +220,14 @@ async function initialize() {
     if (externalDisclosure) {
       document.querySelector("#external-processing").hidden = false;
       document.querySelector('label[for="credential"]').textContent = "Private access token";
+      token.required = false;
+      signIn.hidden = false;
       consent.required = true;
       question.maxLength = data.max_question;
+      const hint = document.querySelector("#own-question-hint");
+      hint.textContent = "Use your own words about a listed topic. Name the product or task. EKA will say when the reviewed sources cannot answer.";
+      hint.hidden = false;
+      document.querySelector("#input-note").textContent = "Use a general support question. Leave out personal details, account IDs, logs and credentials.";
     }
     document.querySelector("#input-note").hidden = window.ekaPreview !== undefined;
     setMode(window.ekaPreview ? "replay" : (portfolio ? data.mode : data[0]?.mode) ?? "offline");
@@ -185,6 +246,7 @@ async function initialize() {
       });
       document.querySelector("#sample-picker").hidden = false;
     }
+    if (externalDisclosure) await refreshUsage();
     setBusy(false);
   } catch (error) {
     status.textContent = error.message;
@@ -243,6 +305,10 @@ function renderAnswer(body) {
   node("h2", "Answer", result);
   const evidence = new Map(body.evidence.map(item => [item.evidence_id, item]));
   for (const claim of body.claims) {
+    if (externalDisclosure && claim.evidence_ids.length === 1) {
+      const item = evidence.get(claim.evidence_ids[0]);
+      if (item) node("h3", item.section.at(-1) || item.title, result);
+    }
     node("p", claim.text, result);
     const links = node("ul", "", result);
     for (const id of claim.evidence_ids) {
@@ -282,7 +348,34 @@ role.addEventListener("change", async () => {
   }
 });
 
-question.addEventListener("input", () => highlight(null));
+question.addEventListener("input", () => {
+  highlight(null);
+  updateAsk();
+});
+
+signIn.addEventListener("click", async () => {
+  if (!token.value || signIn.disabled) return;
+  signIn.disabled = true;
+  try {
+    showUsage(await request("/demo/access", {
+      method: "POST", headers: { "X-EKA-Access": token.value },
+    }));
+    status.textContent = "Signed in for this browser session.";
+    question.focus();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    token.value = "";
+    signIn.disabled = false;
+  }
+});
+
+token.addEventListener("keydown", event => {
+  if (externalDisclosure && event.key === "Enter") {
+    event.preventDefault();
+    signIn.click();
+  }
+});
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
@@ -303,11 +396,13 @@ form.addEventListener("submit", async event => {
       body: JSON.stringify(body),
     });
     renderAnswer(answer);
+    if (externalDisclosure) lastSuccessful = body.question.replace(/\s+/g, " ").toLowerCase();
     status.textContent = "";
     result.focus();
   } catch (error) {
     status.textContent = error.message;
   } finally {
+    if (externalDisclosure) await refreshUsage();
     setBusy(false);
   }
 });

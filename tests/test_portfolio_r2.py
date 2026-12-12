@@ -212,14 +212,61 @@ def test_guided_and_typed_queries_use_returned_vectors_and_release_current_citat
 def test_free_form_technical_question_and_missing_metric(r2):
     r2.selected = None
     typed = "How can I restore the missing HTTP transaction time metric in ITCAM DataPower?"
+    status, _, raw = ask(r2, typed)
+    assert status == 403 and json.loads(raw)["error"]["code"] == "outside_scope"
+    assert not r2.calls
+    guided = r2.runtime.scenarios[1]["questions"][-1]["question"]
     r2.ranking = "tech-mysql-monitor"
-    assert json.loads(ask(r2, typed)[2])["abstention_reason"] == "insufficient_evidence"
+    assert json.loads(ask(r2, guided)[2])["abstention_reason"] == "insufficient_evidence"
     r2.ranking = "tech-atlas-index"
     r2.selected = ("tech-atlas-index", "tech-atlas-search")
     technical = "How can I find the Atlas document that failed indexing and search for order-id using the hyphen?"
     status, _, raw = ask(r2, technical)
     assert status == 200, raw
     assert len(json.loads(raw)["evidence"]) == 2
+
+
+def test_unseen_zone_wording_reaches_provider_and_mixed_topic_stops_locally(r2):
+    phrase = "Who runs the zone file?"
+    assert phrase not in {case.question for case in r2.runtime.campaign.approvals}
+    status, _, raw = ask(r2, phrase)
+    assert status == 200 and json.loads(raw)["abstention_reason"] == "insufficient_evidence"
+    assert len(r2.calls) == 2
+    status, _, raw = ask(r2, phrase + " What is the capital of France?")
+    assert status == 403 and json.loads(raw)["error"]["code"] == "outside_scope"
+    assert len(r2.calls) == 2
+
+
+def test_dns_comparison_keeps_registrar_and_dns_host_facts_in_exact_passages(r2):
+    text = "Who manages DNS with Wix name servers versus pointing and does my registrar change?"
+    r2.ranking = "wix-nameservers"
+    r2.selected = ("wix-nameservers", "wix-pointing")
+    status, _, raw = ask(r2, text)
+    assert status == 200, raw
+    by_doc = {item["document_id"]: item for item in json.loads(raw)["evidence"]}
+    assert "Wix manages your DNS records" in by_doc["wix-nameservers"]["excerpt"]
+    assert "stays registered with the registrar" in by_doc["wix-nameservers"]["excerpt"]
+    assert "current DNS host continues to manage" in by_doc["wix-pointing"]["excerpt"]
+
+
+def test_private_browser_can_exchange_token_once_for_cookie_and_read_redacted_usage(r2):
+    browser = {"X-EKA-Demo": "browser", "Origin": "http://localhost:8000"}
+    assert exchange(r2.app, "/demo/usage", headers=browser)[0] == 401
+    assert exchange(r2.app, "/demo/access", method="POST", headers=browser)[0] == 401
+    status, headers, raw = exchange(r2.app, "/demo/access", method="POST", headers=r2.headers)
+    assert status == 200
+    cookie = headers[b"set-cookie"].decode()
+    assert all(
+        flag in cookie for flag in ("HttpOnly", "SameSite=strict", "Path=/demo", "Max-Age=1800")
+    )
+    assert r2.config.token not in cookie
+    assert set(json.loads(raw)) == {"remaining", "typical_attempts", "reset_at", "expires_at"}
+    browser["Cookie"] = cookie.split(";", 1)[0]
+    assert json.loads(exchange(r2.app, "/demo/usage", headers=browser)[2])["remaining"] == 12
+    response = ask(r2, PARAPHRASE, **{"X-EKA-Access": "", "Cookie": browser["Cookie"]})
+    assert response[0] == 200
+    assert json.loads(exchange(r2.app, "/demo/usage", headers=browser)[2])["remaining"] == 10
+    assert r2.calls and len(r2.calls) == 2
 
 
 @pytest.mark.parametrize(
@@ -285,7 +332,8 @@ def test_daily_quota_is_durable_and_reservation_is_atomic(r2):
     reopened = PortfolioR2Runtime(transport, runtime.campaign, runtime.grant)
     reopened.check_active()
     r2.app = create_app(r2.config, hosted=reopened)
-    assert ask(r2, PARAPHRASE)[0] == 429
+    status, _, raw = ask(r2, PARAPHRASE)
+    assert status == 429 and json.loads(raw)["error"]["code"] == "r2_quota"
     assert not r2.calls
     with closing(r2.usage.connect()) as db:
         assert db.execute("SELECT count(*) FROM development_attempt").fetchone() == (13,)
