@@ -27,6 +27,7 @@ from .embeddings import (
     EmbeddingProvider,
     embed_normalized,
 )
+from .embeddings import normalize as normalize_vector
 from .ingest import canonical_json, digest
 
 MAX_TOP_K = 50
@@ -193,6 +194,10 @@ def _ranked_evidence(rows, ranking):
     return [dict(_evidence_payload(by_id[chunk_id]), score=score) for score, chunk_id in ranking]
 
 
+def _reuse_key(row):
+    return (row["tenant_id"], row["document_id"], row["visibility"], row["text"])
+
+
 class VectorStore(CorpusStore):
     """Operator index builds and trusted server-side searches on a corpus file."""
 
@@ -213,7 +218,8 @@ class VectorStore(CorpusStore):
 
     def _index_rows(self, key):
         return self._db.execute(
-            """SELECT c.chunk_id, json_extract(c.payload, '$.text') AS text,
+            """SELECT c.chunk_id, d.tenant_id, d.document_id,
+                      json_extract(c.payload, '$.text') AS text,
                       p.visibility, vectors.vector
                FROM documents d
                JOIN chunks c ON c.version_id = d.version_id
@@ -233,9 +239,26 @@ class VectorStore(CorpusStore):
             for row in self._index_rows(None)
         )
 
-    def build_index(self, provider: EmbeddingProvider, *, expected_generation: int) -> int:
+    def _reusable_vectors(self, profile, key):
+        with self._transaction("BEGIN"):
+            self._current_build(key)
+            reusable = {}
+            for row in self._index_rows(key):
+                if row["vector"] is None:
+                    raise IndexUnavailable("Previous index has a missing vector")
+                try:
+                    normalize_vector(json.loads(row["vector"]), profile.dimension)
+                except ValueError, TypeError, EmbeddingError:
+                    raise IndexUnavailable("Previous index has an invalid vector") from None
+                reusable[_reuse_key(row)] = row["vector"]
+            return reusable
+
+    def build_index(
+        self, provider: EmbeddingProvider, *, expected_generation: int, reuse_from=None
+    ) -> int:
         """Prepare vectors outside the writer lock and publish a complete index."""
         profile, key = _profile(provider)
+        reusable = {} if reuse_from is None else reuse_from._reusable_vectors(profile, key)
         with self._write():
             self._expect(expected_generation)
             attempt = self._db.execute(
@@ -246,8 +269,14 @@ class VectorStore(CorpusStore):
             self._expect(expected_generation)
             rows = self._index_rows(key)
 
-        prepared = [(row["chunk_id"], row["vector"]) for row in rows if row["vector"] is not None]
-        missing = (row for row in rows if row["vector"] is None)
+        prepared = []
+        missing = []
+        for row in rows:
+            vector = row["vector"] or reusable.get(_reuse_key(row))
+            if vector is None:
+                missing.append(row)
+            else:
+                prepared.append((row["chunk_id"], vector))
         batch_size = getattr(provider, "document_batch_size", MAX_BATCH)
         if type(batch_size) is not int or not 1 <= batch_size <= MAX_BATCH:
             raise EmbeddingError("Invalid document batching")

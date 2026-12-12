@@ -134,3 +134,36 @@ export async function checkPortfolio({ call, evaluate, until, replay }) {
   verified.mobileWidth = 390;
   console.log(JSON.stringify(verified));
 }
+
+export async function checkScale({ call, evaluate, until }) {
+  await until(() => evaluate('!document.querySelector("#guide").hidden'));
+  assert.match(await evaluate('document.querySelector("#scenario-description").textContent'), /7 reviewed Wix/);
+  assert.match(await evaluate('document.querySelector("#suggested-topics").textContent'), /DNS/);
+  await evaluate('document.querySelectorAll("#guided-questions button")[1].click()');
+  assert.equal(await evaluate('document.querySelector("#result").dataset.state'), "idle");
+  await evaluate('document.querySelector("#ask").click()');
+  await until(() => evaluate('document.querySelector("#result").dataset.state === "answered"'));
+  assert.equal(await evaluate('document.querySelectorAll("#result a").length'), 2);
+  await evaluate('document.querySelector("#result a").click()');
+  await until(() => evaluate('!document.querySelector("#source").hidden'));
+  assert.match(await evaluate('document.querySelector("#source a").href'), /^https:\/\/support\.wix\.com/);
+
+  const ask = value => evaluate(`
+    document.querySelector("#question").value = ${JSON.stringify(value)};
+    document.querySelector("#query").requestSubmit();
+    true;
+  `);
+  await evaluate('document.querySelectorAll("#scenarios button")[1].click()');
+  assert.match(await evaluate('document.querySelector("#scenario-description").textContent'), /5 reviewed IBM/);
+  await ask("Where are the log settings stored for IBM Atlas Extensions 6.0.3.3?");
+  await until(() => evaluate('document.querySelector("#result").dataset.state === "answered"'));
+  await evaluate('document.querySelector("#result a").click()');
+  await until(() => evaluate('!document.querySelector("#source").hidden'));
+  assert.match(await evaluate('document.querySelector("#source a").href'), /^https:\/\/www\.ibm\.com/);
+  await ask("Where are the log settings stored for IBM Atlas Extensions 5.1.2.3?");
+  await until(() => evaluate('document.querySelector("#result").dataset.state === "abstained"'));
+  assert.equal(await evaluate('document.querySelector("#source").hidden'), true);
+  await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  assert.equal(await evaluate("document.documentElement.scrollWidth"), 390);
+  console.log("Reviewed-release browser verified product coverage, evidence links, free-form answers and version abstention.");
+}

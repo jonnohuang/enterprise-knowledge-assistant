@@ -1,0 +1,38 @@
+{
+  "datasets": {
+    "Wix/WixQA": {
+      "eligible_review_candidates": 3472,
+      "queued": 250,
+      "source_documents": 6221,
+      "topic_counts": {
+        "accounts": 32,
+        "bookings": 32,
+        "commerce": 31,
+        "content": 31,
+        "design": 31,
+        "domains": 31,
+        "integrations": 31,
+        "marketing": 31
+      }
+    },
+    "nvidia/TechQA-RAG-Eval": {
+      "eligible_review_candidates": 488,
+      "queued": 250,
+      "source_documents": 496,
+      "topic_counts": {
+        "atlas": 12,
+        "content": 18,
+        "data": 43,
+        "delivery": 10,
+        "middleware": 43,
+        "monitoring": 41,
+        "operations": 43,
+        "other": 33,
+        "systems": 7
+      }
+    }
+  },
+  "metadata_queue_sha256": "a516f7d8b13815d4c575eedb94af609a19bb144cbecc495ee94b285f72af06db",
+  "status": "review required; no content ingestion or outbound authorization",
+  "version": 1
+}

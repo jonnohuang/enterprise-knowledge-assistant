@@ -38,8 +38,12 @@ class PortfolioGuide:
         self.scenarios = json.loads((root / "guide.json").read_text(encoding="utf-8"))
 
 
-def generate_passages(request, rows):
-    supported = select(request.question, rows) if request.firmware is None else ()
+def generate_passages(request, rows, *, exact_identifiers=False):
+    supported = (
+        select(request.question, rows, exact_identifiers=exact_identifiers)
+        if request.firmware is None
+        else ()
+    )
     return {
         "claims": [
             {"text": row["excerpt"], "evidence_ids": [row["evidence_id"]]} for row in supported

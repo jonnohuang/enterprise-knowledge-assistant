@@ -143,6 +143,7 @@ function highlight(example) {
 }
 
 function renderGuide(data) {
+  if (!data.scenarios.length) return;
   function selectScenario(scenario, selected) {
     for (const control of scenarios.querySelectorAll("button")) {
       control.setAttribute("aria-pressed", String(control === selected));
@@ -155,6 +156,7 @@ function renderGuide(data) {
     topics.textContent = scenario.topics ? "Topics: " + scenario.topics.join(" · ") : "";
     topics.hidden = !scenario.topics;
     guided.replaceChildren();
+    document.querySelector("#guided-hint").hidden = mode === "replay" || !scenario.questions.length;
     question.value = "";
     idleAnswer();
     updateAsk();
@@ -183,7 +185,6 @@ function renderGuide(data) {
   }
   selectScenario(data.scenarios[0], scenarios.firstElementChild);
   document.querySelector("#guide").hidden = false;
-  document.querySelector("#guided-hint").hidden = mode === "replay";
   document.querySelector("#firmware-field").hidden = true;
   document.querySelector("#role-hint").hidden = mode !== "offline";
   if (mode === "replay") {
@@ -270,6 +271,12 @@ async function showEvidence(event, path) {
       ? "Line " + item.start_line : "Lines " + item.start_line + "–" + item.end_line;
     node("p", [...item.section, location].join(" · "), source);
     node("blockquote", item.excerpt, source);
+    if (item.original_source && item.original_source.startsWith("https://")) {
+      const origin = node("a", "Original public source", node("p", "", source));
+      origin.href = item.original_source;
+      origin.target = "_blank";
+      origin.rel = "noopener noreferrer";
+    }
     const back = node("button", "Back to citation", source);
     back.type = "button";
     back.addEventListener("click", () => citation.focus());

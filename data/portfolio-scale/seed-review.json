@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "review": "Existing EKA portfolio source review in docs/PORTFOLIO-V1.md and portfolio_data/provenance.json",
+  "records": [
+    {
+      "document_id": "wix-propagation",
+      "dataset": "Wix/WixQA",
+      "revision": "d6c43383fb207c6ee30e79a60079f337f888d5ab",
+      "source_id": "about-domain-propagation.md",
+      "source_url": "https://support.wix.com/en/article/about-domain-propagation",
+      "path": "wix-propagation.md",
+      "sha256": "af8f9f1808bd1d0ffe34c064caa385a397e8a21c8a5ebfc3f66e00a3e918028e",
+      "title": "Domain propagation after DNS changes",
+      "product": "Wix",
+      "topics": [
+        "DNS propagation",
+        "Certificate timing"
+      ],
+      "versions": [],
+      "rights": "Original factual summary. Prior review and source terms are recorded in portfolio_data/provenance.json.",
+      "privacy": "reviewed-public-facts",
+      "representation": "original-fact-summary",
+      "visibility": "public",
+      "provider_review": null,
+      "source_hashes": [
+        "4507947130ff9cf7dcb860942b9faa505c9d81ae"
+      ]
+    },
+    {
+      "document_id": "wix-nameservers",
+      "dataset": "Wix/WixQA",
+      "revision": "d6c43383fb207c6ee30e79a60079f337f888d5ab",
+      "source_id": "connecting-a-domain-to-the-wix-name-servers.md",
+      "source_url": "https://support.wix.com/en/article/connecting-a-domain-to-the-wix-name-servers",
+      "path": "wix-nameservers.md",
+      "sha256": "da570d9f5f698cdd8e7edc9248b4b097d986528fa6954f9ac71af22770cbcdad",
+      "title": "Connect through Wix name servers",
+      "product": "Wix",
+      "topics": [
+        "DNS ownership",
+        "Name servers",
+        "Domain registration"
+      ],
+      "versions": [],
+      "rights": "Original factual summary. Prior review and source terms are recorded in portfolio_data/provenance.json.",
+      "privacy": "reviewed-public-facts",
+      "representation": "original-fact-summary",
+      "visibility": "public",
+      "provider_review": null,
+      "source_hashes": [
+        "49ebf9bb1aae5c5d611346f89b3789ed9c4d9341"
+      ]
+    },
+    {
+      "document_id": "wix-pointing",
+      "dataset": "Wix/WixQA",
+      "revision": "d6c43383fb207c6ee30e79a60079f337f888d5ab",
+      "source_id": "connecting-a-domain-to-wix-using-the-pointing-method.md",
+      "source_url": "https://support.wix.com/en/article/connecting-a-domain-to-wix-using-the-pointing-method",
+      "path": "wix-pointing.md",
+      "sha256": "96992ffcc5ac18a41ce1ada41c3446fef82be6e7e4b9ea0fddffdec797a9f0cb",
+      "title": "Connect a domain by pointing",
+      "product": "Wix",
+      "topics": [
+        "DNS pointing",
+        "A and CNAME records"
+      ],
+      "versions": [],
+      "rights": "Original factual summary. Prior review and source terms are recorded in portfolio_data/provenance.json.",
+      "privacy": "reviewed-public-facts",
+      "representation": "original-fact-summary",
+      "visibility": "public",
+      "provider_review": null,
+      "source_hashes": [
+        "d57aaacb1dc43778b849cd1d7463858f5f0c83d9"
+      ]
+    },
+    {
+      "document_id": "wix-dns-check",
+      "dataset": "Wix/WixQA",
+      "revision": "d6c43383fb207c6ee30e79a60079f337f888d5ab",
+      "source_id": "checking-your-domain-s-dns-records-using-whatsmydns-net.md",
+      "source_url": "https://support.wix.com/en/article/checking-your-domain-s-dns-records-using-whatsmydns-net",
+      "path": "wix-dns-check.md",
+      "sha256": "2321707f3d916da34ee3bfcd1cf498a851ea440b8fe7ae4f3ba7b1a62cda77f7",
+      "title": "Verify pointing records from multiple locations",
+      "product": "Wix",
+      "topics": [
+        "DNS verification",
+        "A and CNAME records"
+      ],
+      "versions": [],
+      "rights": "Original factual summary. Prior review and source terms are recorded in portfolio_data/provenance.json.",
+      "privacy": "reviewed-public-facts",
+      "representation": "original-fact-summary",
+      "visibility": "public",
+      "provider_review": null,
+      "source_hashes": [
+        "162fdae67d795643c439f3d172a69a0911f50d10"
+      ]
+    },
+    {
+      "document_id": "wix-cloudflare",
+      "dataset": "Wix/WixQA",
+      "revision": "d6c43383fb207c6ee30e79a60079f337f888d5ab",
+      "source_id": "verifying-your-cloudflare-settings-for-connecting-a-domain-to-wix.md",
+      "source_url": "https://support.wix.com/en/article/verifying-your-cloudflare-settings-for-connecting-a-domain-to-wix",
+      "path": "wix-cloudflare.md",
+      "sha256": "e184954137bb1cec1308003eb4ce683146c86a6d5accc633b249fc5210d9327d",
+      "title": "Check Cloudflare proxy status for a Wix domain",
+      "product": "Wix",
+      "topics": [
+        "Cloudflare proxy",
+        "DNS pointing"
+      ],
+      "versions": [],
+      "rights": "Original factual summary. Prior review and source terms are recorded in portfolio_data/provenance.json.",
+      "privacy": "reviewed-public-facts",
+      "representation": "original-fact-summary",
+      "visibility": "public",
+      "provider_review": null,
+      "source_hashes": [
+        "2c576b8bb7e57bcbf493ad3b7c76e4aa5d544890"
+      ]
+    },
+    {
+      "document_id": "wix-transfer",
+      "dataset": "Wix/WixQA",
+      "revision": "d6c43383fb207c6ee30e79a60079f337f888d5ab",
+      "source_id": "troubleshooting-a-failed-domain-transfer-to-wix.md",
+      "source_url": "https://support.wix.com/en/article/troubleshooting-a-failed-domain-transfer-to-wix",
+      "path": "wix-transfer.md",
+      "sha256": "28d94ddc7af0cf860ee209c3524e3d358c00ae6eb3e406eef29d679479a6aed9",
+      "title": "Troubleshoot a failed domain transfer",
+      "product": "Wix",
+      "topics": [
+        "Domain transfer",
+        "Registration and domain status"
+      ],
+      "versions": [],
+      "rights": "Original factual summary. Prior review and source terms are recorded in portfolio_data/provenance.json.",
+      "privacy": "reviewed-public-facts",
+      "representation": "original-fact-summary",
+      "visibility": "public",
+      "provider_review": null,
+      "source_hashes": [
+        "8ec40a81e1556658942b2f13216c436cea007d9c"
+      ]
+    },
+    {
+      "document_id": "wix-https",
+      "dataset": "Wix/WixQA",
+      "revision": "d6c43383fb207c6ee30e79a60079f337f888d5ab",
+      "source_id": "about-https-and-ssl.md",
+      "source_url": "https://support.wix.com/en/article/about-https-and-ssl",
+      "path": "wix-https.md",
+      "sha256": "8ebe7db1ab122ccf40109129426ff6752bf4384dda956bc763fd8eefef2975f3",
+      "title": "HTTPS for Wix-hosted websites",
+      "product": "Wix",
+      "topics": [
+        "HTTPS certificates",
+        "Domain connection"
+      ],
+      "versions": [],
+      "rights": "Original factual summary. Prior review and source terms are recorded in portfolio_data/provenance.json.",
+      "privacy": "reviewed-public-facts",
+      "representation": "original-fact-summary",
+      "visibility": "public",
+      "provider_review": null,
+      "source_hashes": [
+        "a7a29ff0add6df87c87fe854ed2a091cef131376"
+      ]
+    },
+    {
+      "document_id": "tech-atlas-index",
+      "dataset": "nvidia/TechQA-RAG-Eval",
+      "revision": "70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f",
+      "source_id": "swg21982458.txt",
+      "source_url": "https://www.ibm.com/support/docview.wss?uid=swg21982458",
+      "path": "tech-atlas-index.md",
+      "sha256": "d83de8687b04465c0b6a0def2f92001bb54d771126b41d82f383e50aafbfdb53",
+      "title": "IBM Atlas database indexing errors",
+      "product": "IBM Atlas",
+      "topics": [
+        "Indexing failures",
+        "Oracle error views"
+      ],
+      "versions": [],
+      "rights": "Original factual summary. Prior review and source terms are recorded in portfolio_data/provenance.json.",
+      "privacy": "reviewed-public-facts",
+      "representation": "original-fact-summary",
+      "visibility": "public",
+      "provider_review": null,
+      "source_hashes": [
+        "8189c93ed07d79f1cc13b45d7b827168f5472692a5e442a26ac381e05a1ba0f7"
+      ]
+    },
+    {
+      "document_id": "tech-atlas-search",
+      "dataset": "nvidia/TechQA-RAG-Eval",
+      "revision": "70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f",
+      "source_id": "swg21982451.txt",
+      "source_url": "https://www.ibm.com/support/docview.wss?uid=swg21982451",
+      "path": "tech-atlas-search.md",
+      "sha256": "98a862d265c1290b700c929b4040602e1d89024a1ad098220c4cdf969b7206ae",
+      "title": "IBM Atlas search with reserved characters",
+      "product": "IBM Atlas",
+      "topics": [
+        "Search syntax",
+        "Hyphenated identifiers"
+      ],
+      "versions": [],
+      "rights": "Original factual summary. Prior review and source terms are recorded in portfolio_data/provenance.json.",
+      "privacy": "reviewed-public-facts",
+      "representation": "original-fact-summary",
+      "visibility": "public",
+      "provider_review": null,
+      "source_hashes": [
+        "a7869ada546f31c294855c0f68c3769dd0e5d648bebcca1f31e0212b86bafc2f"
+      ]
+    },
+    {
+      "document_id": "tech-atlas-logging",
+      "dataset": "nvidia/TechQA-RAG-Eval",
+      "revision": "70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f",
+      "source_id": "swg21981881.txt",
+      "source_url": "https://www.ibm.com/support/docview.wss?uid=swg21981881",
+      "path": "tech-atlas-logging.md",
+      "sha256": "e5a14f4c1b334d8da3b802c978d802d4970de03b11188136822a1bf2e09993de",
+      "title": "IBM Atlas Extensions 6.0.3.3 logging",
+      "product": "IBM Atlas Extensions",
+      "topics": [
+        "Logging configuration",
+        "Configuration files"
+      ],
+      "versions": [
+        "6.0.3.3"
+      ],
+      "rights": "Original factual summary. Prior review and source terms are recorded in portfolio_data/provenance.json.",
+      "privacy": "reviewed-public-facts",
+      "representation": "original-fact-summary",
+      "visibility": "public",
+      "provider_review": null,
+      "source_hashes": [
+        "1b1dd820697e0677b29a346d55ca0c7f4e02c1e1d2da9ad84dd54a78412502cf"
+      ]
+    },
+    {
+      "document_id": "tech-jazz-scan",
+      "dataset": "nvidia/TechQA-RAG-Eval",
+      "revision": "70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f",
+      "source_id": "swg21696179.txt",
+      "source_url": "https://www.ibm.com/support/docview.wss?uid=swg21696179",
+      "path": "tech-jazz-scan.md",
+      "sha256": "eef5b237cd189b1f2cd3fa5b51bb51454a069c25df96b2aa6bc53634c47dd019",
+      "title": "IBM JazzSM and DASH prerequisite scan",
+      "product": "IBM DASH and JazzSM",
+      "topics": [
+        "Installation prerequisites",
+        "Product codes"
+      ],
+      "versions": [],
+      "rights": "Original factual summary. Prior review and source terms are recorded in portfolio_data/provenance.json.",
+      "privacy": "reviewed-public-facts",
+      "representation": "original-fact-summary",
+      "visibility": "public",
+      "provider_review": null,
+      "source_hashes": [
+        "c1debd161872a65536df4fa7f6c3291a9fb0426f480d909b61816a3dd947e95d"
+      ]
+    },
+    {
+      "document_id": "tech-mysql-monitor",
+      "dataset": "nvidia/TechQA-RAG-Eval",
+      "revision": "70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f",
+      "source_id": "swg22008622.txt",
+      "source_url": "https://www.ibm.com/support/docview.wss?uid=swg22008622",
+      "path": "tech-mysql-monitor.md",
+      "sha256": "17eccd9ee4c4b92d2159013cafaddeb713eb1354395c92a84d77ae87a0225022",
+      "title": "IBM monitoring agent for MySQL 5.7",
+      "product": "IBM ITCAM MySQL",
+      "topics": [
+        "Monitoring attributes",
+        "MySQL version applicability"
+      ],
+      "versions": [
+        "5.7.6"
+      ],
+      "rights": "Original factual summary. Prior review and source terms are recorded in portfolio_data/provenance.json.",
+      "privacy": "reviewed-public-facts",
+      "representation": "original-fact-summary",
+      "visibility": "public",
+      "provider_review": null,
+      "source_hashes": [
+        "ff0c2619641b070572a2ae53c5143ff91189796205195d7f2cf60c61a6d7f031"
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "Wix/WixQA",
+      "label": "A connected site still shows the old page",
+      "question": "I changed the DNS for a Wix site. Why do some visitors still see the old site?",
+      "kind": "",
+      "requires": [
+        "wix-propagation"
+      ]
+    },
+    {
+      "dataset": "Wix/WixQA",
+      "label": "Name servers or pointing?",
+      "question": "Who manages my DNS if I use Wix name servers instead of pointing?",
+      "kind": "Two sources",
+      "requires": [
+        "wix-pointing",
+        "wix-nameservers"
+      ]
+    },
+    {
+      "dataset": "Wix/WixQA",
+      "label": "Verify A and CNAME records",
+      "question": "How do I check the A and CNAME records for a domain I pointed at Wix?",
+      "kind": "",
+      "requires": [
+        "wix-dns-check"
+      ]
+    },
+    {
+      "dataset": "nvidia/TechQA-RAG-Eval",
+      "label": "Find the document that failed indexing",
+      "question": "How can I identify which document failed to index in IBM Atlas?",
+      "kind": "",
+      "requires": [
+        "tech-atlas-index"
+      ]
+    },
+    {
+      "dataset": "nvidia/TechQA-RAG-Eval",
+      "label": "Triage an index failure and verify a search",
+      "question": "In IBM Atlas, how do I identify the document that failed indexing and escape a hyphen when searching for a term?",
+      "kind": "Two sources",
+      "requires": [
+        "tech-atlas-index",
+        "tech-atlas-search"
+      ]
+    },
+    {
+      "dataset": "nvidia/TechQA-RAG-Eval",
+      "label": "Locate the Atlas Extensions log settings",
+      "question": "Where did the logging configuration move in Atlas Extensions 6.0.3.3?",
+      "kind": "",
+      "requires": [
+        "tech-atlas-logging"
+      ]
+    }
+  ]
+}

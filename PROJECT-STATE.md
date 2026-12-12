@@ -1314,3 +1314,31 @@ compiled or registered allowance. The read-only ledger remains at
 $1.99600 accounted and $3.00400 arithmetic headroom. The R2 grant
 remains revoked. Live R3 engineering and the single owner walkthrough
 await the separate authorization and acceptance gates.
+
+## EKA 4 portfolio-scale knowledge candidate
+
+The scope targets about 250 Wix and 250 IBM documents drawn from the
+existing datasets. The pinned inventory produced 250 review candidates
+from each source. The local immutable profile currently serves the 12
+previously reviewed factual summaries and has zero outbound-eligible
+passages. Direct Hugging Face evidence and underlying source permissions
+are pending. New documents must pass per-source rights and privacy
+review before ingestion. The offline profile supports versioned SQLite
+snapshots, exact compatible vector reuse, authorized sparse retrieval,
+evidence source links and corpus-derived browser topics.
+
+The local evaluation matched 10 of 10 reviewed seed cases and 15 of 15
+synthetic scale cases with exact evidence reopening via HTTP v1. The
+synthetic test uses 501 documents and 1,002 chunks. A near-neighbor
+authorization regression found during testing now requires an exact
+operational identifier when the question supplies one. Expanded
+real-source retrieval and live end-to-end evaluation are still pending.
+[Acquisition, source rights, measurements and campaign proposal](docs/PORTFOLIO-SCALE.md)
+
+The historical shared ledger remains at 117 attempts, $0.41184 in
+reported-use accounting, $1.58416 held and $1.99600 accounted. R2 is
+revoked. This change made zero provider calls and left reservations
+intact. A new grant must bind the exact rights-cleared packet, paid
+processing scope, quotas, expiry and funded ceiling before the expanded
+live pass. Cloud execution and comprehensive owner acceptance remain
+gated on that pass.

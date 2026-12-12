@@ -53,6 +53,7 @@ from .portfolio_hosted import PRINCIPAL as PORTFOLIO_PRINCIPAL
 from .portfolio_hosted import PortfolioRuntime
 from .portfolio_r2 import CONSENT_HEADER, MAX_QUESTION, PortfolioR2Runtime
 from .portfolio_r3 import PortfolioR3Runtime
+from .portfolio_scale import STRATEGY, ScaleRelease
 from .query import (
     CONTEXT_CHUNKS,
     Evidence,
@@ -62,7 +63,7 @@ from .query import (
     QueryService,
     evidence_payload,
 )
-from .retrieval import IndexUnavailable, VectorStore
+from .retrieval import IndexUnavailable, RetrievalStrategy, VectorStore
 from .safety import evidence_is_safe, screen
 from .sample_demo import SampleRuntime
 from .sufficiency import terms
@@ -134,6 +135,7 @@ class DemoConfig:
     ] = "offline"
     browser_sessions: bool = False
     portfolio: bool = False
+    portfolio_release: Path | None = None
 
     def __post_init__(self):
         if (
@@ -149,6 +151,7 @@ class DemoConfig:
                 "gemini-portfolio-r3",
             }
             or (self.portfolio and self.provider != "offline")
+            or (self.portfolio_release is not None and not self.portfolio)
             or (self.provider == "gemini-portfolio" and self.principal_id != PORTFOLIO_PRINCIPAL)
             or (
                 self.provider in {"gemini-portfolio-r2", "gemini-portfolio-r3"}
@@ -166,6 +169,7 @@ class DemoConfig:
         database = os.environ.get("EKA_DATABASE")
         if not database:
             raise ValueError("EKA_DATABASE is required")
+        release = os.environ.get("EKA_PORTFOLIO_RELEASE")
         return cls(
             os.environ.get("EKA_MODE", ""),
             Path(database).resolve(),
@@ -174,6 +178,7 @@ class DemoConfig:
             provider=os.environ.get("EKA_PROVIDER", "offline"),
             browser_sessions=os.environ.get("EKA_BROWSER_SESSIONS") == "1",
             portfolio=os.environ.get("EKA_PORTFOLIO_DEMO") == "1",
+            portfolio_release=Path(release) if release else None,
         )
 
 
@@ -366,6 +371,7 @@ def create_app(
     if cloud_host is not None and (
         config.provider != "offline"
         or not config.portfolio
+        or config.portfolio_release is not None
         or config.browser_sessions
         or hosted is not None
         or forward_peer is not None
@@ -390,7 +396,8 @@ def create_app(
             valid_forward = False
         if not valid_forward:
             raise ValueError("Customer-data Gemini forwarding requires the exact eka-dev gateway")
-    guide = PortfolioGuide() if config.portfolio else None
+    scale = ScaleRelease(config.portfolio_release) if config.portfolio_release else None
+    guide = (scale or PortfolioGuide()) if config.portfolio else None
     sessions = (
         DemoSessions(
             config.principal_id, offline=config.provider == "offline", portfolio=config.portfolio
@@ -418,6 +425,8 @@ def create_app(
     def current_build(store):
         if hosted is not None:
             return hosted.campaign.verify_index(store, embedding)
+        if scale is not None:
+            return scale.verify_index(store, embedding)
         return store.current_build(embedding)
 
     app = FastAPI(
@@ -555,6 +564,7 @@ def create_app(
                 generator,
                 top_k=top_k,
                 device_aware=getattr(hosted, "device_aware", False),
+                strategy=STRATEGY if scale else RetrievalStrategy.DENSE,
             )
 
             def guarded_selection(request, rows):
@@ -577,7 +587,9 @@ def create_app(
                     body.question,
                     firmware=body.firmware,
                     grounded_generation=(
-                        generate_passages
+                        scale.generate
+                        if scale
+                        else generate_passages
                         if guide
                         else guarded_selection
                         if isinstance(hosted, (PortfolioRuntime, PortfolioR2Runtime))
@@ -611,7 +623,7 @@ def create_app(
     def evidence(evidence_id: str, account: Annotated[str, Depends(principal)]):
         return read_evidence(account, evidence_id)
 
-    def read_evidence(account, evidence_id):
+    def read_evidence(account, evidence_id, *, browser=False):
         with service_errors(), VectorStore(config.database, read_only=True) as store:
             if r2:
                 hosted.check_active()
@@ -622,7 +634,9 @@ def create_app(
             row = store.indexed_evidence(account, evidence_id)
             if row is None or not evidence_is_safe(row):
                 raise HTTPException(404)
-            response = JSONResponse(jsonable_encoder(evidence_payload(row)))
+            payload = jsonable_encoder(evidence_payload(row))
+            if browser and scale and (reviewed := scale.by_id.get(row["document_id"])):
+                payload["original_source"] = reviewed["source_url"]
             try:
                 unchanged = store.revalidate(
                     account, build, (evidence_id,), check_firmware=False
@@ -633,7 +647,7 @@ def create_app(
                 raise HTTPException(404)
             if r2:
                 hosted.check_active()
-        return response
+        return JSONResponse(payload)
 
     if sessions is not None:
 
@@ -677,7 +691,7 @@ def create_app(
 
         @app.get("/demo/evidence/{evidence_id}", include_in_schema=False)
         def browser_evidence(evidence_id: str, account: Annotated[str, Depends(browser_principal)]):
-            return read_evidence(account, evidence_id)
+            return read_evidence(account, evidence_id, browser=True)
 
     if cloud_host is not None or r2:
         private_sessions = DemoSessions(config.principal_id, offline=False) if r2 else None

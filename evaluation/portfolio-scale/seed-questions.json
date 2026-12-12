@@ -1,0 +1,12 @@
+[
+  {"id":"wix-dns-two-roles","question":"Which provider controls the DNS with Wix name servers versus pointing?","expected":["wix-nameservers","wix-pointing"]},
+  {"id":"wix-search-across-locations","question":"How do I verify Wix A and CNAME records across several locations?","expected":["wix-dns-check"]},
+  {"id":"wix-transfer-check","question":"Which domain transfer status should I check when moving to Wix?","expected":["wix-transfer"]},
+  {"id":"wix-not-a-guarantee","question":"What does Wix guarantee about DNS downtime when I switch name servers?","expected":[]},
+  {"id":"wix-time-condition","question":"Does Wix guarantee an HTTPS certificate within 5 minutes of a DNS change?","expected":[]},
+  {"id":"ibm-index-and-hyphen","question":"How can I find the document from an Atlas indexing error and search Atlas for a literal hyphen?","expected":["tech-atlas-index","tech-atlas-search"]},
+  {"id":"ibm-log-file","question":"Where are the log settings stored for IBM Atlas Extensions 6.0.3.3?","expected":["tech-atlas-logging"]},
+  {"id":"ibm-wrong-version","question":"Where are the log settings stored for IBM Atlas Extensions 5.1.2.3?","expected":[]},
+  {"id":"ibm-wrong-product","question":"How do I restore the missing HTTP mean transaction metric in ITCAM DataPower?","expected":[]},
+  {"id":"ibm-incomplete","question":"How can I find the document from an Atlas indexing error and automatically retry it?","expected":[]}
+]

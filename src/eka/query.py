@@ -12,7 +12,7 @@ from .generation import (
     GenerationProvider,
     SourceExcerpt,
 )
-from .retrieval import VectorStore, query_inputs
+from .retrieval import RetrievalStrategy, VectorStore, query_inputs
 from .safety import evidence_is_safe, screen
 from .telemetry import event, stage
 
@@ -129,12 +129,14 @@ class QueryService:
         *,
         top_k: int = CONTEXT_CHUNKS,
         device_aware: bool = False,
+        strategy: RetrievalStrategy = RetrievalStrategy.DENSE,
     ):
         self._store = store
         self._embedding = embedding
         self._generation = generation
         self._top_k = top_k
         self._device_aware = device_aware
+        self._strategy = strategy
 
     def query(
         self,
@@ -163,7 +165,12 @@ class QueryService:
                 hits = device_rank(question, hits)[0][: self._top_k]
             else:
                 build, hits = self._store.search_snapshot(
-                    principal_id, question, self._embedding, firmware=firmware, top_k=self._top_k
+                    principal_id,
+                    question,
+                    self._embedding,
+                    firmware=firmware,
+                    top_k=self._top_k,
+                    strategy=self._strategy,
                 )
             metrics["hits"] = len(hits)
             if build is not None:

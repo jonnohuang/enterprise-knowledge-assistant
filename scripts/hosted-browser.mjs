@@ -7,13 +7,14 @@ import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
-import { checkPortfolio } from "./portfolio-browser.mjs";
+import { checkPortfolio, checkScale } from "./portfolio-browser.mjs";
 import { checkR3 } from "./r3-browser.mjs";
 
 const manifest = JSON.parse(await readFile("evaluation/hosted-r1/campaign.json", "utf8"));
 const mode = process.env.EKA_BROWSER_MODE;
 const r3 = mode === "portfolio-r3-mock";
-const live = !r3 && process.env.EKA_PROVIDER === "gemini-development";
+const scale = mode === "portfolio-scale";
+const live = !r3 && !scale && process.env.EKA_PROVIDER === "gemini-development";
 const standalone = mode === "portfolio-standalone";
 const preview = ["preview", "portfolio-preview"].includes(mode) || standalone;
 const portfolio = ["portfolio", "portfolio-preview"].includes(mode) || standalone;
@@ -113,6 +114,7 @@ try {
   await call("Page.navigate", { url: page });
   await until(() => evaluate("document.readyState === 'complete' && !!document.querySelector('#query')"));
   if (r3) await checkR3({ call, evaluate, until, token });
+  else if (scale) await checkScale({ call, evaluate, until });
   else if (portfolio) await checkPortfolio({ call, evaluate, until, replay: preview });
   else await checkLegacy();
   if (standalone) {

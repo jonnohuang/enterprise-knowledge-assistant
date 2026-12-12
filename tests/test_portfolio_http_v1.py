@@ -41,7 +41,7 @@ def exchange(origin, path, token=None, payload=None):
 
 
 @contextmanager
-def server(database, principal):
+def server(database, principal, *, release=None):
     token = token_urlsafe(32)
     env = {
         **os.environ,
@@ -50,6 +50,7 @@ def server(database, principal):
         "EKA_PORTFOLIO_DEMO": "1",
         "EKA_BROWSER_SESSIONS": "0",
         "EKA_DATABASE": str(database),
+        "EKA_PORTFOLIO_RELEASE": str(release) if release else "",
         "EKA_DEMO_PRINCIPAL": principal,
         "EKA_DEMO_TOKEN": token,
         "GEMINI_API_KEY": "",

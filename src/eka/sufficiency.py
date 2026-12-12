@@ -55,6 +55,7 @@ _RELATIONS = {
 _SPLIT = re.compile(
     r"(?:\band\s+(?=(?:how|when|who|where|why|what|does|will|escape|verify|search|identify|configure|enable|disable|restore|reset|remove|delete)\b)|\binstead of\b|\bversus\b|\bvs\.?\s+|(?<=\?)\s+)"
 )
+_OPERATIONAL_ID = re.compile(r"[a-z][a-z0-9_]+(?:[-_][a-z0-9]+)*[-_]\d[a-z0-9]*\Z")
 
 
 def normalized(value):
@@ -125,10 +126,12 @@ def requirements(question):
     return tuple(result)
 
 
-def supports(requirement, passage, label):
+def supports(requirement, passage, label, *, exact_identifiers=False):
     searchable = terms(f"{label} {passage}")
     word_matches = requirement.terms & searchable
     required_versions = {term for term in requirement.terms if term[0].isdigit()}
+    if exact_identifiers:
+        required_versions |= {term for term in requirement.terms if _OPERATIONAL_ID.fullmatch(term)}
     if not (required_versions | (requirement.terms & _ANCHORS)) <= searchable:
         return 0
     if requirement.products and not requirement.products <= searchable:
@@ -150,7 +153,7 @@ def supports(requirement, passage, label):
     return len(word_matches)
 
 
-def select(question, rows):
+def select(question, rows, *, exact_identifiers=False):
     """Return one authorized passage per material clause, or abstain."""
     needed = requirements(question)
     if not needed or len(needed) > 5:
@@ -169,6 +172,7 @@ def select(question, rows):
                             row.get("document_id", "").replace("-", " "),
                         )
                     ),
+                    exact_identifiers=exact_identifiers,
                 ),
                 row,
             )

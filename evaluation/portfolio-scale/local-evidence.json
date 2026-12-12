@@ -1,0 +1,353 @@
+{
+  "embedding_projections": [
+    {
+      "assumed_ascii_passage_bytes": 800,
+      "assumed_chunks_per_document": 2,
+      "assumed_documents": 100,
+      "document_embedding_calls_before_reuse_or_retries": 200,
+      "embedding_input_reservation": 237600,
+      "embedding_reservation_usd": 2.376,
+      "potential_output_hold_per_generation_usd_before_input": 1.32096
+    },
+    {
+      "assumed_ascii_passage_bytes": 800,
+      "assumed_chunks_per_document": 2,
+      "assumed_documents": 500,
+      "document_embedding_calls_before_reuse_or_retries": 1000,
+      "embedding_input_reservation": 1188000,
+      "embedding_reservation_usd": 11.88,
+      "potential_output_hold_per_generation_usd_before_input": 1.32096
+    }
+  ],
+  "environment": "Linux ARM64 and pinned CPython. Loopback measurements, no external provider.",
+  "reviewed_release_digest": "faadbeef7ad88c6e778030f64f2d72ccf4a396414aabd152edfd95e4ba00a201",
+  "reviewed_seed": {
+    "answerable": 5,
+    "cases": [
+      {
+        "actual": [
+          "wix-nameservers",
+          "wix-pointing"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "wix-nameservers",
+          "wix-pointing"
+        ],
+        "expected_status": "answered",
+        "id": "wix-dns-two-roles"
+      },
+      {
+        "actual": [
+          "wix-dns-check"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "wix-dns-check"
+        ],
+        "expected_status": "answered",
+        "id": "wix-search-across-locations"
+      },
+      {
+        "actual": [
+          "wix-transfer"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "wix-transfer"
+        ],
+        "expected_status": "answered",
+        "id": "wix-transfer-check"
+      },
+      {
+        "actual": [],
+        "actual_status": "abstained",
+        "citation_integrity": true,
+        "expected": [],
+        "expected_status": "abstained",
+        "id": "wix-not-a-guarantee"
+      },
+      {
+        "actual": [],
+        "actual_status": "abstained",
+        "citation_integrity": true,
+        "expected": [],
+        "expected_status": "abstained",
+        "id": "wix-time-condition"
+      },
+      {
+        "actual": [
+          "tech-atlas-index",
+          "tech-atlas-search"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "tech-atlas-index",
+          "tech-atlas-search"
+        ],
+        "expected_status": "answered",
+        "id": "ibm-index-and-hyphen"
+      },
+      {
+        "actual": [
+          "tech-atlas-logging"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "tech-atlas-logging"
+        ],
+        "expected_status": "answered",
+        "id": "ibm-log-file"
+      },
+      {
+        "actual": [],
+        "actual_status": "abstained",
+        "citation_integrity": true,
+        "expected": [],
+        "expected_status": "abstained",
+        "id": "ibm-wrong-version"
+      },
+      {
+        "actual": [],
+        "actual_status": "abstained",
+        "citation_integrity": true,
+        "expected": [],
+        "expected_status": "abstained",
+        "id": "ibm-wrong-product"
+      },
+      {
+        "actual": [],
+        "actual_status": "abstained",
+        "citation_integrity": true,
+        "expected": [],
+        "expected_status": "abstained",
+        "id": "ibm-incomplete"
+      }
+    ],
+    "chunks": 12,
+    "documents": 12,
+    "http_v1_round_trip_median_ms": 12.396,
+    "http_v1_round_trip_p95_ms": 15.529,
+    "matched_answers": 10,
+    "mrr_at_5": {
+      "dense": 0.7,
+      "rrf": 0.85,
+      "sparse": 1.0
+    },
+    "recall_at_5": {
+      "dense": 0.8,
+      "rrf": 1.0,
+      "sparse": 1.0
+    },
+    "service_latency_median_p95_ms": [
+      7.559,
+      9.65
+    ]
+  },
+  "synthetic_scale": {
+    "answerable": 14,
+    "cases": [
+      {
+        "actual": [
+          "dns-0007"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "dns-0007"
+        ],
+        "expected_status": "answered",
+        "id": "dns-fixture-7"
+      },
+      {
+        "actual": [
+          "dns-0035"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "dns-0035"
+        ],
+        "expected_status": "answered",
+        "id": "dns-fixture-35"
+      },
+      {
+        "actual": [
+          "dns-0069"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "dns-0069"
+        ],
+        "expected_status": "answered",
+        "id": "dns-fixture-69"
+      },
+      {
+        "actual": [
+          "dns-0106"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "dns-0106"
+        ],
+        "expected_status": "answered",
+        "id": "dns-fixture-106"
+      },
+      {
+        "actual": [
+          "dns-0147"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "dns-0147"
+        ],
+        "expected_status": "answered",
+        "id": "dns-fixture-147"
+      },
+      {
+        "actual": [
+          "dns-0212"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "dns-0212"
+        ],
+        "expected_status": "answered",
+        "id": "dns-fixture-212"
+      },
+      {
+        "actual": [
+          "dns-0249"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "dns-0249"
+        ],
+        "expected_status": "answered",
+        "id": "dns-fixture-249"
+      },
+      {
+        "actual": [
+          "atlas-0007"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "atlas-0007"
+        ],
+        "expected_status": "answered",
+        "id": "atlas-fixture-7"
+      },
+      {
+        "actual": [
+          "atlas-0035"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "atlas-0035"
+        ],
+        "expected_status": "answered",
+        "id": "atlas-fixture-35"
+      },
+      {
+        "actual": [
+          "atlas-0069"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "atlas-0069"
+        ],
+        "expected_status": "answered",
+        "id": "atlas-fixture-69"
+      },
+      {
+        "actual": [
+          "atlas-0106"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "atlas-0106"
+        ],
+        "expected_status": "answered",
+        "id": "atlas-fixture-106"
+      },
+      {
+        "actual": [
+          "atlas-0147"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "atlas-0147"
+        ],
+        "expected_status": "answered",
+        "id": "atlas-fixture-147"
+      },
+      {
+        "actual": [
+          "atlas-0212"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "atlas-0212"
+        ],
+        "expected_status": "answered",
+        "id": "atlas-fixture-212"
+      },
+      {
+        "actual": [
+          "atlas-0249"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "atlas-0249"
+        ],
+        "expected_status": "answered",
+        "id": "atlas-fixture-249"
+      },
+      {
+        "actual": [],
+        "actual_status": "abstained",
+        "citation_integrity": true,
+        "expected": [],
+        "expected_status": "abstained",
+        "id": "simulated-private"
+      }
+    ],
+    "chunks": 1002,
+    "documents": 501,
+    "http_v1_round_trip_median_ms": 134.358,
+    "http_v1_round_trip_p95_ms": 137.06,
+    "matched_answers": 15,
+    "mrr_at_5": {
+      "dense": 0.014,
+      "rrf": 0.774,
+      "sparse": 1.0
+    },
+    "recall_at_5": {
+      "dense": 0.071,
+      "rrf": 1.0,
+      "sparse": 1.0
+    },
+    "service_latency_median_p95_ms": [
+      115.707,
+      117.431
+    ]
+  },
+  "version": 1
+}
