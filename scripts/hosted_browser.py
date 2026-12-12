@@ -14,7 +14,7 @@ from src.eka.campaign import Campaign, HostedRuntime
 from src.eka.campaign_transport import CampaignTransport, UsageLedger
 from src.eka.embeddings import OfflineEmbedding
 from src.eka.evaluate_hosted import mock_wire
-from src.eka.portfolio_demo import CORPUS, prepare_portfolio
+from src.eka.portfolio_demo import prepare_portfolio
 from src.eka.portfolio_scale import build_release
 from src.eka.retrieval import VectorStore
 
@@ -38,7 +38,8 @@ def main():
         prepare_portfolio(database)
     elif mode == "portfolio-scale":
         release = directory / "scale-release"
-        build_release(Path("data/portfolio-scale/seed-review.json"), CORPUS, release)
+        sources = Path("data/portfolio-scale/expanded")
+        build_release(sources / "review.json", sources, release)
         database = release / "index.db"
     elif mode == "offline":
         with VectorStore(database) as store:

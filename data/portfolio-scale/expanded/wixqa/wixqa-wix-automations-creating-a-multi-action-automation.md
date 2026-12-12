@@ -1,0 +1,8 @@
+# Wix automations creating a multi action automation
+
+Wix Automations: Creating a Multi-Action Automation
+This article refers to the previous automation builder. Multi-action automations are automations with a single trigger and multiple actions. These allow you to streamline communication with your site visitors, deliver the right information at the right time, and optimize your business processes. For example, you can create an automation that welcomes members logging in to your site with a chat message and then sends a follow-up email a few days later. To create a multi-action automation:
+Create a new automation or edit an existing automation. Scroll down to the bottom of the automation editing screen and click + Add an Action.
+Click your chosen action in the Action 2 section. Set up the action using the available options. Click the Timing section to expand it. Click the Choose a time to send this action drop-down to select when this follow-up action should be carried out:
+
+Wait between actions: The action is performed after the previous action, after a period of time set by you. Click the up and down arrows to set the number and click the drop-down to choose between days, hours and minutes. Respond Immediately: The action is performed immediately after the previous action.   (Optional) Click + Add an Action and follow steps 3 - 6 to add any additional follow-up actions. Click Activate. Adding actions to existing automationsIf you add new actions to existing automations, these actions will only apply to instances triggered after you save your changes. For every instance already triggered (e.g. form submitted), these new actions will not be performed.

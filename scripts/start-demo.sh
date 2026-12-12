@@ -4,7 +4,7 @@ set -eu
 
 case "${1:-}" in
     --help|-h)
-        printf '%s\n' 'Usage: start-demo.sh [--offline|--hosted] [--prepare-toolchain] [--port PORT]' \
+        printf '%s\n' 'Usage: start-demo.sh [--offline|--scale|--hosted] [--prepare-toolchain] [--port PORT]' \
             '       start-demo.sh --sandbox|--sandbox-portfolio' 'Offline is the default. Hosted uses Gemini.'
         exit 0
         ;;
@@ -16,6 +16,7 @@ case "${1:-}" in
         mode=offline
         case "${1:-}" in
             --hosted) mode=hosted; shift ;;
+            --scale) mode=scale; shift ;;
             --offline) shift ;;
         esac
         if [ "${1:-}" = --prepare-toolchain ]; then

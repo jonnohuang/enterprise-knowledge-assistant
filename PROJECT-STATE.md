@@ -1372,3 +1372,32 @@ verifies exact citations, abstention, local denial before reservation,
 separate owner quota and revocation. The production ledger remained
 at 117 paid attempts, with $1.99600 accounted and $1.58416 held. This
 checkpoint made zero Gemini calls.
+
+### Expanded source release and paid preflight
+
+The scoped official sources enabled a 374-document, 794-passage local
+release. It contains 250 WixQA support notes, five original NVIDIA/IBM
+factual summaries, and 119 first-party Open Liberty documentation notes.
+The official Wix KB object matched its pinned SHA-256. IBM's site terms
+and original research record did not establish rights for new Technote
+copying or third-party processing. The Open Liberty fallback preserves
+verbatim excerpts, source lines, contributor attribution and CC BY-ND 4.0.
+Original customer questions, raw source archives and restricted fixtures
+stay outside the proposed outbound packet.
+
+The 16 expanded engineering cases matched after correcting a generic
+campaign citation, an incomplete DNS comparison and an unrelated product
+answer. Browser verification covered expanded guided and typed workflows,
+source links, version abstention and the mobile viewport. The accepted seed,
+synthetic and historical live results remain available separately.
+
+Official Standard Gemini pricing and stable model limits are verified.
+The proposed 2x reservation rates put 794 document embeddings at $0.2590128
+before reuse and retries, with a $0.198144 maximum generation output hold
+before input. The packet-bound cache preserves successful vector work after
+an interruption. The shared ledger remains at 117 attempts and $1.99600
+accounted, including $1.58416 held. No provider requests were made. The
+additional Google API submission terms check, current paid-project funding
+confirmation and new exact grant are pending. No active allowance ships.
+Local live engineering and a guided owner session precede cloud execution.
+[Expanded evidence, exact hashes and activation conditions](docs/PORTFOLIO-SCALE.md)

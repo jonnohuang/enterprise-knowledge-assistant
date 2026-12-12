@@ -30,6 +30,9 @@ from .portfolio_hosted import PROFILE
 from .retrieval import RetrievalStrategy, VectorStore
 from .safety import screen
 from .source_inventory import (
+    LIBERTY,
+    LIBERTY_COMMIT,
+    LIBERTY_PAGE,
     SLUG,
     TECH,
     TECH_COMMIT,
@@ -39,11 +42,12 @@ from .source_inventory import (
     WIX_COMMIT,
     WIX_UPSTREAM,
 )
-from .sufficiency import terms
+from .sufficiency import select, terms
 
 DATASETS = {
     WIX: (WIX_COMMIT, WIX_UPSTREAM),
     TECH: (TECH_COMMIT, TECH_UPSTREAM),
+    LIBERTY: (LIBERTY_COMMIT,),
     "synthetic": ("scale-fixture-v1",),
 }
 ROLE = "aster-operator"
@@ -139,17 +143,33 @@ def _source_link(row):
             and location.path == "/support/docview.wss"
             and location.query == "uid=" + row["source_id"].removesuffix(".txt")
         )
+    if row["dataset"] == LIBERTY:
+        return bool(
+            LIBERTY_PAGE.fullmatch(row["source_id"])
+            and location.netloc == "github.com"
+            and location.path == f"/OpenLiberty/docs/blob/{LIBERTY_COMMIT}/{row['source_id']}"
+            and not location.query
+        )
     return location.netloc == "example.invalid" and not location.query
 
 
 def _validate_record(row):
     if (
         type(row) is not dict
-        or not _FIELDS <= row.keys() <= _FIELDS | {"upstream_id"}
+        or not _FIELDS <= row.keys() <= _FIELDS | {"upstream_id", "attribution", "source_lines"}
         or row["dataset"] not in DATASETS
         or row["revision"] not in DATASETS[row["dataset"]]
         or (row["revision"] == WIX_UPSTREAM and not _label(row.get("upstream_id")))
         or ("upstream_id" in row and not _label(row["upstream_id"]))
+        or ("attribution" in row and not _label(row["attribution"]))
+        or (
+            row["dataset"] == LIBERTY
+            and (
+                row["representation"] != "licensed-text"
+                or not _label(row.get("attribution"))
+                or not _valid_source_lines(row.get("source_lines"))
+            )
+        )
         or not is_slug(row["document_id"])
         or not markdown_path(row["path"])
         or any(not _label(row[key]) for key in ("title", "product", "rights", "source_id"))
@@ -176,6 +196,20 @@ def _validate_record(row):
         raise ValueError("Invalid reviewed-document metadata")
 
 
+def _valid_source_lines(ranges):
+    return (
+        type(ranges) is list
+        and 1 <= len(ranges) <= 4
+        and all(
+            type(pair) is list
+            and len(pair) == 2
+            and all(type(n) is int for n in pair)
+            and 1 <= pair[0] <= pair[1]
+            for pair in ranges
+        )
+    )
+
+
 def _read_review(path):
     value = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
     if (
@@ -196,7 +230,7 @@ def _read_review(path):
         if (
             type(item) is not dict
             or item.keys() != {"dataset", "label", "question", "kind", "requires"}
-            or item["dataset"] not in {WIX, TECH}
+            or item["dataset"] not in {WIX, TECH, LIBERTY}
             or not _label(item["label"])
             or not _label(item["question"])
             or item["kind"] not in {"", "Two sources"}
@@ -253,18 +287,21 @@ class LocalScope:
 def _guide(records, examples):
     output = []
     default = PortfolioGuide().scenarios
-    for dataset, family, intro in zip((WIX, TECH), ("Wix", "IBM"), default, strict=True):
+    families = (((WIX,), "Wix"), ((TECH, LIBERTY), "IBM"))
+    for (datasets, family), intro in zip(families, default, strict=True):
         rows = [
-            row for row in records if row["dataset"] == dataset and row["visibility"] == "public"
+            row for row in records if row["dataset"] in datasets and row["visibility"] == "public"
         ]
         if not rows:
             continue
+        if any(row["dataset"] == LIBERTY for row in rows):
+            family += " and Open Liberty"
         counts = Counter(topic for row in rows for topic in row["topics"])
         available = {row["document_id"] for row in rows}
         questions = [
             {key: item[key] for key in ("label", "question", "kind")}
             for item in examples
-            if item["dataset"] == dataset and available.issuperset(item["requires"])
+            if item["dataset"] in datasets and available.issuperset(item["requires"])
         ]
         output.append(
             {
@@ -290,6 +327,7 @@ class ScaleRelease:
         for row in self.records:
             _validate_record(row)
         self.by_id = {row["document_id"]: row for row in self.records}
+        self.products = {key: row["product"] for key, row in self.by_id.items()}
         self.scenarios = _guide(self.records, self.review["examples"])
         self.scope = LocalScope(self.records)
         self.outbound_scope = LocalScope(
@@ -336,14 +374,37 @@ class ScaleRelease:
         return build
 
     def generate(self, request, rows):
-        return generate_passages(request, rows, exact_identifiers=True)
+        return generate_passages(request, rows, exact_identifiers=True, products=self.products)
+
+    def order_context(self, question, rows):
+        covered = select(question, rows, exact_identifiers=True, products=self.products)
+        prioritized = {row["evidence_id"] for row in covered}
+        return [*covered, *(row for row in rows if row["evidence_id"] not in prioritized)]
 
     def source_notices(self):
         base = (CORPUS / "data-notices.txt").read_text(encoding="utf-8")
         if any(row["revision"] == WIX_UPSTREAM for row in self.records):
             base += "\n\n" + _WIX_NOTICE
+        if any(row["dataset"] == LIBERTY for row in self.records):
+            base += (
+                "\n\nOpen Liberty documentation\n"
+                "Open Liberty project contributors, including IBM Corporation, as each source indicates.\n"
+                "This collection reproduces selected unmodified text passages under CC BY-ND 4.0.\n"
+                "https://creativecommons.org/licenses/by-nd/4.0/\n"
+                f"https://github.com/OpenLiberty/docs/blob/{LIBERTY_COMMIT}/LICENSE\n"
+            )
         sources = "\n".join(
-            f"{row['document_id']} — {row['representation']} — {row['source_url']}"
+            " — ".join(
+                filter(
+                    None,
+                    (
+                        row["document_id"],
+                        row["representation"],
+                        row.get("attribution"),
+                        row["source_url"],
+                    ),
+                )
+            )
             for row in self.records
             if row["dataset"] != "synthetic"
         )
@@ -352,6 +413,7 @@ class ScaleRelease:
     def embedding_plan(self):
         reviewed = sorted(self.outbound_inputs, key=lambda item: item.chunk_id)
         tokens = 0
+        maximum = 0
         for item in reviewed:
             _, payload = _request_payload(
                 EmbeddingRequest(
@@ -359,7 +421,9 @@ class ScaleRelease:
                 ),
                 embedding_profile=PROFILE,
             )
-            tokens += token_reserve(json.dumps(payload, separators=(",", ":")))
+            bound = token_reserve(json.dumps(payload, separators=(",", ":")))
+            tokens += bound
+            maximum = max(maximum, bound)
         return {
             "release_sha256": digest(self.review),
             "local_documents": len(self.records),
@@ -372,6 +436,7 @@ class ScaleRelease:
                 ]
             ),
             "input_token_reservation": tokens,
+            "maximum_document_input_reservation": maximum,
             "embedding_reservation_usd": cost(tokens, 0) / 1_000_000_000,
             "embedding_model": PROFILE.name,
             "embedding_dimension": PROFILE.dimension,

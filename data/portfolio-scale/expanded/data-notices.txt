@@ -1,0 +1,658 @@
+EKA Evidence Desk — portfolio source notices
+
+Customer Support
+WixQA, by Wix.com AI Research and the Wix Help Center. https://huggingface.co/datasets/Wix/WixQA
+Seven original EKA support notes summarize facts in seven Wix Help Center
+articles found in the pinned public WixQA documentation mirror below.
+The demo includes no verbatim Wix article or user forum content. Lines shown
+in the application refer to EKA's local notes.
+
+wix-propagation.md
+  https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/about-domain-propagation.md
+wix-nameservers.md
+  https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/connecting-a-domain-to-the-wix-name-servers.md
+wix-pointing.md
+  https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/connecting-a-domain-to-wix-using-the-pointing-method.md
+wix-dns-check.md
+  https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/checking-your-domain-s-dns-records-using-whatsmydns-net.md
+wix-cloudflare.md
+  https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/verifying-your-cloudflare-settings-for-connecting-a-domain-to-wix.md
+wix-transfer.md
+  https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/troubleshooting-a-failed-domain-transfer-to-wix.md
+wix-https.md
+  https://github.com/maxijb/wixqa/blob/d6c43383fb207c6ee30e79a60079f337f888d5ab/about-https-and-ssl.md
+
+Enterprise Technical Support
+TechQA-RAG-Eval, by NVIDIA Corporation. https://huggingface.co/datasets/nvidia/TechQA-RAG-Eval
+The underlying IBM Technotes are from the IBM TechQA corpus.
+EKA wrote factual summaries referencing the identified context records.
+These replace verbatim IBM excerpts because document-specific redistribution
+rights could not be established. The questions are independently worded.
+TRAIN_Q447 motivated the unsupported DataPower question. The MySQL monitoring
+summary is a related distractor about a different product.
+Pinned mirror:
+https://github.com/jokerbone2001/Nvidia-TechQA-RAG-Eval/tree/70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f
+IBM TechQA reference listed on the NVIDIA dataset card: https://github.com/ibm/techqa
+
+tech-atlas-index.md — TRAIN_Q129, swg21982458.txt
+tech-atlas-search.md — TRAIN_Q070, swg21982451.txt
+tech-atlas-logging.md — TRAIN_Q113, swg21981881.txt
+tech-jazz-scan.md — DEV_Q093, swg21696179.txt
+tech-mysql-monitor.md — TRAIN_Q277, swg22008622.txt
+
+The technical escalation runbook is fictional and was written for EKA.
+It demonstrates access controls and is excluded from recorded replay.
+
+TechQA-RAG-Eval license follows.
+
+
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+
+WixQA knowledge-base corpus by Wix.com AI Research.
+https://huggingface.co/datasets/Wix/WixQA
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Open Liberty documentation
+Open Liberty project contributors, including IBM Corporation, as each source indicates.
+This collection reproduces selected unmodified text passages under CC BY-ND 4.0.
+https://creativecommons.org/licenses/by-nd/4.0/
+https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/LICENSE
+
+
+Sources in this reviewed release
+liberty-access-logging — licensed-text — Copyright (c) 2013, 2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/access-logging.adoc
+liberty-access-nosql-databases — licensed-text — Copyright (c) 2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/access-nosql-databases.adoc
+liberty-acme-cert-management — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/acme-cert-management.adoc
+liberty-admin-center — licensed-text — Copyright (c) 2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/admin-center.adoc
+liberty-analyzing-logs-elk — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/analyzing-logs-elk.adoc
+liberty-application-bindings — licensed-text — Copyright (c) 2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/application-bindings.adoc
+liberty-application-configuration-hardening — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/application-configuration-hardening.adoc
+liberty-async-io — licensed-text — Copyright (c) 2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/async-io.adoc
+liberty-async-programming-fault-tolerance — licensed-text — Copyright (c) 2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/async-programming-fault-tolerance.adoc
+liberty-audit-logs — licensed-text — Copyright (c) 2018 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/audit-logs.adoc
+liberty-authentication — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/authentication.adoc
+liberty-authentication-cache — licensed-text — Copyright (c) 2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/authentication-cache.adoc
+liberty-authentication-filters — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/authentication-filters.adoc
+liberty-authorization — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/authorization.adoc
+liberty-bring-your-own-aes-256-key — licensed-text — Copyright (c) 2025 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/bring-your-own-aes-256-key.adoc
+liberty-built-in-jakarta-data-provider — licensed-text — Open Liberty project documentation contributors — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/built-in-jakarta-data-provider.adoc
+liberty-cdi-beans — licensed-text — Copyright (c) 2019,2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/cdi-beans.adoc
+liberty-cdi-extension-user-feature — licensed-text — Copyright (c) 2024 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/cdi-extension-user-feature.adoc
+liberty-class-loader-library-config — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/class-loader-library-config.adoc
+liberty-cloud-native-microservices — licensed-text — Copyright (c) 2019,2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/cloud-native-microservices.adoc
+liberty-concurrency — licensed-text — Copyright (c) 2019 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/concurrency.adoc
+liberty-configuration-built-in-jakarta-data-provider — licensed-text — Open Liberty project documentation contributors — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/configuration-built-in-jakarta-data-provider.adoc
+liberty-configure-spring-boot-actuator — licensed-text — Copyright (c) 2023 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/configure-spring-boot-actuator.adoc
+liberty-configuring-infinispan-support — licensed-text — Copyright (c) 2020, 2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/configuring-infinispan-support.adoc
+liberty-configuring-jmx-connection — licensed-text — Copyright (c) 2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/configuring-jmx-connection.adoc
+liberty-configuring-spnego-authentication — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/configuring-spnego-authentication.adoc
+liberty-container-images — licensed-text — Copyright (c) 2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/container-images.adoc
+liberty-create-session-table — licensed-text — Copyright (c) 2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/create-session-table.adoc
+liberty-custom-mptelemetry-metrics — licensed-text — Copyright (c) 2022, 2025 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/custom-mptelemetry-metrics.adoc
+liberty-data-definition-language-generation — licensed-text — Open Liberty project documentation contributors — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/data-definition-language-generation.adoc
+liberty-data-persistence — licensed-text — Copyright (c) 2020,2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/data-persistence.adoc
+liberty-data-persistence-jpa — licensed-text — Copyright (c) 2020,2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/data-persistence-jpa.adoc
+liberty-data-store-configuration — licensed-text — Open Liberty project documentation contributors — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/data-store-configuration.adoc
+liberty-deploy-spring-boot — licensed-text — Copyright (c) 2023 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/deploy-spring-boot.adoc
+liberty-deployment-openshift — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/deployment-openshift.adoc
+liberty-develop-liberty-tools — licensed-text — Copyright (c) 2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/develop-liberty-tools.adoc
+liberty-development-mode — licensed-text — Copyright (c) 2020,2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/development-mode.adoc
+liberty-distributed-caching-jcache — licensed-text — Copyright (c) 2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/distributed-caching-jcache.adoc
+liberty-distributed-session-caching — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/distributed-session-caching.adoc
+liberty-documentation-openapi — licensed-text — Copyright (c) 2019 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/documentation-openapi.adoc
+liberty-ejb-quiesce-behavior — licensed-text — Copyright (c) 2024 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/ejb-quiesce-behavior.adoc
+liberty-enable-fips — licensed-text — Copyright (c) 2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/enable-fips.adoc
+liberty-enable-openid-connect-client — licensed-text — Copyright (c) 2023 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/enable-openid-connect-client.adoc
+liberty-external-configuration — licensed-text — Copyright (c) 2018 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/external-configuration.adoc
+liberty-fault-tolerance — licensed-text — Copyright (c) 2019 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/fault-tolerance.adoc
+liberty-feature-overview — licensed-text — Copyright (c) 2019 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/reference/pages/feature/feature-overview.adoc
+liberty-forwarded-header — licensed-text — Copyright (c) 2018 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/forwarded-header.adoc
+liberty-forwarding-logs-logstash — licensed-text — Copyright (c) 2020,2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/forwarding-logs-logstash.adoc
+liberty-grpc-services — licensed-text — Copyright (c) 2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/grpc-services.adoc
+liberty-health-check-microservices — licensed-text — Copyright (c) 2019 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/health-check-microservices.adoc
+liberty-installing-open-liberty-betas — licensed-text — Open Liberty project documentation contributors — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/installing-open-liberty-betas.adoc
+liberty-instanton — licensed-text — Copyright (c) 2025 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/instanton.adoc
+liberty-instanton-limitations — licensed-text — Copyright (c) 2022, 2023 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/instanton-limitations.adoc
+liberty-instanton-sycalls-json — licensed-text — Copyright (c) 2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/instanton-sycalls-json.adoc
+liberty-integration-testing — licensed-text — Copyright (c) 2023 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/integration-testing.adoc
+liberty-introduction-monitoring-metrics — licensed-text — Copyright (c) 2020, 2025 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/introduction-monitoring-metrics.adoc
+liberty-jakarta-data — licensed-text — Open Liberty project documentation contributors — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/jakarta-data.adoc
+liberty-jakarta-ee — licensed-text — Copyright (c) 2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/jakarta-ee.adoc
+liberty-jakarta-enterprise-beans — licensed-text — Copyright (c) 2024 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/jakarta-enterprise-beans.adoc
+liberty-java-records-as-entities — licensed-text — Open Liberty project documentation contributors — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/java-records-as-entities.adoc
+liberty-java-se — licensed-text — Copyright (c) 2018,2025 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/java-se.adoc
+liberty-jaxrs-integration-cdi — licensed-text — Copyright (c) 2020,2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/jaxrs-integration-cdi.adoc
+liberty-jdbc-tracing — licensed-text — Copyright (c) 2022, 2024 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/jdbc-tracing.adoc
+liberty-json-p-b — licensed-text — Copyright (c) 2019, 2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/json-p-b.adoc
+liberty-json-web-token — licensed-text — Copyright (c) 2023 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/json-web-token.adoc
+liberty-kerberos-authentication — licensed-text — Copyright (c) 2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/kerberos-authentication.adoc
+liberty-kerberos-authentication-jdbc — licensed-text — Copyright (c) 2020,2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/kerberos-authentication-jdbc.adoc
+liberty-liberty-kafka-connector — licensed-text — Copyright (c) 2024 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/liberty-kafka-connector.adoc
+liberty-liberty-kafka-connector-channel-properties — licensed-text — Copyright (c) 2024 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/liberty-kafka-connector-channel-properties.adoc
+liberty-liberty-kafka-connector-config-security — licensed-text — Copyright (c) 2024 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/liberty-kafka-connector-config-security.adoc
+liberty-liberty-mcp-server — licensed-text — Copyright (c) 2026 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/liberty-mcp-server.adoc
+liberty-liberty-mcp-server-security — licensed-text — Copyright (c) 2026 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/liberty-mcp-server-security.adoc
+liberty-limitations-of-the-built-in-jakarta-data-provider — licensed-text — Open Liberty project documentation contributors — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/limitations-of-the-built-in-jakarta-data-provider.adoc
+liberty-linking-repository-provider — licensed-text — Open Liberty project documentation contributors — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/linking-repository-provider.adoc
+liberty-log-management — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/log-management.adoc
+liberty-log-trace-configuration — licensed-text — Copyright (c) 2013, 2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/log-trace-configuration.adoc
+liberty-micrometer-metrics — licensed-text — Copyright (c) 2019, 2023 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/micrometer-metrics.adoc
+liberty-microprofile — licensed-text — Open Liberty project documentation contributors — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/microprofile.adoc
+liberty-microprofile-context-propagation — licensed-text — Copyright (c) 2019 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/microprofile-context-propagation.adoc
+liberty-microprofile-graphql — licensed-text — Copyright (c) 2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/microprofile-graphql.adoc
+liberty-microprofile-telemetry — licensed-text — Copyright (c) 2024, 2025 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/microprofile-telemetry.adoc
+liberty-microservice-observability-metrics — licensed-text — Copyright (c) 2019, 2025 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/microservice-observability-metrics.adoc
+liberty-mptelemetry-logging — licensed-text — Copyright (c) 2024 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/mptelemetry-logging.adoc
+liberty-mptelemetry-metrics-list — licensed-text — Copyright (c) 2019, 2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/mptelemetry-metrics-list.adoc
+liberty-network-hardening — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/network-hardening.adoc
+liberty-observability — licensed-text — Copyright (c) 2019, 2025 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/observability.adoc
+liberty-oidc-tools — licensed-text — Copyright (c) 2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/oidc-tools.adoc
+liberty-open-liberty-operator — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/open-liberty-operator.adoc
+liberty-password-encryption — licensed-text — Open Liberty project documentation contributors — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/password-encryption.adoc
+liberty-performance-tuning — licensed-text — Open Liberty project documentation contributors — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/performance-tuning.adoc
+liberty-prepare-mptelemetry — licensed-text — Copyright (c) 2024 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/prepare-mptelemetry.adoc
+liberty-relational-database-connections-jdbc — licensed-text — Copyright (c) 2020,2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/relational-database-connections-JDBC.adoc
+liberty-rest-alternatives — licensed-text — Copyright (c) 2020,20225 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/rest-alternatives.adoc
+liberty-rest-clients — licensed-text — Copyright (c) 2019 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/rest-clients.adoc
+liberty-rest-microservices — licensed-text — Copyright (c) 2019 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/rest-microservices.adoc
+liberty-runnable-jar-files — licensed-text — Copyright (c) 2018, 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/runnable-jar-files.adoc
+liberty-secure-communication-tls — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/secure-communication-tls.adoc
+liberty-security-hardening — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/security-hardening.adoc
+liberty-security-vulnerabilities — licensed-text — Copyright (c) 2019,2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/security-vulnerabilities.adoc
+liberty-send-receive-multipart-jaxrs — licensed-text — Open Liberty project documentation contributors — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/send-receive-multipart-jaxrs.adoc
+liberty-server-configuration-hardening — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/server-configuration-hardening.adoc
+liberty-server-configuration-overview — licensed-text — Copyright (c) 2019, 2023 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/reference/pages/config/server-configuration-overview.adoc
+liberty-single-sign-on — licensed-text — Copyright (c) 2013, 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/single-sign-on.adoc
+liberty-slow-hung-request-detection — licensed-text — Open Liberty project documentation contributors — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/slow-hung-request-detection.adoc
+liberty-sync-async-rest-clients — licensed-text — Copyright (c) 2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/sync-async-rest-clients.adoc
+liberty-telemetry-trace — licensed-text — Copyright (c) 2024, 2025 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/telemetry-trace.adoc
+liberty-telemetry-troubleshooting — licensed-text — Copyright (c) 2024 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/telemetry-troubleshooting.adoc
+liberty-thread-pool-tuning — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/thread-pool-tuning.adoc
+liberty-track-loggedout-sso — licensed-text — Copyright (c) 2022 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/track-loggedout-sso.adoc
+liberty-transaction-service — licensed-text — Copyright (c) 2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/transaction-service.adoc
+liberty-troubleshooting — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/troubleshooting.adoc
+liberty-troubleshooting-krb5-ldap — licensed-text — Copyright (c) 2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/troubleshooting-krb5-ldap.adoc
+liberty-user-registries-application-security — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/user-registries-application-security.adoc
+liberty-validating-server-connections — licensed-text — Copyright (c) 2020, 2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/validating-server-connections.adoc
+liberty-versionless-features — licensed-text — Copyright (c) 2024 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/reference/pages/feature/versionless-features.adoc
+liberty-virtual-hosts — licensed-text — Copyright (c) 2021 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/virtual-hosts.adoc
+liberty-web-socket — licensed-text — Copyright (c) 2023 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/web-socket.adoc
+liberty-windows-service — licensed-text — Copyright (c) 2019 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/windows-service.adoc
+liberty-zero-migration-architecture — licensed-text — Copyright (c) 2020 IBM Corporation and others. — https://github.com/OpenLiberty/docs/blob/00579539f4a1ee4e28bb790447ed117f68bb30ce/modules/ROOT/pages/zero-migration-architecture.adoc
+tech-atlas-index — original-fact-summary — https://www.ibm.com/support/docview.wss?uid=swg21982458
+tech-atlas-logging — original-fact-summary — https://www.ibm.com/support/docview.wss?uid=swg21981881
+tech-atlas-search — original-fact-summary — https://www.ibm.com/support/docview.wss?uid=swg21982451
+tech-jazz-scan — original-fact-summary — https://www.ibm.com/support/docview.wss?uid=swg21696179
+tech-mysql-monitor — original-fact-summary — https://www.ibm.com/support/docview.wss?uid=swg22008622
+wix-cloudflare — original-fact-summary — https://support.wix.com/en/article/verifying-your-cloudflare-settings-for-connecting-a-domain-to-wix
+wix-dns-check — original-fact-summary — https://support.wix.com/en/article/checking-your-domain-s-dns-records-using-whatsmydns-net
+wix-https — original-fact-summary — https://support.wix.com/en/article/about-https-and-ssl
+wix-nameservers — original-fact-summary — https://support.wix.com/en/article/connecting-a-domain-to-the-wix-name-servers
+wix-pointing — original-fact-summary — https://support.wix.com/en/article/connecting-a-domain-to-wix-using-the-pointing-method
+wix-propagation — original-fact-summary — https://support.wix.com/en/article/about-domain-propagation
+wix-transfer — original-fact-summary — https://support.wix.com/en/article/troubleshooting-a-failed-domain-transfer-to-wix
+wixqa-about-domain-voucher-roles-permissions — licensed-text — https://support.wix.com/en/article/about-domain-voucher-roles-permissions
+wixqa-about-fast-checkout-2640685 — licensed-text — https://support.wix.com/en/article/about-fast-checkout-2640685
+wixqa-about-member-badges — licensed-text — https://support.wix.com/en/article/about-member-badges
+wixqa-about-reserve-funds-in-your-wix-payments-account — licensed-text — https://support.wix.com/en/article/about-reserve-funds-in-your-wix-payments-account
+wixqa-about-the-wix-hotels-checkout-process — licensed-text — https://support.wix.com/en/article/about-the-wix-hotels-checkout-process
+wixqa-accessibility-adding-an-accessibility-toolbar-to-your-site — licensed-text — https://support.wix.com/en/article/accessibility-adding-an-accessibility-toolbar-to-your-site
+wixqa-activating-dnssec-for-a-wix-domain — licensed-text — https://support.wix.com/en/article/activating-dnssec-for-a-wix-domain
+wixqa-adding-a-note-to-an-order-you-received — licensed-text — https://support.wix.com/en/article/adding-a-note-to-an-order-you-received
+wixqa-adding-funds-to-cover-refunds-in-your-wix-payments-account — licensed-text — https://support.wix.com/en/article/adding-funds-to-cover-refunds-in-your-wix-payments-account
+wixqa-adding-goods-services-that-may-be-prohibited-by-aee6a75ba2 — licensed-text — https://support.wix.com/en/article/adding-goods-services-that-may-be-prohibited-by-your-payment-provider
+wixqa-adi-changing-the-email-address-displayed-on-your-site — licensed-text — https://support.wix.com/en/article/adi-changing-the-email-address-displayed-on-your-site
+wixqa-adi-changing-your-header-design — licensed-text — https://support.wix.com/en/article/adi-changing-your-header-design
+wixqa-adi-displaying-product-categories-as-menu-items — licensed-text — https://support.wix.com/en/article/adi-displaying-product-categories-as-menu-items
+wixqa-adi-displaying-store-categories-on-separate-subpages — licensed-text — https://support.wix.com/en/article/adi-displaying-store-categories-on-separate-subpages
+wixqa-adi-managing-product-categories — licensed-text — https://support.wix.com/en/article/adi-managing-product-categories
+wixqa-app-disappearing-from-page-with-hidden-footer — licensed-text — https://support.wix.com/en/article/app-disappearing-from-page-with-hidden-footer
+wixqa-ascend-by-wix-canceling-a-plan — licensed-text — https://support.wix.com/en/article/ascend-by-wix-canceling-a-plan
+wixqa-assigning-a-domain-to-a-site-in-your-wix-account — licensed-text — https://support.wix.com/en/article/assigning-a-domain-to-a-site-in-your-wix-account
+wixqa-assigning-a-staff-member-to-an-appointment-in-wix-bookings — licensed-text — https://support.wix.com/en/article/assigning-a-staff-member-to-an-appointment-in-wix-bookings
+wixqa-available-payment-providers-for-selling-cbd-on-wix — licensed-text — https://support.wix.com/en/article/available-payment-providers-for-selling-cbd-on-wix
+wixqa-branded-app-purchasing-a-branded-app-plan — licensed-text — https://support.wix.com/en/article/branded-app-purchasing-a-branded-app-plan
+wixqa-canceling-a-wix-domain — licensed-text — https://support.wix.com/en/article/canceling-a-wix-domain
+wixqa-changing-the-name-and-profile-image-of-your-wix-account — licensed-text — https://support.wix.com/en/article/changing-the-name-and-profile-image-of-your-wix-account
+wixqa-changing-the-subscription-period-of-your-premium-plan — licensed-text — https://support.wix.com/en/article/changing-the-subscription-period-of-your-premium-plan
+wixqa-changing-your-page-url-after-updating-your-site-urls — licensed-text — https://support.wix.com/en/article/changing-your-page-url-after-updating-your-site-urls
+wixqa-changing-your-payment-provider-for-accepting-cr-3052ba1402 — licensed-text — https://support.wix.com/en/article/changing-your-payment-provider-for-accepting-credit-card-payments
+wixqa-changing-your-sitelinks-in-search-results — licensed-text — https://support.wix.com/en/article/changing-your-sitelinks-in-search-results
+wixqa-changing-your-sites-name-in-search-results — licensed-text — https://support.wix.com/en/article/changing-your-sites-name-in-search-results
+wixqa-changing-your-wix-account-details — licensed-text — https://support.wix.com/en/article/changing-your-wix-account-details
+wixqa-changing-your-wix-payments-payout-schedule — licensed-text — https://support.wix.com/en/article/changing-your-wix-payments-payout-schedule
+wixqa-check-in-by-wix-receiving-push-notifications-on-fd37108176 — licensed-text — https://support.wix.com/en/article/check-in-by-wix-receiving-push-notifications-on-your-mobile-device
+wixqa-checking-if-a-domain-name-is-available — licensed-text — https://support.wix.com/en/article/checking-if-a-domain-name-is-available
+wixqa-checking-if-your-site-is-indexed-by-search-engines — licensed-text — https://support.wix.com/en/article/checking-if-your-site-is-indexed-by-search-engines
+wixqa-cms-converting-a-dynamic-page-to-a-regular-page — licensed-text — https://support.wix.com/en/article/cms-converting-a-dynamic-page-to-a-regular-page
+wixqa-cms-formerly-content-manager-deleting-items-in-a3a20328a5 — licensed-text — https://support.wix.com/en/article/cms-formerly-content-manager-deleting-items-in-a-collection
+wixqa-cms-formerly-content-manager-restoring-a-delete-5cd661610d — licensed-text — https://support.wix.com/en/article/cms-formerly-content-manager-restoring-a-deleted-collection
+wixqa-cms-managing-your-collections-from-the-wix-owner-app — licensed-text — https://support.wix.com/en/article/cms-managing-your-collections-from-the-wix-owner-app
+wixqa-comparing-the-performance-of-your-email-campaigns — licensed-text — https://support.wix.com/en/article/comparing-the-performance-of-your-email-campaigns
+wixqa-complying-with-privacy-regulation-requirements-5d382c8415 — licensed-text — https://support.wix.com/en/article/complying-with-privacy-regulation-requirements-to-retrieve-or-delete-site-visitor-data-in-velo-by-wix
+wixqa-connecting-a-domain-with-special-or-foreign-cha-843d5b9595 — licensed-text — https://support.wix.com/en/article/connecting-a-domain-with-special-or-foreign-characters-to-your-wix-site
+wixqa-connecting-a-domain-you-own-to-your-wix-site — licensed-text — https://support.wix.com/en/article/connecting-a-domain-you-own-to-your-wix-site
+wixqa-connecting-a-singaporean-sg-domain-to-your-wix-site — licensed-text — https://support.wix.com/en/article/connecting-a-singaporean-sg-domain-to-your-wix-site
+wixqa-connecting-an-irish-ie-domain-to-your-wix-site — licensed-text — https://support.wix.com/en/article/connecting-an-irish-ie-domain-to-your-wix-site
+wixqa-connecting-an-israeli-il-domain-to-your-wix-site — licensed-text — https://support.wix.com/en/article/connecting-an-israeli-il-domain-to-your-wix-site
+wixqa-connecting-an-italian-it-domain-to-your-wix-site — licensed-text — https://support.wix.com/en/article/connecting-an-italian-it-domain-to-your-wix-site
+wixqa-connecting-email-accounts-from-different-email-a471f9aa00 — licensed-text — https://support.wix.com/en/article/connecting-email-accounts-from-different-email-providers-for-the-same-domain
+wixqa-connecting-ideal-as-a-payment-method-through-wix-payments — licensed-text — https://support.wix.com/en/article/connecting-ideal-as-a-payment-method-through-wix-payments
+wixqa-connecting-pay-now-by-klarna-as-a-payment-metho-c4a3e3763e — licensed-text — https://support.wix.com/en/article/connecting-pay-now-by-klarna-as-a-payment-method-through-wix-payments
+wixqa-connecting-payu-india-citruspay-as-a-payment-provider — licensed-text — https://support.wix.com/en/article/connecting-payu-india-citruspay-as-a-payment-provider
+wixqa-connecting-your-godaddy-domain-to-wix-via-pointing-9528059 — licensed-text — https://support.wix.com/en/article/connecting-your-godaddy-domain-to-wix-via-pointing-9528059
+wixqa-connecting-your-google-domain-to-your-wix-site — licensed-text — https://support.wix.com/en/article/connecting-your-google-domain-to-your-wix-site
+wixqa-connecting-your-hotel-to-booking-channels-using-3d33ea661a — licensed-text — https://support.wix.com/en/article/connecting-your-hotel-to-booking-channels-using-the-channel-manager
+wixqa-create-an-appointment-without-a-price-display-i-216acf1c3f — licensed-text — https://support.wix.com/en/article/create-an-appointment-without-a-price-display-in-wix-bookings
+wixqa-creating-seo-tags-using-ai — licensed-text — https://support.wix.com/en/article/creating-seo-tags-using-ai
+wixqa-dayful-by-wix-customizing-your-booking-page — licensed-text — https://support.wix.com/en/article/dayful-by-wix-customizing-your-booking-page
+wixqa-disconnecting-a-domain-from-your-site — licensed-text — https://support.wix.com/en/article/disconnecting-a-domain-from-your-site
+wixqa-documenting-your-velo-package — licensed-text — https://support.wix.com/en/article/documenting-your-velo-package
+wixqa-domain-hosting-7 — licensed-text — https://support.wix.com/en/article/domain-hosting-7
+wixqa-domain-name-and-seo — licensed-text — https://support.wix.com/en/article/domain-name-and-seo
+wixqa-domain-structure-after-purchasing-a-premium-plan — licensed-text — https://support.wix.com/en/article/domain-structure-after-purchasing-a-premium-plan
+wixqa-editor-x-adding-wix-blog — licensed-text — https://support.wix.com/en/article/editor-x-adding-wix-blog
+wixqa-editor-x-collaborating-on-a-site — licensed-text — https://support.wix.com/en/article/editor-x-collaborating-on-a-site
+wixqa-editor-x-setting-an-elements-position-to-pinned-or-sticky — licensed-text — https://support.wix.com/en/article/editor-x-setting-an-elements-position-to-pinned-or-sticky
+wixqa-editor-x-your-sites-page-limit — licensed-text — https://support.wix.com/en/article/editor-x-your-sites-page-limit
+wixqa-email-from-wix-regarding-changes-made-to-your-account — licensed-text — https://support.wix.com/en/article/email-from-wix-regarding-changes-made-to-your-account
+wixqa-email-marketing-accessing-the-email-marketing-d-3458c796f5 — licensed-text — https://support.wix.com/en/article/email-marketing-accessing-the-email-marketing-dashboard-in-the-wix-owner-app
+wixqa-email-marketing-archiving-campaigns — licensed-text — https://support.wix.com/en/article/email-marketing-archiving-campaigns
+wixqa-email-marketing-archiving-deleting-or-duplicati-b11ac34c4c — licensed-text — https://support.wix.com/en/article/email-marketing-archiving-deleting-or-duplicating-a-campaign-in-the-wix-owner-app
+wixqa-email-marketing-creating-a-new-campaign — licensed-text — https://support.wix.com/en/article/email-marketing-creating-a-new-campaign
+wixqa-email-marketing-customizing-the-backgrounds-of-3a00898df8 — licensed-text — https://support.wix.com/en/article/email-marketing-customizing-the-backgrounds-of-your-campaigns
+wixqa-email-marketing-editing-a-campaign-image-in-the-517b87a0cb — licensed-text — https://support.wix.com/en/article/email-marketing-editing-a-campaign-image-in-the-wix-owner-app
+wixqa-email-marketing-getting-started — licensed-text — https://support.wix.com/en/article/email-marketing-getting-started
+wixqa-email-marketing-saving-colors-in-your-campaign — licensed-text — https://support.wix.com/en/article/email-marketing-saving-colors-in-your-campaign
+wixqa-email-marketing-using-wix-email-marketing-for-free — licensed-text — https://support.wix.com/en/article/email-marketing-using-wix-email-marketing-for-free
+wixqa-error-message-this-domain-is-in-another-account — licensed-text — https://support.wix.com/en/article/error-message-this-domain-is-in-another-account
+wixqa-extending-your-wix-domain-subscription — licensed-text — https://support.wix.com/en/article/extending-your-wix-domain-subscription
+wixqa-facebook-ads-getting-admin-permissions-for-face-9a8a109100 — licensed-text — https://support.wix.com/en/article/facebook-ads-getting-admin-permissions-for-facebook-business-manager
+wixqa-failed-domain-transfer-to-wix — licensed-text — https://support.wix.com/en/article/failed-domain-transfer-to-wix
+wixqa-google-search-console-5xx-error — licensed-text — https://support.wix.com/en/article/google-search-console-5xx-error
+wixqa-google-workspace-error-message-you-do-not-have-2b4549e91f — licensed-text — https://support.wix.com/en/article/google-workspace-error-message-you-do-not-have-access-to-email
+wixqa-google-workspace-error-message-your-subscriptio-30e2f9e0b6 — licensed-text — https://support.wix.com/en/article/google-workspace-error-message-your-subscription-has-been-suspended-by-your-reseller
+wixqa-google-workspace-reducing-your-yearly-business-email-users — licensed-text — https://support.wix.com/en/article/google-workspace-reducing-your-yearly-business-email-users
+wixqa-google-workspace-revoking-admin-status-to-delet-d056902330 — licensed-text — https://support.wix.com/en/article/google-workspace-revoking-admin-status-to-delete-a-workspace-account
+wixqa-important-information-about-transferring-your-d-912d791f88 — licensed-text — https://support.wix.com/en/article/important-information-about-transferring-your-domain-to-wix-6087540
+wixqa-invoice-letter-from-dns-services-or-another-com-0114d6b4fc — licensed-text — https://support.wix.com/en/article/invoice-letter-from-dns-services-or-another-company-for-the-renewal-of-a-wix-domain
+wixqa-issues-with-subscribers-not-receiving-your-camp-b80eda63a9 — licensed-text — https://support.wix.com/en/article/issues-with-subscribers-not-receiving-your-campaign-but-its-marked-delivered-in-email-stats
+wixqa-localizing-your-site-for-seo — licensed-text — https://support.wix.com/en/article/localizing-your-site-for-seo
+wixqa-managing-tasks-reminders-from-the-wix-mobile-app-9029833 — licensed-text — https://support.wix.com/en/article/managing-tasks-reminders-from-the-wix-mobile-app-9029833
+wixqa-managing-your-scheduled-email-marketing-campaign — licensed-text — https://support.wix.com/en/article/managing-your-scheduled-email-marketing-campaign
+wixqa-monthly-app-subscription-instead-of-yearly-when-537bcfd323 — licensed-text — https://support.wix.com/en/article/monthly-app-subscription-instead-of-yearly-when-redeeming-free-premium-apps
+wixqa-optimizing-your-site-with-the-wix-seo-assistant — licensed-text — https://support.wix.com/en/article/optimizing-your-site-with-the-wix-seo-assistant
+wixqa-pages-appearing-individually-in-search-results — licensed-text — https://support.wix.com/en/article/pages-appearing-individually-in-search-results
+wixqa-payment-renewal-using-an-expired-credit-card — licensed-text — https://support.wix.com/en/article/payment-renewal-using-an-expired-credit-card
+wixqa-pricing-plans-customizing-your-plans-on-the-wix-508057d06a — licensed-text — https://support.wix.com/en/article/pricing-plans-customizing-your-plans-on-the-wix-member-apps
+wixqa-pricing-plans-displaying-different-plan-types-using-tabs — licensed-text — https://support.wix.com/en/article/pricing-plans-displaying-different-plan-types-using-tabs
+wixqa-pricing-plans-limiting-your-blog-to-members-who-5ea440c884 — licensed-text — https://support.wix.com/en/article/pricing-plans-limiting-your-blog-to-members-who-purchased-a-pricing-plan
+wixqa-pricing-plans-viewing-a-clients-subscription-an-76e0e9f7d7 — licensed-text — https://support.wix.com/en/article/pricing-plans-viewing-a-clients-subscription-and-payment-history
+wixqa-privacy-retrieving-your-wix-account-data — licensed-text — https://support.wix.com/en/article/privacy-retrieving-your-wix-account-data
+wixqa-purchasing-a-monthly-premium-plan — licensed-text — https://support.wix.com/en/article/purchasing-a-monthly-premium-plan
+wixqa-purchasing-or-connecting-a-canadian-ca-domain-t-506709e56d — licensed-text — https://support.wix.com/en/article/purchasing-or-connecting-a-canadian-ca-domain-to-your-wix-site
+wixqa-removing-pages-that-incorrectly-appear-in-googl-41cdda9c30 — licensed-text — https://support.wix.com/en/article/removing-pages-that-incorrectly-appear-in-google-search-results
+wixqa-removing-the-reference-to-wixcom-from-your-even-b60a52b8fe — licensed-text — https://support.wix.com/en/article/removing-the-reference-to-wixcom-from-your-event-notification-email
+wixqa-renewing-an-existing-domain-with-a-free-domain-voucher — licensed-text — https://support.wix.com/en/article/renewing-an-existing-domain-with-a-free-domain-voucher
+wixqa-replacing-your-site-url-with-another-domain-name — licensed-text — https://support.wix.com/en/article/replacing-your-site-url-with-another-domain-name
+wixqa-resolving-a-security-warning-for-a-domain — licensed-text — https://support.wix.com/en/article/resolving-a-security-warning-for-a-domain
+wixqa-resolving-email-issues — licensed-text — https://support.wix.com/en/article/resolving-email-issues
+wixqa-setting-permissions-for-a-member-badge — licensed-text — https://support.wix.com/en/article/setting-permissions-for-a-member-badge
+wixqa-setting-permissions-for-google-drive-files-and-folders — licensed-text — https://support.wix.com/en/article/setting-permissions-for-google-drive-files-and-folders
+wixqa-setting-up-a-301-redirect-from-one-domain-to-another — licensed-text — https://support.wix.com/en/article/setting-up-a-301-redirect-from-one-domain-to-another
+wixqa-setting-up-paypal-as-a-payment-method-for-wix-hotels — licensed-text — https://support.wix.com/en/article/setting-up-paypal-as-a-payment-method-for-wix-hotels
+wixqa-site-members-assigning-a-role-to-your-members — licensed-text — https://support.wix.com/en/article/site-members-assigning-a-role-to-your-members
+wixqa-site-members-creating-a-custom-login-form-for-y-d1804959f8 — licensed-text — https://support.wix.com/en/article/site-members-creating-a-custom-login-form-for-your-members-area
+wixqa-site-members-creating-member-roles — licensed-text — https://support.wix.com/en/article/site-members-creating-member-roles
+wixqa-studio-editor-about-animations — licensed-text — https://support.wix.com/en/article/studio-editor-about-animations
+wixqa-studio-editor-about-site-styles — licensed-text — https://support.wix.com/en/article/studio-editor-about-site-styles
+wixqa-studio-editor-adding-and-customizing-a-social-bar — licensed-text — https://support.wix.com/en/article/studio-editor-adding-and-customizing-a-social-bar
+wixqa-studio-editor-adding-and-customizing-chat — licensed-text — https://support.wix.com/en/article/studio-editor-adding-and-customizing-chat
+wixqa-studio-editor-building-a-responsive-site — licensed-text — https://support.wix.com/en/article/studio-editor-building-a-responsive-site
+wixqa-studio-editor-keyboard-shortcuts — licensed-text — https://support.wix.com/en/article/studio-editor-keyboard-shortcuts
+wixqa-studio-editor-pinning-elements-and-sections — licensed-text — https://support.wix.com/en/article/studio-editor-pinning-elements-and-sections
+wixqa-tax-vat-charges-for-wix-premium-subscriptions — licensed-text — https://support.wix.com/en/article/tax-vat-charges-for-wix-premium-subscriptions
+wixqa-temporarily-turning-off-private-registration-fo-2f6aa41d5d — licensed-text — https://support.wix.com/en/article/temporarily-turning-off-private-registration-for-your-wix-domain
+wixqa-transferring-a-couk-domain-away-from-wix — licensed-text — https://support.wix.com/en/article/transferring-a-couk-domain-away-from-wix
+wixqa-transferring-an-expired-wix-domain-to-another-domain-host — licensed-text — https://support.wix.com/en/article/transferring-an-expired-wix-domain-to-another-domain-host
+wixqa-transferring-vs-connecting-your-domain-to-wix — licensed-text — https://support.wix.com/en/article/transferring-vs-connecting-your-domain-to-wix
+wixqa-transferring-your-wix-domain-away-from-wix-2477749 — licensed-text — https://support.wix.com/en/article/transferring-your-wix-domain-away-from-wix-2477749
+wixqa-transferring-your-wix-domain-to-a-different-wix-account — licensed-text — https://support.wix.com/en/article/transferring-your-wix-domain-to-a-different-wix-account
+wixqa-troubleshooter-unable-to-find-a-site-in-your-account — licensed-text — https://support.wix.com/en/article/troubleshooter-unable-to-find-a-site-in-your-account
+wixqa-unable-to-sign-in-to-your-wix-account-apple-login — licensed-text — https://support.wix.com/en/article/unable-to-sign-in-to-your-wix-account-apple-login
+wixqa-understanding-wix-analytics-members-app-reports — licensed-text — https://support.wix.com/en/article/understanding-wix-analytics-members-app-reports
+wixqa-update-payment-method-for-subscriptions-in-indian-rupee — licensed-text — https://support.wix.com/en/article/update-payment-method-for-subscriptions-in-indian-rupee
+wixqa-updating-contact-information-for-a-at-domain — licensed-text — https://support.wix.com/en/article/updating-contact-information-for-a-at-domain
+wixqa-using-google-search-console-to-resolve-seo-issues — licensed-text — https://support.wix.com/en/article/using-google-search-console-to-resolve-seo-issues
+wixqa-using-member-badges-in-the-wix-file-share-app — licensed-text — https://support.wix.com/en/article/using-member-badges-in-the-wix-file-share-app
+wixqa-using-the-wix-whois-lookup-tool-to-find-domain-52159d35c3 — licensed-text — https://support.wix.com/en/article/using-the-wix-whois-lookup-tool-to-find-domain-registration-details
+wixqa-wix-analytics-about-your-form-submission-reports — licensed-text — https://support.wix.com/en/article/wix-analytics-about-your-form-submission-reports
+wixqa-wix-analytics-sales-forecast — licensed-text — https://support.wix.com/en/article/wix-analytics-sales-forecast
+wixqa-wix-analytics-uptime-and-security-overview — licensed-text — https://support.wix.com/en/article/wix-analytics-uptime-and-security-overview
+wixqa-wix-apps-managing-permissions-per-folder-in-the-6a985519e4 — licensed-text — https://support.wix.com/en/article/wix-apps-managing-permissions-per-folder-in-the-wix-file-share-app
+wixqa-wix-automations-creating-a-multi-action-automation — licensed-text — https://support.wix.com/en/article/wix-automations-creating-a-multi-action-automation
+wixqa-wix-automations-sending-data-via-webhook — licensed-text — https://support.wix.com/en/article/wix-automations-sending-data-via-webhook
+wixqa-wix-automations-using-the-run-velo-code-action — licensed-text — https://support.wix.com/en/article/wix-automations-using-the-run-velo-code-action
+wixqa-wix-blog-about-blog-post-seo-in-the-wix-owner-app — licensed-text — https://support.wix.com/en/article/wix-blog-about-blog-post-seo-in-the-wix-owner-app
+wixqa-wix-blog-adding-an-about-profile-description — licensed-text — https://support.wix.com/en/article/wix-blog-adding-an-about-profile-description
+wixqa-wix-blog-adding-divider-lines-to-blog-posts — licensed-text — https://support.wix.com/en/article/wix-blog-adding-divider-lines-to-blog-posts
+wixqa-wix-blog-deleting-a-blog-post-in-the-wix-owner-app — licensed-text — https://support.wix.com/en/article/wix-blog-deleting-a-blog-post-in-the-wix-owner-app
+wixqa-wix-blog-enabling-a-search-function-for-your-bl-4f9809a7e2 — licensed-text — https://support.wix.com/en/article/wix-blog-enabling-a-search-function-for-your-blog-on-the-wix-app
+wixqa-wix-blog-hiding-the-view-counter-on-your-posts — licensed-text — https://support.wix.com/en/article/wix-blog-hiding-the-view-counter-on-your-posts
+wixqa-wix-blog-hiring-a-blog-writer — licensed-text — https://support.wix.com/en/article/wix-blog-hiring-a-blog-writer
+wixqa-wix-blog-managing-blog-categories-from-the-wix-owner-app — licensed-text — https://support.wix.com/en/article/wix-blog-managing-blog-categories-from-the-wix-owner-app
+wixqa-wix-blog-marking-blog-posts-as-featured-using-t-a59ebb9b99 — licensed-text — https://support.wix.com/en/article/wix-blog-marking-blog-posts-as-featured-using-the-wix-owner-app
+wixqa-wix-blog-promoting-your-published-post — licensed-text — https://support.wix.com/en/article/wix-blog-promoting-your-published-post
+wixqa-wix-blog-troubleshooting-members-missing-from-members-page — licensed-text — https://support.wix.com/en/article/wix-blog-troubleshooting-members-missing-from-members-page
+wixqa-wix-blog-unpublishing-a-blog-post — licensed-text — https://support.wix.com/en/article/wix-blog-unpublishing-a-blog-post
+wixqa-wix-blog-uploading-files-in-wix-blog — licensed-text — https://support.wix.com/en/article/wix-blog-uploading-files-in-wix-blog
+wixqa-wix-bookings-about-booking-integrations — licensed-text — https://support.wix.com/en/article/wix-bookings-about-booking-integrations
+wixqa-wix-bookings-about-the-my-wallet-page — licensed-text — https://support.wix.com/en/article/wix-bookings-about-the-my-wallet-page
+wixqa-wix-bookings-accessing-the-details-of-a-class-s-77195ca528 — licensed-text — https://support.wix.com/en/article/wix-bookings-accessing-the-details-of-a-class-session-in-the-wix-owner-app
+wixqa-wix-bookings-adding-a-note-to-a-specific-booking — licensed-text — https://support.wix.com/en/article/wix-bookings-adding-a-note-to-a-specific-booking
+wixqa-wix-bookings-analyzing-your-booking-activity-in-d7bf76ef40 — licensed-text — https://support.wix.com/en/article/wix-bookings-analyzing-your-booking-activity-in-the-wix-owner-app
+wixqa-wix-bookings-customizing-your-appointment-form — licensed-text — https://support.wix.com/en/article/wix-bookings-customizing-your-appointment-form
+wixqa-wix-bookings-displaying-class-times-on-your-site — licensed-text — https://support.wix.com/en/article/wix-bookings-displaying-class-times-on-your-site
+wixqa-wix-bookings-reconnecting-your-zoom-account — licensed-text — https://support.wix.com/en/article/wix-bookings-reconnecting-your-zoom-account
+wixqa-wix-bookings-upgrading-wix-bookings-to-a-busine-53d92d6e86 — licensed-text — https://support.wix.com/en/article/wix-bookings-upgrading-wix-bookings-to-a-business-premium-plan
+wixqa-wix-bookings-viewing-booking-form-responses — licensed-text — https://support.wix.com/en/article/wix-bookings-viewing-booking-form-responses
+wixqa-wix-contacts-importing-contacts-from-a-gmail-account — licensed-text — https://support.wix.com/en/article/wix-contacts-importing-contacts-from-a-gmail-account
+wixqa-wix-domain-renewal-payment-failure — licensed-text — https://support.wix.com/en/article/wix-domain-renewal-payment-failure
+wixqa-wix-editor-about-rulers-and-guides — licensed-text — https://support.wix.com/en/article/wix-editor-about-rulers-and-guides
+wixqa-wix-editor-about-social-sharing — licensed-text — https://support.wix.com/en/article/wix-editor-about-social-sharing
+wixqa-wix-editor-about-the-mobile-menu — licensed-text — https://support.wix.com/en/article/wix-editor-about-the-mobile-menu
+wixqa-wix-editor-adding-a-link-to-an-image — licensed-text — https://support.wix.com/en/article/wix-editor-adding-a-link-to-an-image
+wixqa-wix-editor-aligning-distributing-and-matching-t-37bf1b6c7a — licensed-text — https://support.wix.com/en/article/wix-editor-aligning-distributing-and-matching-the-size-of-multiple-elements
+wixqa-wix-editor-applying-gallery-hover-effects — licensed-text — https://support.wix.com/en/article/wix-editor-applying-gallery-hover-effects
+wixqa-wix-editor-arranging-elements-using-right-click — licensed-text — https://support.wix.com/en/article/wix-editor-arranging-elements-using-right-click
+wixqa-wix-editor-changing-the-length-of-your-page — licensed-text — https://support.wix.com/en/article/wix-editor-changing-the-length-of-your-page
+wixqa-wix-editor-changing-the-shape-of-images-in-a-ho-77a5f3c448 — licensed-text — https://support.wix.com/en/article/wix-editor-changing-the-shape-of-images-in-a-honeycomb-gallery
+wixqa-wix-editor-changing-the-text-size — licensed-text — https://support.wix.com/en/article/wix-editor-changing-the-text-size
+wixqa-wix-editor-customizing-text-icon-buttons — licensed-text — https://support.wix.com/en/article/wix-editor-customizing-text-icon-buttons
+wixqa-wix-editor-customizing-the-overlay-of-your-vide-3a797cd21c — licensed-text — https://support.wix.com/en/article/wix-editor-customizing-the-overlay-of-your-video-background
+wixqa-wix-editor-customizing-video-players-on-mobile — licensed-text — https://support.wix.com/en/article/wix-editor-customizing-video-players-on-mobile
+wixqa-wix-editor-finding-the-hex-rgb-and-hsb-values-o-3a0ed465e5 — licensed-text — https://support.wix.com/en/article/wix-editor-finding-the-hex-rgb-and-hsb-values-of-a-color-on-your-site
+wixqa-wix-editor-refreshing-and-optimizing-your-mobile-layout — licensed-text — https://support.wix.com/en/article/wix-editor-refreshing-and-optimizing-your-mobile-layout
+wixqa-wix-editor-showing-an-element-on-all-pages — licensed-text — https://support.wix.com/en/article/wix-editor-showing-an-element-on-all-pages
+wixqa-wix-editor-tips-for-working-with-hover-boxes — licensed-text — https://support.wix.com/en/article/wix-editor-tips-for-working-with-hover-boxes
+wixqa-wix-editor-using-the-quick-edit-panel-with-sections — licensed-text — https://support.wix.com/en/article/wix-editor-using-the-quick-edit-panel-with-sections
+wixqa-wix-editor-videos-and-animation-not-playing-on-live-site — licensed-text — https://support.wix.com/en/article/wix-editor-videos-and-animation-not-playing-on-live-site
+wixqa-wix-editor-white-spaces-appearing-on-background — licensed-text — https://support.wix.com/en/article/wix-editor-white-spaces-appearing-on-background
+wixqa-wix-events-about-the-event-details-and-registra-fd17dc91c7 — licensed-text — https://support.wix.com/en/article/wix-events-about-the-event-details-and-registration-form-pages
+wixqa-wix-events-creating-an-event-schedule — licensed-text — https://support.wix.com/en/article/wix-events-creating-an-event-schedule
+wixqa-wix-events-creating-an-event-schedule-in-the-wix-owner-app — licensed-text — https://support.wix.com/en/article/wix-events-creating-an-event-schedule-in-the-wix-owner-app
+wixqa-wix-events-customizing-the-registration-form-fo-4cf87a13fd — licensed-text — https://support.wix.com/en/article/wix-events-customizing-the-registration-form-for-ticketed-events
+wixqa-wix-events-setting-up-a-payment-method — licensed-text — https://support.wix.com/en/article/wix-events-setting-up-a-payment-method
+wixqa-wix-events-setting-up-your-event-schedule-page — licensed-text — https://support.wix.com/en/article/wix-events-setting-up-your-event-schedule-page
+wixqa-wix-events-starting-discussions-with-event-gues-adad92a4d8 — licensed-text — https://support.wix.com/en/article/wix-events-starting-discussions-with-event-guests-on-the-wix-member-apps
+wixqa-wix-forum-changing-the-layout — licensed-text — https://support.wix.com/en/article/wix-forum-changing-the-layout
+wixqa-wix-forum-using-member-badges — licensed-text — https://support.wix.com/en/article/wix-forum-using-member-badges
+wixqa-wix-groups-about-analytics-reports — licensed-text — https://support.wix.com/en/article/wix-groups-about-analytics-reports
+wixqa-wix-media-adding-unsplash-images — licensed-text — https://support.wix.com/en/article/wix-media-adding-unsplash-images
+wixqa-wix-media-adding-wix-video-files-to-your-sites-190bd64585 — licensed-text — https://support.wix.com/en/article/wix-media-adding-wix-video-files-to-your-sites-media-manger
+wixqa-wix-media-resuming-the-upload-of-large-video-fi-ac04cb0c6c — licensed-text — https://support.wix.com/en/article/wix-media-resuming-the-upload-of-large-video-files-in-the-wix-media-manager
+wixqa-wix-member-apps-changing-your-app-name-and-icon — licensed-text — https://support.wix.com/en/article/wix-member-apps-changing-your-app-name-and-icon
+wixqa-wix-mobile-pos-setting-up-a-point-of-sale-with-square — licensed-text — https://support.wix.com/en/article/wix-mobile-pos-setting-up-a-point-of-sale-with-square
+wixqa-wix-multilingual-adding-a-role-with-multilingua-480ccde10a — licensed-text — https://support.wix.com/en/article/wix-multilingual-adding-a-role-with-multilingual-permissions
+wixqa-wix-owner-app-accessing-the-quick-actions-menu — licensed-text — https://support.wix.com/en/article/wix-owner-app-accessing-the-quick-actions-menu
+wixqa-wix-owner-app-creating-and-managing-member-badges — licensed-text — https://support.wix.com/en/article/wix-owner-app-creating-and-managing-member-badges
+wixqa-wix-owner-app-requesting-a-payment-through-chat — licensed-text — https://support.wix.com/en/article/wix-owner-app-requesting-a-payment-through-chat
+wixqa-wix-payments-account-has-been-closed — licensed-text — https://support.wix.com/en/article/wix-payments-account-has-been-closed
+wixqa-wix-photo-albums-changing-your-albums-privacy-permissions — licensed-text — https://support.wix.com/en/article/wix-photo-albums-changing-your-albums-privacy-permissions
+wixqa-wix-photo-albums-selecting-a-payment-method-in-8ea4ccbe65 — licensed-text — https://support.wix.com/en/article/wix-photo-albums-selecting-a-payment-method-in-wix-photo-albums-store
+wixqa-wix-photo-albums-withdrawing-your-earnings-in-t-9929547e41 — licensed-text — https://support.wix.com/en/article/wix-photo-albums-withdrawing-your-earnings-in-the-wix-photo-albums-store
+wixqa-wix-portfolio-adding-a-project-page-to-a-site-menu — licensed-text — https://support.wix.com/en/article/wix-portfolio-adding-a-project-page-to-a-site-menu
+wixqa-wix-pro-gallery-adding-a-custom-button-to-your-gallery — licensed-text — https://support.wix.com/en/article/wix-pro-gallery-adding-a-custom-button-to-your-gallery
+wixqa-wix-pro-gallery-adding-a-scroll-animation-to-your-gallery — licensed-text — https://support.wix.com/en/article/wix-pro-gallery-adding-a-scroll-animation-to-your-gallery
+wixqa-wix-pro-gallery-an-overview — licensed-text — https://support.wix.com/en/article/wix-pro-gallery-an-overview
+wixqa-wix-pro-gallery-changing-the-focal-point-of-an-38ace2074e — licensed-text — https://support.wix.com/en/article/wix-pro-gallery-changing-the-focal-point-of-an-image-or-video
+wixqa-wix-pro-gallery-customizing-the-gallery-settings — licensed-text — https://support.wix.com/en/article/wix-pro-gallery-customizing-the-gallery-settings
+wixqa-wix-pro-gallery-troubleshooting-removing-the-ga-4fae13e666 — licensed-text — https://support.wix.com/en/article/wix-pro-gallery-troubleshooting-removing-the-gap-under-your-gallery
+wixqa-wix-restaurants-allowing-customers-to-add-a-tip-32d8b2915f — licensed-text — https://support.wix.com/en/article/wix-restaurants-allowing-customers-to-add-a-tip-to-an-order
+wixqa-wix-restaurants-designing-your-online-ordering-page — licensed-text — https://support.wix.com/en/article/wix-restaurants-designing-your-online-ordering-page
+wixqa-wix-restaurants-understanding-prices-on-your-menu — licensed-text — https://support.wix.com/en/article/wix-restaurants-understanding-prices-on-your-menu
+wixqa-wix-restaurants-using-a-webhook-to-integrate-wi-ef8f54f33b — licensed-text — https://support.wix.com/en/article/wix-restaurants-using-a-webhook-to-integrate-wix-restaurants-with-third-party-services
+wixqa-wix-retail-pos-about-the-retail-pos-pro-plan — licensed-text — https://support.wix.com/en/article/wix-retail-pos-about-the-retail-pos-pro-plan
+wixqa-wix-services-status-page — licensed-text — https://support.wix.com/en/article/wix-services-status-page
+wixqa-wix-stores-about-shipping-labels — licensed-text — https://support.wix.com/en/article/wix-stores-about-shipping-labels
+wixqa-wix-stores-about-the-category-page — licensed-text — https://support.wix.com/en/article/wix-stores-about-the-category-page
+wixqa-wix-stores-adding-and-setting-up-product-galleries — licensed-text — https://support.wix.com/en/article/wix-stores-adding-and-setting-up-product-galleries
+wixqa-wix-stores-adding-product-options-using-the-wix-owner-app — licensed-text — https://support.wix.com/en/article/wix-stores-adding-product-options-using-the-wix-owner-app
+wixqa-wix-stores-adding-the-privy-ecomm-marketing-app — licensed-text — https://support.wix.com/en/article/wix-stores-adding-the-privy-ecomm-marketing-app
+wixqa-wix-stores-allowing-customers-to-add-a-message-ea9dc26274 — licensed-text — https://support.wix.com/en/article/wix-stores-allowing-customers-to-add-a-message-when-purchasing-a-product
+wixqa-wix-stores-applying-sale-prices-to-store-products — licensed-text — https://support.wix.com/en/article/wix-stores-applying-sale-prices-to-store-products
+wixqa-wix-stores-backup-shipping-rates-for-real-time-ce52787c9f — licensed-text — https://support.wix.com/en/article/wix-stores-backup-shipping-rates-for-real-time-shipping-calculations-with-usps
+wixqa-wix-stores-creating-a-faire-store-using-the-fai-245bd29d81 — licensed-text — https://support.wix.com/en/article/wix-stores-creating-a-faire-store-using-the-faire-integration-app
+wixqa-wix-stores-displaying-tax-and-shipping-info-wit-364ab3ce89 — licensed-text — https://support.wix.com/en/article/wix-stores-displaying-tax-and-shipping-info-with-product-prices
+wixqa-wix-stores-displaying-the-product-price-per-unit — licensed-text — https://support.wix.com/en/article/wix-stores-displaying-the-product-price-per-unit
+wixqa-wix-stores-pos-setting-up-tax-rules-for-a-mobil-ae9628ef5c — licensed-text — https://support.wix.com/en/article/wix-stores-pos-setting-up-tax-rules-for-a-mobile-point-of-sale
+wixqa-wix-stores-receiving-inventory-ordered-with-a-p-764340f920 — licensed-text — https://support.wix.com/en/article/wix-stores-receiving-inventory-ordered-with-a-purchase-order
+wixqa-wix-stores-setting-up-free-shipping — licensed-text — https://support.wix.com/en/article/wix-stores-setting-up-free-shipping
+wixqa-wix-stores-setting-up-free-shipping-above-a-set-price — licensed-text — https://support.wix.com/en/article/wix-stores-setting-up-free-shipping-above-a-set-price
+wixqa-wix-stores-tagging-store-products-in-a-facebook-post — licensed-text — https://support.wix.com/en/article/wix-stores-tagging-store-products-in-a-facebook-post
+wixqa-wix-stores-updating-inventory — licensed-text — https://support.wix.com/en/article/wix-stores-updating-inventory
+wixqa-wix-studio-assigning-a-wix-premium-plan-to-a-wi-a6c708cd7b — licensed-text — https://support.wix.com/en/article/wix-studio-assigning-a-wix-premium-plan-to-a-wix-studio-site
+wixqa-wix-video-connecting-a-pricing-plan-to-a-video-channel — licensed-text — https://support.wix.com/en/article/wix-video-connecting-a-pricing-plan-to-a-video-channel
+wixqa-working-with-seo-settings-for-dynamic-pages — licensed-text — https://support.wix.com/en/article/working-with-seo-settings-for-dynamic-pages

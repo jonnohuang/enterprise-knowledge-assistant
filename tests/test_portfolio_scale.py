@@ -21,6 +21,7 @@ from eka.evaluate_scale import (
 )
 from eka.portfolio_demo import CORPUS
 from eka.portfolio_scale import ROLE, ScaleRelease, _normalize, build_release
+from eka.portfolio_scale_live import LiveCatalog
 from eka.retrieval import IndexUnavailable, VectorStore
 
 REVIEW = Path("data/portfolio-scale/seed-review.json")
@@ -282,3 +283,16 @@ def test_official_wix_queue_preserves_provenance_and_withholds_source_bodies(tmp
     fixture.write_bytes(snapshot.replace(b"configuration", b"documentation"))
     with pytest.raises(ValueError, match="integrity"):
         source_inventory.official_wix_candidates(fixture, mirror)
+
+
+def test_expanded_release_answers_engineering_cases_and_has_an_inactive_exact_packet(tmp_path):
+    data = Path("data/portfolio-scale/expanded")
+    built = tmp_path / "release"
+    build_release(data / "review.json", data, built)
+    catalog = LiveCatalog(built)
+    assert len(catalog.records) == 374 and len(catalog.outbound_inputs) == 794
+    assert (built / "data-notices.txt").read_bytes() == (data / "data-notices.txt").read_bytes()
+    questions = Path("evaluation/portfolio-scale/expanded-questions.json")
+    report = evaluate(catalog, load_cases(questions, catalog))
+    assert report["matched_answers"] == len(report["cases"]) == 16
+    assert portfolio_scale.STRATEGY == "sparse"

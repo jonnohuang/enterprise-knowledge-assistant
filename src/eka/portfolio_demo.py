@@ -38,9 +38,9 @@ class PortfolioGuide:
         self.scenarios = json.loads((root / "guide.json").read_text(encoding="utf-8"))
 
 
-def generate_passages(request, rows, *, exact_identifiers=False):
+def generate_passages(request, rows, *, exact_identifiers=False, products=None):
     supported = (
-        select(request.question, rows, exact_identifiers=exact_identifiers)
+        select(request.question, rows, exact_identifiers=exact_identifiers, products=products)
         if request.firmware is None
         else ()
     )
@@ -54,7 +54,7 @@ def generate_passages(request, rows, *, exact_identifiers=False):
     }
 
 
-def verify_selected_passages(request, rows, draft, *, exact_identifiers=False):
+def verify_selected_passages(request, rows, draft, *, exact_identifiers=False, products=None):
     """Keep an exact provider citation only if its cited set covers the question."""
     if not draft["claims"]:
         return draft
@@ -63,6 +63,7 @@ def verify_selected_passages(request, rows, draft, *, exact_identifiers=False):
         request.question,
         [row for row in rows if row["evidence_id"] in cited],
         exact_identifiers=exact_identifiers,
+        products=products,
     )
     if not supported or {row["evidence_id"] for row in supported} != cited:
         return {**draft, "claims": [], "abstention_reason": "unverified_grounding"}

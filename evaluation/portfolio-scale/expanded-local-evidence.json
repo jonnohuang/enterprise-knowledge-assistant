@@ -1,0 +1,216 @@
+{
+  "answerable": 11,
+  "cases": [
+    {
+      "actual": [
+        "wixqa-wix-stores-setting-up-free-shipping-above-a-set-price"
+      ],
+      "actual_status": "answered",
+      "citation_integrity": true,
+      "expected": [
+        "wixqa-wix-stores-setting-up-free-shipping-above-a-set-price"
+      ],
+      "expected_status": "answered",
+      "id": "shop-free-threshold"
+    },
+    {
+      "actual": [
+        "wixqa-comparing-the-performance-of-your-email-campaigns"
+      ],
+      "actual_status": "answered",
+      "citation_integrity": true,
+      "expected": [
+        "wixqa-comparing-the-performance-of-your-email-campaigns"
+      ],
+      "expected_status": "answered",
+      "id": "email-dashboard"
+    },
+    {
+      "actual": [
+        "wixqa-wix-bookings-customizing-your-appointment-form"
+      ],
+      "actual_status": "answered",
+      "citation_integrity": true,
+      "expected": [
+        "wixqa-wix-bookings-customizing-your-appointment-form"
+      ],
+      "expected_status": "answered",
+      "id": "old-appointment"
+    },
+    {
+      "actual": [
+        "wixqa-localizing-your-site-for-seo"
+      ],
+      "actual_status": "answered",
+      "citation_integrity": true,
+      "expected": [
+        "wixqa-localizing-your-site-for-seo"
+      ],
+      "expected_status": "answered",
+      "id": "localize-seo"
+    },
+    {
+      "actual": [
+        "wix-nameservers",
+        "wix-pointing"
+      ],
+      "actual_status": "answered",
+      "citation_integrity": true,
+      "expected": [
+        "wix-nameservers",
+        "wix-pointing"
+      ],
+      "expected_status": "answered",
+      "id": "dns-cross-workflow"
+    },
+    {
+      "actual": [],
+      "actual_status": "abstained",
+      "citation_integrity": true,
+      "expected": [],
+      "expected_status": "abstained",
+      "id": "missing-wix-guarantee"
+    },
+    {
+      "actual": [],
+      "actual_status": "abstained",
+      "citation_integrity": true,
+      "expected": [],
+      "expected_status": "abstained",
+      "id": "missing-wix-time"
+    },
+    {
+      "actual": [
+        "tech-atlas-logging"
+      ],
+      "actual_status": "answered",
+      "citation_integrity": true,
+      "expected": [
+        "tech-atlas-logging"
+      ],
+      "expected_status": "answered",
+      "id": "ibm-atlas-log-version"
+    },
+    {
+      "actual": [],
+      "actual_status": "abstained",
+      "citation_integrity": true,
+      "expected": [],
+      "expected_status": "abstained",
+      "id": "ibm-mismatched-version"
+    },
+    {
+      "actual": [
+        "liberty-server-configuration-overview"
+      ],
+      "actual_status": "answered",
+      "citation_integrity": true,
+      "expected": [
+        "liberty-server-configuration-overview"
+      ],
+      "expected_status": "answered",
+      "id": "liberty-server-file"
+    },
+    {
+      "actual": [
+        "liberty-access-logging"
+      ],
+      "actual_status": "answered",
+      "citation_integrity": true,
+      "expected": [
+        "liberty-access-logging"
+      ],
+      "expected_status": "answered",
+      "id": "liberty-access-log"
+    },
+    {
+      "actual": [
+        "liberty-mptelemetry-logging"
+      ],
+      "actual_status": "answered",
+      "citation_integrity": true,
+      "expected": [
+        "liberty-mptelemetry-logging"
+      ],
+      "expected_status": "answered",
+      "id": "liberty-logging-telemetry"
+    },
+    {
+      "actual": [
+        "liberty-health-check-microservices"
+      ],
+      "actual_status": "answered",
+      "citation_integrity": true,
+      "expected": [
+        "liberty-health-check-microservices"
+      ],
+      "expected_status": "answered",
+      "id": "liberty-liveness-fail"
+    },
+    {
+      "actual": [
+        "liberty-access-logging",
+        "liberty-server-configuration-overview"
+      ],
+      "actual_status": "answered",
+      "citation_integrity": true,
+      "expected": [
+        "liberty-access-logging",
+        "liberty-server-configuration-overview"
+      ],
+      "expected_status": "answered",
+      "id": "liberty-two-sources"
+    },
+    {
+      "actual": [],
+      "actual_status": "abstained",
+      "citation_integrity": true,
+      "expected": [],
+      "expected_status": "abstained",
+      "id": "liberty-missing-feature"
+    },
+    {
+      "actual": [],
+      "actual_status": "abstained",
+      "citation_integrity": true,
+      "expected": [],
+      "expected_status": "abstained",
+      "id": "liberty-unrelated-product"
+    }
+  ],
+  "chunks": 794,
+  "documents": 374,
+  "environment": "Linux ARM64 loopback HTTP with CPython 3.14.10. Offline engineering cases used for defect correction.",
+  "external_provider_calls": 0,
+  "guided_questions_passing_local_scope": 12,
+  "http_v1_exact_citation_reopening": true,
+  "http_v1_round_trip_median_p95_ms": [
+    111.507,
+    134.79
+  ],
+  "matched_answers": 16,
+  "mrr_at_5": {
+    "dense": 0.273,
+    "rrf": 0.712,
+    "sparse": 0.882
+  },
+  "ordered_chunk_sha256": "1c60ee06139a37213885294c3f0a8deb6e8b8ec90be905207a45fd01b70530cb",
+  "proposed_embedding_input_token_reservation": 863376,
+  "proposed_max_embedding_input_reservation": 1744,
+  "proposed_packet_sha256": "1591369a32b4e60bd4d31db5923802e4dcc6006b03b6d90fb181b86856776f5f",
+  "recall_at_5": {
+    "dense": 0.455,
+    "rrf": 0.864,
+    "sparse": 0.955
+  },
+  "release_sha256": "da6c8d6666f9a2eb54e2636b72b85d5cd6839b972b04a2b0da9b35b5e6dab1d5",
+  "service_latency_median_p95_ms": [
+    98.817,
+    125.848
+  ],
+  "source_documents": {
+    "OpenLiberty/docs": 119,
+    "Wix/WixQA": 250,
+    "nvidia/TechQA-RAG-Eval": 5
+  }
+}

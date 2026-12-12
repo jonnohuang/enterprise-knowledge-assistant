@@ -130,6 +130,9 @@ def test_private_campaign_runs_with_indexing_allowance_and_protected_owner_attem
     saved = scenario.database.with_name("reused.db")
     indexer.build_index(saved, reuse=scenario.database)
     assert scenario.calls == ["RETRIEVAL_DOCUMENT"] * len(scenario.catalog.inputs)
+    recovered = scenario.database.with_name("recovered-from-private-cache.db")
+    indexer.build_index(recovered)
+    assert scenario.calls == ["RETRIEVAL_DOCUMENT"] * len(scenario.catalog.inputs)
     assert scenario.runtime("owner").usage_summary()["remaining"] == 30
 
     hosted = scenario.runtime("engineering")

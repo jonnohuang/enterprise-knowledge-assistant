@@ -1,0 +1,18 @@
+[
+ {"id":"shop-free-threshold","question":"Can Wix Stores waive shipping once an order reaches a minimum price?","expected":["wixqa-wix-stores-setting-up-free-shipping-above-a-set-price"]},
+ {"id":"email-dashboard","question":"When does Wix Email Marketing show its campaign comparison widget?","expected":["wixqa-comparing-the-performance-of-your-email-campaigns"]},
+ {"id":"old-appointment","question":"Can a Wix site already using the old Appointment Form customize that existing form?","expected":["wixqa-wix-bookings-customizing-your-appointment-form"]},
+ {"id":"localize-seo","question":"Why localize Wix site content for search engines in different languages and regions?","expected":["wixqa-localizing-your-site-for-seo"]},
+ {"id":"dns-cross-workflow","question":"Which provider maintains DNS records for a Wix site using name servers versus pointing?","expected":["wix-nameservers","wix-pointing"]},
+ {"id":"missing-wix-guarantee","question":"Does Wix guarantee no downtime when I change DNS name servers?","expected":[]},
+ {"id":"missing-wix-time","question":"Can Wix guarantee that a new HTTPS certificate will activate exactly five minutes after a DNS change?","expected":[]},
+ {"id":"ibm-atlas-log-version","question":"Which file stores the logging configuration for IBM Atlas Extensions 6.0.3.3?","expected":["tech-atlas-logging"]},
+ {"id":"ibm-mismatched-version","question":"Which file stores logging configuration for IBM Atlas Extensions 5.1.2.3?","expected":[]},
+ {"id":"liberty-server-file","question":"What is the mandatory configuration file for an Open Liberty server?","expected":["liberty-server-configuration-overview"]},
+ {"id":"liberty-access-log","question":"What element enables basic HTTP access logging on an Open Liberty endpoint?","expected":["liberty-access-logging"]},
+ {"id":"liberty-logging-telemetry","question":"Does Open Liberty MicroProfile Telemetry collect java.util.logging messages at version 2.0?","expected":["liberty-mptelemetry-logging"]},
+ {"id":"liberty-liveness-fail","question":"What happens when a Kubernetes liveness probe receives DOWN from Open Liberty /health/live?","expected":["liberty-health-check-microservices"]},
+ {"id":"liberty-two-sources","question":"What is the mandatory Open Liberty server configuration file, and how do I enable HTTP access logging for an endpoint?","expected":["liberty-server-configuration-overview","liberty-access-logging"]},
+ {"id":"liberty-missing-feature","question":"Can Open Liberty guarantee every Kubernetes liveness restart takes less than five seconds?","expected":[]},
+ {"id":"liberty-unrelated-product","question":"Where do I configure Apache Tomcat deployment inside Open Liberty?","expected":[]}
+]

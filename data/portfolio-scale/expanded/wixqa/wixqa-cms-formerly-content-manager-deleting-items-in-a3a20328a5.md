@@ -1,0 +1,6 @@
+# CMS formerly content manager deleting items in a collection
+
+CMS: Deleting Items in a Collection
+You can remove an item from your CMS (Content Management System) collection whenever you like. If the content is in both the optional Sandbox and Live collection, you need to delete the item in both locations. You can learn more about the Sandbox feature here. Important: If you have the optional Sandbox enabled, syncing your Sandbox collection does not remove the item from the Live collection. Note: Before deleting an item, make sure you don't have any dynamic pages or references in another collection connected to it, as once the item is deleted, these links or references will break. To delete an item:
+Go to CMS in your site's dashboard. Click the relevant collection. Select the checkbox next to the item you want to delete.
+Tip: To select multiple items at once, select the first item you want to delete, hold down the Shift key on your keyboard and select the last item you want to delete. Click Delete. Click Delete to confirm.

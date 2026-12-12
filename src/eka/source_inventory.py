@@ -13,6 +13,11 @@ from .safety import screen
 
 WIX = "Wix/WixQA"
 TECH = "nvidia/TechQA-RAG-Eval"
+LIBERTY = "OpenLiberty/docs"
+LIBERTY_COMMIT = "00579539f4a1ee4e28bb790447ed117f68bb30ce"
+LIBERTY_PAGE = re.compile(
+    r"modules/(?:ROOT/pages|reference/pages/(?:config|feature))/[A-Za-z0-9_-]+\.adoc\Z"
+)
 WIX_COMMIT = "d6c43383fb207c6ee30e79a60079f337f888d5ab"
 TECH_COMMIT = "70b97dfa590ca8fcbfdd6b19373fa46c4eb44e8f"
 WIX_UPSTREAM = "d662dc42479c14e202eccd832f8c4b66a035c4cc"

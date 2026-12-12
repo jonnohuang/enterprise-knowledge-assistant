@@ -7,7 +7,10 @@ _ALIASES = (
     (r"\bname[- ]?servers?\b|\bnameservers?\b", "nameserver"),
     (r"\bpoint(?:ed|ing|s)?\b", "pointing"),
     (r"\bold site\b|\bformer site\b|\bprevious (?:site|website)\b|\bold page\b", "oldsite"),
-    (r"\b(?:manag\w+|controls?|hosts?|hosting) (?:my |the |your |its |our )?dns\b", "manage dns"),
+    (
+        r"\b(?:manag\w+|maintain\w*|controls?|hosts?|hosting) (?:my |the |your |its |our )?dns\b",
+        "manage dns",
+    ),
     (
         r"\b(?:company|provider) (?:i|we|you) (?:bought|registered) (?:the|my|our|your) domain (?:from|with)\b",
         "registrar",
@@ -44,7 +47,7 @@ _RELATIONS = {
     "guarantee": r"\bguarantee\b",
     "management": r"\b(?:manag\w*|responsib\w*|administer\w*)\b",
     "registration": r"\b(?:regist(?:ered|ration)|registrar)\b",
-    "timing": r"\b(?:after|before|during|until|within|hours?|minutes?|days?|wait)\b",
+    "timing": r"\b(?:after|before|during|until|within|once|hours?|minutes?|days?|wait)\b",
     "cost": r"\b(?:cost|pric\w*|fee|free|charg\w*)\b",
     "restore": r"\b(?:restor\w*|recover\w*|re-enabl\w*|reinstat\w*)\b",
     "location": r"\b(?:location|directory|file|stored|path|tray|queue|slot|\.properties)\b",
@@ -56,6 +59,7 @@ _SPLIT = re.compile(
     r"(?:\band\s+(?=(?:how|when|who|where|why|what|does|will|escape|verify|search|identify|configure|enable|disable|restore|reset|remove|delete)\b)|\binstead of\b|\bversus\b|\bvs\.?\s+|(?<=\?)\s+)"
 )
 _OPERATIONAL_ID = re.compile(r"[a-z][a-z0-9_]+(?:[-_][a-z0-9]+)*[-_]\d[a-z0-9]*\Z")
+_NAMED_PHRASE = re.compile(r"\b[A-Z][A-Za-z0-9]+(?:[ \t]+[A-Z][A-Za-z0-9]+){1,3}\b")
 
 
 def normalized(value):
@@ -76,13 +80,19 @@ class Requirement:
     relation: str | None
     qualifier: frozenset[str]
     quantity: tuple[str, ...]
+    entities: frozenset[str]
 
 
-def requirements(question):
+def requirements(question, *, exact_identifiers=False):
     normalized_question = normalized(question)
     comparison = re.search(r"\b(?:instead of|versus|vs\.?)\b", normalized_question)
     clauses = [clause.strip(" ,?") for clause in _SPLIT.split(normalized_question)]
     products = terms(clauses[0]) & _PRODUCTS
+    named = (
+        [terms(match.group()) for match in _NAMED_PHRASE.finditer(question)]
+        if exact_identifiers
+        else []
+    )
     result = []
     for clause in filter(None, clauses):
         words = terms(clause)
@@ -120,7 +130,12 @@ def requirements(question):
         )
         result.append(
             Requirement(
-                words - _PRODUCTS, words & _PRODUCTS or products, relation, qualifier, quantity
+                words - _PRODUCTS,
+                words & _PRODUCTS or products,
+                relation,
+                qualifier,
+                quantity,
+                frozenset().union(*(phrase for phrase in named if phrase <= words)),
             )
         )
     return tuple(result)
@@ -128,6 +143,12 @@ def requirements(question):
 
 def supports(requirement, passage, label, *, exact_identifiers=False):
     searchable = terms(f"{label} {passage}")
+    if exact_identifiers:
+        searchable |= {
+            word[:-1]
+            for word in searchable
+            if len(word) >= 5 and word.endswith("s") and not word.endswith("ss")
+        }
     word_matches = requirement.terms & searchable
     required_versions = {term for term in requirement.terms if term[0].isdigit()}
     if exact_identifiers:
@@ -135,6 +156,8 @@ def supports(requirement, passage, label, *, exact_identifiers=False):
     if not (required_versions | (requirement.terms & _ANCHORS)) <= searchable:
         return 0
     if requirement.products and not requirement.products <= searchable:
+        return 0
+    if not requirement.entities <= searchable:
         return 0
     if any(quantity not in normalized(passage) for quantity in requirement.quantity):
         return 0
@@ -153,9 +176,17 @@ def supports(requirement, passage, label, *, exact_identifiers=False):
     return len(word_matches)
 
 
-def select(question, rows, *, exact_identifiers=False):
+def _rank_support(requirement, row, score, exact_identifiers):
+    if not exact_identifiers or not score:
+        return score, 0
+    title = terms(row["title"])
+    # Prefer a source explicitly about the requested mechanism over related material.
+    return score + 2 * len(requirement.terms & _ANCHORS & title), -len(title - requirement.terms)
+
+
+def select(question, rows, *, exact_identifiers=False, products=None):
     """Return one authorized passage per material clause, or abstain."""
-    needed = requirements(question)
+    needed = requirements(question, exact_identifiers=exact_identifiers)
     if not needed or len(needed) > 5:
         return ()
     answers = []
@@ -170,6 +201,7 @@ def select(question, rows, *, exact_identifiers=False):
                             row["title"],
                             *row["section"],
                             row.get("document_id", "").replace("-", " "),
+                            products.get(row["document_id"], "") if products else "",
                         )
                     ),
                     exact_identifiers=exact_identifiers,
@@ -178,7 +210,11 @@ def select(question, rows, *, exact_identifiers=False):
             )
             for row in rows
         ]
-        score, row = max(matches, key=lambda match: match[0], default=(0, None))
+        score, row = max(
+            matches,
+            key=lambda match: _rank_support(requirement, match[1], match[0], exact_identifiers),
+            default=(0, None),
+        )
         if not score:
             return ()
         if row not in answers:

@@ -1,0 +1,11 @@
+# Studio editor pinning elements and sections
+
+Studio Editor: Pinning Elements and Sections
+Want to make sure visitors aren't missing important information? You can lock elements and sections into place using the Pinned Position setting - so they're always accessible to visitors as they scroll up and down. In this article, learn more about:
+Pinning elements and sections Removing the pinned positionDid you know?You can add a header scroll effect to change the way it looks as visitors scroll up and down. For example, make the header change colors on scroll, or move it out of the way to help visitors focus on the page. Pinning elements and sectionsPin elements to a container, section or page so they're always within reach for site visitors. Likewise, you can pin sections to increase the visibility of important content and navigation elements (e.g. the site menu). Are there elements / sections that can't be pinned?Yes, it is not possible to pin:
+Elements that are stretched (e.g. an image stretched to fill a cell). Sections that don't border the page on all breakpoints (e.g. a section in the middle of the page).  Global sections that don't border the page on every page they appear on. To pin an element or a section:
+Select the relevant section or element. Click the Open Inspector arrow  at the top right of the Editor. Scroll down to Position. Select Pinned from the Position type drop-down. (Elements only) Choose where to pin the element under Pin to:
+
+Container / Cell: The element stays fixed in place, relative to its parent container or cell.  Section: The element stays fixed in place as visitors scroll up and down the section.  Page: The element stays visible and fixed in place as visitors scroll up and down the entire page.  Did you know?By default, a pinned section overlaps the section below it. Notes:
+It is only possible to pin one section per page The section needs to border the page on all breakpoints. Removing the pinned positionYou can always revert elements and sections back to the default position. This means they are no longer pinned to the screen, they simply stay in their position. To remove the pinned position:
+Select the relevant section or element. Click the Open Inspector arrow  at the top right of the Editor. Scroll down to Position. Select Default from the Position type drop-down.

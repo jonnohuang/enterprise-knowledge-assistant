@@ -19,13 +19,16 @@ from time import monotonic, sleep
 from src.eka.demo_session import sandbox_forward_peer
 from src.eka.egress import CampaignFailure
 from src.eka.embeddings import OfflineEmbedding
+from src.eka.ingest import digest
 from src.eka.portfolio_demo import prepare_portfolio
 from src.eka.portfolio_hosted import PortfolioRuntime
+from src.eka.portfolio_scale import _read_review, build_release
 from src.eka.retrieval import IndexUnavailable, VectorStore
 from src.eka.sample_demo import GENERATION_MODELS, SampleRuntime, sample_profile
 
 DEFAULT_PORT = 8000
 ROOT = Path(__file__).resolve().parents[1]
+EXPANDED = ROOT / "data/portfolio-scale/expanded"
 HOSTED_SETTINGS = {
     "GEMINI_API_KEY",
     "EKA_EMBEDDING_MODEL",
@@ -134,6 +137,15 @@ def load_settings():
 
 
 def local_config(mode, state):
+    if mode == "scale":
+        review = EXPANDED / "review.json"
+        release = state / f"scale-{digest(_read_review(review))[:20]}"
+        return {
+            "EKA_PROVIDER": "offline",
+            "EKA_DATABASE": str(release / "index.db"),
+            "EKA_PORTFOLIO_DEMO": "1",
+            "EKA_PORTFOLIO_RELEASE": str(release),
+        }
     if mode == "offline":
         return {
             "EKA_PROVIDER": "offline",
@@ -219,7 +231,11 @@ def start(record, state, config, port, mode):
         os.environ.update(config)
         database = Path(config["EKA_DATABASE"])
         portfolio = config.get("EKA_PORTFOLIO_DEMO") == "1"
-        if portfolio:
+        if mode == "scale":
+            release = Path(config["EKA_PORTFOLIO_RELEASE"])
+            if not release.exists():
+                build_release(EXPANDED / "review.json", EXPANDED, release)
+        elif portfolio:
             prepare_portfolio(database)
         else:
             prepare(database, config["EKA_PROVIDER"])
@@ -233,8 +249,10 @@ def start(record, state, config, port, mode):
             "EKA_BROWSER_SESSIONS": "1",
             "EKA_PORTFOLIO_DEMO": "1" if portfolio else "0",
         }
-        if mode == "offline":
+        if mode in {"offline", "scale"}:
             environment.pop("GEMINI_API_KEY", None)
+        if mode != "scale":
+            environment.pop("EKA_PORTFOLIO_RELEASE", None)
         fd = listener.fileno()
         command = [
             sys.executable,
@@ -293,7 +311,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["start", "stop"])
     parser.add_argument(
-        "--mode", choices=["sandbox", "sandbox-portfolio", "offline", "hosted"], default="sandbox"
+        "--mode",
+        choices=["sandbox", "sandbox-portfolio", "offline", "scale", "hosted"],
+        default="sandbox",
     )
     parser.add_argument("--port", type=int)
     args = parser.parse_args()

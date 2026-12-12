@@ -130,6 +130,7 @@ class QueryService:
         top_k: int = CONTEXT_CHUNKS,
         device_aware: bool = False,
         strategy: RetrievalStrategy = RetrievalStrategy.DENSE,
+        context_limit: int | None = None,
     ):
         self._store = store
         self._embedding = embedding
@@ -137,6 +138,7 @@ class QueryService:
         self._top_k = top_k
         self._device_aware = device_aware
         self._strategy = strategy
+        self._context_limit = context_limit
 
     def query(
         self,
@@ -146,6 +148,7 @@ class QueryService:
         firmware: str | None = None,
         grounded_generation=None,
         on_context=None,
+        order_context=None,
     ) -> QueryResult:
         """Run a read-only query for a principal resolved by trusted server code."""
         question = query_inputs(question, firmware)
@@ -172,6 +175,8 @@ class QueryService:
                     top_k=self._top_k,
                     strategy=self._strategy,
                 )
+            if order_context is not None:
+                hits = order_context(question, hits)
             metrics["hits"] = len(hits)
             if build is not None:
                 metrics["index_generation"] = build.index_generation
@@ -205,6 +210,8 @@ class QueryService:
         selected = []
         remaining = CONTEXT_CHARACTERS
         for hit in hits:
+            if len(selected) == self._context_limit:
+                break
             size = len(hit["excerpt"])
             if size <= remaining:
                 selected.append(hit["evidence_id"])

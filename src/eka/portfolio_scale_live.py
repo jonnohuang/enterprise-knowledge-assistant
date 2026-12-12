@@ -1,21 +1,25 @@
 """Private Gemini runtime for an exactly approved reviewed release."""
 
 import json
+import os
 import re
+import sqlite3
 from collections import defaultdict
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime
 from os import getenv, link
 from pathlib import Path
+from stat import S_IMODE, S_ISREG
 from tempfile import TemporaryDirectory
 from time import monotonic, time
 
 from . import development_spend as spend
 from .campaign import CampaignEmbedding
 from .development import DevelopmentTransport, DevelopmentUsage, selection_schema
-from .development_quota import PACIFIC
+from .development_quota import PACIFIC, token_reserve
 from .egress import CampaignFailure, SyntheticEgressPolicy, _safe_text, dispatch_guard
+from .embeddings import EmbeddingError, normalize
 from .gemini_http import _ENDPOINT, _request_payload
 from .generation import GenerationInput, SourceExcerpt
 from .hosted import (
@@ -38,6 +42,8 @@ from .portfolio_scale import ScaleRelease
 from .retrieval import RetrievalStrategy, VectorStore
 
 DISCLOSURE = "eka-reviewed-support-gemini-v1"
+MAX_EMBEDDING_INPUT = 2048
+MAX_CONTEXT = 5
 _PHASES = ("indexing", "engineering", "owner")
 _ATTEMPTS = """
 CREATE TABLE IF NOT EXISTS portfolio_scale_attempt (
@@ -61,6 +67,8 @@ class LiveCatalog(ScaleRelease):
         ):
             raise ValueError("Live indexing requires a wholly approved two-scenario release")
         plan = self.embedding_plan()
+        if plan["maximum_document_input_reservation"] > MAX_EMBEDDING_INPUT:
+            raise ValueError("A document exceeds the confirmed Gemini embedding input ceiling")
         sample = "review example"
         example = GenerationInput(sample, None, (SourceExcerpt("0" * 64, sample),))
         self.packet_sha256 = digest(
@@ -73,6 +81,7 @@ class LiveCatalog(ScaleRelease):
                 MAX_OUTPUT_TOKENS,
                 DISCLOSURE,
                 MAX_CONTEXT,
+                MAX_EMBEDDING_INPUT,
                 _request_payload(
                     GenerationRequest(GENERATION_MODEL, INSTRUCTION, example, MAX_OUTPUT_TOKENS),
                     generation_model=GENERATION_MODEL,
@@ -94,7 +103,45 @@ class LiveCatalog(ScaleRelease):
         self.passages = dict(passages)
 
 
-MAX_CONTEXT = 5
+class ResumableEmbeddings(CampaignEmbedding):
+    """Retain successful vectors after an interrupted private index build."""
+
+    def __init__(self, transport, documents, cache):
+        super().__init__(transport, SyntheticEgressPolicy(documents=documents), PROFILE)
+        self.cache = cache
+
+    def embed_documents(self, documents):
+        self.policy.check_documents(documents)
+        result = []
+        for item in documents:
+            key = digest([PROFILE.version, item.chunk_id, item.visibility, item.text])
+            row = self.cache.execute("SELECT vector FROM completed WHERE key=?", (key,)).fetchone()
+            if row is not None:
+                try:
+                    result.append(normalize(json.loads(row[0]), PROFILE.dimension))
+                except ValueError, TypeError, EmbeddingError:
+                    raise CampaignFailure("index") from None
+                continue
+            vector = self._embed("RETRIEVAL_DOCUMENT", (item.text,))[0]
+            with self.cache:
+                self.cache.execute("INSERT INTO completed VALUES (?,?)", (key, json.dumps(vector)))
+            result.append(vector)
+        return result
+
+
+def _open_cache(path):
+    descriptor = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    try:
+        info = os.fstat(descriptor)
+        if (
+            not S_ISREG(info.st_mode)
+            or info.st_uid != os.getuid()
+            or S_IMODE(info.st_mode) != 0o600
+        ):
+            raise ValueError("A private owner-only embedding cache is required")
+    finally:
+        os.close(descriptor)
+    return sqlite3.connect(path)
 
 
 @dataclass(frozen=True)
@@ -186,6 +233,11 @@ class PortfolioScaleRuntime(PortfolioR2Runtime):
             for item, row in zip(evidence, rows, strict=True)
         )
 
+    def validate_dispatch(self, request, url, encoded):
+        if isinstance(request, EmbeddingRequest) and token_reserve(encoded) > MAX_EMBEDDING_INPUT:
+            raise CampaignFailure("outside_scope")
+        super().validate_dispatch(request, url, encoded)
+
     @classmethod
     def from_env(cls):
         runtime = cls._configured(getenv("EKA_SCALE_PHASE"))
@@ -276,6 +328,7 @@ class PortfolioScaleRuntime(PortfolioR2Runtime):
     def build_index(self, destination, *, reuse=None):
         if self.phase != "indexing" or self.transport.wire is None:
             raise CampaignFailure("forbidden")
+        self.check_active()
         texts = {item.text for item in self.campaign.outbound_inputs}
 
         def validate_document(request, url, encoded):
@@ -284,6 +337,7 @@ class PortfolioScaleRuntime(PortfolioR2Runtime):
                 or request.task_type != "RETRIEVAL_DOCUMENT"
                 or len(request.texts) != 1
                 or request.texts[0] not in texts
+                or token_reserve(encoded) > MAX_EMBEDDING_INPUT
             ):
                 raise CampaignFailure("forbidden")
             method, payload = _request_payload(request, embedding_profile=PROFILE)
@@ -304,9 +358,6 @@ class PortfolioScaleRuntime(PortfolioR2Runtime):
             validate_dispatch=validate_document,
             record_attempt=self.record_attempt,
         )
-        provider = CampaignEmbedding(
-            transport, SyntheticEgressPolicy(documents=self.campaign.outbound_inputs), PROFILE
-        )
         if destination.exists() or destination.is_symlink():
             raise ValueError("Choose a fresh live index path")
         with TemporaryDirectory(prefix=".eka-scale-live-", dir=destination.parent) as workspace:
@@ -321,8 +372,20 @@ class PortfolioScaleRuntime(PortfolioR2Runtime):
                     if store.generation != generation:
                         raise CampaignFailure("index")
 
-                with transport.single_flight():
+                with (
+                    transport.single_flight(),
+                    closing(
+                        _open_cache(
+                            destination.parent
+                            / f".scale-embeddings-{self.campaign.packet_sha256}.sqlite3"
+                        )
+                    ) as cache,
+                ):
                     guard()
+                    cache.execute(
+                        "CREATE TABLE IF NOT EXISTS completed(key TEXT PRIMARY KEY, vector TEXT NOT NULL)"
+                    )
+                    provider = ResumableEmbeddings(transport, self.campaign.outbound_inputs, cache)
                     deadline = provider_deadline.set(
                         monotonic() + min(1200, spend.check_time(time(), budget=self.grant.budget))
                     )
@@ -366,12 +429,19 @@ def main():
     try:
         if args.command == "review":
             catalog = LiveCatalog(args.path)
-            print(
-                json.dumps(
-                    {**catalog.embedding_plan(), "packet_sha256": catalog.packet_sha256},
-                    sort_keys=True,
-                )
+            plan = catalog.embedding_plan()
+            embedding_rate, _, output_rate = spend.CAMPAIGN_RATE_FLOORS
+            plan.update(
+                packet_sha256=catalog.packet_sha256,
+                proposed_cumulative_cap_usd=spend.SCALE_CAP_NANO_USD / 1_000_000_000,
+                proposed_embedding_reserve_usd=plan["input_token_reservation"]
+                * embedding_rate
+                / 1_000_000_000,
+                proposed_output_hold_usd=(spend.MAX_MODEL_OUTPUT + MAX_OUTPUT_TOKENS)
+                * output_rate
+                / 1_000_000_000,
             )
+            print(json.dumps(plan, sort_keys=True))
         elif args.command == "revoke":
             grant = configured_grant()
             usage = DevelopmentUsage(

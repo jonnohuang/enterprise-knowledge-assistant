@@ -1,0 +1,6 @@
+# Wix editor tips for working with hover boxes
+
+Wix Editor: Tips for Working with Hover Boxes
+See how to attach elements to your hover boxElements you add to your hover box need to be attached to it, and not just sitting on top.
+When attaching elements, make sure that:
+Elements are dragged into the hover box, not clicked on from the Add panel. Your element is smaller than the hover box. If necessary, make your hover box larger or reduce the size of the element before you attach it. When an element attaches properly, an Attach to Hover Box message appears:Learn about working with textChanges you make in the Edit Text window apply to both tabs. To animate your text, add the text to the hover view only and animate it individually. Learn MoreSee how to link a hover boxYou cannot link a hover box. Instead, you can link elements that are attached to your hoverbox, such as an image or a button. To link a hover box:Add the element you want to link to your hover box. Click the element:Text Box: Click Edit Text. Click the Link icon. Select a link type. Click Done. Image and button: Click the Link icon. Select a link type. Click Done. Important:  Make sure your linked element is in hover view so you can click on it when you hover over your hover box. Note: Grouping elements in your hover view makes them appear in the regular view.

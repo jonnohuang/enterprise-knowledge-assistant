@@ -61,10 +61,10 @@ Run the offline app on macOS or Linux. The launcher prepares the pinned toolchai
 ```sh
 git clone --branch codex/eka-4-portfolio-release https://github.com/jonnohuang/enterprise-knowledge-assistant.git
 cd enterprise-knowledge-assistant
-./scripts/start-demo.sh
+./scripts/start-demo.sh --scale
 ```
 
-Stop with `./scripts/stop-demo.sh`. The offline app needs no API key, Docker or manual ingestion. Windows developers can follow the documented WSL2 steps. [Developer Quick Start and platform verification](docs/QUICK-START.md)
+Explore 374 public support documents across Wix, IBM Atlas and Open Liberty. Stop with `./scripts/stop-demo.sh`. The offline app needs no API key, Docker or manual ingestion. Windows developers can follow the documented WSL2 steps. [Developer Quick Start and platform verification](docs/QUICK-START.md)
 
 ## Explore the engineering
 

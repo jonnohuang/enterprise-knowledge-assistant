@@ -9,10 +9,10 @@ Use an ARM64 or x86-64 developer environment with Git, a browser, an available l
 ```sh
 git clone --branch codex/eka-4-portfolio-release https://github.com/jonnohuang/enterprise-knowledge-assistant.git
 cd enterprise-knowledge-assistant
-./scripts/start-demo.sh
+./scripts/start-demo.sh --scale
 ```
 
-Accept the first-run uv prompt, or use `./scripts/start-demo.sh --prepare-toolchain` in a noninteractive shell. Open the printed loopback URL if the launcher cannot open a browser. To request a specific free port, pass `--port PORT`. Run `./scripts/stop-demo.sh` from the same checkout to stop its process. The launcher handles the isolated environment, SQLite preparation and readiness checks. It needs no API key, Docker or separate ingestion command.
+Accept the first-run uv prompt, or use `./scripts/start-demo.sh --scale --prepare-toolchain` in a noninteractive shell. Open the printed loopback URL if the launcher cannot open a browser. To request a specific free port, pass `--port PORT`. Run `./scripts/stop-demo.sh` from the same checkout to stop its process. The launcher handles the isolated environment, SQLite preparation and readiness checks. It needs no API key, Docker or separate ingestion command. Run `./scripts/start-demo.sh` for the smaller demo with the role-switching fixture. [Expanded knowledge coverage and notices](PORTFOLIO-SCALE.md)
 
 ## Windows via WSL2
 

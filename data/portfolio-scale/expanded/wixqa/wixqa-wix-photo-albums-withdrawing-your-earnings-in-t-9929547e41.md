@@ -1,0 +1,5 @@
+# Wix photo albums withdrawing your earnings in the Wix photo albums store
+
+Wix Photo Albums: Withdrawing Your Earnings in the Wix Photo Albums Store
+Important: Wix Photo Albums Store is not available to all users. As of February 2023, it is no longer possible to add Wix Photo Albums Store to your site. As an alternative, you can add Wix Stores to your site and connect it to Printful to sell your photos. How you withdraw your earnings from your art sales depends on what type of files you sell in your store. I'm selling:
+Digital and Prints Digital files onlySelling Digital and PrintsIf you sell digital and print images, the images are sold through a third-party service, Order a Print and not through Wix. You can withdraw your earnings at any time on the Withdrawals tab of your Wix Photo Albums Store, all you need is a PayPal account. Important: It may take up to 5 days for your earnings to appear in your PayPal account after withdrawing them. Selling Digital Files OnlyIf you only sell digital files in your Wix Photo Albums Store, the revenue for each sale will go straight to the account that is set up to receive payments.

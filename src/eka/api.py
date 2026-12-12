@@ -54,7 +54,7 @@ from .portfolio_hosted import PortfolioRuntime
 from .portfolio_r2 import CONSENT_HEADER, MAX_QUESTION, PortfolioR2Runtime
 from .portfolio_r3 import PortfolioR3Runtime
 from .portfolio_scale import STRATEGY, ScaleRelease
-from .portfolio_scale_live import PortfolioScaleRuntime
+from .portfolio_scale_live import MAX_CONTEXT, PortfolioScaleRuntime
 from .query import (
     CONTEXT_CHUNKS,
     Evidence,
@@ -427,6 +427,7 @@ def create_app(
         if hosted is not None:
             raise ValueError("Hosted runtime requires explicit Gemini selection")
         embedding, generator = OfflineEmbedding(), OfflineGeneration()
+    released = hosted.campaign if isinstance(hosted, PortfolioScaleRuntime) else scale
 
     def current_build(store):
         if hosted is not None:
@@ -562,7 +563,7 @@ def create_app(
             else:
                 scope = nullcontext()
             top_k = TOP_K if hosted is not None else CONTEXT_CHUNKS
-            if guide is not None:
+            if guide is not None or released is not None:
                 top_k = PORTFOLIO_TOP_K
             service = QueryService(
                 store,
@@ -573,16 +574,19 @@ def create_app(
                 strategy=STRATEGY
                 if scale
                 else getattr(hosted, "retrieval_strategy", RetrievalStrategy.DENSE),
+                context_limit=MAX_CONTEXT if isinstance(hosted, PortfolioScaleRuntime) else None,
             )
 
             def guarded_selection(request, rows):
                 if r2 and not rows:
                     return generate_passages(request, rows)
+                scaled = isinstance(hosted, PortfolioScaleRuntime)
                 return verify_selected_passages(
                     request,
                     rows,
                     generator.generate(request),
-                    exact_identifiers=isinstance(hosted, PortfolioScaleRuntime),
+                    exact_identifiers=scaled,
+                    products=hosted.campaign.products if scaled else None,
                 )
 
             def collect_related(rows):
@@ -611,6 +615,7 @@ def create_app(
                     on_context=collect_related
                     if guide and request.url.path == "/demo/query"
                     else None,
+                    order_context=released.order_context if released is not None else None,
                 )
             body_json = jsonable_encoder(replace(result, request_id=request.state.request_id))
             visible = result.evidence
@@ -648,7 +653,6 @@ def create_app(
             if row is None or not evidence_is_safe(row):
                 raise HTTPException(404)
             payload = jsonable_encoder(evidence_payload(row))
-            released = hosted.campaign if isinstance(hosted, PortfolioScaleRuntime) else scale
             if browser and released and (reviewed := released.by_id.get(row["document_id"])):
                 payload["original_source"] = reviewed["source_url"]
             try:
@@ -828,7 +832,6 @@ def create_app(
 
         @app.get("/data-notices.txt", include_in_schema=False)
         def data_notices():
-            released = hosted.campaign if isinstance(hosted, PortfolioScaleRuntime) else scale
             if released is not None:
                 return PlainTextResponse(released.source_notices())
             return FileResponse(CORPUS / "data-notices.txt", media_type="text/plain")

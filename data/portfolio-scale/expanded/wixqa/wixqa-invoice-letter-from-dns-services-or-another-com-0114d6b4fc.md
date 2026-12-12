@@ -1,0 +1,4 @@
+# Invoice letter from DNS services or another company for the renewal of a Wix domain
+
+Invoice Letter from DNS Services (Or Another Company) for the Renewal of a Wix Domain
+If you receive a suspicious letter or email from another company (such as DNS Services) with an invoice for a domain you purchased with Wix, ignore it as it is a scam. Tip: If you don't know who your domain registrar is, you can find out by visiting whois.com and entering your domain name to view your domain details. To help prevent this from happening, we recommend purchasing Private Registration with your domain. This hides your address and phone number from public WHOIS directories.  If you have already purchased your domain with Public Registration, you can add privacy protection by manually extending your domain registration for at least an additional year. Learn more about activating private registration for a Wix domain. Example letter:

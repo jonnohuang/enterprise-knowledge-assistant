@@ -1,0 +1,6 @@
+# Adding goods services that may be prohibited by your payment provider
+
+Adding Goods / Services that may be Prohibited by Your Payment Provider
+Any company you use as a payment provider will have a list of products that they won’t process payments for. Restricted and prohibited items commonly include:
+Tobacco & alcohol Firearms & weapons Adult content & services Medical products & services Travel agencies CBD (US merchants, learn more here)Each payment provider maintains their own list of restricted or prohibited goods and services and they may have important differences in what they allow. Failure to follow their rules may result in the suspension of your payments account, blocked funds or automatic refunds to your customers. Payment providers are required to conduct ongoing checks on your account. If you decide to begin selling a new product, we recommend you check your payment provider's Terms of Service before you begin selling the item. If the products are prohibited, you’ll need to select a different payment provider that supports those products, or remove them from sale.
+For Wix Payments users, check our list of Wix Payments restricted and prohibited goods and services.  For users of other payment providers, you need to check with your individual provider for their list of prohibited items.

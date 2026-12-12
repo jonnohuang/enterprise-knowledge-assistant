@@ -163,7 +163,12 @@ def evaluate(release, cases):
                         0,
                     )
             start = perf_counter_ns()
-            result = service.query(ROLE, case["question"], grounded_generation=release.generate)
+            result = service.query(
+                ROLE,
+                case["question"],
+                grounded_generation=release.generate,
+                order_context=release.order_context,
+            )
             timings.append(perf_counter_ns() - start)
             actual = {item.document_id for item in result.evidence}
             integrity = all(

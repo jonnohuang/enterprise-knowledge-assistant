@@ -137,16 +137,17 @@ export async function checkPortfolio({ call, evaluate, until, replay }) {
 
 export async function checkScale({ call, evaluate, until }) {
   await until(() => evaluate('!document.querySelector("#guide").hidden'));
-  assert.match(await evaluate('document.querySelector("#scenario-description").textContent'), /7 reviewed Wix/);
-  assert.match(await evaluate('document.querySelector("#suggested-topics").textContent'), /DNS/);
-  await evaluate('document.querySelectorAll("#guided-questions button")[1].click()');
+  assert.match(await evaluate('document.querySelector("#scenario-description").textContent'), /250 reviewed Wix/);
+  assert.match(await evaluate('document.querySelector("#suggested-topics").textContent'), /Commerce/);
+  await evaluate('document.querySelector("#guided-questions button").click()');
   assert.equal(await evaluate('document.querySelector("#result").dataset.state'), "idle");
   await evaluate('document.querySelector("#ask").click()');
   await until(() => evaluate('document.querySelector("#result").dataset.state === "answered"'));
-  assert.equal(await evaluate('document.querySelectorAll("#result a").length'), 2);
+  assert.equal(await evaluate('document.querySelectorAll("#result a").length'), 1);
   await evaluate('document.querySelector("#result a").click()');
   await until(() => evaluate('!document.querySelector("#source").hidden'));
   assert.match(await evaluate('document.querySelector("#source a").href'), /^https:\/\/support\.wix\.com/);
+  assert.equal(await evaluate('document.querySelector("#source a").target'), "_blank");
 
   const ask = value => evaluate(`
     document.querySelector("#question").value = ${JSON.stringify(value)};
@@ -154,7 +155,13 @@ export async function checkScale({ call, evaluate, until }) {
     true;
   `);
   await evaluate('document.querySelectorAll("#scenarios button")[1].click()');
-  assert.match(await evaluate('document.querySelector("#scenario-description").textContent'), /5 reviewed IBM/);
+  assert.match(await evaluate('document.querySelector("#scenario-description").textContent'), /124 reviewed IBM and Open Liberty/);
+  await ask("What is the mandatory Open Liberty server configuration file, and how do I enable HTTP access logging for an endpoint?");
+  await until(() => evaluate('document.querySelector("#result").dataset.state === "answered"'));
+  assert.equal(await evaluate('document.querySelectorAll("#result a").length'), 2);
+  await evaluate('document.querySelector("#result a").click()');
+  await until(() => evaluate('!document.querySelector("#source").hidden'));
+  assert.match(await evaluate('document.querySelector("#source a").href'), /^https:\/\/github\.com\/OpenLiberty\/docs/);
   await ask("Where are the log settings stored for IBM Atlas Extensions 6.0.3.3?");
   await until(() => evaluate('document.querySelector("#result").dataset.state === "answered"'));
   await evaluate('document.querySelector("#result a").click()');

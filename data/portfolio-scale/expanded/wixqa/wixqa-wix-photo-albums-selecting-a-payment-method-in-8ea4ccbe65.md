@@ -1,0 +1,4 @@
+# Wix photo albums selecting a payment method in Wix photo albums store
+
+Wix Photo Albums: Selecting a Payment Method in Wix Photo Albums Store
+Important: Wix Photo Albums Store is not available to all users. As of February 2023, it is no longer possible to add Wix Photo Albums Store to your site. As an alternative, you can add Wix Stores to your site and connect it to Printful to sell your photos. Selecting a payment method is based on what type of files you are selling in your store. If you sell digital images and prints, payment is always through PayPal. Click here to learn more. If you sell digital files only, the payment method is done during your store set up. Click here to learn more. Important: Manual payments are not supported when selling digital files only. Tip: Wix offers a number of payment providers, which differ by country. For a list of available payment gateways and setup instructions, click here.
