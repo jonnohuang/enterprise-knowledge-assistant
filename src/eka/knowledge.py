@@ -2,7 +2,8 @@
 
 import re
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from contextlib import ExitStack
+from dataclasses import dataclass, field, replace
 from itertools import zip_longest
 from pathlib import Path
 from time import monotonic
@@ -158,9 +159,16 @@ _OVERVIEW_SOURCES = {
     "wix-platform-overview.md",
     "wix-product-families.md",
 }
-_NARROW_FLIGHT = re.compile(r"\b(?:international|domestic|long.haul|short.haul)\b", re.I)
+_NARROW_FLIGHT = re.compile(
+    r"\b(?:international|domestic|long.haul|short.haul|delegate|out.of.policy)\b", re.I
+)
 _SIGNPOST = re.compile(
     r"^(?:learn about|this page|in this (?:article|section)|click here|contents:)", re.I
+)
+_PRIVATE_QUALIFIER = re.compile(
+    r"\b(?:email address|phone number|account number|social security|credential|"
+    r"pass(?:word|phrase)|payment card|employee id|full name|date of birth)\b",
+    re.I,
 )
 _NON_US = re.compile(
     r"\b(?:canada|canadian|united kingdom|u\.k\.|uk|england|germany|german|"
@@ -203,6 +211,10 @@ class SynthesisInput:
     route: Route
     intent: str
     applicability: str
+
+    @property
+    def model(self):
+        return self.route.model
 
     def context(self):
         return {
@@ -335,6 +347,19 @@ def _rank_and_route(question, hits, routing, intent):
     return ranked, route
 
 
+def synthesis_passage(profile, row):
+    source = profile.sources[row["document_id"]]
+    return {
+        "evidence_id": row["evidence_id"],
+        "title": row["title"],
+        "section": row["section"],
+        "excerpt": row["excerpt"],
+        "scope": source.get("scope", "public"),
+        "worker": source.get("worker", "unspecified"),
+        "policy_dates": source.get("policy_dates", []),
+    }
+
+
 def _evidence_context(question, ranked, profile, route, routing, intent, applicability):
     complex_question = route.reason != "direct evidence lookup"
     budget = routing.complex_tokens if complex_question else routing.routine_tokens
@@ -343,6 +368,12 @@ def _evidence_context(question, ranked, profile, route, routing, intent, applica
     seen = set()
     # Admit distinct anchors for the question before adjacent supporting passages.
     candidates = list(ranked[:5])
+    if candidates and _SIGNPOST.search(candidates[0]["excerpt"].lstrip("*_- ")):
+        parent = candidates[0]
+        # A section introduction may point to its first substantive child.
+        children = [row for row in parent["neighbors"] if row["section"][:-1] == parent["section"]]
+        if children:
+            candidates[:1] = children
     if complex_question:
         candidates.extend(neighbor for row in ranked[:3] for neighbor in row["neighbors"])
         candidates.extend(ranked[5:10])
@@ -355,16 +386,7 @@ def _evidence_context(question, ranked, profile, route, routing, intent, applica
             row
         ):
             continue
-        source = profile.sources[row["document_id"]]
-        passage = {
-            "evidence_id": row["evidence_id"],
-            "title": row["title"],
-            "section": row["section"],
-            "excerpt": excerpt,
-            "scope": source.get("scope", "public"),
-            "worker": source.get("worker", "unspecified"),
-            "policy_dates": source.get("policy_dates", []),
-        }
+        passage = synthesis_passage(profile, row)
         envelope = SynthesisInput(question, (*context, passage), route, intent, applicability)
         encoded = canonical_json(envelope.gemini_payload())
         if token_reserve(encoded) <= budget and len(encoded.encode()) <= REQUEST_BYTES:
@@ -385,7 +407,13 @@ def _validated_draft(raw, excerpts):
         or screen(message)
     ):
         return (), "unverified_grounding", None
-    if outcome == "clarified" and not drafts and message.count("?") == 1 and message.endswith("?"):
+    if (
+        outcome == "clarified"
+        and not drafts
+        and message.count("?") == 1
+        and message.endswith("?")
+        and not _PRIVATE_QUALIFIER.search(message)
+    ):
         return (), "insufficient_evidence", message
     if outcome in ("insufficient", "conflict") and not drafts and not message:
         return (
@@ -478,36 +506,53 @@ class Answer:
 class KnowledgeEngine:
     """One query path for independent, explicitly local knowledge profiles."""
 
-    def __init__(self, profiles, *, routing=Routing(), recording: Callable | None = None):
+    def __init__(
+        self, profiles, *, routing=Routing(), recording: Callable | None = None, hosted=None
+    ):
         self.profiles = dict(profiles)
         if tuple(self.profiles) != (EMPLOYEE, WIX):
             raise ValueError("Employee and Wix profiles are required in display order")
         self.embedding = OfflineEmbedding()
-        self.routing = routing
+        self.hosted = hosted
+        self.routing = routing if hosted is None else hosted.grant.routing
         self.draft = offline_draft if recording is None else recording
         self.mode = "offline" if recording is None else "simulated"
         self._verified_builds = {}
 
-    def current_build(self, profile, store):
-        build = store.current_build(self.embedding)
-        if self._verified_builds.get(profile.name) != build:
+    def execution_profile(self, name, browser):
+        profile = self.profiles[name]
+        if browser and self.hosted is not None and name in self.hosted.indexes:
+            profile = replace(profile, database=self.hosted.indexes[name])
+            return profile, self.hosted.embedding, self.hosted.mode
+        return profile, self.embedding, self.mode
+
+    def current_build(self, profile, store, embedding=None):
+        embedding = self.embedding if embedding is None else embedding
+        build = store.current_build(embedding)
+        if self._verified_builds.get(profile.database) != build:
             if (
                 index_input_digest(store.index_document_inputs()) != profile.input_digest
-                or store.current_build(self.embedding) != build
+                or store.current_build(embedding) != build
             ):
                 raise IndexUnavailable("Knowledge profile differs from its reviewed index")
-            self._verified_builds[profile.name] = build
+            self._verified_builds[profile.database] = build
         return build
 
     def ready(self):
-        for profile in self.profiles.values():
-            with VectorStore(profile.database, read_only=True) as store:
-                self.current_build(profile, store)
+        if self.hosted is not None:
+            self.hosted.check_active()
+        for name in self.profiles:
+            for browser in (False, True) if self.hosted is not None else (False,):
+                profile, embedding, _ = self.execution_profile(name, browser)
+                with VectorStore(profile.database, read_only=True) as store:
+                    self.current_build(profile, store, embedding)
 
-    def evidence(self, name, account, evidence_id):
-        profile = self.profiles[name]
+    def evidence(self, name, account, evidence_id, *, browser=False):
+        profile, embedding, _ = self.execution_profile(name, browser)
+        if embedding is not self.embedding:
+            self.hosted.check_active()
         with VectorStore(profile.database, read_only=True) as store:
-            build = self.current_build(profile, store)
+            build = self.current_build(profile, store, embedding)
             row = store.indexed_evidence(account, evidence_id)
             if (
                 row is None
@@ -516,12 +561,16 @@ class KnowledgeEngine:
                 or store.revalidate(account, build, (evidence_id,), check_firmware=False) != [row]
             ):
                 return None
+            if embedding is not self.embedding:
+                self.hosted.check_active()
             return evidence_payload(row), profile.sources[row["document_id"]]
 
-    def query(self, name, account, question, request_id, *, firmware=None):
+    def query(self, name, account, question, request_id, *, firmware=None, browser=None):
         started = monotonic()
+        profile, embedding, mode = self.execution_profile(name, browser is not None)
+        hosted = self.hosted if embedding is not self.embedding else None
         details = {
-            "execution": self.mode,
+            "execution": mode,
             "embedding_model": None,
             "generation_model": None,
             "planned_model": None,
@@ -542,6 +591,9 @@ class KnowledgeEngine:
         def finish(
             outcome, reason: AbstentionReason | None = None, message=None, claims=(), evidence=()
         ):
+            if hosted is not None:
+                hosted.check_active()
+                hosted.details(details)
             details["total_ms"] = round((monotonic() - started) * 1000)
             event("knowledge_outcome", profile=name, result=outcome, **details)
             return Answer(
@@ -553,11 +605,11 @@ class KnowledgeEngine:
                 details,
             )
 
-        profile = self.profiles[name]
         intent = "company-overview" if _OVERVIEW.fullmatch(question) else ""
         applicability = "us-employee" if name == EMPLOYEE else "public"
-        with VectorStore(profile.database, read_only=True) as store:
-            build = self.current_build(profile, store)
+        with ExitStack() as stack:
+            store = stack.enter_context(VectorStore(profile.database, read_only=True))
+            build = self.current_build(profile, store, embedding)
             # This fixed demo account mapping is trusted server configuration.
             if account not in {"aster-operator", "aster-escalation"}:
                 return finish("abstained", "insufficient_evidence")
@@ -611,16 +663,49 @@ class KnowledgeEngine:
                 details["authorized_candidates"] = value
 
             retrieval_started = monotonic()
+            search_terms = " ".join(sorted(_expanded_terms(question)))
+
+            def eligible(row):
+                return profile.eligible(row, applicability, intent)
+
+            if hosted is not None:
+                stack.enter_context(
+                    hosted.browser_query(
+                        profile,
+                        account,
+                        question,
+                        firmware,
+                        *browser,
+                        build,
+                        store,
+                        intent,
+                        applicability,
+                    )
+                )
+                # Establish local topical support before sending even a query embedding.
+                _, local_hits = store.search_snapshot(
+                    account,
+                    question,
+                    embedding,
+                    top_k=28,
+                    strategy=RetrievalStrategy.SPARSE,
+                    search_terms=search_terms,
+                    eligible=eligible,
+                    on_candidates=count,
+                )
+                if not _rank_and_route(question, local_hits, self.routing, intent)[0]:
+                    details["retrieval_ms"] = round((monotonic() - retrieval_started) * 1000)
+                    return finish("abstained", "insufficient_evidence")
             with stage("knowledge_retrieval", profile=name):
                 retrieved_build, hits = store.search_snapshot(
                     account,
                     question,
-                    self.embedding,
+                    embedding,
                     firmware=firmware,
                     top_k=28,
                     strategy=RetrievalStrategy.RRF,
-                    search_terms=" ".join(sorted(_expanded_terms(question))),
-                    eligible=lambda row: profile.eligible(row, applicability, intent),
+                    search_terms=search_terms,
+                    eligible=eligible,
                     on_candidates=count,
                     include_neighbors=True,
                 )
@@ -641,8 +726,8 @@ class KnowledgeEngine:
             if retrieved_build != build:
                 raise IndexUnavailable("Knowledge index changed during retrieval")
             details["retrieval_ms"] = round((monotonic() - retrieval_started) * 1000)
-            if details["authorized_candidates"]:
-                details["embedding_model"] = self.embedding.profile.name
+            if details["authorized_candidates"] and hosted is None:
+                details["embedding_model"] = embedding.profile.name
             if not passages:
                 return finish("abstained", "insufficient_evidence")
 
@@ -663,7 +748,8 @@ class KnowledgeEngine:
             )
             generation_started = monotonic()
             with stage("knowledge_generation", profile=name, route=route.model):
-                raw = self.draft(SynthesisInput(question, passages, route, intent, applicability))
+                request = SynthesisInput(question, passages, route, intent, applicability)
+                raw = self.draft(request) if hosted is None else hosted.generate(request)
             details["generation_ms"] = round((monotonic() - generation_started) * 1000)
 
             checked = store.revalidate(account, build, tuple(ids), firmware=firmware)

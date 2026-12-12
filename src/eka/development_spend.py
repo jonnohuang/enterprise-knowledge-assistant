@@ -161,6 +161,8 @@ def planned_reservation(db, model, method, input_tokens, now, *, authorized_end=
         # Reserve the entire model output limit for possible thinking plus the
         # requested visible maximum. Do not infer a ceiling from MINIMAL.
         output = row[0] + MAX_OUTPUT_TOKENS
+        if budget is not None and hasattr(budget, "output_reservation"):
+            output = budget.output_reservation(model, row[0])
     reserved = cost(input_tokens, output, rates=rates)
     used = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
     if used + reserved > cap:

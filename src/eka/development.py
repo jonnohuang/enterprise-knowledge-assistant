@@ -185,6 +185,7 @@ class DevelopmentUsage:
         input_tokens,
         backoff=0,
         require_paid=False,
+        require_free=False,
         authorized_end=None,
         record_attempt=None,
         budget=None,
@@ -198,6 +199,8 @@ class DevelopmentUsage:
                 with db:
                     db.execute("BEGIN IMMEDIATE")
                     now = time()
+                    if require_free and spend.active(db):
+                        raise CampaignFailure("spend_policy")
                     paid = spend.planned_reservation(
                         db,
                         model,
@@ -289,6 +292,7 @@ class DevelopmentUsage:
 
 class DevelopmentTransport:
     count_allowance = 0.0
+    attempts = MAX_ATTEMPTS
 
     @staticmethod
     def request_timeout(request):
@@ -305,13 +309,14 @@ class DevelopmentTransport:
         allow_document_embeddings=False,
         on_reservation=None,
         require_paid=False,
+        require_free=False,
         validate_dispatch=None,
         authorized_end=None,
         record_attempt=None,
         safety_settings=(),
         budget=None,
     ):
-        if model not in MODELS:
+        if model not in MODELS or (require_paid and require_free):
             raise ValueError("Unsupported development Gemini model")
         self.usage = usage
         self.wire = wire
@@ -321,6 +326,7 @@ class DevelopmentTransport:
         self.allow_document_embeddings = allow_document_embeddings
         self.on_reservation = on_reservation
         self.require_paid = require_paid
+        self.require_free = require_free
         self.validate_dispatch = validate_dispatch
         self.authorized_end = authorized_end
         self.record_attempt = record_attempt
@@ -375,13 +381,7 @@ class DevelopmentTransport:
             and not self.allow_document_embeddings
         ):
             raise CampaignFailure("forbidden")
-        method, data = _request_payload(
-            request,
-            generation_model=self.model,
-            selection_schema=None if embedding else selection_schema(request.data),
-            embedding_profile=self.embedding_profile,
-            safety_settings=self.safety_settings,
-        )
+        method, data = self.encode(request)
         encoded = json.dumps(data, separators=(",", ":"))
         if len(encoded.encode("utf-8")) > REQUEST_BYTES:
             raise CampaignFailure("limit")
@@ -390,7 +390,7 @@ class DevelopmentTransport:
         deadline = min(deadline, monotonic() + timeout_seconds)
         with nullcontext() if self._flight.get() else self.usage.exclusive():
             backoff = 0
-            for retry in range(MAX_ATTEMPTS):
+            for retry in range(self.attempts):
                 self.usage.check_circuit(request.model)
                 try:
                     return self._attempt(
@@ -404,9 +404,34 @@ class DevelopmentTransport:
                         backoff=backoff,
                     )
                 except CampaignFailure as exc:
-                    if exc.reason not in _TRANSIENT or retry == MAX_ATTEMPTS - 1:
+                    if exc.reason not in _TRANSIENT or retry == self.attempts - 1:
                         raise
                     backoff = uniform(0.5, 1.0) * 2**retry
+
+    def encode(self, request):
+        return _request_payload(
+            request,
+            generation_model=self.model,
+            selection_schema=None
+            if isinstance(request, EmbeddingRequest)
+            else selection_schema(request.data),
+            embedding_profile=self.embedding_profile,
+            safety_settings=self.safety_settings,
+        )
+
+    def decode_generation(self, body, request, version, diagnostics):
+        draft, *tokens = _generation_response(
+            body,
+            self.version or version,
+            8192,
+            diagnostics,
+            selection=lambda value: selection_draft(value, request.data),
+        )
+        self.version = version
+        return draft, tuple(tokens)
+
+    def observe(self, attempt, request, outcome, diagnostics, version):
+        pass
 
     def _attempt(self, model, method, stage, encoded, deadline, guard, request=None, *, backoff=0):
         suffix = f":{method}" if method else ""
@@ -422,6 +447,7 @@ class DevelopmentTransport:
                 input_tokens=token_reserve(encoded),
                 backoff=backoff,
                 require_paid=self.require_paid,
+                require_free=self.require_free,
                 authorized_end=self.authorized_end,
                 record_attempt=self.record_attempt,
                 budget=self.budget,
@@ -441,6 +467,8 @@ class DevelopmentTransport:
             with closing(self.usage.connect()) as db:
                 paid = spend.active(db)
             if self.require_paid and not paid:
+                raise CampaignFailure("spend_policy")
+            if self.require_free and paid:
                 raise CampaignFailure("spend_policy")
             if paid:
                 wire_deadline = min(
@@ -495,6 +523,12 @@ class DevelopmentTransport:
                 inputs = usage.get("promptTokenCount") if type(usage) is dict else None
                 if type(inputs) is int and inputs >= 0:
                     tokens = (inputs, None)
+                    diagnostics["embedding_input_tokens"] = inputs
+                observed = body.get("modelVersion")
+                if isinstance(observed, str) and re.fullmatch(
+                    re.escape(model) + r"(?:-[a-z0-9.:-]{1,48})?", observed
+                ):
+                    version = observed
                 result = TransportResponse(200, [vector])
             else:
                 diagnostics["check"] = "model_version"
@@ -504,14 +538,7 @@ class DevelopmentTransport:
                 ):
                     raise ValueError
                 version = observed_version
-                draft, *tokens = _generation_response(
-                    body,
-                    self.version or version,
-                    8192,
-                    diagnostics,
-                    selection=lambda value: selection_draft(value, request.data),
-                )
-                self.version = version
+                draft, tokens = self.decode_generation(body, request, version, diagnostics)
                 result = TransportResponse(200, draft)
             outcome = "ok"
             return result
@@ -534,6 +561,7 @@ class DevelopmentTransport:
             self.usage.finish(
                 attempt, started, status, outcome, diagnostics, tokens, version, reported
             )
+            self.observe(attempt, request, outcome, diagnostics, version)
 
 
 class DevelopmentRuntime:

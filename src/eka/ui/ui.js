@@ -23,6 +23,7 @@ const modes = {
   "hosted-free-form": ["Private live AI", "Ask a Wix or IBM support question in your own words or try a guided example."],
   "knowledge-offline": ["Offline knowledge assistant", "Local search and deterministic excerpts. No external inference."],
   "knowledge-simulated": ["Simulated knowledge assistant", "Local search with simulated generation. No external inference."],
+  "knowledge-live": ["Private live Gemini", "Gemini processes your question and authorized passages with your consent."],
 };
 const reasons = {
   ambiguous_firmware: "Specify the appliance firmware and try again.",
@@ -41,6 +42,7 @@ let busy = true;
 let liveAccess;
 let lastSuccessful;
 let knowledgeProfile;
+let providerProcessing = true;
 
 function node(tag, text, parent) {
   const element = document.createElement(tag);
@@ -51,8 +53,9 @@ function node(tag, text, parent) {
 
 function updateAsk() {
   button.disabled = busy || Boolean(externalDisclosure && (
-    !liveAccess || liveAccess.remaining < liveAccess.typical_attempts
-    || normalizedQuestion() === lastSuccessful
+    !liveAccess || (providerProcessing && (
+      liveAccess.remaining < liveAccess.typical_attempts || normalizedQuestion() === lastSuccessful
+    ))
   ));
 }
 
@@ -125,7 +128,8 @@ function showUsage(data) {
       ? "Daily attempts reset " + pacific.format(new Date(data.reset_at)) + ". Grant expires " + expiry + "."
       : "Grant expires " + expiry + ".";
     const exhausted = data.remaining < data.typical_attempts;
-    usage.textContent = "Live usage: " + data.remaining + " provider attempts remaining. A question usually uses "
+    const label = data.execution === "simulated" ? "Simulated allowance" : "Live usage";
+    usage.textContent = label + " · " + data.remaining + " provider attempts remaining. A question usually uses "
       + data.typical_attempts + ". " + (exhausted ? "There are too few attempts for another question. " : "") + timing;
   }
   updateAsk();
@@ -152,6 +156,15 @@ function renderGuide(data) {
     if (mode.startsWith("knowledge-")) {
       knowledgeProfile = scenario.id;
       question.placeholder = scenario.placeholder;
+      if (scenario.execution) {
+        setMode("knowledge-" + scenario.execution);
+        providerProcessing = scenario.provider_processing;
+        document.querySelector("#external-processing").hidden = !providerProcessing;
+        consent.required = providerProcessing;
+        consent.checked = false;
+        lastSuccessful = undefined;
+        showProfile(scenario.profile);
+      }
     }
     for (const control of scenarios.querySelectorAll("button")) {
       control.setAttribute("aria-pressed", String(control === selected));
@@ -231,6 +244,7 @@ async function initialize() {
       document.querySelector('label[for="credential"]').textContent = "Private access token";
       token.required = false;
       signIn.hidden = false;
+      if (data.mode.startsWith("knowledge-")) signIn.disabled = true;
       consent.required = true;
       question.maxLength = data.max_question;
       const hint = document.querySelector("#own-question-hint");
@@ -244,6 +258,7 @@ async function initialize() {
       document.querySelector("#input-note").textContent = "Ask a general question. Leave out personal details, account IDs and credentials.";
       document.querySelector("#guide-title").textContent = "Knowledge profiles";
       document.querySelector("#scenarios").setAttribute("aria-label", "Knowledge profile");
+      document.querySelector("#own-question-hint").hidden = true;
     }
     showProfile(profile);
     if (portfolio) {
@@ -260,7 +275,10 @@ async function initialize() {
       });
       document.querySelector("#sample-picker").hidden = false;
     }
-    if (externalDisclosure) await refreshUsage();
+    if (externalDisclosure) {
+      await refreshUsage();
+      signIn.disabled = false;
+    }
     setBusy(false);
   } catch (error) {
     status.textContent = error.message;
@@ -315,11 +333,14 @@ function renderAnswer(body) {
   const fields = [
     ["Execution", values.execution], ["Outcome", body.outcome],
     ["Embedding model", values.embedding_model], ["Generation model", values.generation_model],
+    ["Provider embedding version", values.embedding_model_version], ["Provider finish reason", values.finish_reason],
     ["Planned Gemini route", values.planned_model], ["Planned thinking level", values.thinking_level],
     ["Route reason", values.routing_reason],
     ["Authorized candidates", values.authorized_candidates], ["Context passages", values.passages_used],
     ["Provider input tokens", values.input_tokens], ["Provider output tokens", values.output_tokens],
+    ["Provider embedding tokens", values.embedding_input_tokens],
     ["Provider thinking tokens", values.thinking_tokens], ["Estimated cost (USD)", values.estimated_cost_usd],
+    ["Unsettled reservation (USD)", values.reserved_cost_usd],
     ["Accounting", values.accounting], ["Retrieval (ms)", values.retrieval_ms],
     ["Generation (ms)", values.generation_ms], ["Total (ms)", values.total_ms],
     ["Citation integrity", values.citation_integrity],
@@ -446,7 +467,7 @@ form.addEventListener("submit", async event => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(externalDisclosure && consent.checked
+        ...(externalDisclosure && providerProcessing && consent.checked
           ? { "X-EKA-Inference-Consent": externalDisclosure } : {}),
       },
       body: JSON.stringify(body),

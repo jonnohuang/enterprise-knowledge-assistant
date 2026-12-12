@@ -374,14 +374,16 @@ def create_app(
     knowledge: KnowledgeEngine | None = None,
 ):
     config = config if config is not None else DemoConfig.from_env()
+    corrective_hosted = knowledge is not None and knowledge.hosted is not None
     if knowledge is not None and (
         config.provider != "offline"
-        or not config.browser_sessions
+        or config.browser_sessions == corrective_hosted
+        or (corrective_hosted and config.principal_id != PORTFOLIO_PRINCIPAL)
         or config.portfolio
         or hosted is not None
         or cloud_host is not None
     ):
-        raise ValueError("Corrective knowledge requires the local offline browser configuration")
+        raise ValueError("Corrective knowledge requires its private browser configuration")
     if cloud_host is not None and (
         config.provider != "offline"
         or not config.portfolio
@@ -403,7 +405,9 @@ def create_app(
         or (not r2 and isinstance(hosted, PortfolioR2Runtime))
     ):
         raise ValueError("Private portfolio runtime requires its explicit provider configuration")
-    if (config.provider == "gemini-portfolio" or r2) and forward_peer is not None:
+    if (
+        config.provider == "gemini-portfolio" or r2 or corrective_hosted
+    ) and forward_peer is not None:
         sandbox = os.getenv("SANDBOX_NAME") or os.getenv("SANDBOX_VM_ID")
         try:
             valid_forward = sandbox == "eka-dev" and forward_peer == sandbox_forward_peer()
@@ -455,7 +459,7 @@ def create_app(
     )
     app.add_middleware(
         LocalHTTPBoundary,
-        hosted=hosted is not None,
+        hosted=hosted is not None or corrective_hosted,
         forward_peer=forward_peer,
         cloud_host=cloud_host,
     )
@@ -548,7 +552,14 @@ def create_app(
             name = selected_profile(request)
             with service_errors():
                 answer = knowledge.query(
-                    name, account, body.question, request.state.request_id, firmware=body.firmware
+                    name,
+                    account,
+                    body.question,
+                    request.state.request_id,
+                    firmware=body.firmware,
+                    browser=(request.headers.getlist(CONSENT_HEADER), request.state.deadline)
+                    if request.url.path == "/demo/query"
+                    else None,
                 )
             if request.url.path == "/demo/query":
                 return JSONResponse(
@@ -693,7 +704,9 @@ def create_app(
         name = selected_profile(request)
         with service_errors():
             try:
-                found = knowledge.evidence(name, account, evidence_id)
+                found = knowledge.evidence(
+                    name, account, evidence_id, browser=request.url.path.startswith("/demo/")
+                )
             except IndexUnavailable:
                 found = None
         if found is None:
@@ -784,8 +797,11 @@ def create_app(
                 return knowledge_evidence(request, account, evidence_id)
             return read_evidence(account, evidence_id, browser=True)
 
-    if cloud_host is not None or r2:
-        private_sessions = DemoSessions(config.principal_id, offline=False) if r2 else None
+    if cloud_host is not None or r2 or corrective_hosted:
+        private_runtime = knowledge.hosted if corrective_hosted else hosted
+        private_sessions = (
+            DemoSessions(config.principal_id, offline=False) if r2 or corrective_hosted else None
+        )
 
         def browser_bearer(request: Request):
             presented = request.headers.getlist("x-eka-access")
@@ -810,7 +826,7 @@ def create_app(
                 require_browser(request)
                 account = browser_bearer(request)
                 with service_errors():
-                    response = JSONResponse(hosted.usage_summary())
+                    response = JSONResponse(private_runtime.usage_summary())
                 response.set_cookie(
                     COOKIE,
                     private_sessions.issue(account),
@@ -825,7 +841,7 @@ def create_app(
             @app.get("/demo/usage", include_in_schema=False)
             def live_usage(account: Annotated[str, Depends(cloud_browser_principal)]):
                 with service_errors():
-                    return hosted.usage_summary()
+                    return private_runtime.usage_summary()
 
         @app.post("/demo/query", include_in_schema=False)
         def cloud_browser_query(
@@ -837,8 +853,12 @@ def create_app(
 
         @app.get("/demo/evidence/{evidence_id}", include_in_schema=False)
         def cloud_browser_evidence(
-            evidence_id: str, account: Annotated[str, Depends(cloud_browser_principal)]
+            request: Request,
+            evidence_id: str,
+            account: Annotated[str, Depends(cloud_browser_principal)],
         ):
+            if corrective_hosted:
+                return knowledge_evidence(request, account, evidence_id)
             return read_evidence(account, evidence_id, browser=True)
 
     @app.get("/", include_in_schema=False)
@@ -850,7 +870,36 @@ def create_app(
         if knowledge is not None:
             from .knowledge_profiles import SCENARIOS
 
-            return {"mode": "knowledge-" + knowledge.mode, "scenarios": SCENARIOS}
+            if not corrective_hosted:
+                return {"mode": "knowledge-" + knowledge.mode, "scenarios": SCENARIOS}
+            from .knowledge_hosted import MAX_QUESTION as CORRECTIVE_MAX_QUESTION
+
+            scenarios = []
+            for scenario in SCENARIOS:
+                _, provider, mode = knowledge.execution_profile(scenario["id"], True)
+                model = (
+                    private_runtime.grant.routing.routine_model
+                    if scenario["id"] in private_runtime.indexes
+                    else None
+                )
+                provider_profile = execution_profile(provider, model)
+                if model and mode == "simulated":
+                    provider_profile["generation_provider"] = "recorded Gemini response"
+                scenarios.append(
+                    {
+                        **scenario,
+                        "execution": mode,
+                        "provider_processing": scenario["id"] in private_runtime.indexes,
+                        "profile": provider_profile,
+                    }
+                )
+            return {
+                "mode": "knowledge-" + knowledge.mode,
+                "scenarios": scenarios,
+                "bearer_browser": True,
+                "external_consent": private_runtime.disclosure,
+                "max_question": CORRECTIVE_MAX_QUESTION,
+            }
         if r2:
             return {
                 "mode": "hosted-free-form",

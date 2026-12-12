@@ -373,7 +373,7 @@ def build_profiles(repository, output, *, expected):
     return lock
 
 
-def load_engine(path, *, recording=None):
+def load_engine(path, *, recording=None, hosted=None):
     expected = json.loads((INVENTORY / "profiles.lock.json").read_text(encoding="utf-8"))
     profiles = {}
     for name in (EMPLOYEE, WIX):
@@ -394,7 +394,7 @@ def load_engine(path, *, recording=None):
         profiles[name] = Profile(
             name, root / "knowledge.db", sources, expected[name]["input_digest"]
         )
-    return KnowledgeEngine(profiles, recording=recording)
+    return KnowledgeEngine(profiles, recording=recording, hosted=hosted)
 
 
 def main():

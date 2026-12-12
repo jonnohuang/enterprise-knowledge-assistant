@@ -261,6 +261,18 @@ class VectorStore(CorpusStore):
                 reusable[_reuse_key(row)] = row["vector"]
             return reusable
 
+    def matching_vectors(self, provider, inputs):
+        """Read compatible vectors for exact reviewed chunk, visibility and text inputs."""
+        profile, key = _profile(provider)
+        with self._transaction("BEGIN"):
+            self._current_build(key)
+            matches = {}
+            for row in self._index_rows(key):
+                item = DocumentEmbeddingInput(row["chunk_id"], row["visibility"], row["text"])
+                if item in inputs:
+                    matches[item] = normalize_vector(json.loads(row["vector"]), profile.dimension)
+            return matches
+
     def build_index(
         self, provider: EmbeddingProvider, *, expected_generation: int, reuse_from=None
     ) -> int:
@@ -449,7 +461,11 @@ class VectorStore(CorpusStore):
         if strategy == RetrievalStrategy.DENSE:
             ranked = _dense_rank(rows, query, top_k)
         elif strategy == RetrievalStrategy.SPARSE:
-            ranked = _sparse_rank(rows, question, top_k)
+            ranked = (
+                _sparse_rank(rows, question, top_k)
+                if search_terms is None
+                else _sparse_rank(rows, search_terms or question, top_k, include_headings=True)
+            )
         else:
             depth = max(_FUSION_DEPTH, top_k)
             sparse = (

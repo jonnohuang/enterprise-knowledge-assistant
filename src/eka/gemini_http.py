@@ -282,9 +282,7 @@ def _request(url, key, payload, deadline):
     return int(status), body
 
 
-def _generation_response(
-    body, expected_version, input_limit, diagnostics, *, campaign=False, selection=None
-):
+def generation_candidate(body, expected_version, diagnostics):
     diagnostics["check"] = "model_version"
     if body["modelVersion"] != expected_version:
         raise ValueError
@@ -293,7 +291,7 @@ def _generation_response(
     diagnostics["check"] = "finish_reason"
     finish = candidate["finishReason"]
     if finish != "STOP":
-        if campaign and finish in ("MAX_TOKENS", "SAFETY", "RECITATION", "OTHER"):
+        if finish in ("MAX_TOKENS", "SAFETY", "RECITATION", "OTHER"):
             diagnostics["finish"] = finish
         raise ValueError
     diagnostics["check"] = "content_part"
@@ -311,6 +309,13 @@ def _generation_response(
         signature = part["thoughtSignature"]
         if type(signature) is not str or not b64decode(signature, validate=True):
             raise ValueError
+    return part["text"]
+
+
+def _generation_response(
+    body, expected_version, input_limit, diagnostics, *, campaign=False, selection=None
+):
+    text = generation_candidate(body, expected_version, diagnostics)
     diagnostics["check"] = "usage"
     usage = body["usageMetadata"]
     prompt = usage["promptTokenCount"]
@@ -327,7 +332,7 @@ def _generation_response(
     ):
         raise ValueError
     diagnostics["check"] = "draft_json" if campaign else "draft"
-    draft = json.loads(part["text"])
+    draft = json.loads(text)
     diagnostics["check"] = "draft"
     if selection is not None:
         draft = selection(draft)

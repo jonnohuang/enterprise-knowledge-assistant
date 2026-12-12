@@ -40,6 +40,12 @@ def main():
     serve.add_argument("--forward-peer", type=IPv4Address)
     serve.add_argument("--listener-fd", type=int, help=argparse.SUPPRESS)
     serve.add_argument("--knowledge-profiles", type=Path, help="Local corrective knowledge release")
+    serve.add_argument(
+        "--knowledge-hosted-indexes",
+        type=Path,
+        help="Approved private corrective hosted staging root",
+    )
+    serve.add_argument("--knowledge-phase", choices=("engineering", "owner"), default="engineering")
     args = parser.parse_args()
 
     if args.command == "build-portfolio-snapshot":
@@ -112,19 +118,35 @@ def main():
     try:
         if not args.host.is_loopback and args.forward_peer is None:
             parser.error("A non-loopback demo listener requires an explicit --forward-peer")
+        if args.knowledge_hosted_indexes is not None and args.knowledge_profiles is None:
+            parser.error("Hosted corrective execution requires the pinned local profiles")
         forward_peer = str(args.forward_peer) if args.forward_peer else None
         if args.knowledge_profiles is not None:
             from .knowledge import EMPLOYEE
             from .knowledge_profiles import load_engine
 
-            knowledge = load_engine(args.knowledge_profiles.resolve())
+            backend = None
+            token = os.environ.get("EKA_DEMO_TOKEN")
+            if args.knowledge_hosted_indexes is not None:
+                from .knowledge_hosted import ALLOWANCE, CorrectiveRuntime
+
+                if not token or ALLOWANCE is None:
+                    parser.error(
+                        "A private access token and separately published corrective grant are required"
+                    )
+                indexes = {
+                    name: args.knowledge_hosted_indexes.resolve() / name / "index.db"
+                    for name, _, _ in ALLOWANCE.scopes
+                }
+                backend = CorrectiveRuntime.from_env(args.knowledge_phase, indexes)
+            knowledge = load_engine(args.knowledge_profiles.resolve(), hosted=backend)
             knowledge.ready()
             config = DemoConfig(
                 "demo",
                 knowledge.profiles[EMPLOYEE].database,
                 "aster-operator",
-                os.environ.get("EKA_DEMO_TOKEN") or token_urlsafe(32),
-                browser_sessions=True,
+                token or token_urlsafe(32),
+                browser_sessions=backend is None,
             )
             app = create_app(config, forward_peer=forward_peer, knowledge=knowledge)
         else:
