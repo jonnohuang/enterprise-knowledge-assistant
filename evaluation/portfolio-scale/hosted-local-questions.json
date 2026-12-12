@@ -1,0 +1,10 @@
+[
+ {"id":"mq-persistence","question":"What storage path should I mount to keep IBM MQ container messages across replacements?","expected":["mq-container-volumes"]},
+ {"id":"mq-read-only","question":"Which mounts does an IBM MQ 9.3.4.0 image require when its root filesystem is read-only?","expected":["mq-container-volumes"]},
+ {"id":"mq-log-filesystem","question":"In an IBM MQ container, what can AMQ7017 mean when using a bind-mounted filesystem?","expected":["mq-container-startup-troubleshooting"]},
+ {"id":"mq-metrics-address","question":"What path and port should Prometheus use to read IBM MQ queue manager metrics?","expected":["mq-container-readiness-metrics"]},
+ {"id":"mq-default-base","question":"Which base image variant is the default for IBM MQ containers?","expected":["mq-container-base-image"]},
+ {"id":"mq-recovery-missing","question":"How do I recover existing IBM MQ queue manager messages from an erased volume?","expected":[]},
+ {"id":"mq-old-read-only-version","question":"Which writable mounts does a read-only IBM MQ 9.1.0.0 container require?","expected":[]},
+ {"id":"mq-two-source","question":"How do I troubleshoot AMQ7017 in IBM MQ, and how do I persist its queue manager messages?","expected":["mq-container-startup-troubleshooting","mq-container-volumes"]}
+]

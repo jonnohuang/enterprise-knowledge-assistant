@@ -15,6 +15,15 @@ WIX = "Wix/WixQA"
 TECH = "nvidia/TechQA-RAG-Eval"
 LIBERTY = "OpenLiberty/docs"
 LIBERTY_COMMIT = "00579539f4a1ee4e28bb790447ed117f68bb30ce"
+MQ = "ibm-messaging/mq-container"
+MQ_COMMIT = "062334142d0784ea27fca92175167884264e732b"
+MQ_BLOBS = {
+    "docs/base-variants.md": "4907d9f282323ddff0efc622966a8fab2242d404",
+    "docs/ifix.md": "c2382c65662b7b3c1158bf9f561ad0c01b6c8ad4",
+    "docs/internals.md": "288aae7cd95ad8b97301de28c60a97c19953bdc8",
+    "docs/troubleshooting.md": "3420eb8f268fba1335049997d993967ebf82670d",
+    "docs/usage.md": "024658330387a1f0dc80d30b47a1691140e26403",
+}
 LIBERTY_PAGE = re.compile(
     r"modules/(?:ROOT/pages|reference/pages/(?:config|feature))/[A-Za-z0-9_-]+\.adoc\Z"
 )

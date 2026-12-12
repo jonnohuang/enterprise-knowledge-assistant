@@ -29,7 +29,7 @@ from .hosted import (
     GenerationRequest,
     provider_deadline,
 )
-from .ingest import digest
+from .ingest import canonical_json, digest, directory
 from .portfolio_hosted import INSTRUCTION, PROFILE, PortfolioCatalog
 from .portfolio_r2 import (
     ATTEMPTS_PER_QUESTION,
@@ -38,12 +38,21 @@ from .portfolio_r2 import (
     SCHEMA,
     PortfolioR2Runtime,
 )
-from .portfolio_scale import ScaleRelease
+from .portfolio_scale import (
+    ScaleRelease,
+    _read_review,
+    _reviewed_text,
+    _validate_record,
+    build_release,
+)
 from .retrieval import RetrievalStrategy, VectorStore
+from .source_inventory import MQ, TECH, WIX
 
 DISCLOSURE = "eka-reviewed-support-gemini-v1"
 MAX_EMBEDDING_INPUT = 2048
 MAX_CONTEXT = 5
+_RELEASE_SOURCES = Path(__file__).resolve().parents[2] / "data/portfolio-scale"
+_HOSTED_DATASETS = frozenset({WIX, TECH, MQ})
 _PHASES = ("indexing", "engineering", "owner")
 _ATTEMPTS = """
 CREATE TABLE IF NOT EXISTS portfolio_scale_attempt (
@@ -62,6 +71,7 @@ class LiveCatalog(ScaleRelease):
         if (
             not self.outbound_inputs
             or self.outbound_inputs != self.inputs
+            or any(row["dataset"] not in _HOSTED_DATASETS for row in self.records)
             or any(not _safe_text(item.text, 1200) for item in self.outbound_inputs)
             or len(self.scenarios) != 2
         ):
@@ -101,6 +111,38 @@ class LiveCatalog(ScaleRelease):
         for item in self.outbound_inputs:
             passages[self.chunk_documents[item.chunk_id]].add(item.text)
         self.passages = dict(passages)
+
+
+def prepare_hosted_release(output):
+    """Build the exact permitted corpus locally before requesting any dispatch."""
+    records, examples = {}, []
+    with TemporaryDirectory(prefix="eka-hosted-review-") as workspace:
+        root = Path(workspace)
+        for subdir in ("expanded", "hosted"):
+            source = _RELEASE_SOURCES / subdir
+            review = _read_review(source / "review.json")
+            examples.extend(review["examples"])
+            with directory(source.resolve().parts[1:]) as descriptor:
+                for row in review["records"]:
+                    _validate_record(row)
+                    if row["provider_review"] is None:
+                        continue
+                    identity = row["document_id"]
+                    if row["dataset"] not in _HOSTED_DATASETS or identity in records:
+                        raise ValueError("Invalid hosted source selection")
+                    path = f"{identity}.md"
+                    (root / path).write_text(_reviewed_text(descriptor, row), encoding="utf-8")
+                    records[identity] = {**row, "path": path}
+        review = {
+            "version": 1,
+            "review": "Permitted hosted subset of the WixQA and EKA factual corpus plus IBM MQ operational notes.",
+            "records": list(records.values()),
+            "examples": [item for item in examples if records.keys() >= set(item["requires"])],
+        }
+        manifest = root / "review.json"
+        manifest.write_text(canonical_json(review) + "\n", encoding="utf-8")
+        build_release(manifest, root, output)
+    return LiveCatalog(output)
 
 
 class ResumableEmbeddings(CampaignEmbedding):
@@ -418,17 +460,25 @@ def main():
     import argparse
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("review", "register", "build-index", "revoke"))
+    parser.add_argument(
+        "command", choices=("prepare", "review", "register", "build-index", "revoke")
+    )
     parser.add_argument("path", type=Path, nargs="?")
     parser.add_argument("--reuse", type=Path)
     args = parser.parse_args()
-    if (args.path is not None) != (args.command in {"review", "build-index"}):
+    if (args.path is not None) != (args.command in {"prepare", "review", "build-index"}):
         parser.error(
-            "Supply the existing release for review or a fresh database path for build-index"
+            "Supply a fresh directory for prepare, a release for review, or a database path for build-index"
         )
+    if args.reuse is not None and args.command != "build-index":
+        parser.error("Use --reuse only with build-index")
     try:
-        if args.command == "review":
-            catalog = LiveCatalog(args.path)
+        if args.command in {"prepare", "review"}:
+            catalog = (
+                prepare_hosted_release(args.path)
+                if args.command == "prepare"
+                else LiveCatalog(args.path)
+            )
             plan = catalog.embedding_plan()
             embedding_rate, _, output_rate = spend.CAMPAIGN_RATE_FLOORS
             plan.update(

@@ -1,0 +1,178 @@
+{
+  "examples": [
+    {
+      "dataset": "ibm-messaging/mq-container",
+      "kind": "",
+      "label": "Keep queue manager data between runs",
+      "question": "How can I keep IBM MQ queue manager messages after replacing a container?",
+      "requires": [
+        "mq-container-volumes"
+      ]
+    },
+    {
+      "dataset": "ibm-messaging/mq-container",
+      "kind": "",
+      "label": "Investigate a startup log error",
+      "question": "Why does an IBM MQ container report AMQ7017 for its volume?",
+      "requires": [
+        "mq-container-startup-troubleshooting"
+      ]
+    },
+    {
+      "dataset": "ibm-messaging/mq-container",
+      "kind": "",
+      "label": "Check readiness and metrics",
+      "question": "How does an IBM MQ container signal readiness, and where are its Prometheus metrics exposed?",
+      "requires": [
+        "mq-container-readiness-metrics"
+      ]
+    },
+    {
+      "dataset": "ibm-messaging/mq-container",
+      "kind": "Two sources",
+      "label": "Diagnose and preserve an MQ volume",
+      "question": "What should I check for IBM MQ AMQ7017, and how do I persist queue manager data between container runs?",
+      "requires": [
+        "mq-container-startup-troubleshooting",
+        "mq-container-volumes"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "attribution": "IBM MQ container documentation contributors",
+      "dataset": "ibm-messaging/mq-container",
+      "document_id": "mq-container-volumes",
+      "path": "mq-container-volumes.md",
+      "privacy": "reviewed-public-facts",
+      "product": "IBM MQ",
+      "provider_review": "Public original EKA summary of Apache-2.0 IBM MQ documentation, proposed for private Gemini use.",
+      "representation": "original-fact-summary",
+      "revision": "062334142d0784ea27fca92175167884264e732b",
+      "rights": "Original EKA factual summary of first-party IBM MQ documentation released under Apache License 2.0.",
+      "sha256": "1d738c871278a107456a270081f275542d33d0dd7161471d105e359a02f5a749",
+      "source_hashes": [
+        "024658330387a1f0dc80d30b47a1691140e26403"
+      ],
+      "source_id": "docs/usage.md",
+      "source_url": "https://github.com/ibm-messaging/mq-container/blob/062334142d0784ea27fca92175167884264e732b/docs/usage.md",
+      "title": "IBM MQ container persistence and read-only root",
+      "topics": [
+        "Persistent volumes",
+        "Read-only root filesystem",
+        "Queue manager storage"
+      ],
+      "versions": [
+        "9.3.4.0"
+      ],
+      "visibility": "public"
+    },
+    {
+      "attribution": "IBM MQ container documentation contributors",
+      "dataset": "ibm-messaging/mq-container",
+      "document_id": "mq-container-readiness-metrics",
+      "path": "mq-container-readiness-metrics.md",
+      "privacy": "reviewed-public-facts",
+      "product": "IBM MQ",
+      "provider_review": "Public original EKA summary of Apache-2.0 IBM MQ documentation, proposed for private Gemini use.",
+      "representation": "original-fact-summary",
+      "revision": "062334142d0784ea27fca92175167884264e732b",
+      "rights": "Original EKA factual summary of first-party IBM MQ documentation released under Apache License 2.0.",
+      "sha256": "76fa6a4819c48968586aeb00db61932b030878f3a68619a2d43763bbe7b82aa8",
+      "source_hashes": [
+        "288aae7cd95ad8b97301de28c60a97c19953bdc8"
+      ],
+      "source_id": "docs/internals.md",
+      "source_url": "https://github.com/ibm-messaging/mq-container/blob/062334142d0784ea27fca92175167884264e732b/docs/internals.md",
+      "title": "IBM MQ container readiness and Prometheus metrics",
+      "topics": [
+        "Container readiness",
+        "Prometheus metrics",
+        "Queue manager startup"
+      ],
+      "versions": [],
+      "visibility": "public"
+    },
+    {
+      "attribution": "IBM MQ container documentation contributors",
+      "dataset": "ibm-messaging/mq-container",
+      "document_id": "mq-container-startup-troubleshooting",
+      "path": "mq-container-startup-troubleshooting.md",
+      "privacy": "reviewed-public-facts",
+      "product": "IBM MQ",
+      "provider_review": "Public original EKA summary of Apache-2.0 IBM MQ documentation, proposed for private Gemini use.",
+      "representation": "original-fact-summary",
+      "revision": "062334142d0784ea27fca92175167884264e732b",
+      "rights": "Original EKA factual summary of first-party IBM MQ documentation released under Apache License 2.0.",
+      "sha256": "5b40557d856e08b7f63f20ffdaf8c181bdcac74d892e0a42386fef8b6c338a67",
+      "source_hashes": [
+        "3420eb8f268fba1335049997d993967ebf82670d"
+      ],
+      "source_id": "docs/troubleshooting.md",
+      "source_url": "https://github.com/ibm-messaging/mq-container/blob/062334142d0784ea27fca92175167884264e732b/docs/troubleshooting.md",
+      "title": "Troubleshoot IBM MQ container startup",
+      "topics": [
+        "AMQ7017",
+        "Volume filesystem",
+        "Windows line endings",
+        "Container startup"
+      ],
+      "versions": [],
+      "visibility": "public"
+    },
+    {
+      "attribution": "IBM MQ container documentation contributors",
+      "dataset": "ibm-messaging/mq-container",
+      "document_id": "mq-container-base-image",
+      "path": "mq-container-base-image.md",
+      "privacy": "reviewed-public-facts",
+      "product": "IBM MQ",
+      "provider_review": "Public original EKA summary of Apache-2.0 IBM MQ documentation, proposed for private Gemini use.",
+      "representation": "original-fact-summary",
+      "revision": "062334142d0784ea27fca92175167884264e732b",
+      "rights": "Original EKA factual summary of first-party IBM MQ documentation released under Apache License 2.0.",
+      "sha256": "fbbf5a26514ef8d80335dee8788a6d3458767131c478a69f761519a3514fe87a",
+      "source_hashes": [
+        "4907d9f282323ddff0efc622966a8fab2242d404"
+      ],
+      "source_id": "docs/base-variants.md",
+      "source_url": "https://github.com/ibm-messaging/mq-container/blob/062334142d0784ea27fca92175167884264e732b/docs/base-variants.md",
+      "title": "IBM MQ container base image variants",
+      "topics": [
+        "Base image",
+        "UBI",
+        "Ubuntu and SLES examples"
+      ],
+      "versions": [],
+      "visibility": "public"
+    },
+    {
+      "attribution": "IBM MQ container documentation contributors",
+      "dataset": "ibm-messaging/mq-container",
+      "document_id": "mq-container-interim-fix",
+      "path": "mq-container-interim-fix.md",
+      "privacy": "reviewed-public-facts",
+      "product": "IBM MQ",
+      "provider_review": "Public original EKA summary of Apache-2.0 IBM MQ documentation, proposed for private Gemini use.",
+      "representation": "original-fact-summary",
+      "revision": "062334142d0784ea27fca92175167884264e732b",
+      "rights": "Original EKA factual summary of first-party IBM MQ documentation released under Apache License 2.0.",
+      "sha256": "191ad606026e3817f75727509688b53d7c666673d814d5cdabbc727826fc02a9",
+      "source_hashes": [
+        "c2382c65662b7b3c1158bf9f561ad0c01b6c8ad4"
+      ],
+      "source_id": "docs/ifix.md",
+      "source_url": "https://github.com/ibm-messaging/mq-container/blob/062334142d0784ea27fca92175167884264e732b/docs/ifix.md",
+      "title": "Apply an IBM MQ interim fix at image build time",
+      "topics": [
+        "Interim fix",
+        "Custom container image",
+        "Dockerfile"
+      ],
+      "versions": [],
+      "visibility": "public"
+    }
+  ],
+  "review": "Five original IBM MQ operational notes from the pinned Apache-2.0 container documentation.",
+  "version": 1
+}

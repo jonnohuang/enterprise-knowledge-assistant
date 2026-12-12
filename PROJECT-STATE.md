@@ -1401,3 +1401,27 @@ additional Google API submission terms check, current paid-project funding
 confirmation and new exact grant are pending. No active allowance ships.
 Local live engineering and a guided owner session precede cloud execution.
 [Expanded evidence, exact hashes and activation conditions](docs/PORTFOLIO-SCALE.md)
+
+### Verified submission rights and hosted activation proposal
+
+Google API Terms §5(b) requires a sublicensable grant. The paid Gemini
+terms constrain data use and provide no express waiver of that grant.
+Open Liberty's CC BY-ND 4.0 license is non-sublicensable, so its 119
+documents remain offline-only. The accepted local corpus still contains
+374 documents and 794 passages. The hosted candidate contains 250 WixQA
+notes, five original EKA NVIDIA/IBM factual notes and five new original
+EKA summaries of Apache-2.0 IBM MQ operational documentation.
+
+The hosted packet has 260 documents and 475 passages. Its SHA-256 is
+`b7b4dca9ba6a07eda131e61de39bafa904c97ca3b2ee38cbcfd99b7a5c51b5c2`.
+The offline preparation path refuses Open Liberty, builds the exact
+permitted subset, and reproduces its release and ordered chunk digests.
+The eight targeted MQ cases passed, and all 13 hosted guided questions
+passed the local scope policy. No provider calls occurred. The shared
+ledger remains at 117 attempts, $1.99600 accounted and $1.58416 held.
+Current funding confirmation and a new explicit 72-hour grant remain
+the external activation boundary. [Exact scope and evidence](docs/PORTFOLIO-SCALE.md#proposed-authorization)
+
+The packet reproduced byte for byte from two local preparations. The
+151 focused regressions covered the offline and hosted releases, exact
+packet, historical ledger accounting, safety and HTTP v1 compatibility.

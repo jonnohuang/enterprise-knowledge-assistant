@@ -33,6 +33,9 @@ from .source_inventory import (
     LIBERTY,
     LIBERTY_COMMIT,
     LIBERTY_PAGE,
+    MQ,
+    MQ_BLOBS,
+    MQ_COMMIT,
     SLUG,
     TECH,
     TECH_COMMIT,
@@ -48,6 +51,7 @@ DATASETS = {
     WIX: (WIX_COMMIT, WIX_UPSTREAM),
     TECH: (TECH_COMMIT, TECH_UPSTREAM),
     LIBERTY: (LIBERTY_COMMIT,),
+    MQ: (MQ_COMMIT,),
     "synthetic": ("scale-fixture-v1",),
 }
 ROLE = "aster-operator"
@@ -150,6 +154,13 @@ def _source_link(row):
             and location.path == f"/OpenLiberty/docs/blob/{LIBERTY_COMMIT}/{row['source_id']}"
             and not location.query
         )
+    if row["dataset"] == MQ:
+        return (
+            row["source_id"] in MQ_BLOBS
+            and location.netloc == "github.com"
+            and location.path == f"/ibm-messaging/mq-container/blob/{MQ_COMMIT}/{row['source_id']}"
+            and not location.query
+        )
     return location.netloc == "example.invalid" and not location.query
 
 
@@ -166,8 +177,17 @@ def _validate_record(row):
             row["dataset"] == LIBERTY
             and (
                 row["representation"] != "licensed-text"
+                or row["provider_review"] is not None
                 or not _label(row.get("attribution"))
                 or not _valid_source_lines(row.get("source_lines"))
+            )
+        )
+        or (
+            row["dataset"] == MQ
+            and (
+                row["source_hashes"] != [MQ_BLOBS.get(row["source_id"])]
+                or row["representation"] != "original-fact-summary"
+                or not _label(row.get("attribution"))
             )
         )
         or not is_slug(row["document_id"])
@@ -230,7 +250,7 @@ def _read_review(path):
         if (
             type(item) is not dict
             or item.keys() != {"dataset", "label", "question", "kind", "requires"}
-            or item["dataset"] not in {WIX, TECH, LIBERTY}
+            or item["dataset"] not in {WIX, TECH, LIBERTY, MQ}
             or not _label(item["label"])
             or not _label(item["question"])
             or item["kind"] not in {"", "Two sources"}
@@ -287,7 +307,7 @@ class LocalScope:
 def _guide(records, examples):
     output = []
     default = PortfolioGuide().scenarios
-    families = (((WIX,), "Wix"), ((TECH, LIBERTY), "IBM"))
+    families = (((WIX,), "Wix"), ((TECH, LIBERTY, MQ), "IBM"))
     for (datasets, family), intro in zip(families, default, strict=True):
         rows = [
             row for row in records if row["dataset"] in datasets and row["visibility"] == "public"
@@ -296,6 +316,8 @@ def _guide(records, examples):
             continue
         if any(row["dataset"] == LIBERTY for row in rows):
             family += " and Open Liberty"
+        if any(row["dataset"] == MQ for row in rows):
+            family = "IBM Atlas and MQ"
         counts = Counter(topic for row in rows for topic in row["topics"])
         available = {row["document_id"] for row in rows}
         questions = [
@@ -392,6 +414,13 @@ class ScaleRelease:
                 "This collection reproduces selected unmodified text passages under CC BY-ND 4.0.\n"
                 "https://creativecommons.org/licenses/by-nd/4.0/\n"
                 f"https://github.com/OpenLiberty/docs/blob/{LIBERTY_COMMIT}/LICENSE\n"
+            )
+        if any(row["dataset"] == MQ for row in self.records):
+            base += (
+                "\n\nIBM MQ container documentation\n"
+                "IBM MQ container documentation contributors. Original EKA factual summaries.\n"
+                "Apache License 2.0. The full license text appears above.\n"
+                f"https://github.com/ibm-messaging/mq-container/blob/{MQ_COMMIT}/LICENSE\n"
             )
         sources = "\n".join(
             " — ".join(

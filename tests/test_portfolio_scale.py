@@ -21,7 +21,7 @@ from eka.evaluate_scale import (
 )
 from eka.portfolio_demo import CORPUS
 from eka.portfolio_scale import ROLE, ScaleRelease, _normalize, build_release
-from eka.portfolio_scale_live import LiveCatalog
+from eka.portfolio_scale_live import LiveCatalog, prepare_hosted_release
 from eka.retrieval import IndexUnavailable, VectorStore
 
 REVIEW = Path("data/portfolio-scale/seed-review.json")
@@ -285,14 +285,44 @@ def test_official_wix_queue_preserves_provenance_and_withholds_source_bodies(tmp
         source_inventory.official_wix_candidates(fixture, mirror)
 
 
-def test_expanded_release_answers_engineering_cases_and_has_an_inactive_exact_packet(tmp_path):
+def test_expanded_release_answers_engineering_cases_and_keeps_open_liberty_local(tmp_path):
     data = Path("data/portfolio-scale/expanded")
     built = tmp_path / "release"
     build_release(data / "review.json", data, built)
-    catalog = LiveCatalog(built)
-    assert len(catalog.records) == 374 and len(catalog.outbound_inputs) == 794
+    catalog = ScaleRelease(built)
+    assert len(catalog.records) == 374 and len(catalog.inputs) == 794
+    assert all(
+        row["provider_review"] is None
+        for row in catalog.records
+        if row["dataset"] == source_inventory.LIBERTY
+    )
+    with pytest.raises(ValueError, match="wholly approved"):
+        LiveCatalog(built)
     assert (built / "data-notices.txt").read_bytes() == (data / "data-notices.txt").read_bytes()
     questions = Path("evaluation/portfolio-scale/expanded-questions.json")
     report = evaluate(catalog, load_cases(questions, catalog))
     assert report["matched_answers"] == len(report["cases"]) == 16
     assert portfolio_scale.STRATEGY == "sparse"
+
+
+def test_prepared_hosted_packet_has_separate_licensed_mq_support(tmp_path):
+    catalog = prepare_hosted_release(tmp_path / "hosted")
+    assert len(catalog.records) == 260
+    assert len(catalog.inputs) == len(catalog.outbound_inputs) == 475
+    assert {row["dataset"] for row in catalog.records} == {
+        source_inventory.WIX,
+        source_inventory.TECH,
+        source_inventory.MQ,
+    }
+    assert (
+        catalog.packet_sha256 == "b7b4dca9ba6a07eda131e61de39bafa904c97ca3b2ee38cbcfd99b7a5c51b5c2"
+    )
+    assert all(
+        catalog.outbound_scope.in_scope(item["question"])
+        for scenario in catalog.scenarios
+        for item in scenario["questions"]
+    )
+    assert source_inventory.MQ in catalog.source_notices()
+    questions = Path("evaluation/portfolio-scale/hosted-local-questions.json")
+    result = evaluate(catalog, load_cases(questions, catalog))
+    assert result["matched_answers"] == len(result["cases"]) == 8

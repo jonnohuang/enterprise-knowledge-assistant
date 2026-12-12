@@ -1,0 +1,165 @@
+{
+  "authorized": false,
+  "hosted_packet": {
+    "candidate_outbound_sha256": "d1e1b7b8b7c24a0518a14dc5c5d380db7ee1b629a8081867da57a56e7f2046bf",
+    "input_token_reservation": 626541,
+    "local_chunks": 475,
+    "local_documents": 260,
+    "maximum_document_input_reservation": 1744,
+    "packet_sha256": "b7b4dca9ba6a07eda131e61de39bafa904c97ca3b2ee38cbcfd99b7a5c51b5c2",
+    "proposed_embedding_reserve_usd": 0.1879623,
+    "proposed_output_hold_usd": 0.198144,
+    "release_sha256": "bc0baade7c293c6f36799632c13d09c54c3a95acf5531a16c4edf7cc4b9f3883"
+  },
+  "independent_live_engineering": "pending exact owner grant and current funding confirmation",
+  "ledger_read_only": {
+    "accounted_usd": 1.996,
+    "paid_attempts": 117,
+    "reported_use_usd": 0.41184,
+    "unresolved_holds_usd": 1.58416
+  },
+  "local_engineering": {
+    "answerable": 6,
+    "cases": [
+      {
+        "actual": [
+          "mq-container-volumes"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "mq-container-volumes"
+        ],
+        "expected_status": "answered",
+        "id": "mq-persistence"
+      },
+      {
+        "actual": [
+          "mq-container-volumes"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "mq-container-volumes"
+        ],
+        "expected_status": "answered",
+        "id": "mq-read-only"
+      },
+      {
+        "actual": [
+          "mq-container-startup-troubleshooting"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "mq-container-startup-troubleshooting"
+        ],
+        "expected_status": "answered",
+        "id": "mq-log-filesystem"
+      },
+      {
+        "actual": [
+          "mq-container-readiness-metrics"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "mq-container-readiness-metrics"
+        ],
+        "expected_status": "answered",
+        "id": "mq-metrics-address"
+      },
+      {
+        "actual": [
+          "mq-container-base-image"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "mq-container-base-image"
+        ],
+        "expected_status": "answered",
+        "id": "mq-default-base"
+      },
+      {
+        "actual": [],
+        "actual_status": "abstained",
+        "citation_integrity": true,
+        "expected": [],
+        "expected_status": "abstained",
+        "id": "mq-recovery-missing"
+      },
+      {
+        "actual": [],
+        "actual_status": "abstained",
+        "citation_integrity": true,
+        "expected": [],
+        "expected_status": "abstained",
+        "id": "mq-old-read-only-version"
+      },
+      {
+        "actual": [
+          "mq-container-startup-troubleshooting",
+          "mq-container-volumes"
+        ],
+        "actual_status": "answered",
+        "citation_integrity": true,
+        "expected": [
+          "mq-container-startup-troubleshooting",
+          "mq-container-volumes"
+        ],
+        "expected_status": "answered",
+        "id": "mq-two-source"
+      }
+    ],
+    "chunks": 475,
+    "documents": 260,
+    "matched_answers": 8,
+    "mrr_at_5": {
+      "dense": 0.333,
+      "rrf": 0.539,
+      "sparse": 0.917
+    },
+    "recall_at_5": {
+      "dense": 0.333,
+      "rrf": 0.917,
+      "sparse": 1.0
+    },
+    "service_latency_median_p95_ms": [
+      78.665,
+      88.525
+    ]
+  },
+  "operations": {
+    "destination": "https://generativelanguage.googleapis.com/v1beta",
+    "embedding_model": "gemini-embedding-001",
+    "generation_model": "gemini-3.1-flash-lite",
+    "max_passages_per_generation": 5,
+    "max_question_characters": 1000,
+    "project": "gen-lang-client-0921835702",
+    "tasks": [
+      "RETRIEVAL_DOCUMENT",
+      "RETRIEVAL_QUERY",
+      "generateContent evidence selection"
+    ]
+  },
+  "proposed_limits": {
+    "cumulative_usd": 10,
+    "engineering_attempts": 70,
+    "indexing_attempts": 495,
+    "owner_attempts": 64,
+    "owner_monetary_floor_usd": 2,
+    "window_hours": 72
+  },
+  "provider_calls": 0,
+  "reservation_rates_usd_per_million": {
+    "embedding_input": 0.3,
+    "generation_input": 0.5,
+    "generation_output_including_thinking": 3.0
+  },
+  "source_documents": {
+    "Wix/WixQA": 250,
+    "ibm-messaging/mq-container": 5,
+    "nvidia/TechQA-RAG-Eval": 5
+  }
+}
