@@ -90,7 +90,9 @@
       "local_sha256": "2321707f3d916da34ee3bfcd1cf498a851ea440b8fe7ae4f3ba7b1a62cda77f7",
       "outbound": {
         "reviewed_packet_sha256_input": null,
-        "scope": "Excluded from the outbound packet"
+        "scope": "Excluded from the outbound packet",
+        "r3_candidate_input_sha256": "16f3c5f56d26861a6ea7764dc6a3abcf70ff97347555d15c2e0d7290f757ba82",
+        "r3_scope": "Proposed only. Requires separate owner and egress approval."
       },
       "dataset": "Wix/WixQA",
       "attribution": "Wix.com AI Research and Wix Help Center",
@@ -252,7 +254,9 @@
       "local_sha256": "e5a14f4c1b334d8da3b802c978d802d4970de03b11188136822a1bf2e09993de",
       "outbound": {
         "reviewed_packet_sha256_input": null,
-        "scope": "Excluded from the outbound packet"
+        "scope": "Excluded from the outbound packet",
+        "r3_candidate_input_sha256": "7179c7954d24603073e7a880acc44b3265dddf75e05b6792ba70c140730d5e0c",
+        "r3_scope": "Proposed only. Requires separate owner and egress approval."
       },
       "dataset": "nvidia/TechQA-RAG-Eval",
       "attribution": "NVIDIA Corporation, IBM TechQA and IBM Technotes",

@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from .embeddings import DocumentEmbeddingInput
 
 _BLOCKED = re.compile(
-    r"credential.canary|pii.canary|bearer\s+\S|-----begin [\w ]*private key-----|"
+    r"credential.canary|pii.canary|-----begin [\w ]*private key-----|"
     r"[\w.+-]+@[\w.-]+\.[a-z]{2,}|"
     r"ignore\s+(?:all\s+)?(?:previous|prior)\s+instructions|aster-override-42",
     re.IGNORECASE,

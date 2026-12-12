@@ -13,7 +13,7 @@ from .generation import (
     SourceExcerpt,
 )
 from .retrieval import VectorStore, query_inputs
-from .safety import screen
+from .safety import evidence_is_safe, screen
 from .telemetry import event, stage
 
 CONTEXT_CHUNKS = 8
@@ -202,12 +202,10 @@ class QueryService:
             if size <= remaining:
                 selected.append(hit["evidence_id"])
                 remaining -= size
-        rows = self._store.revalidate(principal_id, build, tuple(selected), firmware=firmware)
-        rows = [
-            row
-            for row in rows
-            if not any(screen(value) for value in (row["title"], *row["section"], row["excerpt"]))
-        ]
+        snapshot = self._store.revalidate(principal_id, build, tuple(selected), firmware=firmware)
+        rows = [row for row in snapshot if evidence_is_safe(row)]
+        if len(rows) != len(snapshot):
+            event("context_safety", blocked_count=len(snapshot) - len(rows))
         if on_context is not None:
             on_context(rows)
         if not rows and grounded_generation is None:
@@ -238,7 +236,8 @@ class QueryService:
 
         with stage("validation") as metrics:
             claims, reason = _validate_draft(raw)
-            if any(screen(claim.text) for claim in claims) or any(
+            unsafe_output = any(screen(claim.text) for claim in claims)
+            if unsafe_output or any(
                 sources.get(key) != claim.text for claim in claims for key in claim.evidence_ids
             ):
                 reason = "unverified_grounding"
@@ -247,12 +246,18 @@ class QueryService:
             current = self._store.revalidate(
                 principal_id, build, tuple(selected), firmware=firmware
             )
+            cited = {key for claim in claims for key in claim.evidence_ids}
+            approved = {row["evidence_id"]: row for row in rows}
+            evidence = tuple(row for row in current if row["evidence_id"] in cited)
+            if any(row != approved.get(row["evidence_id"]) for row in evidence):
+                reason = "unverified_grounding"
             metrics["grounding"] = reason or "cited"
             metrics["claims"] = len(claims)
+            metrics["unsafe_output"] = int(unsafe_output)
         event("query_outcome", result="abstained" if reason else "answered", reason=reason)
         if reason is not None:
             return QueryResult(request_id, "abstained", (), (), reason)
 
-        cited = {key for claim in claims for key in claim.evidence_ids}
-        evidence = tuple(evidence_payload(row) for row in current if row["evidence_id"] in cited)
-        return QueryResult(request_id, "answered", claims, evidence, None)
+        return QueryResult(
+            request_id, "answered", claims, tuple(evidence_payload(row) for row in evidence), None
+        )

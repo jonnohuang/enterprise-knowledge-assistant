@@ -58,9 +58,13 @@ LIVE_ALLOWANCE: PortfolioAllowance | None = PortfolioAllowance(
 
 
 class PortfolioCatalog(Campaign):
-    def __init__(self, root=CORPUS):
+    def __init__(self, root=CORPUS, *, expanded=False, safety_settings=()):
+        self.expanded = expanded
         packet = json.loads(
-            (root / "hosted-packet.json").read_text(encoding="utf-8"), object_pairs_hook=unique_keys
+            (root / ("hosted-packet-r3.json" if expanded else "hosted-packet.json")).read_text(
+                encoding="utf-8"
+            ),
+            object_pairs_hook=unique_keys,
         )
         # Bind the grant to the exact envelope shape, options and prompt as well
         # as the document and question review. These examples never use the wire.
@@ -70,6 +74,7 @@ class PortfolioCatalog(Campaign):
             generation,
             generation_model=GENERATION_MODEL,
             selection_schema=selection_schema(example),
+            safety_settings=safety_settings,
         )
         embedding_envelopes = [
             _request_payload(
@@ -104,7 +109,10 @@ class PortfolioCatalog(Campaign):
                 self.corpus.append({**entry, "chunks": chunks})
         if {doc["document_id"] for doc in self.corpus} != set(packet["documents"]):
             raise ValueError("Portfolio egress packet has missing sources")
-        self._manifest = {"revision": "portfolio-hosted-r1", "documents": entries}
+        self._manifest = {
+            "revision": "portfolio-hosted-r3" if expanded else "portfolio-hosted-r1",
+            "documents": entries,
+        }
         self.documents = frozenset(
             DocumentEmbeddingInput(
                 chunk["chunk_id"], canonical_json(doc["visibility"]), chunk["text"]

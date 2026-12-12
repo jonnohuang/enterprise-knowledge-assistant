@@ -4,14 +4,16 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { delimiter, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { checkPortfolio } from "./portfolio-browser.mjs";
+import { checkR3 } from "./r3-browser.mjs";
 
 const manifest = JSON.parse(await readFile("evaluation/hosted-r1/campaign.json", "utf8"));
-const live = process.env.EKA_PROVIDER === "gemini-development";
 const mode = process.env.EKA_BROWSER_MODE;
+const r3 = mode === "portfolio-r3-mock";
+const live = !r3 && process.env.EKA_PROVIDER === "gemini-development";
 const standalone = mode === "portfolio-standalone";
 const preview = ["preview", "portfolio-preview"].includes(mode) || standalone;
 const portfolio = ["portfolio", "portfolio-preview"].includes(mode) || standalone;
@@ -26,10 +28,11 @@ const token = randomBytes(32).toString("hex");
 const port = live ? Number(process.env.EKA_BROWSER_PORT || 8765) : null;
 const app = standalone ? null : spawn(process.env.EKA_PYTHON || "python", live
   ? ["-m", "src.eka.demo", "serve", "--port", String(port)]
-  : ["-m", "scripts.hosted_browser"], {
+  : r3 ? ["tests/browser_r3.py"] : ["-m", "scripts.hosted_browser"], {
   env: { ...process.env, EKA_BROWSER_WORKDIR: directory, EKA_BROWSER_TOKEN: token,
     ...(live ? { EKA_MODE: "demo", EKA_DEMO_PRINCIPAL: caseData.principal,
-      EKA_DEMO_TOKEN: token, EKA_BROWSER_SESSIONS: "1" } : {}) },
+      EKA_DEMO_TOKEN: token, EKA_BROWSER_SESSIONS: "1" } : {}),
+    ...(r3 ? { GEMINI_API_KEY: "", EKA_PROVIDER: "", PYTHONPATH: [resolve("src"), process.env.PYTHONPATH].filter(Boolean).join(delimiter) } : {}) },
   stdio: "inherit",
 });
 let chrome;
@@ -109,7 +112,8 @@ try {
   }
   await call("Page.navigate", { url: page });
   await until(() => evaluate("document.readyState === 'complete' && !!document.querySelector('#query')"));
-  if (portfolio) await checkPortfolio({ call, evaluate, until, replay: preview });
+  if (r3) await checkR3({ call, evaluate, until, token });
+  else if (portfolio) await checkPortfolio({ call, evaluate, until, replay: preview });
   else await checkLegacy();
   if (standalone) {
     await evaluate('document.querySelector("#data-notices").click()');

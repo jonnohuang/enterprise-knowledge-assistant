@@ -7,12 +7,13 @@ from types import SimpleNamespace
 import pytest
 from test_api import exchange
 
-from eka import development, development_spend, portfolio_r2
+from eka import development, development_spend, portfolio_r2, portfolio_r3
 from eka.api import DemoConfig, create_app
 from eka.egress import CampaignFailure
 from eka.hosted import GENERATION_MODEL, EmbeddingRequest
 from eka.portfolio_hosted import PRINCIPAL, PROFILE, PortfolioCatalog
 from eka.portfolio_r2 import DISCLOSURE, PortfolioR2Runtime, R2Allowance
+from eka.portfolio_r3 import PortfolioR3Runtime, R3Allowance, reviewed_catalog
 from eka.retrieval import VectorStore
 
 PARAPHRASE = "Which organization controls DNS with Wix pointing versus name servers?"
@@ -39,9 +40,19 @@ class IndexEmbedding:
 
 @pytest.fixture
 def r2(tmp_path, monkeypatch):
-    now = development_spend.END + 60
+    return mock_portfolio(tmp_path, monkeypatch)
+
+
+@pytest.fixture
+def r3(tmp_path, monkeypatch):
+    return mock_portfolio(tmp_path, monkeypatch, expanded=True)
+
+
+def mock_portfolio(tmp_path, monkeypatch, *, expanded=False):
+    now = development_spend.END - 600 if expanded else development_spend.END + 60
     monkeypatch.setattr(development, "time", lambda: now)
     monkeypatch.setattr(portfolio_r2, "time", lambda: now)
+    monkeypatch.setattr(portfolio_r3, "time", lambda: now)
     monkeypatch.setattr(development, "SAMPLE_INTERVAL_SECONDS", 0)
     usage = development.DevelopmentUsage(tmp_path / "ledger", sample_daily_limit=60)
     with closing(usage.connect()) as db, db:
@@ -60,10 +71,12 @@ def r2(tmp_path, monkeypatch):
             (historical, 0, 0, 1_555_990_000, 1_555_990_000),
         )
 
-    catalog = PortfolioCatalog()
+    legacy = PortfolioCatalog()
+    catalog = reviewed_catalog() if expanded else legacy
     index = IndexEmbedding(catalog.documents)
     database = tmp_path / "index.db"
-    with catalog.source_snapshot() as root, VectorStore(database) as store:
+    source = tmp_path / "existing.db" if expanded else database
+    with legacy.source_snapshot() as root, VectorStore(source) as store:
         store.build_index(index, expected_generation=store.publish(root, expected_generation=0))
     state = SimpleNamespace(
         usage=usage,
@@ -73,6 +86,9 @@ def r2(tmp_path, monkeypatch):
         revoke=False,
         malformed=False,
         ranking="wix-propagation",
+        must_rank=True,
+        after_generation=None,
+        choose_query=None,
     )
     doc = {row["document_id"]: row["chunks"][0]["chunk_id"] for row in catalog.corpus}
 
@@ -89,7 +105,16 @@ def r2(tmp_path, monkeypatch):
         if method == "embedContent":
             if state.revoke:
                 runtime.revoke()
-            vector = index.vectors[doc[state.ranking]].copy()
+            if payload["taskType"] == "RETRIEVAL_DOCUMENT":
+                text = payload["content"]["parts"][0]["text"]
+                document = next(item for item in catalog.documents if item.text == text)
+                vector = index.vectors[document.chunk_id].copy()
+            else:
+                if state.choose_query is not None:
+                    state.ranking, state.selected = state.choose_query(
+                        payload["content"]["parts"][0]["text"]
+                    )
+                vector = index.vectors[doc[state.ranking]].copy()
             for selected in state.selected or ():
                 vector = [
                     primary + secondary / 2
@@ -107,7 +132,8 @@ def r2(tmp_path, monkeypatch):
                 for row in catalog.corpus
                 if source["excerpt"] == row["chunks"][0]["text"]
             }
-            assert state.ranking in by_document
+            if state.must_rank:
+                assert state.ranking in by_document
             ids = (
                 ["sensitive person@example.test"]
                 if state.malformed
@@ -131,17 +157,36 @@ def r2(tmp_path, monkeypatch):
                     "totalTokenCount": 220,
                 },
             }
+            if state.after_generation is not None:
+                state.after_generation()
         return 200, json.dumps(body).encode()
 
     transport = development.DevelopmentTransport(
         usage, wire, GENERATION_MODEL, embedding_profile=PROFILE
     )
-    runtime = PortfolioR2Runtime(
-        transport, catalog, R2Allowance("test", catalog.packet_sha256, "named-reviewer", now + 300)
-    )
+    reference = "test-r3" if expanded else "test"
+    grant_args = (reference, catalog.packet_sha256, "named-reviewer", now + 300)
+    if expanded:
+        runtime = PortfolioR3Runtime(
+            transport, catalog, R3Allowance(*grant_args, allow_index_build=True)
+        )
+    else:
+        runtime = PortfolioR2Runtime(transport, catalog, R2Allowance(*grant_args))
     runtime.register()
+    if expanded:
+        runtime.build_index(
+            source,
+            database,
+            lambda **options: development.DevelopmentTransport(usage, wire, **options),
+        )
+        state.index_calls = tuple(state.calls)
+        state.calls.clear()
     config = DemoConfig(
-        "test", database, PRINCIPAL, token_urlsafe(), provider="gemini-portfolio-r2"
+        "test",
+        database,
+        PRINCIPAL,
+        token_urlsafe(),
+        provider="gemini-portfolio-r3" if expanded else "gemini-portfolio-r2",
     )
     state.runtime = runtime
     state.config = config
@@ -149,7 +194,7 @@ def r2(tmp_path, monkeypatch):
     state.headers = {
         "X-EKA-Access": config.token,
         "X-EKA-Demo": "browser",
-        "X-EKA-Inference-Consent": DISCLOSURE,
+        "X-EKA-Inference-Consent": runtime.disclosure,
         "Origin": "http://localhost:8000",
         "Content-Type": "application/json",
     }

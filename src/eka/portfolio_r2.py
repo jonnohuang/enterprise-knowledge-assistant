@@ -28,6 +28,7 @@ from .hosted import (
 )
 from .ingest import digest
 from .portfolio_hosted import INSTRUCTION, PRINCIPAL, PROFILE, PortfolioCatalog
+from .safety import evidence_is_safe
 from .sufficiency import normalized
 
 CONSENT_HEADER = "x-eka-inference-consent"
@@ -63,6 +64,17 @@ TOPICS = (
         "tech-mysql-monitor",
         "Missing IBM MySQL monitoring attributes",
         r"\bmysql\b.{0,55}\b(?:monitor\w*|agent|attributes?)\b|\b(?:monitor\w*|agent|attributes?)\b.{0,55}\bmysql\b",
+    ),
+    (
+        "wix-dns-check",
+        "Verify Wix A and CNAME lookups",
+        r"\b(?:dns|cname|a record|pointing)\b.{0,55}\b(?:check|lookup|verify|location|resolvers?)\b|"
+        r"\b(?:check|lookup|verify)\b.{0,55}\b(?:dns|cname|pointing)\b",
+    ),
+    (
+        "tech-atlas-logging",
+        "Find the Atlas Extensions logging settings",
+        r"\batlas\b.{0,65}\b(?:log|log4j)\b|\blog4j\.properties\b",
     ),
 )
 _SEPARATE_REQUEST = re.compile(
@@ -139,10 +151,13 @@ class QueryScope:
 class PortfolioR2Runtime:
     """Bind free-form dispatch to one named owner, a verified index and the shared ledger."""
 
+    expanded = False
+    disclosure = DISCLOSURE
+
     def __init__(
         self, transport: DevelopmentTransport, catalog: PortfolioCatalog, grant: R2Allowance
     ):
-        if catalog.packet_sha256 != grant.packet_sha256:
+        if catalog.packet_sha256 != grant.packet_sha256 or catalog.expanded != self.expanded:
             raise ValueError("R2 requires the exact reviewed customer corpus")
         self.campaign = catalog
         self.grant = grant
@@ -184,12 +199,16 @@ class PortfolioR2Runtime:
         self.generation = GeminiGeneration(transport, self, INSTRUCTION, GENERATION_MODEL)
 
     @classmethod
+    def approved_configuration(cls):
+        return configured_grant(), PortfolioCatalog()
+
+    @classmethod
     def from_env(cls):
-        grant = configured_grant()
+        grant, catalog = cls.approved_configuration()
         spend.check_time(time(), authorized_end=grant.expires_at)
         runtime = cls(
             DevelopmentTransport.from_env(model=GENERATION_MODEL, embedding_profile=PROFILE),
-            PortfolioCatalog(),
+            catalog,
             grant,
         )
         runtime.check_active()
@@ -277,7 +296,7 @@ class PortfolioR2Runtime:
 
     @contextmanager
     def browser_query(self, account, question, firmware, consent, build, store, deadline):
-        if account != PRINCIPAL or consent != [DISCLOSURE] or firmware is not None:
+        if account != PRINCIPAL or consent != [self.disclosure] or firmware is not None:
             raise CampaignFailure("forbidden")
         if not _safe_text(question, MAX_QUESTION):
             raise CampaignFailure("unsafe_input")
@@ -344,7 +363,9 @@ class PortfolioR2Runtime:
             PRINCIPAL, scope.build, tuple(item.evidence_id for item in evidence)
         )
         if any(
-            reviewed.get(item) != row["document_id"] or item.excerpt != row["excerpt"]
+            not evidence_is_safe(row)
+            or reviewed.get(item) != row["document_id"]
+            or item.excerpt != row["excerpt"]
             for item, row in zip(evidence, rows, strict=True)
         ):
             raise CampaignFailure("forbidden")

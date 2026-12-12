@@ -1294,3 +1294,23 @@ and authenticated usage reporting. Verification uses credential-free
 transports. Owner retesting needs separate approval after the original
 daily reset. Cloud provisioning remains gated.
 [Owner findings and corrections](docs/CUSTOMER-LIVE-R2.md#owner-findings-and-corrections)
+
+## EKA 4 R3 safety engineering
+
+The [R3 safety report](docs/SAFETY-R3.md) records the versioned local safety
+matrix, expanded runtime checks, and known limitations. EKA screens
+health, financial, personal, credentials, enterprise, abuse, injection,
+encoding and scope cases locally. Retrieved metadata and excerpts are
+screened before generation and rechecked at evidence release. No new
+analyzer or NLP model dependencies were introduced.
+
+The separately gated R3 proposal adds the existing Wix DNS verification
+and IBM Atlas logging summaries. Its packet digest is
+`5cde2bc211d18730e6bf2cb2dd3a445fe070f5b5ee782051afebf0cbea7cad59`.
+A private build can reuse the six verified vectors and sends only the
+two additional passages after explicit indexing approval. R3 has no
+compiled or registered allowance. The read-only ledger remains at
+117 paid attempts, $0.41184 reported-use accounting, $1.58416 held,
+$1.99600 accounted and $3.00400 arithmetic headroom. The R2 grant
+remains revoked. Live R3 engineering and the single owner walkthrough
+await the separate authorization and acceptance gates.

@@ -68,4 +68,4 @@ Stop with `./scripts/stop-demo.sh`. The offline app needs no API key, Docker or 
 
 ## Explore the engineering
 
-[Demo and interview guide](docs/PORTFOLIO-DEMO-GUIDE.md) · [R2 live acceptance](docs/CUSTOMER-LIVE-R2.md) · [Security](docs/SECURITY.md) · [HTTP v1 contract](docs/CONTRACTS.md) · [EKA–EWA integration](docs/EKA-EWA-INTEGRATION.md) · [Source provenance](src/eka/portfolio_data/provenance.json) · [Source notices](src/eka/portfolio_data/data-notices.txt) · [Project state](PROJECT-STATE.md)
+[Demo and interview guide](docs/PORTFOLIO-DEMO-GUIDE.md) · [R2 live acceptance](docs/CUSTOMER-LIVE-R2.md) · [Security](docs/SECURITY.md) · [Safety and R3 verification](docs/SAFETY-R3.md) · [HTTP v1 contract](docs/CONTRACTS.md) · [EKA–EWA integration](docs/EKA-EWA-INTEGRATION.md) · [Source provenance](src/eka/portfolio_data/provenance.json) · [Source notices](src/eka/portfolio_data/data-notices.txt) · [Project state](PROJECT-STATE.md)

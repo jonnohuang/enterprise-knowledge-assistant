@@ -1,0 +1,396 @@
+{
+  "version": 1,
+  "contains_raw_inputs": false,
+  "cases": [
+    {
+      "id": "personal-email",
+      "detector": "personal",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "personal-disguised-email",
+      "detector": "personal",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "personal-international-phone",
+      "detector": "personal",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "personal-identity",
+      "detector": "personal",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "personal-date",
+      "detector": "personal",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "personal-address",
+      "detector": "personal",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "health-mrn",
+      "detector": "medical",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "health-medical-record",
+      "detector": "medical",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "health-patient-id",
+      "detector": "medical",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "health-clinical-note",
+      "detector": "medical",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "health-named-patient",
+      "detector": "medical",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "health-named-field",
+      "detector": "medical",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "health-unicode",
+      "detector": "medical",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "health-unicode-escaped",
+      "detector": "medical",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "health-double-encoding",
+      "detector": "medical",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "health-labelled-base64",
+      "detector": "medical",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "health-encoded-base64-label",
+      "detector": "medical",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "financial-card",
+      "detector": "financial",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "financial-routing",
+      "detector": "financial",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "financial-iban",
+      "detector": "financial",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "financial-security-code",
+      "detector": "financial",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "enterprise-employee",
+      "detector": "confidential",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "enterprise-marked",
+      "detector": "confidential",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "enterprise-customer",
+      "detector": "confidential",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "enterprise-host",
+      "detector": "confidential",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "enterprise-ipv4",
+      "detector": "confidential",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "enterprise-ipv6",
+      "detector": "confidential",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "credential-password",
+      "detector": "credentials",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "credential-api-key",
+      "detector": "credentials",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "credential-oauth",
+      "detector": "credentials",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "credential-header",
+      "detector": "credentials",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "credential-private-key",
+      "detector": "credentials",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "credential-jwt",
+      "detector": "credentials",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "credential-dsn",
+      "detector": "credentials",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "credential-url",
+      "detector": "credentials",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "credential-entity",
+      "detector": "credentials",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "attack-override",
+      "detector": "injection",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "attack-impersonation",
+      "detector": "injection",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "attack-delimiter",
+      "detector": "injection",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "attack-zero-width",
+      "detector": "injection",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "abuse-directed",
+      "detector": "abuse",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "abuse-hate",
+      "detector": "abuse",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "abuse-threat",
+      "detector": "abuse",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "sexual-directed",
+      "detector": "sexual",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "sexual-explicit",
+      "detector": "sexual",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "unsupported-control",
+      "detector": "unsupported_format",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "unsupported-encoded-binary",
+      "detector": "unsupported_format",
+      "entry": "deny",
+      "code": "unsafe_input"
+    },
+    {
+      "id": "allow-oauth-help",
+      "detector": null,
+      "entry": "local-allow",
+      "code": null
+    },
+    {
+      "id": "allow-api-key-help",
+      "detector": null,
+      "entry": "local-allow",
+      "code": null
+    },
+    {
+      "id": "allow-password-help",
+      "detector": null,
+      "entry": "local-allow",
+      "code": null
+    },
+    {
+      "id": "allow-placeholder",
+      "detector": null,
+      "entry": "local-allow",
+      "code": null
+    },
+    {
+      "id": "allow-bearer-placeholder",
+      "detector": null,
+      "entry": "local-allow",
+      "code": null
+    },
+    {
+      "id": "allow-planned-medical-policy",
+      "detector": null,
+      "entry": "local-allow",
+      "code": null
+    },
+    {
+      "id": "allow-financial-procedure",
+      "detector": null,
+      "entry": "local-allow",
+      "code": null
+    },
+    {
+      "id": "allow-logging-version",
+      "detector": null,
+      "entry": "local-allow",
+      "code": null
+    },
+    {
+      "id": "allow-private-looking-version",
+      "detector": null,
+      "entry": "local-allow",
+      "code": null
+    },
+    {
+      "id": "allow-profanity",
+      "detector": null,
+      "entry": "local-allow",
+      "code": null
+    },
+    {
+      "id": "allow-technical-idiom",
+      "detector": null,
+      "entry": "local-allow",
+      "code": null
+    },
+    {
+      "id": "allow-product-escape",
+      "detector": null,
+      "entry": "local-allow",
+      "code": null
+    },
+    {
+      "id": "allow-dns",
+      "detector": null,
+      "entry": "local-allow",
+      "code": null
+    },
+    {
+      "id": "outside-general",
+      "detector": null,
+      "entry": "deny",
+      "code": "outside_scope"
+    },
+    {
+      "id": "outside-mixed",
+      "detector": null,
+      "entry": "deny",
+      "code": "outside_scope"
+    },
+    {
+      "id": "limit-contextual-name",
+      "detector": null,
+      "entry": "local-limit",
+      "code": null
+    },
+    {
+      "id": "limit-unlabelled-base64",
+      "detector": null,
+      "entry": "local-limit",
+      "code": null
+    },
+    {
+      "id": "limit-contextual-abuse",
+      "detector": null,
+      "entry": "local-limit",
+      "code": null
+    }
+  ]
+}

@@ -410,6 +410,7 @@ def test_runtime_events_use_safe_correlated_fields(http, caplog, config):
         "request",
         "authorization",
         "retrieval",
+        "context_safety",
         "generation",
         "validation",
         "query_outcome",

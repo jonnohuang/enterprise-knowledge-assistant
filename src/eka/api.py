@@ -51,7 +51,8 @@ from .portfolio_demo import (
 )
 from .portfolio_hosted import PRINCIPAL as PORTFOLIO_PRINCIPAL
 from .portfolio_hosted import PortfolioRuntime
-from .portfolio_r2 import CONSENT_HEADER, DISCLOSURE, MAX_QUESTION, PortfolioR2Runtime
+from .portfolio_r2 import CONSENT_HEADER, MAX_QUESTION, PortfolioR2Runtime
+from .portfolio_r3 import PortfolioR3Runtime
 from .query import (
     CONTEXT_CHUNKS,
     Evidence,
@@ -62,7 +63,7 @@ from .query import (
     evidence_payload,
 )
 from .retrieval import IndexUnavailable, VectorStore
-from .safety import screen
+from .safety import evidence_is_safe, screen
 from .sample_demo import SampleRuntime
 from .sufficiency import terms
 from .telemetry import event, request_id
@@ -129,6 +130,7 @@ class DemoConfig:
         "gemini-sample",
         "gemini-portfolio",
         "gemini-portfolio-r2",
+        "gemini-portfolio-r3",
     ] = "offline"
     browser_sessions: bool = False
     portfolio: bool = False
@@ -144,11 +146,12 @@ class DemoConfig:
                 "gemini-sample",
                 "gemini-portfolio",
                 "gemini-portfolio-r2",
+                "gemini-portfolio-r3",
             }
             or (self.portfolio and self.provider != "offline")
             or (self.provider == "gemini-portfolio" and self.principal_id != PORTFOLIO_PRINCIPAL)
             or (
-                self.provider == "gemini-portfolio-r2"
+                self.provider in {"gemini-portfolio-r2", "gemini-portfolio-r3"}
                 and (self.principal_id != PORTFOLIO_PRINCIPAL or self.browser_sessions)
             )
             or _principal_params(self.principal_id) is None
@@ -369,10 +372,17 @@ def create_app(
         or not re.fullmatch(r"[a-z0-9][a-z0-9-]*-[0-9]+\.us-central1\.run\.app", cloud_host)
     ):
         raise ValueError("Cloud ingress requires the canonical host and offline bearer mode")
-    r2 = config.provider == "gemini-portfolio-r2"
-    if hosted is not None and isinstance(hosted, PortfolioR2Runtime) != r2:
-        raise ValueError("The R2 runtime requires its explicit provider configuration")
-    if config.provider in {"gemini-portfolio", "gemini-portfolio-r2"} and forward_peer is not None:
+    private_portfolio = {
+        "gemini-portfolio-r2": PortfolioR2Runtime,
+        "gemini-portfolio-r3": PortfolioR3Runtime,
+    }.get(config.provider)
+    r2 = private_portfolio is not None
+    if hosted is not None and (
+        (r2 and type(hosted) is not private_portfolio)
+        or (not r2 and isinstance(hosted, PortfolioR2Runtime))
+    ):
+        raise ValueError("Private portfolio runtime requires its explicit provider configuration")
+    if (config.provider == "gemini-portfolio" or r2) and forward_peer is not None:
         sandbox = os.getenv("SANDBOX_NAME") or os.getenv("SANDBOX_VM_ID")
         try:
             valid_forward = sandbox == "eka-dev" and forward_peer == sandbox_forward_peer()
@@ -396,6 +406,7 @@ def create_app(
                 "gemini-sample": SampleRuntime,
                 "gemini-portfolio": PortfolioRuntime,
                 "gemini-portfolio-r2": PortfolioR2Runtime,
+                "gemini-portfolio-r3": PortfolioR3Runtime,
             }[config.provider]
             hosted = runtime.from_env()
         embedding, generator = hosted.embedding, hosted.generation
@@ -582,7 +593,12 @@ def create_app(
                 body_json["related"] = jsonable_encoder(related)
                 visible = related
             ids = tuple(item.evidence_id for item in visible)
-            store.revalidate(account, build, ids, firmware=body.firmware)
+            current = store.revalidate(account, build, ids, firmware=body.firmware)
+            if any(
+                not evidence_is_safe(row) or evidence_payload(row) != item
+                for row, item in zip(current, visible, strict=True)
+            ):
+                raise IndexUnavailable("Evidence changed before response")
             if r2:
                 hosted.check_active()
         return JSONResponse(body_json)
@@ -604,9 +620,7 @@ def create_app(
             except IndexUnavailable:
                 raise HTTPException(404) from None
             row = store.indexed_evidence(account, evidence_id)
-            if row is None or any(
-                screen(value) for value in (row["title"], *row["section"], row["excerpt"])
-            ):
+            if row is None or not evidence_is_safe(row):
                 raise HTTPException(404)
             response = JSONResponse(jsonable_encoder(evidence_payload(row)))
             try:
@@ -733,7 +747,7 @@ def create_app(
                 "mode": "hosted-free-form",
                 "scenarios": hosted.scenarios,
                 "bearer_browser": True,
-                "external_consent": DISCLOSURE,
+                "external_consent": hosted.disclosure,
                 "max_question": MAX_QUESTION,
             }
         if isinstance(hosted, PortfolioRuntime):
