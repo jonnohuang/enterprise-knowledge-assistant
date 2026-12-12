@@ -1505,3 +1505,36 @@ Chromium passed the corrective, reviewed-scale and historical standalone workflo
 The focused offline scope met 23 of 28 outcome and content checks. Five
 deterministic excerpts missed a material cue and are listed in the
 [verification record](docs/CORRECTIVE-IMPLEMENTATION.md#verification-and-open-limitations).
+
+## EKA v1.0 corrective hosted integration
+
+Cloud Chat accepted `ca1b72268a48e7356c53d93055298378fb4de9ae` as an
+offline engineering checkpoint. The follow-up connects the shared knowledge
+engine to the existing Gemini transport, exact scope and consent checks,
+private demo access, model quotas, and the historical accounting ledger.
+The candidate's corrective grant is unset. Its hosted entry points fail
+before credential loading without a separately approved grant. GitLab
+continues to be available locally under the pinned review while processing
+permission is pending. The hosted path covers a privately approved profile
+and uses the existing HTTP v1 contract for offline EWA access.
+
+The hosted packet preserves the 208-document GitLab and 258-document Wix
+locks. Local read-only verification recovered 462 Wix vectors, including three
+from the verified prior index. Eight Wix and 3,677 GitLab embeddings are
+pending provider authorization. The five focused contexts contained
+sufficient policy or product evidence. Two required retrieval or context
+changes and three had deterministic paragraph-selection limitations.
+All five were verified with recorded structured claims and citation reopening.
+
+The shared ledger still records 660 entries, $2.2183692 accounted, including
+$1.7761162 unresolved. The prior Scale grant remains revoked. The consolidated
+proposal binds the exact packet and conditional budgets to a later grant.
+Gemini 3.8 Flash compatibility, current project quota and rights evidence,
+authorized live engineering verification, independent review and owner
+acceptance remain pending. [Implementation guide](docs/CORRECTIVE-IMPLEMENTATION.md) ·
+[Activation proposal](docs/CORRECTIVE-HOSTED-ACTIVATION.md)
+
+Verification passed 568 locked tests, six deterministic regression commands,
+and Chromium corrective offline, private simulation and historical browser
+checks. The private simulation sent zero provider requests. [Verification and
+code-reading guide](docs/CORRECTIVE-IMPLEMENTATION.md)

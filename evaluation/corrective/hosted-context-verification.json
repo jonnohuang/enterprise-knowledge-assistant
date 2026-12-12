@@ -1,0 +1,61 @@
+{
+  "mode": "local retrieval and recorded synthesis",
+  "actual_provider_dispatches": 0,
+  "results": [
+    {
+      "profile": "employee-knowledge",
+      "case": 2,
+      "root_cause": "context-selection",
+      "context_passages": 1,
+      "sufficient_passage_title": "time off types",
+      "sufficient_passage_section": "overview",
+      "recorded_synthesis": "answered",
+      "citation_integrity": "exact spans verified",
+      "reopen": "passed"
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 9,
+      "root_cause": "retrieval-ranking",
+      "context_passages": 3,
+      "sufficient_passage_title": "global travel and expense policy",
+      "sufficient_passage_section": "airfare",
+      "recorded_synthesis": "answered",
+      "citation_integrity": "exact spans verified",
+      "reopen": "passed"
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 12,
+      "root_cause": "deterministic-paragraph-selection",
+      "context_passages": 2,
+      "sufficient_passage_title": "gitlab onboarding buddies",
+      "sufficient_passage_section": "buddy responsibilities",
+      "recorded_synthesis": "answered",
+      "citation_integrity": "exact spans verified",
+      "reopen": "passed"
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 13,
+      "root_cause": "deterministic-paragraph-selection",
+      "context_passages": 2,
+      "sufficient_passage_title": "laptop offboarding and returns",
+      "sufficient_passage_section": "laptop returns",
+      "recorded_synthesis": "answered",
+      "citation_integrity": "exact spans verified",
+      "reopen": "passed"
+    },
+    {
+      "profile": "wix-support",
+      "case": 4,
+      "root_cause": "deterministic-paragraph-selection",
+      "context_passages": 2,
+      "sufficient_passage_title": "wix product families and features",
+      "sufficient_passage_section": "wix product families and features",
+      "recorded_synthesis": "answered",
+      "citation_integrity": "exact spans verified",
+      "reopen": "passed"
+    }
+  ]
+}

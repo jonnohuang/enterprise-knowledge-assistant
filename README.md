@@ -66,8 +66,9 @@ Build and start both profiles using the [corrective implementation guide](docs/C
 The local browser uses deterministic passages and requires no inference API key.
 The recorded replay above preserves the earlier portfolio workflows. The
 [December 12 owner acceptance](docs/CUSTOMER-LIVE-SCALE.md#owner-acceptance-result)
-rejected that earlier product. The [corrective hosted proposal](docs/CORRECTIVE-HOSTED-ACTIVATION.md)
-awaits authorization and live engineering verification.
+rejected that earlier product. The corrective Gemini integration has passed recorded-transport checks. Its
+[activation proposal](docs/CORRECTIVE-HOSTED-ACTIVATION.md) awaits authorization
+and live engineering verification.
 
 ## Explore the engineering
 
