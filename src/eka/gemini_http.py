@@ -144,6 +144,9 @@ def _request_payload(
     selection_schema=None,
     embedding_profile=LIVE_EMBEDDING_PROFILE,
     safety_settings=(),
+    structured_context=None,
+    thinking_level="MINIMAL",
+    output_limit=MAX_OUTPUT_TOKENS,
 ):
     if isinstance(request, EmbeddingRequest):
         if (
@@ -172,16 +175,20 @@ def _request_payload(
         payload["content"] = {"parts": [{"text": text}]}
         return "embedContent", payload
 
-    if request.model != generation_model or request.max_output_tokens != MAX_OUTPUT_TOKENS:
+    if request.model != generation_model or request.max_output_tokens != output_limit:
         raise HostedFailure("limit")
     data = request.data
-    context = {
-        "question": data.question,
-        "firmware": data.firmware,
-        "evidence": [
-            {"evidence_id": item.evidence_id, "excerpt": item.excerpt} for item in data.evidence
-        ],
-    }
+    context = (
+        structured_context
+        if structured_context is not None
+        else {
+            "question": data.question,
+            "firmware": data.firmware,
+            "evidence": [
+                {"evidence_id": item.evidence_id, "excerpt": item.excerpt} for item in data.evidence
+            ],
+        }
+    )
     return "generateContent", {
         "systemInstruction": {
             "parts": [
@@ -198,7 +205,7 @@ def _request_payload(
             "candidateCount": 1,
             "temperature": 0,
             "maxOutputTokens": request.max_output_tokens,
-            "thinkingConfig": {"thinkingLevel": "MINIMAL"},
+            "thinkingConfig": {"thinkingLevel": thinking_level},
             "responseMimeType": "application/json",
             "responseJsonSchema": _DRAFT_SCHEMA if selection_schema is None else selection_schema,
         },

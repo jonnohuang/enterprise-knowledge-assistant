@@ -167,12 +167,20 @@ def _sparse_matches(index, match, depth):
     ).fetchall()
 
 
-def _sparse_rank(rows, question, depth):
+def _sparse_rank(rows, question, depth, *, include_headings=False):
     terms = islice(dict.fromkeys(_keywords(question)), _MAX_MATCH_TERMS)
     match = " OR ".join(f'"{term}"' for term in terms)
     if not match:
         return []
-    chunks = ((row["chunk_id"], json.loads(row["payload"])["text"]) for row in rows)
+
+    def search_text(row):
+        chunk = json.loads(row["payload"])
+        if not include_headings:
+            return chunk["text"]
+        title = json.loads(row["metadata"])["title"]
+        return " ".join([title, *chunk["heading_path"], chunk["text"]])
+
+    chunks = ((row["chunk_id"], search_text(row)) for row in rows)
     with _sparse_index(chunks) as index:
         return _sparse_matches(index, match, depth)
 
@@ -410,6 +418,10 @@ class VectorStore(CorpusStore):
         firmware: str | None = None,
         top_k: int = 5,
         strategy: RetrievalStrategy = RetrievalStrategy.DENSE,
+        search_terms: str | None = None,
+        eligible=None,
+        on_candidates=None,
+        include_neighbors=False,
     ):
         """Return the ranked hits and the exact build that produced them."""
         params = _principal_params(principal_id)
@@ -422,10 +434,17 @@ class VectorStore(CorpusStore):
 
         profile, key = _profile(provider)
         build = self._current_build(key)
+        rows = self._candidate_rows(build, params, firmware)
+        if eligible is not None:
+            rows = [row for row in rows if eligible(_evidence_payload(row))]
+        if on_candidates is not None:
+            on_candidates(len(rows))
+        if eligible is not None and not rows:
+            if self._current_build(key) != build:
+                raise IndexUnavailable("Index changed before ranking")
+            return build, []
         if strategy != RetrievalStrategy.SPARSE:
             (query,) = embed_normalized(provider, profile, (question,), query=True)
-
-        rows = self._candidate_rows(build, params, firmware)
 
         if strategy == RetrievalStrategy.DENSE:
             ranked = _dense_rank(rows, query, top_k)
@@ -433,10 +452,27 @@ class VectorStore(CorpusStore):
             ranked = _sparse_rank(rows, question, top_k)
         else:
             depth = max(_FUSION_DEPTH, top_k)
-            ranked = _fuse(
-                _dense_rank(rows, query, depth), _sparse_rank(rows, question, depth), top_k
+            sparse = (
+                _sparse_rank(rows, question, depth)
+                if search_terms is None
+                else _sparse_rank(rows, search_terms or question, depth, include_headings=True)
             )
+            ranked = _fuse(_dense_rank(rows, query, depth), sparse, top_k)
         hits = _ranked_evidence(rows, ranked)
+        if include_neighbors:
+            by_position = {
+                (row["version_id"], json.loads(row["payload"])["ordinal"]): row for row in rows
+            }
+            positions = {row["evidence_id"]: position for position, row in by_position.items()}
+            for hit in hits:
+                version, ordinal = positions[hit["evidence_id"]]
+                neighbors = (by_position.get((version, ordinal + offset)) for offset in (-1, 1))
+                hit["neighbors"] = [
+                    candidate
+                    for row in neighbors
+                    if row is not None
+                    and (candidate := _evidence_payload(row))["section"][:1] == hit["section"][:1]
+                ]
         if self._current_build(key) != build:
             raise IndexUnavailable("Index changed during ranking")
         return build, hits

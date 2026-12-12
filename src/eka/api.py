@@ -41,6 +41,7 @@ from .egress import CampaignFailure
 from .embeddings import EmbeddingError, OfflineEmbedding
 from .generation import OfflineGeneration
 from .ingest import unique_keys
+from .knowledge import EMPLOYEE, KnowledgeEngine
 from .portfolio_demo import (
     CORPUS,
     PORTFOLIO_TOP_K,
@@ -370,8 +371,17 @@ def create_app(
     hosted: HostedRuntime | DevelopmentRuntime | PortfolioR2Runtime | None = None,
     forward_peer: str | None = None,
     cloud_host: str | None = None,
+    knowledge: KnowledgeEngine | None = None,
 ):
     config = config if config is not None else DemoConfig.from_env()
+    if knowledge is not None and (
+        config.provider != "offline"
+        or not config.browser_sessions
+        or config.portfolio
+        or hosted is not None
+        or cloud_host is not None
+    ):
+        raise ValueError("Corrective knowledge requires the local offline browser configuration")
     if cloud_host is not None and (
         config.provider != "offline"
         or not config.portfolio
@@ -481,6 +491,10 @@ def create_app(
 
     @app.get("/readyz", response_model=Readiness, responses=responses(503))
     def ready():
+        if knowledge is not None:
+            with service_errors():
+                knowledge.ready()
+            return {"status": "ready"}
         with service_errors(), VectorStore(config.database, read_only=True) as store:
             current_build(store)
             if r2:
@@ -509,15 +523,45 @@ def create_app(
             )
         return run_query(request, account, body)
 
+    def selected_profile(request):
+        if not request.url.path.startswith("/demo/"):
+            return EMPLOYEE
+        requested = request.headers.getlist("x-eka-profile")
+        if len(requested) == 1 and requested[0] in knowledge.profiles:
+            return requested[0]
+        raise HTTPException(404 if request.method == "GET" else 422)
+
     def run_query(request, account, body):
         if screen(body.question) or (body.firmware and screen(body.firmware)):
             event("input_safety", outcome="blocked")
             return error_response(
                 request,
                 403,
-                message="Use a technical support question without personal, confidential or credential information.",
+                message=(
+                    "Use a general question without personal, confidential or credential information."
+                    if knowledge is not None
+                    else "Use a technical support question without personal, confidential or credential information."
+                ),
                 code="unsafe_input" if r2 else None,
             )
+        if knowledge is not None:
+            name = selected_profile(request)
+            with service_errors():
+                answer = knowledge.query(
+                    name, account, body.question, request.state.request_id, firmware=body.firmware
+                )
+            if request.url.path == "/demo/query":
+                return JSONResponse(
+                    jsonable_encoder(
+                        {
+                            **jsonable_encoder(answer.result),
+                            "outcome": answer.outcome,
+                            "message": answer.message,
+                            "answer_details": answer.details,
+                        }
+                    )
+                )
+            return answer.result
         related = []
         try:
             return evaluate_query(request, account, body, related)
@@ -640,8 +684,31 @@ def create_app(
         response_model=Evidence,
         responses=responses(401, 403, 404, 422, 503, 504),
     )
-    def evidence(evidence_id: str, account: Annotated[str, Depends(principal)]):
+    def evidence(request: Request, evidence_id: str, account: Annotated[str, Depends(principal)]):
+        if knowledge is not None:
+            return knowledge_evidence(request, account, evidence_id)
         return read_evidence(account, evidence_id)
+
+    def knowledge_evidence(request, account, evidence_id):
+        name = selected_profile(request)
+        with service_errors():
+            try:
+                found = knowledge.evidence(name, account, evidence_id)
+            except IndexUnavailable:
+                found = None
+        if found is None:
+            raise HTTPException(404)
+        item, source = found
+        if request.url.path.startswith("/demo/"):
+            return JSONResponse(
+                {
+                    **jsonable_encoder(item),
+                    "original_source": source["url"],
+                    "source_license": source["license"],
+                    "source_scope": source.get("scope"),
+                }
+            )
+        return item
 
     def read_evidence(account, evidence_id, *, browser=False):
         with service_errors(), VectorStore(config.database, read_only=True) as store:
@@ -710,7 +777,11 @@ def create_app(
             return run_query(request, account, body)
 
         @app.get("/demo/evidence/{evidence_id}", include_in_schema=False)
-        def browser_evidence(evidence_id: str, account: Annotated[str, Depends(browser_principal)]):
+        def browser_evidence(
+            request: Request, evidence_id: str, account: Annotated[str, Depends(browser_principal)]
+        ):
+            if knowledge is not None:
+                return knowledge_evidence(request, account, evidence_id)
             return read_evidence(account, evidence_id, browser=True)
 
     if cloud_host is not None or r2:
@@ -776,6 +847,10 @@ def create_app(
 
     @app.get("/demo/samples", include_in_schema=False)
     def samples():
+        if knowledge is not None:
+            from .knowledge_profiles import SCENARIOS
+
+            return {"mode": "knowledge-" + knowledge.mode, "scenarios": SCENARIOS}
         if r2:
             return {
                 "mode": "hosted-free-form",
@@ -828,12 +903,22 @@ def create_app(
 
     @app.get("/demo/profile", include_in_schema=False)
     def profile():
+        if knowledge is not None:
+            return execution_profile(knowledge.embedding)
         return execution_profile(embedding, generator.model if hosted is not None else None)
 
-    if guide is not None or isinstance(hosted, (PortfolioRuntime, PortfolioR2Runtime)):
+    if (
+        knowledge is not None
+        or guide is not None
+        or isinstance(hosted, (PortfolioRuntime, PortfolioR2Runtime))
+    ):
 
         @app.get("/data-notices.txt", include_in_schema=False)
         def data_notices():
+            if knowledge is not None:
+                from .knowledge_profiles import NOTICES
+
+                return PlainTextResponse(NOTICES)
             if released is not None:
                 return PlainTextResponse(released.source_notices())
             return FileResponse(CORPUS / "data-notices.txt", media_type="text/plain")

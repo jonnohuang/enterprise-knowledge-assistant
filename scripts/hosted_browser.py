@@ -14,6 +14,8 @@ from src.eka.campaign import Campaign, HostedRuntime
 from src.eka.campaign_transport import CampaignTransport, UsageLedger
 from src.eka.embeddings import OfflineEmbedding
 from src.eka.evaluate_hosted import mock_wire
+from src.eka.knowledge import EMPLOYEE
+from src.eka.knowledge_profiles import load_engine
 from src.eka.portfolio_demo import prepare_portfolio
 from src.eka.portfolio_scale import build_release
 from src.eka.retrieval import VectorStore
@@ -32,9 +34,13 @@ def main():
             server.serve_forever()
         return
     runtime = None
+    knowledge = None
     release = None
     database = directory / "index.db"
-    if mode == "portfolio":
+    if mode == "corrective":
+        knowledge = load_engine(Path(os.environ["EKA_BROWSER_KNOWLEDGE"]).resolve())
+        database = knowledge.profiles[EMPLOYEE].database
+    elif mode == "portfolio":
         prepare_portfolio(database)
     elif mode == "portfolio-scale":
         release = directory / "scale-release"
@@ -68,7 +74,9 @@ def main():
         (directory / "app-port").write_text(str(listener.getsockname()[1]))
         uvicorn.Server(
             uvicorn.Config(
-                create_app(config, hosted=runtime), proxy_headers=False, access_log=False
+                create_app(config, hosted=runtime, knowledge=knowledge),
+                proxy_headers=False,
+                access_log=False,
             )
         ).run(sockets=[listener])
 

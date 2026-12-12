@@ -14,7 +14,8 @@ const manifest = JSON.parse(await readFile("evaluation/hosted-r1/campaign.json",
 const mode = process.env.EKA_BROWSER_MODE;
 const r3 = mode === "portfolio-r3-mock";
 const scale = mode === "portfolio-scale";
-const live = !r3 && !scale && process.env.EKA_PROVIDER === "gemini-development";
+const corrective = mode === "corrective";
+const live = !r3 && !scale && !corrective && process.env.EKA_PROVIDER === "gemini-development";
 const standalone = mode === "portfolio-standalone";
 const preview = ["preview", "portfolio-preview"].includes(mode) || standalone;
 const portfolio = ["portfolio", "portfolio-preview"].includes(mode) || standalone;
@@ -115,12 +116,44 @@ try {
   await until(() => evaluate("document.readyState === 'complete' && !!document.querySelector('#query')"));
   if (r3) await checkR3({ call, evaluate, until, token });
   else if (scale) await checkScale({ call, evaluate, until });
+  else if (corrective) await checkCorrective();
   else if (portfolio) await checkPortfolio({ call, evaluate, until, replay: preview });
   else await checkLegacy();
   if (standalone) {
     await evaluate('document.querySelector("#data-notices").click()');
     assert.equal(await evaluate('document.querySelector("#source-terms").open'), true);
     assert.equal(await evaluate('performance.getEntriesByType("resource").length'), 0);
+  }
+
+  async function checkCorrective() {
+    await until(() => evaluate('!document.querySelector("#ask").disabled'));
+    assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll("#scenarios button"),
+      button => [button.textContent, button.getAttribute("aria-pressed")])`), [
+      ["Employee Knowledge Assistant", "true"], ["Wix Customer Support", "false"],
+    ]);
+    assert.match(await evaluate('document.querySelector("#mode-description").textContent'), /No external inference/);
+    async function submit(input, state) {
+      await evaluate(`document.querySelector("#question").value = ${JSON.stringify(input)};
+        document.querySelector("#query").requestSubmit(); true;`);
+      await until(() => evaluate(`!document.querySelector("#ask").disabled &&
+        document.querySelector("#result").dataset.state === ${JSON.stringify(state)}`));
+    }
+    await submit("Where do I log planned vacation?", "answered");
+    assert.match(await evaluate('document.querySelector("#result p").textContent'), /Workday/);
+    await evaluate('document.querySelector("#result a").click()');
+    await until(() => evaluate('document.activeElement.id === "source"'));
+    assert.match(await evaluate('document.querySelector("#source a").href'), /gitlab\.com/);
+    await evaluate('document.querySelector("#result details summary").click()');
+    assert.match(await evaluate('document.querySelector("#result details[open]").textContent'), /exact spans verified/);
+    await evaluate('document.querySelector("#scenarios button:last-child").click()');
+    assert.equal(await evaluate('document.querySelector("#source").hidden'), true);
+    await submit("Can I get shipping for free?", "answered");
+    assert.match(await evaluate('document.querySelector("#result p").textContent'), /seller.+checkout/s);
+    await submit("Free shipping", "clarified");
+    await submit("What colors are available for the new Neptune submarine?", "abstained");
+    await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    assert.equal(await evaluate('document.documentElement.scrollWidth === window.innerWidth'), true);
+    console.log("Corrective employee and Wix browser flows passed with citation, diagnostics, clarification and mobile layout");
   }
 
   async function checkLegacy() {

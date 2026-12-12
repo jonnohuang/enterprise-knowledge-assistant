@@ -1,0 +1,168 @@
+[
+  {
+    "document_id": "wix-platform-overview",
+    "path": "wix-platform-overview.md",
+    "title": "Getting Started with Wix",
+    "url": "https://support.wix.com/en/article/getting-started-with-wix",
+    "intent": "",
+    "modifications": "Selected excerpt with normalized spacing and a heading.",
+    "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+    "source_inputs": [
+      {
+        "id": "09f8a53674e864e3be35ec5133836085b662e5518598ccbf290d1f59ad8685dc",
+        "url": "https://support.wix.com/en/article/getting-started-with-wix",
+        "sha256": "e3cdbba36dcfe36394f938d711cce4f021bf2d002225ade13bb1d36ea15bc889"
+      }
+    ],
+    "content_sha256": "76f88c8043cdeb6f47c2f1cba08e5944d9732fda3286f870bb776e05ef9d3b83"
+  },
+  {
+    "document_id": "wix-studio-overview",
+    "path": "wix-studio-overview.md",
+    "title": "Wix Studio Editor overview",
+    "url": "https://support.wix.com/en/article/wix-studio-about-the-studio-editor",
+    "intent": "",
+    "modifications": "Selected excerpt with normalized spacing and a heading.",
+    "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+    "source_inputs": [
+      {
+        "id": "1edbcc0d6ddce943c8cad7cc9ef24119369c0a63ced82d4e16e67b5d566ef9f0",
+        "url": "https://support.wix.com/en/article/wix-studio-about-the-studio-editor",
+        "sha256": "a4c356d6b8debef54eb39cadf9ab205b3783c8f378d19e15493684eb40ca63e4"
+      }
+    ],
+    "content_sha256": "bf2042e101c56b94504c2e2d8bfa602cef432723ec8ffaf460ebd57a20a6db6c"
+  },
+  {
+    "document_id": "wix-stores-overview",
+    "path": "wix-stores-overview.md",
+    "title": "Wix Stores overview",
+    "url": "https://support.wix.com/en/article/wix-stores-about-wix-stores",
+    "intent": "",
+    "modifications": "Selected excerpt with normalized spacing and a heading.",
+    "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+    "source_inputs": [
+      {
+        "id": "a513a215c1798f329293330cb5f5e975a18978954b5ee27d84441e029f900d51",
+        "url": "https://support.wix.com/en/article/wix-stores-about-wix-stores",
+        "sha256": "b7e67b23677af31921590e086defcfb4b94d21f578fe181c8fba006fee0d01cc"
+      }
+    ],
+    "content_sha256": "b1b15d9bc4c5d515a2697336dced868e881afadfc5bd2e3e4eddc51f954518df"
+  },
+  {
+    "document_id": "wix-bookings-overview",
+    "path": "wix-bookings-overview.md",
+    "title": "Wix Bookings overview",
+    "url": "https://support.wix.com/en/article/wix-bookings-about-wix-bookings",
+    "intent": "",
+    "modifications": "Selected excerpt with normalized spacing and a heading.",
+    "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+    "source_inputs": [
+      {
+        "id": "b9ba8c318ee75f49eaa89c1d5b8d461fa2b4c27167381b869aeb31027d7187f9",
+        "url": "https://support.wix.com/en/article/wix-bookings-about-wix-bookings",
+        "sha256": "1022fb3d7f95ac3a9cc1b6f555d8bbcc13574e71b6216e62fd1300a864f566e1"
+      }
+    ],
+    "content_sha256": "f07c4c3db730a956f1b10122ee745a6882e5c4fe8b69633525fc231b75cb7b47"
+  },
+  {
+    "document_id": "wix-payments-overview",
+    "path": "wix-payments-overview.md",
+    "title": "Wix Payments overview",
+    "url": "https://support.wix.com/en/article/about-wix-payments",
+    "intent": "",
+    "modifications": "Selected excerpt with normalized spacing and a heading.",
+    "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+    "source_inputs": [
+      {
+        "id": "9bf18dc24fbe1699beea4ea50fe1ac0ccdfe811623662cd87c6dd78ac9100d78",
+        "url": "https://support.wix.com/en/article/about-wix-payments",
+        "sha256": "ef4ad50f9b47351b4f8634b8ffb9fcac63df6d1cd31052d4480ff2b5331397ac"
+      }
+    ],
+    "content_sha256": "b0baf715b5605095df99e88df986dc0ef1b136099625c3d9334b99174160234e"
+  },
+  {
+    "document_id": "wix-ai-site-builder",
+    "path": "wix-ai-site-builder.md",
+    "title": "Wix AI Website Builder",
+    "url": "https://support.wix.com/en/article/about-wixs-ai-tools",
+    "intent": "",
+    "modifications": "Selected excerpt with normalized spacing and a heading.",
+    "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+    "source_inputs": [
+      {
+        "id": "557cbe7c324c9e230e9aa7c457aaacefa52aa267155f011a63c7153b8d5478d9",
+        "url": "https://support.wix.com/en/article/about-wixs-ai-tools",
+        "sha256": "8ce800c046f25701e64efe243c3bbb8f17d4748872640fb2e45040d6c3185460"
+      }
+    ],
+    "content_sha256": "cc34e9b1ccf3c7c51d97cfb99b9a456ed157f72071a9197994b1226b8d7cd109"
+  },
+  {
+    "document_id": "wix-product-families",
+    "path": "wix-product-families.md",
+    "title": "Wix product families and features",
+    "url": "https://support.wix.com/en/article/getting-started-with-wix",
+    "intent": "",
+    "modifications": "Original factual summary of the linked WixQA sources.",
+    "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+    "source_inputs": [
+      {
+        "id": "09f8a53674e864e3be35ec5133836085b662e5518598ccbf290d1f59ad8685dc",
+        "url": "https://support.wix.com/en/article/getting-started-with-wix",
+        "sha256": "e3cdbba36dcfe36394f938d711cce4f021bf2d002225ade13bb1d36ea15bc889"
+      },
+      {
+        "id": "1edbcc0d6ddce943c8cad7cc9ef24119369c0a63ced82d4e16e67b5d566ef9f0",
+        "url": "https://support.wix.com/en/article/wix-studio-about-the-studio-editor",
+        "sha256": "a4c356d6b8debef54eb39cadf9ab205b3783c8f378d19e15493684eb40ca63e4"
+      },
+      {
+        "id": "a513a215c1798f329293330cb5f5e975a18978954b5ee27d84441e029f900d51",
+        "url": "https://support.wix.com/en/article/wix-stores-about-wix-stores",
+        "sha256": "b7e67b23677af31921590e086defcfb4b94d21f578fe181c8fba006fee0d01cc"
+      },
+      {
+        "id": "b9ba8c318ee75f49eaa89c1d5b8d461fa2b4c27167381b869aeb31027d7187f9",
+        "url": "https://support.wix.com/en/article/wix-bookings-about-wix-bookings",
+        "sha256": "1022fb3d7f95ac3a9cc1b6f555d8bbcc13574e71b6216e62fd1300a864f566e1"
+      },
+      {
+        "id": "9bf18dc24fbe1699beea4ea50fe1ac0ccdfe811623662cd87c6dd78ac9100d78",
+        "url": "https://support.wix.com/en/article/about-wix-payments",
+        "sha256": "ef4ad50f9b47351b4f8634b8ffb9fcac63df6d1cd31052d4480ff2b5331397ac"
+      }
+    ],
+    "content_sha256": "2984ca9d68aab4e60767b72f4648efcbf31de5509e16f19f1810847b262f2670"
+  },
+  {
+    "document_id": "wix-shopper-free-shipping",
+    "path": "wix-shopper-free-shipping.md",
+    "title": "Free shipping eligibility for Wix Stores shoppers",
+    "url": "https://support.wix.com/en/article/wix-stores-setting-up-free-shipping",
+    "intent": "shopper",
+    "modifications": "Original factual summary of the linked WixQA sources.",
+    "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+    "source_inputs": [
+      {
+        "id": "ec8f72aa903614901593a38336bb9d82c594bd75c6cf3a34cfaed687c8fa0eb8",
+        "url": "https://support.wix.com/en/article/wix-stores-setting-up-free-shipping",
+        "sha256": "48e02335120c0122eb5db62f45143ba639a8fa80d9789818cfcb2656f7fe374d"
+      },
+      {
+        "id": "571ab41fb9e80c99d0f10cfceae8b71ed3d426c5b13c9745655925b4161e8fd4",
+        "url": "https://support.wix.com/en/article/wix-stores-setting-up-free-shipping-above-a-set-price",
+        "sha256": "278be12efd903573ebae6f80a194b4f34083e78f780c4842f1876b12829b234c"
+      },
+      {
+        "id": "5271a9676fde01306615696d16c5f3b37ab5c9246046b8acf4bd97496b22dd19",
+        "url": "https://support.wix.com/en/article/wix-stores-creating-a-free-shipping-coupon",
+        "sha256": "8015d67face34b5500eb362cacf975eb053975c8a0ac66d7f6f0cd23d09eab10"
+      }
+    ],
+    "content_sha256": "51f3bb4c8a046754471934e88793e588962823eb6d1531c46a88b206430e0270"
+  }
+]

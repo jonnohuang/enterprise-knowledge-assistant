@@ -139,7 +139,7 @@ def validate_manifest(raw):
     identities = set()
     paths = set()
     for document in manifest["documents"]:
-        if not isinstance(document, dict) or document.keys() != DOCUMENT_FIELDS:
+        if not isinstance(document, dict) or document.keys() - {"chunking"} != DOCUMENT_FIELDS:
             raise IngestionError("Invalid document fields")
         tenant, doc_id = document["tenant_id"], document["document_id"]
         path = document["path"]
@@ -151,6 +151,7 @@ def validate_manifest(raw):
             or not label(document["source_label"])
             or not valid_list(document["firmware"], is_firmware)
             or document["state"] not in ("active", "superseded")
+            or document.get("chunking", "characters-v1") not in ("characters-v1", "paragraphs-v1")
         ):
             raise IngestionError("Invalid document metadata")
 
@@ -210,7 +211,7 @@ def sections(text):
         yield [name for _, name in headings], first_line, lines
 
 
-def chunks(text, identity, version_id):
+def chunks(text, identity, version_id, *, align_paragraphs=False):
     result = []
     for section, first_line, lines in sections(text):
         body = "\n".join(lines).rstrip()
@@ -218,6 +219,14 @@ def chunks(text, identity, version_id):
         line_breaks = [match.start() for match in re.finditer("\n", body)]
         while start < len(body):
             end = min(start + CHUNK_SIZE, len(body))
+            paragraph_end = body.rfind("\n\n", start + CHUNK_SIZE // 3, end)
+            aligned = align_paragraphs and end < len(body) and paragraph_end >= 0
+            if aligned:
+                end = paragraph_end
+            elif align_paragraphs and end < len(body):
+                line_end = body.rfind("\n", start + CHUNK_SIZE // 2, end)
+                if line_end >= 0:
+                    end = line_end
             ordinal = len(result)
             result.append(
                 {
@@ -231,7 +240,10 @@ def chunks(text, identity, version_id):
             )
             if end == len(body):
                 break
-            start = end - OVERLAP
+            start = end + 2 if aligned else end - OVERLAP
+            if align_paragraphs:
+                while start < len(body) and body[start].isspace():
+                    start += 1
     return result
 
 
@@ -260,7 +272,16 @@ def prepare_document(root_fd, entry):
         **entry,
         "content_hash": content_hash,
         "version_id": version_id,
-        "chunks": chunks(text, identity, version_id) if entry["state"] == "active" else [],
+        "chunks": (
+            chunks(
+                text,
+                identity,
+                version_id,
+                align_paragraphs=entry.get("chunking") == "paragraphs-v1",
+            )
+            if entry["state"] == "active"
+            else []
+        ),
     }
 
 

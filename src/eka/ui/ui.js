@@ -21,6 +21,8 @@ const modes = {
   replay: ["Interactive recorded demo", "Explore saved answers and citations from an offline EKA run."],
   hosted: ["Experimental hosted inference", "Choose a reviewed question. Other wording is blocked before any provider request."],
   "hosted-free-form": ["Private live AI", "Ask a Wix or IBM support question in your own words or try a guided example."],
+  "knowledge-offline": ["Offline knowledge assistant", "Local search and deterministic excerpts. No external inference."],
+  "knowledge-simulated": ["Simulated knowledge assistant", "Local search with simulated generation. No external inference."],
 };
 const reasons = {
   ambiguous_firmware: "Specify the appliance firmware and try again.",
@@ -38,6 +40,7 @@ let externalDisclosure;
 let busy = true;
 let liveAccess;
 let lastSuccessful;
+let knowledgeProfile;
 
 function node(tag, text, parent) {
   const element = document.createElement(tag);
@@ -92,6 +95,7 @@ async function request(path, options = {}) {
     redirect: "error",
     headers: {
       ...options.headers,
+      ...(knowledgeProfile ? { "X-EKA-Profile": knowledgeProfile } : {}),
       ...(browserSession || externalDisclosure ? { "X-EKA-Demo": "browser" } : bearerBrowser
         ? { "X-EKA-Access": token.value }
         : { Authorization: "Bearer " + token.value }),
@@ -145,6 +149,10 @@ function highlight(example) {
 function renderGuide(data) {
   if (!data.scenarios.length) return;
   function selectScenario(scenario, selected) {
+    if (mode.startsWith("knowledge-")) {
+      knowledgeProfile = scenario.id;
+      question.placeholder = scenario.placeholder;
+    }
     for (const control of scenarios.querySelectorAll("button")) {
       control.setAttribute("aria-pressed", String(control === selected));
     }
@@ -232,6 +240,11 @@ async function initialize() {
     }
     document.querySelector("#input-note").hidden = window.ekaPreview !== undefined;
     setMode(window.ekaPreview ? "replay" : (portfolio ? data.mode : data[0]?.mode) ?? "offline");
+    if (mode.startsWith("knowledge-")) {
+      document.querySelector("#input-note").textContent = "Ask a general question. Leave out personal details, account IDs and credentials.";
+      document.querySelector("#guide-title").textContent = "Knowledge profiles";
+      document.querySelector("#scenarios").setAttribute("aria-label", "Knowledge profile");
+    }
     showProfile(profile);
     if (portfolio) {
       renderGuide(data);
@@ -270,6 +283,10 @@ async function showEvidence(event, path) {
     const location = item.start_line === item.end_line
       ? "Line " + item.start_line : "Lines " + item.start_line + "–" + item.end_line;
     node("p", [...item.section, location].join(" · "), source);
+    if (item.source_license) {
+      const scopes = { "us-employee": "US employee policy", global: "Global guidance", public: "Public support article" };
+      node("p", [scopes[item.source_scope], item.source_license].filter(Boolean).join(" · "), source);
+    }
     node("blockquote", item.excerpt, source);
     if (item.original_source && item.original_source.startsWith("https://")) {
       const origin = node("a", "Original public source", node("p", "", source));
@@ -289,13 +306,45 @@ async function showEvidence(event, path) {
 }
 
 function renderAnswer(body) {
+  renderClaims(body);
+  if (!body.answer_details) return;
+  const details = node("details", "", result);
+  details.className = "answer-details";
+  node("summary", "Answer details", details);
+  const values = body.answer_details;
+  const fields = [
+    ["Execution", values.execution], ["Outcome", body.outcome],
+    ["Embedding model", values.embedding_model], ["Generation model", values.generation_model],
+    ["Planned Gemini route", values.planned_model], ["Planned thinking level", values.thinking_level],
+    ["Route reason", values.routing_reason],
+    ["Authorized candidates", values.authorized_candidates], ["Context passages", values.passages_used],
+    ["Provider input tokens", values.input_tokens], ["Provider output tokens", values.output_tokens],
+    ["Provider thinking tokens", values.thinking_tokens], ["Estimated cost (USD)", values.estimated_cost_usd],
+    ["Accounting", values.accounting], ["Retrieval (ms)", values.retrieval_ms],
+    ["Generation (ms)", values.generation_ms], ["Total (ms)", values.total_ms],
+    ["Citation integrity", values.citation_integrity],
+  ];
+  const list = node("dl", "", details);
+  for (const [label, value] of fields) {
+    node("dt", label, list);
+    node("dd", value ?? "Unavailable", list);
+  }
+}
+
+function renderClaims(body) {
   result.replaceChildren();
+  if (body.outcome === "clarified") {
+    result.dataset.state = "clarified";
+    node("h2", "A quick clarification", result);
+    node("p", body.message, result);
+    return;
+  }
   result.dataset.state = body.status;
   if (body.status === "abstained") {
     node("h2", "No answer", result);
-    node("p", Object.hasOwn(reasons, body.abstention_reason)
-      ? reasons[body.abstention_reason] : "The answer could not be verified.", result);
-    if (portfolio) node("p", "Check the source directly or pass this question to a support specialist.", result);
+    node("p", body.message ?? (Object.hasOwn(reasons, body.abstention_reason)
+      ? reasons[body.abstention_reason] : "The answer could not be verified."), result);
+    if (portfolio && !body.message) node("p", "Check the source directly or pass this question to a support specialist.", result);
     if (body.related?.length) {
       node("h3", "Related search evidence", result);
       const related = node("ul", "", result);

@@ -7,6 +7,7 @@ import socket
 import sqlite3
 from ipaddress import IPv4Address
 from pathlib import Path
+from secrets import token_urlsafe
 
 import uvicorn
 
@@ -38,6 +39,7 @@ def main():
     serve.add_argument("--host", type=IPv4Address, default="127.0.0.1")
     serve.add_argument("--forward-peer", type=IPv4Address)
     serve.add_argument("--listener-fd", type=int, help=argparse.SUPPRESS)
+    serve.add_argument("--knowledge-profiles", type=Path, help="Local corrective knowledge release")
     args = parser.parse_args()
 
     if args.command == "build-portfolio-snapshot":
@@ -110,10 +112,23 @@ def main():
     try:
         if not args.host.is_loopback and args.forward_peer is None:
             parser.error("A non-loopback demo listener requires an explicit --forward-peer")
-        app = create_app(
-            DemoConfig.from_env(),
-            forward_peer=str(args.forward_peer) if args.forward_peer else None,
-        )
+        forward_peer = str(args.forward_peer) if args.forward_peer else None
+        if args.knowledge_profiles is not None:
+            from .knowledge import EMPLOYEE
+            from .knowledge_profiles import load_engine
+
+            knowledge = load_engine(args.knowledge_profiles.resolve())
+            knowledge.ready()
+            config = DemoConfig(
+                "demo",
+                knowledge.profiles[EMPLOYEE].database,
+                "aster-operator",
+                os.environ.get("EKA_DEMO_TOKEN") or token_urlsafe(32),
+                browser_sessions=True,
+            )
+            app = create_app(config, forward_peer=forward_peer, knowledge=knowledge)
+        else:
+            app = create_app(DemoConfig.from_env(), forward_peer=forward_peer)
     except (CampaignFailure, ValueError) as exc:
         parser.error(str(exc))
     except sqlite3.Error:
