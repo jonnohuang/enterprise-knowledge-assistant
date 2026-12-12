@@ -19,7 +19,7 @@ EKA is an AI-powered knowledge assistant for support teams and employees. Ask a 
 
 The scenarios illustrate potential business value. They use reviewed public documentation in a fictional enterprise tenant.
 
-## Try a support workflow
+## Explore the historical recorded workflows
 
 | Scenario | Try this | What to look for |
 | --- | --- | --- |
@@ -51,20 +51,23 @@ EKA checks access again when a user opens a citation. Local safety checks screen
 ## Models, verification and delivery
 
 - **Models and stack.** The private hosted reference uses Gemini 3.1 Flash-Lite and Gemini Embedding 1. Offline mode uses EKA's local hashed-token embeddings. FastAPI and SQLite run locally or in a reproducible non-root Docker image. Provider interfaces keep authorization, retrieval, and citation validation independent of Gemini.
-- **What was verified.** The public replay covers two-source answers and missing-evidence abstentions. The functional app exercises dynamic retrieval, role-dependent access and citation revocation. In private live engineering, all 22 reviewed Wix and IBM cases met their final expectations after targeted fixes, including four abstentions. The historical hosted benchmark abstained on **7 of 8** unsupported questions, below its 90% floor. The earlier Wix guarantee error remains documented. Independent review and owner acceptance are pending. [Latest live engineering evidence](docs/CUSTOMER-LIVE-SCALE.md) · [Historical evaluation and limits](docs/PORTFOLIO-RELEASE-CANDIDATE.md#one-pass-frozen-holdout)
+- **What was verified.** The public replay covers two-source answers and missing-evidence abstentions. The functional app exercises dynamic retrieval, role-dependent access and citation revocation. In private live engineering, all 22 reviewed Wix and IBM cases met their final expectations after targeted fixes, including four abstentions. The historical hosted benchmark abstained on **7 of 8** unsupported questions, below its 90% floor. The earlier Wix guarantee error remains documented. Independent engineering review covered the earlier scope. The owner rejected that product in the December 12 session. [Latest live engineering evidence](docs/CUSTOMER-LIVE-SCALE.md) · [Historical evaluation and limits](docs/PORTFOLIO-RELEASE-CANDIDATE.md#one-pass-frozen-holdout)
 - **Delivery.** GitHub Pages serves the public recorded experience. A private, authenticated Cloud Run design and an immutable image delivery workflow are prepared. The functional cloud service awaits provisioning approval. [Cloud plan](docs/GCP-DEPLOYMENT.md)
 
 ## Developer Quick Start
 
-Run the offline app on macOS or Linux. The launcher prepares the pinned toolchain and SQLite index, then opens the browser. Use the printed local URL if no opener is available.
+The corrective offline candidate opens **Employee Knowledge Assistant** first and
+**Wix Customer Support** second. It uses a locally prepared, pinned GitLab public
+handbook snapshot for US employees and applicable global guidance. EKA is an
+unofficial demonstration. Wix includes the previously reviewed help-center corpus
+and additions for product discovery and shopper shipping.
 
-```sh
-git clone --branch codex/eka-4-portfolio-release https://github.com/jonnohuang/enterprise-knowledge-assistant.git
-cd enterprise-knowledge-assistant
-./scripts/start-demo.sh --scale
-```
-
-Explore 374 public support documents across Wix, IBM Atlas and Open Liberty. Stop with `./scripts/stop-demo.sh`. The offline app needs no API key, Docker or manual ingestion. Windows developers can follow the documented WSL2 steps. [Developer Quick Start and platform verification](docs/QUICK-START.md)
+Build and start both profiles using the [corrective implementation guide](docs/CORRECTIVE-IMPLEMENTATION.md#run-the-two-scenarios-locally).
+The local browser uses deterministic passages and requires no inference API key.
+The recorded replay above preserves the earlier portfolio workflows. The
+[December 12 owner acceptance](docs/CUSTOMER-LIVE-SCALE.md#owner-acceptance-result)
+rejected that earlier product. The [corrective hosted proposal](docs/CORRECTIVE-HOSTED-ACTIVATION.md)
+awaits authorization and live engineering verification.
 
 ## Explore the engineering
 

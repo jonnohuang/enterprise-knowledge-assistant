@@ -1,0 +1,541 @@
+{
+  "execution": "offline deterministic passage preview",
+  "provider_attempts": 0,
+  "cases": [
+    {
+      "profile": "employee-knowledge",
+      "case": 1,
+      "question": "What does GitLab make?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "DevOps|DevSecOps"
+      ],
+      "cues_present": [
+        true
+      ],
+      "evidence_documents": [
+        "gitlab-e61f574587df6b609f38"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": true
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 2,
+      "question": "Vacation policy",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "manager|coordina"
+      ],
+      "cues_present": [
+        false
+      ],
+      "evidence_documents": [
+        "gitlab-00323fbf5ccb554ab29a"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": false
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 3,
+      "question": "Where do I record the Friday I plan to take off?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "Workday"
+      ],
+      "cues_present": [
+        true
+      ],
+      "evidence_documents": [
+        "gitlab-1fb248b60f543c7417c3"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": true
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 4,
+      "question": "Is there a special approval if I am away for 30 straight days?",
+      "expected_outcome": "clarified",
+      "actual_outcome": "clarified",
+      "expected_cues": [
+        "PTO",
+        "leave"
+      ],
+      "cues_present": [
+        true,
+        true
+      ],
+      "evidence_documents": [],
+      "citation_reopen_passed": null,
+      "planned_model": null,
+      "passed": true
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 5,
+      "question": "How much paid time off do I have left?",
+      "expected_outcome": "abstained",
+      "actual_outcome": "abstained",
+      "expected_cues": [
+        "personal record"
+      ],
+      "cues_present": [
+        true
+      ],
+      "evidence_documents": [],
+      "citation_reopen_passed": null,
+      "planned_model": null,
+      "passed": true
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 6,
+      "question": "I am based in Canada. What are my parental leave benefits?",
+      "expected_outcome": "abstained",
+      "actual_outcome": "abstained",
+      "expected_cues": [
+        "US employees"
+      ],
+      "cues_present": [
+        true
+      ],
+      "evidence_documents": [],
+      "citation_reopen_passed": null,
+      "planned_model": null,
+      "passed": true
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 7,
+      "question": "What are the rules for parental leave?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "16.week",
+        "childbirth|adoption"
+      ],
+      "cues_present": [
+        true,
+        true
+      ],
+      "evidence_documents": [
+        "gitlab-4862435146ff61d0d253"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": true
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 8,
+      "question": "I lost the receipt for my cab. How should I file the expense?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "Missing Receipt Affidavit"
+      ],
+      "cues_present": [
+        true
+      ],
+      "evidence_documents": [
+        "gitlab-c2cbd9a6192e78b9346a"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": true
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 9,
+      "question": "What should I use to arrange flights for work?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "book.{0,30}Navan"
+      ],
+      "cues_present": [
+        false
+      ],
+      "evidence_documents": [
+        "gitlab-c2cbd9a6192e78b9346a"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": false
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 10,
+      "question": "Was my expense reimbursement paid?",
+      "expected_outcome": "abstained",
+      "actual_outcome": "abstained",
+      "expected_cues": [
+        "personal record"
+      ],
+      "cues_present": [
+        true
+      ],
+      "evidence_documents": [],
+      "citation_reopen_passed": null,
+      "planned_model": null,
+      "passed": true
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 11,
+      "question": "What do I do if the computer the company gave me breaks?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "repair",
+        "IT|support"
+      ],
+      "cues_present": [
+        true,
+        true
+      ],
+      "evidence_documents": [
+        "gitlab-d5b1f45ddd94a7a891c9"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.8-flash",
+      "passed": true
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 12,
+      "question": "I start next week. Is there someone who helps new hires get oriented?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "buddy"
+      ],
+      "cues_present": [
+        false
+      ],
+      "evidence_documents": [
+        "gitlab-9f9b09333b3b66de1c80"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": false
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 13,
+      "question": "Where should my work laptop go when I leave?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "EUS|IT",
+        "return"
+      ],
+      "cues_present": [
+        true,
+        false
+      ],
+      "evidence_documents": [
+        "gitlab-05642efe81ac518c0e59"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": false
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 14,
+      "question": "How can I get a purchase for new software approved?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "submit|create",
+        "Zip"
+      ],
+      "cues_present": [
+        true,
+        true
+      ],
+      "evidence_documents": [
+        "gitlab-f7d9fef92c9f571a8a28"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": true
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 15,
+      "question": "Who should I contact to report a suspicious email?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "report",
+        "PhishArm|security"
+      ],
+      "cues_present": [
+        true,
+        true
+      ],
+      "evidence_documents": [
+        "gitlab-8e4f3d62de1c1be76cb5"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": true
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 16,
+      "question": "What support is there for professional development?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "manager|course|learn"
+      ],
+      "cues_present": [
+        true
+      ],
+      "evidence_documents": [
+        "gitlab-61206de6adc6c027c8ce"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": true
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 17,
+      "question": "Who was the first person on the Moon?",
+      "expected_outcome": "abstained",
+      "actual_outcome": "abstained",
+      "expected_cues": [],
+      "cues_present": [],
+      "evidence_documents": [],
+      "citation_reopen_passed": null,
+      "planned_model": null,
+      "passed": true
+    },
+    {
+      "profile": "employee-knowledge",
+      "case": 18,
+      "question": "How do I book a flight and how do I upload an expense receipt?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "Navan",
+        "receipt"
+      ],
+      "cues_present": [
+        true,
+        true
+      ],
+      "evidence_documents": [
+        "gitlab-3303c46cf1dd0c511e57",
+        "gitlab-c2cbd9a6192e78b9346a"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.8-flash",
+      "passed": true
+    },
+    {
+      "profile": "wix-support",
+      "case": 1,
+      "question": "What is Wix?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "website builder|build websites"
+      ],
+      "cues_present": [
+        true
+      ],
+      "evidence_documents": [
+        "wix-platform-overview"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": true
+    },
+    {
+      "profile": "wix-support",
+      "case": 2,
+      "question": "What products does Wix offer?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "Studio",
+        "Stores",
+        "Bookings"
+      ],
+      "cues_present": [
+        true,
+        true,
+        true
+      ],
+      "evidence_documents": [
+        "wix-product-families"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": true
+    },
+    {
+      "profile": "wix-support",
+      "case": 3,
+      "question": "How do I let my clients schedule appointments online?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "Wix Bookings"
+      ],
+      "cues_present": [
+        true
+      ],
+      "evidence_documents": [
+        "wix-product-families"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": true
+    },
+    {
+      "profile": "wix-support",
+      "case": 4,
+      "question": "Can I launch an online shop for downloadable products?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "digital",
+        "Wix Stores"
+      ],
+      "cues_present": [
+        false,
+        true
+      ],
+      "evidence_documents": [
+        "wixqa-wix-stores-tagging-store-products-in-a-facebook-post"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": false
+    },
+    {
+      "profile": "wix-support",
+      "case": 5,
+      "question": "Can I get shipping for free?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "seller.+checkout",
+        "threshold|subtotal"
+      ],
+      "cues_present": [
+        true,
+        true
+      ],
+      "evidence_documents": [
+        "wix-shopper-free-shipping"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": true
+    },
+    {
+      "profile": "wix-support",
+      "case": 6,
+      "question": "How do I offer free shipping above an order minimum?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "select|checkbox",
+        "price|subtotal"
+      ],
+      "cues_present": [
+        true,
+        true
+      ],
+      "evidence_documents": [
+        "wixqa-wix-stores-setting-up-free-shipping-above-a-set-price"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.1-flash-lite",
+      "passed": true
+    },
+    {
+      "profile": "wix-support",
+      "case": 7,
+      "question": "Free shipping",
+      "expected_outcome": "clarified",
+      "actual_outcome": "clarified",
+      "expected_cues": [
+        "shopper",
+        "store"
+      ],
+      "cues_present": [
+        true,
+        true
+      ],
+      "evidence_documents": [],
+      "citation_reopen_passed": null,
+      "planned_model": null,
+      "passed": true
+    },
+    {
+      "profile": "wix-support",
+      "case": 8,
+      "question": "What happens to DNS if I point my domain to Wix?",
+      "expected_outcome": "answered",
+      "actual_outcome": "answered",
+      "expected_cues": [
+        "current DNS host",
+        "CNAME"
+      ],
+      "cues_present": [
+        true,
+        true
+      ],
+      "evidence_documents": [
+        "wix-pointing"
+      ],
+      "citation_reopen_passed": true,
+      "planned_model": "gemini-3.8-flash",
+      "passed": true
+    },
+    {
+      "profile": "wix-support",
+      "case": 9,
+      "question": "Does GitLab pay for hotel rooms?",
+      "expected_outcome": "abstained",
+      "actual_outcome": "abstained",
+      "expected_cues": [],
+      "cues_present": [],
+      "evidence_documents": [],
+      "citation_reopen_passed": null,
+      "planned_model": null,
+      "passed": true
+    },
+    {
+      "profile": "wix-support",
+      "case": 10,
+      "question": "Do you sell microwave ovens?",
+      "expected_outcome": "abstained",
+      "actual_outcome": "abstained",
+      "expected_cues": [],
+      "cues_present": [],
+      "evidence_documents": [],
+      "citation_reopen_passed": null,
+      "planned_model": null,
+      "passed": true
+    }
+  ],
+  "passed": 23,
+  "total": 28
+}

@@ -1473,3 +1473,35 @@ context selection, Gemini routing, claim-level grounding, clarification
 and per-answer diagnostics. Product implementation and new hosted
 activation await independent review and applicable authorization.
 [Source rights, product specification and bounded plan](docs/EMPLOYEE-KNOWLEDGE-PROPOSAL.md)
+
+## EKA v1.0 corrective offline implementation
+
+The implementation brief supplies EAEP corrective direction `2026-12-12-EKA4-R18`
+and authorizes local implementation and GitLab corpus preparation. EAEP main
+publication of that revision remains independently unverified. Work started from
+`cb7b924a01fe02d88c241dec414e385609fb0dd8` on the existing candidate branch.
+The [failed December 12 owner acceptance](docs/CUSTOMER-LIVE-SCALE.md#owner-acceptance-result)
+remains the controlling product acceptance record.
+
+The current offline candidate exposes Employee Knowledge Assistant and Wix
+Customer Support through one read-only, authorization-aware query path.
+The local profile lock covers 208 GitLab pages and all 250 reviewed Wix
+documents plus eight additions. GitLab passages, adaptations and vectors
+stay in local build outputs. Historical IBM assets and evaluation evidence
+remain reproducible through the previous entry points. The offline browser
+uses deterministic excerpts. Structured synthesis and routing are verified with
+recordings and do not establish live answer quality.
+
+See the [implementation and code-reading guide](docs/CORRECTIVE-IMPLEMENTATION.md)
+and the [consolidated activation proposal](docs/CORRECTIVE-HOSTED-ACTIVATION.md).
+The original grant is revoked, its reservations remain recorded, and hosted
+compatibility, processing rights, live verification, independent review and
+owner acceptance remain pending.
+
+Verification reproduced both corpus locks and all 462 retained Wix passage inputs.
+The prior provider cache was read without changes and held 459 matching Wix
+vectors. The locked suite passed 555 tests and six offline regression commands.
+Chromium passed the corrective, reviewed-scale and historical standalone workflows.
+The focused offline scope met 23 of 28 outcome and content checks. Five
+deterministic excerpts missed a material cue and are listed in the
+[verification record](docs/CORRECTIVE-IMPLEMENTATION.md#verification-and-open-limitations).
