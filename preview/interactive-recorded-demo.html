@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EKA | Evidence Desk</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-KReY4Z8AEkVuP2c4ddh/++r35SPDr8bMKdsYgWHlotw='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-GdGmXZo0rDHG5i9EgdGSHSOo0/Xe0Kq/5pbBzK+9Ro4='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-KReY4Z8AEkVuP2c4ddh/++r35SPDr8bMKdsYgWHlotw='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-9y8ywUwMmpc+2U4Bpbgm/avaHphjKuG5Qd/kDzycPUo='">
   <style>:root {
   color-scheme: light;
   font: 1rem/1.55 "Inter", system-ui, sans-serif;
@@ -1354,7 +1354,9 @@ function renderClaims(body) {
     return;
   }
 
-  node("h2", "Answer", result);
+  const partial = body.outcome === "partial";
+  node("h2", partial ? "Partial answer" : "Answer", result);
+  if (partial) node("p", body.message, result);
   const evidence = new Map(body.evidence.map(item => [item.evidence_id, item]));
   for (const claim of body.claims) {
     if (externalDisclosure && claim.evidence_ids.length === 1) {

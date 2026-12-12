@@ -8,7 +8,7 @@ from contextlib import closing, contextmanager
 from dataclasses import asdict, dataclass
 from enum import StrEnum
 from heapq import nsmallest
-from itertools import batched, islice
+from itertools import batched, chain, islice
 from time import perf_counter_ns
 from unicodedata import normalize
 
@@ -200,6 +200,11 @@ def _fuse(dense, sparse, top_k):
 def _ranked_evidence(rows, ranking):
     by_id = {row["chunk_id"]: row for row in rows}
     return [dict(_evidence_payload(by_id[chunk_id]), score=score) for score, chunk_id in ranking]
+
+
+def _related_sections(anchor, nearby):
+    depth = min(len(anchor), len(nearby))
+    return anchor[:depth] == nearby[:depth] or anchor[:-1] == nearby[:-1]
 
 
 def _reuse_key(row):
@@ -434,6 +439,7 @@ class VectorStore(CorpusStore):
         eligible=None,
         on_candidates=None,
         include_neighbors=False,
+        include_hybrid_candidates=False,
     ):
         """Return the ranked hits and the exact build that produced them."""
         params = _principal_params(principal_id)
@@ -443,6 +449,8 @@ class VectorStore(CorpusStore):
             raise ValueError("Invalid retrieval top_k")
         question = query_inputs(question, firmware)
         strategy = RetrievalStrategy(strategy)
+        if include_hybrid_candidates and strategy != RetrievalStrategy.RRF:
+            raise ValueError("Hybrid candidates require reciprocal rank fusion")
 
         profile, key = _profile(provider)
         build = self._current_build(key)
@@ -473,21 +481,42 @@ class VectorStore(CorpusStore):
                 if search_terms is None
                 else _sparse_rank(rows, search_terms or question, depth, include_headings=True)
             )
-            ranked = _fuse(_dense_rank(rows, query, depth), sparse, top_k)
+            dense = _dense_rank(rows, query, depth)
+            ranked = _fuse(dense, sparse, top_k)
+            if include_hybrid_candidates:
+                # Keep leading single-channel hits that fusion can displace.
+                width = min(8, top_k)
+                candidates = dict.fromkeys(chunk_id for _, chunk_id in ranked)
+                for _, chunk_id in chain(dense[:width], sparse[:width]):
+                    if chunk_id not in candidates:
+                        ranked.append((0.0, chunk_id))
+                        candidates[chunk_id] = None
         hits = _ranked_evidence(rows, ranked)
+        if include_hybrid_candidates:
+            dense_ranks = {chunk: index for index, (_, chunk) in enumerate(dense, 1)}
+            sparse_ranks = {chunk: index for index, (_, chunk) in enumerate(sparse, 1)}
+            for hit, (_, chunk) in zip(hits, ranked, strict=True):
+                hit["dense_rank"] = dense_ranks.get(chunk)
+                hit["sparse_rank"] = sparse_ranks.get(chunk)
         if include_neighbors:
             by_position = {
-                (row["version_id"], json.loads(row["payload"])["ordinal"]): row for row in rows
+                (row["document_id"], row["version_id"], json.loads(row["payload"])["ordinal"]): row
+                for row in rows
             }
             positions = {row["evidence_id"]: position for position, row in by_position.items()}
             for hit in hits:
-                version, ordinal = positions[hit["evidence_id"]]
-                neighbors = (by_position.get((version, ordinal + offset)) for offset in (-1, 1))
+                document, version, ordinal = positions[hit["evidence_id"]]
+                neighbors = (
+                    by_position.get((document, version, ordinal + offset))
+                    for offset in (-1, 1, -2, 2)
+                )
                 hit["neighbors"] = [
                     candidate
                     for row in neighbors
                     if row is not None
-                    and (candidate := _evidence_payload(row))["section"][:1] == hit["section"][:1]
+                    and _related_sections(
+                        hit["section"], (candidate := _evidence_payload(row))["section"]
+                    )
                 ]
         if self._current_build(key) != build:
             raise IndexUnavailable("Index changed during ranking")

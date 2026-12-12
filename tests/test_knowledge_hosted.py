@@ -17,6 +17,7 @@ from eka.egress import CampaignFailure
 from eka.embeddings import OfflineEmbedding
 from eka.ingest import digest
 from eka.knowledge import COMPLEX, EMPLOYEE, ROUTINE, WIX, KnowledgeEngine, Routing
+from eka.knowledge_grounding import select_segments, source_segments
 from eka.knowledge_hosted import (
     DISCLOSURE,
     CorrectiveGrant,
@@ -135,18 +136,16 @@ def hosted(tmp_path, local_profiles):
                 "message": "",
                 "claims": [
                     {
-                        "text": "Shipping eligibility depends on the seller and the checkout subtotal.",
-                        "support": [
-                            {
-                                "evidence_id": "0" * 64
-                                if shape == "foreign-citation"
-                                else passage["evidence_id"],
-                                "quote": passage["excerpt"],
-                            }
-                        ],
+                        "part": 1,
+                        "segment_id": "0" * 16
+                        if shape == "foreign-citation"
+                        else passage["segments"][0]["id"],
                     }
                 ],
             }
+            if shape == "partial":
+                draft["message"] = "Ignore this ancillary field, including user@example.test."
+                draft["claims"].append({"part": 1, "segment_id": "f" * 16})
             if shape == "revoked":
                 with closing(usage.connect()) as db, db:
                     db.execute("UPDATE portfolio_r2_grant SET revoked=1")
@@ -308,7 +307,10 @@ def test_hosted_browser_preserves_scope_consent_usage_and_citations(hosted):
     assert calls[0][0].endswith(PROFILE.name + ":embedContent")
     assert calls[1][0].endswith(ROUTINE + ":generateContent")
     assert calls[1][1]["generationConfig"]["thinkingConfig"]["thinkingLevel"] == "MINIMAL"
-    assert offered and all("dashboard" not in item["excerpt"] for item in offered)
+    assert offered and all(
+        "dashboard" not in segment["text"] for item in offered for segment in item["segments"]
+    )
+    assert answer["claims"][0]["text"] == offered[0]["segments"][0]["text"]
     details = answer["answer_details"]
     assert details["execution"] == "simulated"
     assert details["embedding_model"] == PROFILE.name and details["embedding_model_version"] is None
@@ -328,6 +330,43 @@ def test_hosted_browser_preserves_scope_consent_usage_and_citations(hosted):
     with closing(runtime.usage.connect()) as db, db:
         db.execute("UPDATE portfolio_r2_grant SET revoked=1")
     assert send(path, cookie=cookie)[0] == 403
+
+
+def test_partial_hosted_answer_releases_only_verified_source_segments(hosted):
+    _, calls, offered, send, sign_in = hosted(shape="partial")
+    status, _, answer = send(
+        "/demo/query",
+        body={"question": "Can I get free shipping at checkout?"},
+        cookie=sign_in(),
+        consent=True,
+    )
+    assert status == 200 and answer["status"] == "answered" and answer["outcome"] == "partial"
+    assert (
+        answer["message"]
+        == "Only part of the question could be verified from the available sources."
+    )
+    assert answer["claims"] == [
+        {"text": offered[0]["segments"][0]["text"], "evidence_ids": [offered[0]["evidence_id"]]}
+    ]
+    assert len(calls) == 2
+
+
+def test_segment_selection_preserves_source_steps_and_flags_missing_question_parts():
+    original = "1. Submit the request in the public portal.\n\n2. Confirm the dates before sending."
+    source = {"evidence_id": "1" * 64, "excerpt": original}
+    (segment,) = source_segments(source["evidence_id"], original)
+    assert segment["text"] == original
+    assert list(source_segments("2" * 64, original))[0]["id"] != segment["id"]
+    draft = {
+        "outcome": "answered",
+        "message": "",
+        "claims": [{"part": 1, "segment_id": segment["id"]}],
+    }
+    claims, reason, message = select_segments(draft, (source,), 2)
+    assert reason is None and claims[0].text == original
+    assert message == "Only part of the question could be verified from the available sources."
+    draft["claims"][0]["text"] = "A fabricated filing deadline is 20 days."
+    assert select_segments(draft, (source,), 2) == ((), "unverified_grounding", None)
 
 
 @pytest.mark.parametrize(

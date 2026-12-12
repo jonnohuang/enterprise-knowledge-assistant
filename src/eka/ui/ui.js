@@ -379,7 +379,9 @@ function renderClaims(body) {
     return;
   }
 
-  node("h2", "Answer", result);
+  const partial = body.outcome === "partial";
+  node("h2", partial ? "Partial answer" : "Answer", result);
+  if (partial) node("p", body.message, result);
   const evidence = new Map(body.evidence.map(item => [item.evidence_id, item]));
   for (const claim of body.claims) {
     if (externalDisclosure && claim.evidence_ids.length === 1) {
