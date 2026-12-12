@@ -1593,3 +1593,20 @@ Submit the combined engineering evidence for independent review before
 owner acceptance. [Handoff](docs/CORRECTIVE-COMBINED-LIVE-R1.md) ·
 [GitLab evidence](evaluation/corrective/gitlab-live-engineering-r1.json) ·
 [Wix evidence](evaluation/corrective/wix-live-engineering-r1.json)
+
+## EKA 4 final RAG answer quality correction
+
+Cloud Chat accepted the combined engineering checkpoint at `d4fbd3d`.
+The quality correction preserves both hosted indexes and the private ledger.
+Organization-wide IT evidence was present in the locked GitLab corpus.
+Hybrid ranking retains semantic candidates and incorporates the reviewed
+support hierarchy. Context selection carries separate question parts and
+nearby policy evidence. Hosted Gemini responses select stable source segments
+and display verified partial answers when coverage is incomplete.
+
+Local recording checks covered thirteen probes, including two general IT
+phrasings, and replayed captured citation failures with the new boundary.
+The proposed supplemental phase is limited to ten GitLab and four Wix
+questions, 28 attempts and a $1.65 maximum reservation. Authorization and
+funded preflight are pending. The $2.74 owner allocation remains protected
+and owner acceptance is unopened. [Quality evidence and supplemental proposal](docs/CORRECTIVE-RAG-QUALITY-R1.md)
