@@ -131,7 +131,7 @@ try {
     const submit = (question, firmware = "") => evaluate(`
       document.querySelector("#question").value = ${JSON.stringify(question)};
       document.querySelector("#firmware").value = ${JSON.stringify(firmware)};
-      document.querySelector("#query button").click();
+      document.querySelector("#ask").click();
       true;
     `);
     if (!offline) {
@@ -140,7 +140,7 @@ try {
     }
     await submit(caseData.question, caseData.firmware);
     const outcome = () => until(() => evaluate(`
-      document.querySelector("#query button").disabled ? null :
+      document.querySelector("#ask").disabled ? null :
       document.querySelector("#result h2")?.textContent || document.querySelector("#status").textContent
     `), 65_000);
     assert.equal(await outcome(), "Answer");
@@ -169,7 +169,7 @@ try {
         role.value = "aster-escalation";
         role.dispatchEvent(new Event("change"));
       })()`);
-      await until(() => evaluate('!document.querySelector("#query button").disabled'));
+      await until(() => evaluate('!document.querySelector("#ask").disabled'));
       await submit(escalation, caseData.firmware);
       assert.equal(await outcome(), "Answer");
       assert.match(await evaluate('document.querySelector("#result p").textContent'), /Harbor Template Review/);
