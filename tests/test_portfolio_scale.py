@@ -19,7 +19,8 @@ from eka.evaluate_scale import (
     evaluate,
     load_cases,
 )
-from eka.portfolio_demo import CORPUS
+from eka.generation import GenerationInput
+from eka.portfolio_demo import CORPUS, verify_selected_passages
 from eka.portfolio_scale import ROLE, ScaleRelease, _normalize, build_release
 from eka.portfolio_scale_live import LiveCatalog, prepare_hosted_release
 from eka.retrieval import IndexUnavailable, VectorStore
@@ -326,3 +327,80 @@ def test_prepared_hosted_packet_has_separate_licensed_mq_support(tmp_path):
     questions = Path("evaluation/portfolio-scale/hosted-local-questions.json")
     result = evaluate(catalog, load_cases(questions, catalog))
     assert result["matched_answers"] == len(result["cases"]) == 8
+    comparison = "Who manages my DNS if I use Wix name servers instead of pointing?"
+    with VectorStore(catalog.root / "index.db", read_only=True) as store:
+        retrieved = store.search(ROLE, comparison, OfflineEmbedding(), strategy="sparse", top_k=20)
+    assert len(retrieved) > 2
+    pair = catalog.order_context(comparison, retrieved)
+    assert {row["document_id"] for row in pair} == {
+        "wix-nameservers",
+        "wix-pointing",
+    }
+    draft = {
+        "claims": [{"text": pair[0]["excerpt"], "evidence_ids": [pair[0]["evidence_id"]]}],
+        "abstention_reason": None,
+        "finish_reason": "stop",
+        "output_tokens": None,
+    }
+    request = GenerationInput(comparison, None, ())
+    options = {
+        "exact_identifiers": True,
+        "allow_comparison_completion": True,
+        "products": catalog.products,
+    }
+    verified = verify_selected_passages(request, pair, draft, **options)
+    assert {claim["text"] for claim in verified["claims"]} == {row["excerpt"] for row in pair}
+    assert verify_selected_passages(request, pair[:1], draft, **options)["claims"] == []
+    denied = {**draft, "claims": [], "abstention_reason": "insufficient_evidence"}
+    assert verify_selected_passages(request, pair, denied, **options) == denied
+
+
+def test_live_postselection_requires_timing_and_retains_only_supported_citations():
+    primary, redundant = "a" * 64, "b" * 64
+    propagation = "Wix issues the certificate after DNS propagation, which can take 48 hours."
+    related = "Wix DNS records can show different results across several resolvers."
+    rows = [
+        {
+            "evidence_id": primary,
+            "document_id": "propagation",
+            "title": "Wix certificate timing",
+            "section": (),
+            "excerpt": propagation,
+        },
+        {
+            "evidence_id": redundant,
+            "document_id": "dns-check",
+            "title": "Wix DNS records",
+            "section": (),
+            "excerpt": related,
+        },
+    ]
+    draft = {
+        "claims": [
+            {"text": propagation, "evidence_ids": [primary]},
+            {"text": related, "evidence_ids": [redundant]},
+        ],
+        "abstention_reason": None,
+        "finish_reason": "stop",
+        "output_tokens": None,
+    }
+    options = {"exact_identifiers": True, "allow_supported_subset": True}
+    ordinary = GenerationInput(
+        "When does Wix issue the certificate after DNS propagation?", None, ()
+    )
+    assert (
+        verify_selected_passages(ordinary, rows, draft, **options)["claims"] == draft["claims"][:1]
+    )
+    assert verify_selected_passages(ordinary, rows, draft, exact_identifiers=True)["claims"] == []
+
+    short = GenerationInput(
+        "Will Wix issue an HTTPS certificate within three minutes of a DNS change?", None, ()
+    )
+    refused = verify_selected_passages(short, rows, draft, **options)
+    assert refused["claims"] == [] and refused["abstention_reason"] == "unverified_grounding"
+    excerpt = "Wix issues the certificate within 3 minutes of the DNS change."
+    matching = {**rows[0], "excerpt": excerpt}
+    claim = {"text": excerpt, "evidence_ids": [primary]}
+    assert verify_selected_passages(short, [matching], {**draft, "claims": [claim]}, **options)[
+        "claims"
+    ] == [claim]

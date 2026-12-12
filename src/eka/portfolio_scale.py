@@ -45,7 +45,7 @@ from .source_inventory import (
     WIX_COMMIT,
     WIX_UPSTREAM,
 )
-from .sufficiency import select, terms
+from .sufficiency import compares_alternatives, select, terms
 
 DATASETS = {
     WIX: (WIX_COMMIT, WIX_UPSTREAM),
@@ -342,6 +342,8 @@ def _guide(records, examples):
 
 
 class ScaleRelease:
+    compact_comparison_context = False
+
     def __init__(self, root):
         self.root = root.resolve()
         self.review = _read_review(self.root / "review.json")
@@ -400,6 +402,8 @@ class ScaleRelease:
 
     def order_context(self, question, rows):
         covered = select(question, rows, exact_identifiers=True, products=self.products)
+        if self.compact_comparison_context and len(covered) > 1 and compares_alternatives(question):
+            return covered
         prioritized = {row["evidence_id"] for row in covered}
         return [*covered, *(row for row in rows if row["evidence_id"] not in prioritized)]
 

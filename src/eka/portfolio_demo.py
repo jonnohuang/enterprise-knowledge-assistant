@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .embeddings import OfflineEmbedding
 from .retrieval import IndexUnavailable, VectorStore
-from .sufficiency import select
+from .sufficiency import compares_alternatives, select
 
 CORPUS = Path(__file__).with_name("portfolio_data")
 PORTFOLIO_TOP_K = 20
@@ -54,7 +54,16 @@ def generate_passages(request, rows, *, exact_identifiers=False, products=None):
     }
 
 
-def verify_selected_passages(request, rows, draft, *, exact_identifiers=False, products=None):
+def verify_selected_passages(
+    request,
+    rows,
+    draft,
+    *,
+    exact_identifiers=False,
+    products=None,
+    allow_supported_subset=False,
+    allow_comparison_completion=False,
+):
     """Keep an exact provider citation only if its cited set covers the question."""
     if not draft["claims"]:
         return draft
@@ -65,6 +74,29 @@ def verify_selected_passages(request, rows, draft, *, exact_identifiers=False, p
         exact_identifiers=exact_identifiers,
         products=products,
     )
-    if not supported or {row["evidence_id"] for row in supported} != cited:
-        return {**draft, "claims": [], "abstention_reason": "unverified_grounding"}
-    return draft
+    verified = {row["evidence_id"] for row in supported}
+    if verified and verified == cited:
+        return draft
+    if verified and allow_supported_subset:
+        claims = [claim for claim in draft["claims"] if set(claim["evidence_ids"]) <= verified]
+        if {key for claim in claims for key in claim["evidence_ids"]} == verified:
+            return {**draft, "claims": claims}
+    if (
+        allow_comparison_completion
+        and not verified
+        and len(rows) == 2
+        and compares_alternatives(request.question)
+    ):
+        alternatives = select(
+            request.question, rows, exact_identifiers=exact_identifiers, products=products
+        )
+        paired = {row["evidence_id"] for row in alternatives}
+        if len(paired) == 2 and cited and cited < paired:
+            return {
+                **draft,
+                "claims": [
+                    {"text": row["excerpt"], "evidence_ids": [row["evidence_id"]]}
+                    for row in alternatives
+                ],
+            }
+    return {**draft, "claims": [], "abstention_reason": "unverified_grounding"}

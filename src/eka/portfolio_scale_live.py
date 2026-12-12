@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS portfolio_scale_attempt (
 
 class LiveCatalog(ScaleRelease):
     expanded = True
+    compact_comparison_context = True
 
     def __init__(self, root):
         super().__init__(root)

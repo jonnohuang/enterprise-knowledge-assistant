@@ -587,6 +587,8 @@ def create_app(
                     generator.generate(request),
                     exact_identifiers=scaled,
                     products=hosted.campaign.products if scaled else None,
+                    allow_supported_subset=scaled,
+                    allow_comparison_completion=scaled,
                 )
 
             def collect_related(rows):

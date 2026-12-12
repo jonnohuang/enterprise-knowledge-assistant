@@ -1425,3 +1425,27 @@ the external activation boundary. [Exact scope and evidence](docs/PORTFOLIO-SCAL
 The packet reproduced byte for byte from two local preparations. The
 151 focused regressions covered the offline and hosted releases, exact
 packet, historical ledger accounting, safety and HTTP v1 compatibility.
+
+### Authorized live scale engineering completed
+
+The owner activated `EAEP-2026-12-12-EKA4-SCALE-R1` on December 12 at
+02:18:41 Pacific, with expiry December 15 at 02:18:41 Pacific. The
+registration binds the accepted candidate and exact licensed 260-document
+packet. At resumption the shared ledger showed 469 successful document
+embeddings and 50 engineering calls. All 469 cached vectors and the
+published 475-passage semantic index verified, including six reused prior
+vectors. The existing authorization window and all holds were preserved.
+
+Engineering met the final expectations for 22 distinct live cases after
+four targeted retests. Corrections handle citation over-selection,
+spelled duration requirements and incomplete two-option comparisons.
+Six authorization and safety probes made zero provider reservations.
+The final ledger records 638 attempts, $2.2065753 accounted and
+$1.7747053 held. The engineering listener is stopped. All 64 owner
+attempts remain available in the original window, with $7.7934247
+arithmetic headroom and the protected $2 floor.
+
+The private grant, semantic index and cache are preserved for the single
+guided session after independent Cloud Chat review. Owner acceptance
+and cloud provisioning remain pending.
+[Live evidence, limits and owner instructions](docs/CUSTOMER-LIVE-SCALE.md)

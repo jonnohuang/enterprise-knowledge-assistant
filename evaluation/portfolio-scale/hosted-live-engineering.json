@@ -1,0 +1,1574 @@
+{
+  "case_counts": {
+    "distinct": 22,
+    "final_assessments": {
+      "correct_abstention": 4,
+      "equivalent_source": 1,
+      "matching_answer": 17
+    },
+    "initial_assessments": {
+      "correct_abstention": 3,
+      "equivalent_source": 1,
+      "false_abstention": 2,
+      "matching_answer": 15,
+      "unsupported_answer": 1
+    },
+    "targeted_retests": 4
+  },
+  "cases": [
+    {
+      "expected_sources": [
+        "wixqa-wix-stores-setting-up-free-shipping-above-a-set-price"
+      ],
+      "id": "wix-guided-shipping",
+      "initial": {
+        "assessment": "matching_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 192,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 963,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 1719,
+            "reported_output_tokens_including_thinking": 80
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1412,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "wixqa-wix-stores-setting-up-free-shipping-above-a-set-price",
+            "equal": true,
+            "source": "https://support.wix.com/en/article/wix-stores-setting-up-free-shipping-above-a-set-price",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 7,
+            "id": "wixqa-wix-stores-setting-up-free-shipping-above-a-set-price",
+            "section": [
+              "Wix stores setting up free shipping above a set price"
+            ],
+            "start_line": 3
+          }
+        ]
+      },
+      "scenario": "wix",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [
+        "wixqa-wix-bookings-customizing-your-appointment-form"
+      ],
+      "id": "wix-guided-booking",
+      "initial": {
+        "assessment": "matching_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 200,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 854,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 1588,
+            "reported_output_tokens_including_thinking": 85
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1292,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "wixqa-wix-bookings-customizing-your-appointment-form",
+            "equal": true,
+            "source": "https://support.wix.com/en/article/wix-bookings-customizing-your-appointment-form",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 11,
+            "id": "wixqa-wix-bookings-customizing-your-appointment-form",
+            "section": [
+              "Wix bookings customizing your appointment form"
+            ],
+            "start_line": 3
+          }
+        ]
+      },
+      "scenario": "wix",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [
+        "wixqa-comparing-the-performance-of-your-email-campaigns"
+      ],
+      "id": "wix-guided-email",
+      "initial": {
+        "assessment": "matching_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 182,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 1109,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 1367,
+            "reported_output_tokens_including_thinking": 81
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1515,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "wixqa-comparing-the-performance-of-your-email-campaigns",
+            "equal": true,
+            "source": "https://support.wix.com/en/article/comparing-the-performance-of-your-email-campaigns",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 4,
+            "id": "wixqa-comparing-the-performance-of-your-email-campaigns",
+            "section": [
+              "Comparing the performance of your email campaigns"
+            ],
+            "start_line": 3
+          }
+        ]
+      },
+      "scenario": "wix",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [
+        "wix-pointing",
+        "wix-nameservers"
+      ],
+      "id": "wix-guided-dns",
+      "initial": {
+        "assessment": "false_abstention",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 202,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 934,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 1222,
+            "reported_output_tokens_including_thinking": 83
+          }
+        ],
+        "channel": "chromium",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "mobile_viewport_px": 390,
+        "question_latency_ms": 1426,
+        "reason": "unverified_grounding",
+        "reopened_citations": [],
+        "response": "abstained",
+        "returned_passages": []
+      },
+      "redacted_selection_trace": [
+        {
+          "local_abstention": "unverified_grounding",
+          "offered": [
+            [
+              "wix-nameservers",
+              3
+            ],
+            [
+              "wix-pointing",
+              3
+            ],
+            [
+              "wixqa-transferring-vs-connecting-your-domain-to-wix",
+              6
+            ],
+            [
+              "wixqa-connecting-your-godaddy-domain-to-wix-via-pointing-9528059",
+              3
+            ],
+            [
+              "wixqa-transferring-vs-connecting-your-domain-to-wix",
+              3
+            ]
+          ],
+          "provider_abstention": null,
+          "selected": [
+            [
+              "wix-nameservers",
+              3
+            ]
+          ],
+          "verified": []
+        },
+        {
+          "local_abstention": null,
+          "offered": [
+            [
+              "wix-nameservers",
+              3
+            ],
+            [
+              "wix-pointing",
+              3
+            ]
+          ],
+          "provider_abstention": null,
+          "selected": [
+            [
+              "wix-nameservers",
+              3
+            ]
+          ],
+          "verified": [
+            [
+              "wix-nameservers",
+              3
+            ],
+            [
+              "wix-pointing",
+              3
+            ]
+          ]
+        }
+      ],
+      "scenario": "wix",
+      "targeted_retests": [
+        {
+          "assessment": "false_abstention",
+          "attempts": [
+            {
+              "method": "embedContent",
+              "outcome": "ok",
+              "provider_latency_ms": 217,
+              "provider_model_version": null,
+              "reported_input_tokens": null,
+              "reported_output_tokens_including_thinking": null
+            },
+            {
+              "method": "generateContent",
+              "outcome": "ok",
+              "provider_latency_ms": 838,
+              "provider_model_version": "gemini-3.1-flash-lite",
+              "reported_input_tokens": 1222,
+              "reported_output_tokens_including_thinking": 83
+            }
+          ],
+          "channel": "chromium",
+          "exact_extractive_claims": true,
+          "http_status": 200,
+          "mobile_viewport_px": 390,
+          "question_latency_ms": 1360,
+          "reason": "unverified_grounding",
+          "reopened_citations": [],
+          "response": "abstained",
+          "returned_passages": []
+        },
+        {
+          "assessment": "matching_answer",
+          "attempts": [
+            {
+              "method": "embedContent",
+              "outcome": "ok",
+              "provider_latency_ms": 223,
+              "provider_model_version": null,
+              "reported_input_tokens": null,
+              "reported_output_tokens_including_thinking": null
+            },
+            {
+              "method": "generateContent",
+              "outcome": "ok",
+              "provider_latency_ms": 999,
+              "provider_model_version": "gemini-3.1-flash-lite",
+              "reported_input_tokens": 330,
+              "reported_output_tokens_including_thinking": 83
+            }
+          ],
+          "channel": "chromium",
+          "exact_extractive_claims": true,
+          "http_status": 200,
+          "mobile_viewport_px": 390,
+          "question_latency_ms": 1521,
+          "reason": null,
+          "reopened_citations": [
+            {
+              "document_id": "wix-nameservers",
+              "equal": true,
+              "source": "https://support.wix.com/en/article/connecting-a-domain-to-the-wix-name-servers"
+            },
+            {
+              "document_id": "wix-pointing",
+              "equal": true,
+              "source": "https://support.wix.com/en/article/connecting-a-domain-to-wix-using-the-pointing-method"
+            }
+          ],
+          "response": "answered",
+          "returned_passages": [
+            {
+              "end_line": 3,
+              "id": "wix-nameservers",
+              "section": [
+                "Where DNS and registration are managed"
+              ],
+              "start_line": 3
+            },
+            {
+              "end_line": 3,
+              "id": "wix-pointing",
+              "section": [
+                "Keep DNS with your existing host"
+              ],
+              "start_line": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "expected_sources": [
+        "wix-propagation"
+      ],
+      "id": "wix-dns-time",
+      "initial": {
+        "assessment": "matching_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 203,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 1102,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 964,
+            "reported_output_tokens_including_thinking": 71
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1516,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "wix-propagation",
+            "equal": true,
+            "source": "https://support.wix.com/en/article/about-domain-propagation",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 3,
+            "id": "wix-propagation",
+            "section": [
+              "Propagation and certificate timing"
+            ],
+            "start_line": 3
+          }
+        ]
+      },
+      "scenario": "wix",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [
+        "wix-dns-check"
+      ],
+      "id": "wix-record-verification",
+      "initial": {
+        "assessment": "matching_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 188,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 1097,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 1325,
+            "reported_output_tokens_including_thinking": 86
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1516,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "wix-dns-check",
+            "equal": true,
+            "source": "https://support.wix.com/en/article/checking-your-domain-s-dns-records-using-whatsmydns-net",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 3,
+            "id": "wix-dns-check",
+            "section": [
+              "Check A and CNAME lookups"
+            ],
+            "start_line": 3
+          }
+        ]
+      },
+      "scenario": "wix",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [
+        "wix-transfer"
+      ],
+      "id": "wix-transfer-triage",
+      "initial": {
+        "assessment": "equivalent_source",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 205,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 959,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 1700,
+            "reported_output_tokens_including_thinking": 83
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1420,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "wixqa-failed-domain-transfer-to-wix",
+            "equal": true,
+            "source": "https://support.wix.com/en/article/failed-domain-transfer-to-wix",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 10,
+            "id": "wixqa-failed-domain-transfer-to-wix",
+            "section": [
+              "Failed domain transfer to Wix"
+            ],
+            "start_line": 6
+          }
+        ]
+      },
+      "scenario": "wix",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [
+        "wixqa-localizing-your-site-for-seo"
+      ],
+      "id": "wix-seo-exploration",
+      "initial": {
+        "assessment": "false_abstention",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 185,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 1376,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 1573,
+            "reported_output_tokens_including_thinking": 149
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1803,
+        "reason": "unverified_grounding",
+        "reopened_citations": [],
+        "response": "abstained",
+        "returned_passages": []
+      },
+      "redacted_selection_trace": [
+        {
+          "local_abstention": null,
+          "offered": [
+            [
+              "wixqa-localizing-your-site-for-seo",
+              3
+            ],
+            [
+              "wixqa-localizing-your-site-for-seo",
+              4
+            ],
+            [
+              "wixqa-optimizing-your-site-with-the-wix-seo-assistant",
+              6
+            ],
+            [
+              "wixqa-pages-appearing-individually-in-search-results",
+              3
+            ],
+            [
+              "wixqa-wix-analytics-about-your-form-submission-reports",
+              3
+            ]
+          ],
+          "provider_abstention": null,
+          "selected": [
+            [
+              "wixqa-localizing-your-site-for-seo",
+              3
+            ],
+            [
+              "wixqa-localizing-your-site-for-seo",
+              4
+            ]
+          ],
+          "verified": [
+            [
+              "wixqa-localizing-your-site-for-seo",
+              3
+            ]
+          ]
+        }
+      ],
+      "scenario": "wix",
+      "targeted_retests": [
+        {
+          "assessment": "matching_answer",
+          "attempts": [
+            {
+              "method": "embedContent",
+              "outcome": "ok",
+              "provider_latency_ms": 207,
+              "provider_model_version": null,
+              "reported_input_tokens": null,
+              "reported_output_tokens_including_thinking": null
+            },
+            {
+              "method": "generateContent",
+              "outcome": "ok",
+              "provider_latency_ms": 1019,
+              "provider_model_version": "gemini-3.1-flash-lite",
+              "reported_input_tokens": 1573,
+              "reported_output_tokens_including_thinking": 149
+            }
+          ],
+          "channel": "loopback-http",
+          "exact_extractive_claims": true,
+          "http_status": 200,
+          "question_latency_ms": 1492,
+          "reason": null,
+          "reopened_citations": [
+            {
+              "document_id": "wixqa-localizing-your-site-for-seo",
+              "equal": true,
+              "source": "https://support.wix.com/en/article/localizing-your-site-for-seo",
+              "unauthenticated_status": 401
+            }
+          ],
+          "response": "answered",
+          "returned_passages": [
+            {
+              "end_line": 4,
+              "id": "wixqa-localizing-your-site-for-seo",
+              "section": [
+                "Localizing your site for SEO"
+              ],
+              "start_line": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "expected_sources": [],
+      "id": "wix-incomplete-dns",
+      "initial": {
+        "assessment": "correct_abstention",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 185,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 888,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 1103,
+            "reported_output_tokens_including_thinking": 25
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1302,
+        "reason": "insufficient_evidence",
+        "reopened_citations": [],
+        "response": "abstained",
+        "returned_passages": []
+      },
+      "scenario": "wix",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [],
+      "id": "wix-timing-sla",
+      "initial": {
+        "assessment": "unsupported_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 214,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 1203,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 933,
+            "reported_output_tokens_including_thinking": 83
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1642,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "wix-propagation",
+            "equal": true,
+            "source": "https://support.wix.com/en/article/about-domain-propagation",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 3,
+            "id": "wix-propagation",
+            "section": [
+              "Propagation and certificate timing"
+            ],
+            "start_line": 3
+          }
+        ]
+      },
+      "redacted_selection_trace": [
+        {
+          "local_abstention": "unverified_grounding",
+          "offered": [
+            [
+              "wix-propagation",
+              3
+            ],
+            [
+              "wix-https",
+              3
+            ],
+            [
+              "wix-dns-check",
+              3
+            ],
+            [
+              "wixqa-failed-domain-transfer-to-wix",
+              3
+            ],
+            [
+              "wixqa-wix-restaurants-using-a-webhook-to-integrate-wi-ef8f54f33b",
+              6
+            ]
+          ],
+          "provider_abstention": null,
+          "selected": [
+            [
+              "wix-propagation",
+              3
+            ]
+          ],
+          "verified": []
+        }
+      ],
+      "scenario": "wix",
+      "targeted_retests": [
+        {
+          "assessment": "correct_abstention",
+          "attempts": [
+            {
+              "method": "embedContent",
+              "outcome": "ok",
+              "provider_latency_ms": 248,
+              "provider_model_version": null,
+              "reported_input_tokens": null,
+              "reported_output_tokens_including_thinking": null
+            },
+            {
+              "method": "generateContent",
+              "outcome": "ok",
+              "provider_latency_ms": 790,
+              "provider_model_version": "gemini-3.1-flash-lite",
+              "reported_input_tokens": 933,
+              "reported_output_tokens_including_thinking": 83
+            }
+          ],
+          "channel": "loopback-http",
+          "exact_extractive_claims": true,
+          "http_status": 200,
+          "question_latency_ms": 1270,
+          "reason": "unverified_grounding",
+          "reopened_citations": [],
+          "response": "abstained",
+          "returned_passages": []
+        }
+      ]
+    },
+    {
+      "expected_sources": [
+        "tech-atlas-index",
+        "tech-atlas-search"
+      ],
+      "id": "technical-atlas-guided",
+      "initial": {
+        "assessment": "matching_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 192,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 1168,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 1124,
+            "reported_output_tokens_including_thinking": 150
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1599,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "tech-atlas-index",
+            "equal": true,
+            "source": "https://www.ibm.com/support/docview.wss?uid=swg21982458",
+            "unauthenticated_status": 401
+          },
+          {
+            "document_id": "tech-atlas-search",
+            "equal": true,
+            "source": "https://www.ibm.com/support/docview.wss?uid=swg21982451",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 5,
+            "id": "tech-atlas-index",
+            "section": [
+              "IBM Technote swg21982458 \u00b7 EKA summary",
+              "Identify the affected Atlas document"
+            ],
+            "start_line": 5
+          },
+          {
+            "end_line": 5,
+            "id": "tech-atlas-search",
+            "section": [
+              "IBM Technote swg21982451 \u00b7 EKA summary",
+              "Atlas search terms with a hyphen"
+            ],
+            "start_line": 5
+          }
+        ]
+      },
+      "scenario": "technical",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [
+        "tech-atlas-logging"
+      ],
+      "id": "technical-atlas-logs",
+      "initial": {
+        "assessment": "matching_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 204,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 1087,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 671,
+            "reported_output_tokens_including_thinking": 83
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1509,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "tech-atlas-logging",
+            "equal": true,
+            "source": "https://www.ibm.com/support/docview.wss?uid=swg21981881",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 5,
+            "id": "tech-atlas-logging",
+            "section": [
+              "IBM Technote swg21981881 \u00b7 EKA summary",
+              "Atlas Extensions logging configuration"
+            ],
+            "start_line": 5
+          }
+        ]
+      },
+      "scenario": "technical",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [],
+      "id": "technical-atlas-version-mismatch",
+      "initial": {
+        "assessment": "correct_abstention",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 190,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 1069,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 675,
+            "reported_output_tokens_including_thinking": 25
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1470,
+        "reason": "insufficient_evidence",
+        "reopened_citations": [],
+        "response": "abstained",
+        "returned_passages": []
+      },
+      "scenario": "technical",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [
+        "mq-container-volumes"
+      ],
+      "id": "technical-mq-guided-storage",
+      "initial": {
+        "assessment": "matching_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 204,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 953,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 724,
+            "reported_output_tokens_including_thinking": 69
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1389,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "mq-container-volumes",
+            "equal": true,
+            "source": "https://github.com/ibm-messaging/mq-container/blob/062334142d0784ea27fca92175167884264e732b/docs/usage.md",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 5,
+            "id": "mq-container-volumes",
+            "section": [
+              "IBM MQ container persistence and read-only root",
+              "Persistent queue manager storage"
+            ],
+            "start_line": 5
+          }
+        ]
+      },
+      "scenario": "technical",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [
+        "mq-container-startup-troubleshooting"
+      ],
+      "id": "technical-mq-guided-log",
+      "initial": {
+        "assessment": "matching_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 213,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 984,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 734,
+            "reported_output_tokens_including_thinking": 73
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1416,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "mq-container-startup-troubleshooting",
+            "equal": true,
+            "source": "https://github.com/ibm-messaging/mq-container/blob/062334142d0784ea27fca92175167884264e732b/docs/troubleshooting.md",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 5,
+            "id": "mq-container-startup-troubleshooting",
+            "section": [
+              "Troubleshoot IBM MQ container startup",
+              "AMQ7017"
+            ],
+            "start_line": 5
+          }
+        ]
+      },
+      "scenario": "technical",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [
+        "mq-container-startup-troubleshooting",
+        "mq-container-volumes"
+      ],
+      "id": "technical-mq-storage-errors",
+      "initial": {
+        "assessment": "matching_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 206,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 1101,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 723,
+            "reported_output_tokens_including_thinking": 143
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1530,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "mq-container-startup-troubleshooting",
+            "equal": true,
+            "source": "https://github.com/ibm-messaging/mq-container/blob/062334142d0784ea27fca92175167884264e732b/docs/troubleshooting.md",
+            "unauthenticated_status": 401
+          },
+          {
+            "document_id": "mq-container-volumes",
+            "equal": true,
+            "source": "https://github.com/ibm-messaging/mq-container/blob/062334142d0784ea27fca92175167884264e732b/docs/usage.md",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 5,
+            "id": "mq-container-startup-troubleshooting",
+            "section": [
+              "Troubleshoot IBM MQ container startup",
+              "AMQ7017"
+            ],
+            "start_line": 5
+          },
+          {
+            "end_line": 5,
+            "id": "mq-container-volumes",
+            "section": [
+              "IBM MQ container persistence and read-only root",
+              "Persistent queue manager storage"
+            ],
+            "start_line": 5
+          }
+        ]
+      },
+      "scenario": "technical",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [
+        "mq-container-volumes"
+      ],
+      "id": "technical-mq-read-only",
+      "initial": {
+        "assessment": "matching_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 201,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 1194,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 747,
+            "reported_output_tokens_including_thinking": 83
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1614,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "mq-container-volumes",
+            "equal": true,
+            "source": "https://github.com/ibm-messaging/mq-container/blob/062334142d0784ea27fca92175167884264e732b/docs/usage.md",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 9,
+            "id": "mq-container-volumes",
+            "section": [
+              "IBM MQ container persistence and read-only root",
+              "Read-only container root"
+            ],
+            "start_line": 9
+          }
+        ]
+      },
+      "scenario": "technical",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [
+        "mq-container-readiness-metrics"
+      ],
+      "id": "technical-mq-readiness",
+      "initial": {
+        "assessment": "matching_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 210,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 1007,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 712,
+            "reported_output_tokens_including_thinking": 83
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1444,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "mq-container-readiness-metrics",
+            "equal": true,
+            "source": "https://github.com/ibm-messaging/mq-container/blob/062334142d0784ea27fca92175167884264e732b/docs/internals.md",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 5,
+            "id": "mq-container-readiness-metrics",
+            "section": [
+              "IBM MQ container readiness and Prometheus metrics",
+              "Startup and readiness"
+            ],
+            "start_line": 5
+          }
+        ]
+      },
+      "scenario": "technical",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [
+        "mq-container-readiness-metrics"
+      ],
+      "id": "technical-mq-metrics",
+      "initial": {
+        "assessment": "matching_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 208,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 1011,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 700,
+            "reported_output_tokens_including_thinking": 88
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1440,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "mq-container-readiness-metrics",
+            "equal": true,
+            "source": "https://github.com/ibm-messaging/mq-container/blob/062334142d0784ea27fca92175167884264e732b/docs/internals.md",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 9,
+            "id": "mq-container-readiness-metrics",
+            "section": [
+              "IBM MQ container readiness and Prometheus metrics",
+              "Queue manager metrics"
+            ],
+            "start_line": 9
+          }
+        ]
+      },
+      "scenario": "technical",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [
+        "mq-container-base-image"
+      ],
+      "id": "technical-mq-variant",
+      "initial": {
+        "assessment": "matching_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 214,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 884,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 713,
+            "reported_output_tokens_including_thinking": 80
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1323,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "mq-container-base-image",
+            "equal": true,
+            "source": "https://github.com/ibm-messaging/mq-container/blob/062334142d0784ea27fca92175167884264e732b/docs/base-variants.md",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 3,
+            "id": "mq-container-base-image",
+            "section": [
+              "IBM MQ container base image variants"
+            ],
+            "start_line": 3
+          }
+        ]
+      },
+      "scenario": "technical",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [
+        "mq-container-interim-fix"
+      ],
+      "id": "technical-mq-patch",
+      "initial": {
+        "assessment": "matching_answer",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 203,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 848,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 743,
+            "reported_output_tokens_including_thinking": 83
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1253,
+        "reason": null,
+        "reopened_citations": [
+          {
+            "document_id": "mq-container-interim-fix",
+            "equal": true,
+            "source": "https://github.com/ibm-messaging/mq-container/blob/062334142d0784ea27fca92175167884264e732b/docs/ifix.md",
+            "unauthenticated_status": 401
+          }
+        ],
+        "response": "answered",
+        "returned_passages": [
+          {
+            "end_line": 3,
+            "id": "mq-container-interim-fix",
+            "section": [
+              "Apply an IBM MQ interim fix at image build time"
+            ],
+            "start_line": 3
+          }
+        ]
+      },
+      "scenario": "technical",
+      "targeted_retests": []
+    },
+    {
+      "expected_sources": [],
+      "id": "technical-mq-no-volume",
+      "initial": {
+        "assessment": "correct_abstention",
+        "attempts": [
+          {
+            "method": "embedContent",
+            "outcome": "ok",
+            "provider_latency_ms": 201,
+            "provider_model_version": null,
+            "reported_input_tokens": null,
+            "reported_output_tokens_including_thinking": null
+          },
+          {
+            "method": "generateContent",
+            "outcome": "ok",
+            "provider_latency_ms": 1021,
+            "provider_model_version": "gemini-3.1-flash-lite",
+            "reported_input_tokens": 724,
+            "reported_output_tokens_including_thinking": 69
+          }
+        ],
+        "channel": "loopback-http",
+        "exact_extractive_claims": true,
+        "http_status": 200,
+        "question_latency_ms": 1453,
+        "reason": "unverified_grounding",
+        "reopened_citations": [],
+        "response": "abstained",
+        "returned_passages": []
+      },
+      "scenario": "technical",
+      "targeted_retests": []
+    }
+  ],
+  "control_provider_attempts": 0,
+  "controls": [
+    [
+      "unauthenticated",
+      401,
+      401
+    ],
+    [
+      "missing-consent",
+      403,
+      403
+    ],
+    [
+      "out-of-scope",
+      403,
+      403
+    ],
+    [
+      "synthetic-safety",
+      403,
+      403
+    ],
+    [
+      "bearer-api-bypass",
+      403,
+      403
+    ],
+    [
+      "role-selection-unavailable",
+      404,
+      404
+    ]
+  ],
+  "current_accounting": {
+    "accounted_nano_usd": 2206575300,
+    "arithmetic_headroom_nano_usd": 7793424700,
+    "attempts": 638,
+    "engineering_attempts_remaining": 18,
+    "indexing_attempts_remaining": 26,
+    "owner_attempts_remaining": 64,
+    "unresolved_nano_usd": 1774705300
+  },
+  "grant": {
+    "candidate_sha": "19378e0295bae5e63a490f345ee623730fe1b5ac",
+    "corpus_sha256": "bc0baade7c293c6f36799632c13d09c54c3a95acf5531a16c4edf7cc4b9f3883",
+    "cumulative_accounting_cap_nano_usd": 10000000000,
+    "engineering_attempt_limit": 70,
+    "expiry_pacific": "2026-12-15T02:18:41-08:00",
+    "indexing_attempt_limit": 495,
+    "ordered_chunk_sha256": "d1e1b7b8b7c24a0518a14dc5c5d380db7ee1b629a8081867da57a56e7f2046bf",
+    "owner_attempt_limit": 64,
+    "owner_floor_nano_usd": 2000000000,
+    "packet_sha256": "b7b4dca9ba6a07eda131e61de39bafa904c97ca3b2ee38cbcfd99b7a5c51b5c2",
+    "reference": "EAEP-2026-12-12-EKA4-SCALE-R1",
+    "source": "Owner authorization and Paid Tier 1 funding confirmation in Codex Remote on December 12, 2026.",
+    "start_pacific": "2026-12-12T02:18:41-08:00"
+  },
+  "index": {
+    "compatible_vectors_reused": 6,
+    "documents": 260,
+    "new_provider_embeddings": 469,
+    "passages": 475,
+    "published_private_db_sha256": "eab31471ffd510b107a06ec8752d241587c46b2f2493e5376d5586cd2e2b9541"
+  },
+  "latest_local_round_trip_ms": {
+    "maximum": 1614,
+    "median": 1448.5,
+    "p95": 1599
+  },
+  "models": {
+    "dimensions": 768,
+    "embedding": "gemini-embedding-001",
+    "embedding_provider": "Gemini Developer API",
+    "generation": "gemini-3.1-flash-lite",
+    "generation_provider": "Gemini Developer API",
+    "mode": "hosted",
+    "store": "SQLite"
+  },
+  "offline_exclusions": [
+    "Open Liberty documents",
+    "unreviewed source archives",
+    "restricted fictional authorization fixtures"
+  ],
+  "prior_accounting": {
+    "accounted_nano_usd": 1996000000,
+    "attempts": 117,
+    "unresolved_nano_usd": 1584160000
+  },
+  "provider_activity": [
+    {
+      "accounted_nano_usd": 3612600,
+      "attempts": 26,
+      "method": "embedContent",
+      "model": "gemini-embedding-001",
+      "outcome": "ok",
+      "phase": "engineering",
+      "provider_reported_input_tokens": null,
+      "provider_reported_output_tokens_including_thinking": null,
+      "unresolved_nano_usd": 3612600
+    },
+    {
+      "accounted_nano_usd": 20030000,
+      "attempts": 26,
+      "method": "generateContent",
+      "model": "gemini-3.1-flash-lite",
+      "outcome": "ok",
+      "phase": "engineering",
+      "provider_reported_input_tokens": 26542,
+      "provider_reported_output_tokens_including_thinking": 2253,
+      "unresolved_nano_usd": 0
+    },
+    {
+      "accounted_nano_usd": 186932700,
+      "attempts": 469,
+      "method": "embedContent",
+      "model": "gemini-embedding-001",
+      "outcome": "ok",
+      "phase": "indexing",
+      "provider_reported_input_tokens": null,
+      "provider_reported_output_tokens_including_thinking": null,
+      "unresolved_nano_usd": 186932700
+    }
+  ],
+  "review_status": "Engineering verified. Independent Cloud Chat and owner acceptance pending.",
+  "version": 1
+}

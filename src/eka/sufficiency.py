@@ -58,8 +58,18 @@ _RELATIONS = {
 _SPLIT = re.compile(
     r"(?:\band\s+(?=(?:how|when|who|where|why|what|does|will|escape|verify|search|identify|configure|enable|disable|restore|reset|remove|delete)\b)|\binstead of\b|\bversus\b|\bvs\.?\s+|(?<=\?)\s+)"
 )
+_COMPARISON = re.compile(r"\b(?:instead of|versus|vs\.?)\b")
 _OPERATIONAL_ID = re.compile(r"[a-z][a-z0-9_]+(?:[-_][a-z0-9]+)*[-_]\d[a-z0-9]*\Z")
 _NAMED_PHRASE = re.compile(r"\b[A-Z][A-Za-z0-9]+(?:[ \t]+[A-Z][A-Za-z0-9]+){1,3}\b")
+_SMALL_NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+_TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+_NUMBER_WORDS = dict(zip(_SMALL_NUMBERS, range(20), strict=True)) | dict(
+    zip(_TENS, range(20, 100, 10), strict=True)
+)
+_DURATION = re.compile(
+    rf"\b(\d+(?:\.\d+)?|(?:{'|'.join(_TENS)})(?:[- ](?:{'|'.join(_SMALL_NUMBERS[1:10])}))?"
+    rf"|{'|'.join(_SMALL_NUMBERS)})[- ]+(second|minute|hour|day|week|month|year)s?\b"
+)
 
 
 def normalized(value):
@@ -71,6 +81,17 @@ def normalized(value):
 
 def terms(value):
     return frozenset(re.findall(r"[a-z][a-z0-9_-]+|\d+(?:\.\d+)+", normalized(value))) - _STOP
+
+
+def _durations(value):
+    return tuple(
+        f"{amount if amount[0].isdigit() else sum(_NUMBER_WORDS[word] for word in amount.replace('-', ' ').split())} {unit}"
+        for amount, unit in _DURATION.findall(value)
+    )
+
+
+def compares_alternatives(question):
+    return _COMPARISON.search(normalized(question)) is not None
 
 
 @dataclass(frozen=True)
@@ -85,7 +106,7 @@ class Requirement:
 
 def requirements(question, *, exact_identifiers=False):
     normalized_question = normalized(question)
-    comparison = re.search(r"\b(?:instead of|versus|vs\.?)\b", normalized_question)
+    comparison = _COMPARISON.search(normalized_question)
     clauses = [clause.strip(" ,?") for clause in _SPLIT.split(normalized_question)]
     products = terms(clauses[0]) & _PRODUCTS
     named = (
@@ -125,8 +146,12 @@ def requirements(question, *, exact_identifiers=False):
             relation = result[0].relation
         conditions = re.search(r"\b(?:without|except|unless|while) (.+)$", clause)
         qualifier = terms(conditions[1]) if conditions else frozenset()
-        quantity = tuple(
-            re.findall(r"\b\d+(?:\.\d+)?\s+(?:hours?|days?|minutes?|seconds?|years?)\b", clause)
+        quantity = (
+            _durations(clause)
+            if exact_identifiers
+            else tuple(
+                re.findall(r"\b\d+(?:\.\d+)?\s+(?:hours?|days?|minutes?|seconds?|years?)\b", clause)
+            )
         )
         result.append(
             Requirement(
@@ -159,7 +184,10 @@ def supports(requirement, passage, label, *, exact_identifiers=False):
         return 0
     if not requirement.entities <= searchable:
         return 0
-    if any(quantity not in normalized(passage) for quantity in requirement.quantity):
+    passage_quantities = (
+        _durations(normalized(passage)) if exact_identifiers else normalized(passage)
+    )
+    if any(quantity not in passage_quantities for quantity in requirement.quantity):
         return 0
     if requirement.qualifier and not (
         requirement.qualifier <= terms(passage)
