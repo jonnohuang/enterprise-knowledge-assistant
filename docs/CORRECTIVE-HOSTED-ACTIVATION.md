@@ -1,9 +1,11 @@
 # Corrective private Gemini activation proposal
 
-The bounded Wix R1 engineering run is closed. Its results, remaining defects,
-ledger closeout and protected owner window are recorded in the
-[live engineering handoff](CORRECTIVE-WIX-LIVE-R1.md). The proposal below records
-the pre-activation assumptions. GitLab remains offline.
+The combined live engineering assignment is closed and owner acceptance is
+pending. Its GitLab activation, Wix corrections, review results and protected
+owner capacity are in the [combined handoff](CORRECTIVE-COMBINED-LIVE-R1.md).
+The [Wix R1 handoff](CORRECTIVE-WIX-LIVE-R1.md) retains the prior live results and
+ledger checkpoint. The proposal below records the original pre-activation
+assumptions and links the applicable tariffs and safety settings.
 
 The hosted integration is implemented and verified with recording transports. The published candidate ships with an unset corrective allowance. Executing a real request requires a separately published, phase-specific grant and its matching ledger authorization. Cloud Chat accepted `ca1b72268a48e7356c53d93055298378fb4de9ae` as the offline engineering checkpoint. Live engineering and owner acceptance are pending.
 

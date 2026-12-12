@@ -1573,3 +1573,23 @@ The first Readiness run on the published handoff exposed a Windows Chrome
 startup file lock in the standalone replay test. The browser harness now
 waits through that transient lock within its existing deadline. The verified
 Wix executable, captured live results and container inputs are unchanged.
+
+## EKA 4 combined hosted engineering
+
+`EAEP-2026-12-12-EKA4-COMBINED-R1` activated the exact GitLab snapshot on
+the existing private Paid Tier 1 project. All 3,677 GitLab vectors verified
+and the 470 Wix vectors remain available. GitLab engineering used 18
+questions and 30 provider attempts. A correction passed live retests for
+Workday PTO and missing receipts. Laptop filing evidence passed local
+replay after the final live retest, and general IT support still needs a
+verified answer. The Wix shipping, booking and compound product changes
+passed local replay with no new Wix dispatch.
+
+The engineering and indexing bindings are closed. The ledger retains
+all earlier attempts and holds, with $2.816544085 accounted, including
+$2.356101760 unresolved. The two owner profiles each retain 12 questions and
+24 provider attempts, with $2.74 protected. The owner phase is unopened.
+Submit the combined engineering evidence for independent review before
+owner acceptance. [Handoff](docs/CORRECTIVE-COMBINED-LIVE-R1.md) ·
+[GitLab evidence](evaluation/corrective/gitlab-live-engineering-r1.json) ·
+[Wix evidence](evaluation/corrective/wix-live-engineering-r1.json)

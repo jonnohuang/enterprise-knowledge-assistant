@@ -2,6 +2,8 @@
 
 **Review requested from EKA Cloud Chat.** Engineering is closed. The owner phase remains unopened. Review the successful workflows and the two unresolved failures in the corrected build before deciding whether to proceed with owner testing. [Per-question evidence](../evaluation/corrective/wix-live-engineering-r1.json)
 
+The subsequent [combined handoff](CORRECTIVE-COMBINED-LIVE-R1.md) records the local Wix corrections and the single combined owner session required for GitLab and Wix. The operating instructions below describe the historical Wix-only checkpoint.
+
 ## Scope and preflight
 
 The owner approved `EAEP-2026-12-12-EKA4-CORRECTIVE-R1` for Wix only against [candidate 2847e00](https://github.com/jonnohuang/enterprise-knowledge-assistant/commit/2847e000b60ae96ab36cb48a814377a6ea56320b) and [executable 3b9fce1](https://github.com/jonnohuang/enterprise-knowledge-assistant/commit/3b9fce1cf2020af5fe5ea780c3b4f0fff9292d61). The phase bindings use the same cap, owner floor, credential, quota snapshot and Wix manifest. The engineering correction was rebound to [8a8b2d5](https://github.com/jonnohuang/enterprise-knowledge-assistant/commit/8a8b2d5e3b949d69c60b67053ecc61bc3e3a5288) with six remaining questions and twelve provider attempts. The phase change preserved the original window.

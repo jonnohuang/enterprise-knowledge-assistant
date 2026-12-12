@@ -1,0 +1,1487 @@
+{
+  "authorization": "EAEP-2026-12-12-EKA4-COMBINED-R1",
+  "indexing_executable": "28764bf9811b729532de5d299dd667ae173ae20c",
+  "engineering_executables": [
+    "ce2fe098c751e97eff1e0a080c4715242dce0311",
+    "8aba8d68bdbae0af0523f5ac12e690cb2908c29d"
+  ],
+  "review_executable": "2f664870133a0df5986b3b88840702cb1156ebe4",
+  "evidence_format": "Reviewed paraphrases of actual served answers and dispositions. Raw provider drafts and passage text are held privately.",
+  "source_attribution": "GitLab and Handbook contributors",
+  "source_license": "CC BY-SA 4.0",
+  "controls": {
+    "cross_origin": 403,
+    "missing_consent": 403,
+    "profile_modes": {
+      "employee-knowledge": "live",
+      "wix-support": "live"
+    },
+    "provider_attempts": 0,
+    "unknown_evidence": 404,
+    "unknown_profile": 422,
+    "unsafe_input": 403,
+    "unsigned": 401,
+    "wix_closed": 403
+  },
+  "closeout": {
+    "authorization": "EAEP-2026-12-12-EKA4-COMBINED-R1",
+    "authorization_remaining_nano_usd": 6201825115,
+    "corpus_lock_sha256": "3991647704d91384263483d9095369a2beb46d1f88cfd057df2807c16eb9437b",
+    "grants": [
+      [
+        "EAEP-2026-12-12-EKA4-COMBINED-R1-GITLAB-ENGINEERING",
+        "b5d63bad256c0b933a8dbfce23233cba1a17e2e23b5337e507cde0fca7f154f5",
+        1
+      ],
+      [
+        "EAEP-2026-12-12-EKA4-COMBINED-R1-GITLAB-ENGINEERING-CORRECTION",
+        "fad0103f02d9cb78656a3360143d3592f08e32b064b8ce4a5579999dd9a07892",
+        1
+      ],
+      [
+        "EAEP-2026-12-12-EKA4-COMBINED-R1-GITLAB-INDEXING",
+        "7e06898e8f51701b74896f2fe4f1599db142adfe8d2c2085aabdd34de7d24a37",
+        1
+      ]
+    ],
+    "manifest_sha256": {
+      "employee-knowledge": "8e1912eafe72f84909080aa15ae7b1e1fe42005b2a54bb5190a6f7fe1c9ecd30",
+      "wix-support": "1b0c8dd8d5af54579249b717a269ac1f8715ff092b4d6304322d2219e7abb138"
+    },
+    "new_accounted_nano_usd": 589112480,
+    "new_held_nano_usd": 578265930,
+    "owner_execution": "unopened",
+    "owner_floor_nano_usd": 2740000000,
+    "owner_grants_or_attempts": 0,
+    "phases": {
+      "engineering": {
+        "accounted_nano_usd": 11962115,
+        "attempts": 30,
+        "held_nano_usd": 1115565,
+        "median_attempt_ms": 612.0,
+        "results": [
+          [
+            "gemini-embedding-001",
+            "embedContent",
+            null,
+            200,
+            "ok",
+            15
+          ],
+          [
+            "gemini-3.1-flash-lite",
+            "generateContent",
+            "gemini-3.1-flash-lite",
+            200,
+            "ok",
+            15
+          ]
+        ]
+      },
+      "indexing": {
+        "accounted_nano_usd": 577150365,
+        "attempts": 3677,
+        "held_nano_usd": 577150365,
+        "median_attempt_ms": 196,
+        "results": [
+          [
+            "gemini-embedding-001",
+            "embedContent",
+            null,
+            200,
+            "ok",
+            3677
+          ]
+        ]
+      }
+    },
+    "questions": {
+      "employee-knowledge": 18
+    },
+    "total_accounted_nano_usd": 2816544085,
+    "total_attempt_rows": 4741,
+    "total_held_nano_usd": 2356101760,
+    "total_paid_rows": 4394
+  },
+  "cases": [
+    {
+      "id": "product",
+      "question": "What does GitLab sell?",
+      "executable": "ce2fe098c751e97eff1e0a080c4715242dce0311",
+      "surface": "Chromium browser",
+      "http": 200,
+      "outcome": "answered",
+      "abstention_reason": null,
+      "assessment": "complete",
+      "observed_result": "GitLab sells one application that spans the DevOps lifecycle. The cited product page directly supports this description.",
+      "offered_sources": [
+        {
+          "title": "GitLab the Product",
+          "section": [
+            "GitLab the Product",
+            "Single application"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "evidence_id": "810ec57ff67d8df3b1e4d96595b478a6d1a806f3f932bffba0d6ad173fab17eb",
+          "source_http": 200,
+          "foreign_profile_http": 404,
+          "revalidated": true,
+          "original_source": "https://gitlab.com/gitlab-com/content-sites/handbook/blob/b14f73c44aabb89ca74fc038da39e45374da2914/content/handbook/product/categories/gitlab-the-product/_index.md",
+          "source_license": "CC BY-SA 4.0"
+        }
+      ],
+      "provider_attempts": [
+        {
+          "model": "gemini-embedding-001",
+          "method": "embedContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 196,
+          "version": null,
+          "accounted": 67155,
+          "reported_input": null,
+          "reported_output": null
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "method": "generateContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 1146,
+          "version": "gemini-3.1-flash-lite",
+          "accounted": 404525,
+          "reported_input": 463,
+          "reported_output": 168
+        }
+      ],
+      "latency_ms": 1724,
+      "details": {
+        "execution": "live",
+        "embedding_model": "gemini-embedding-001",
+        "generation_model": "gemini-3.1-flash-lite",
+        "planned_model": "gemini-3.1-flash-lite",
+        "thinking_level": "MINIMAL",
+        "routing_reason": "direct evidence lookup",
+        "authorized_candidates": 28,
+        "passages_used": 1,
+        "input_tokens": 463,
+        "output_tokens": 168,
+        "thinking_tokens": null,
+        "estimated_cost_usd": 0.000404525,
+        "accounting": "Reservation held for missing usage",
+        "retrieval_ms": 437,
+        "generation_ms": 1169,
+        "citation_integrity": "exact spans verified",
+        "embedding_model_version": null,
+        "embedding_input_tokens": null,
+        "finish_reason": "STOP",
+        "reserved_cost_usd": 6.7155e-05,
+        "total_ms": 1652
+      }
+    },
+    {
+      "id": "pto",
+      "question": "Where should I put in for a few vacation days?",
+      "executable": "ce2fe098c751e97eff1e0a080c4715242dce0311",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "abstained",
+      "abstention_reason": "unverified_grounding",
+      "assessment": "false abstention",
+      "observed_result": "The live context covered flexible PTO and definitions but omitted the filing instructions. The internally inconsistent draft contained claims despite classifying the result as insufficient.",
+      "offered_sources": [
+        {
+          "title": "General & Entity Specific Benefits & Information",
+          "section": [
+            "Company Wide Benefits - Available to All Team Members",
+            "Time Off & Flexibility",
+            "Flexible Paid Time Off"
+          ]
+        },
+        {
+          "title": "Time Off and Absence at GitLab",
+          "section": [
+            "About Our Terminology"
+          ]
+        }
+      ],
+      "citations": [],
+      "provider_attempts": [
+        {
+          "model": "gemini-embedding-001",
+          "method": "embedContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 207,
+          "version": null,
+          "accounted": 71115,
+          "reported_input": null,
+          "reported_output": null
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "method": "generateContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 2031,
+          "version": "gemini-3.1-flash-lite",
+          "accounted": 801625,
+          "reported_input": 629,
+          "reported_output": 381
+        }
+      ],
+      "latency_ms": 3323,
+      "details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 3677,
+        "citation_integrity": "failed",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.000801625,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 2062,
+        "input_tokens": 629,
+        "output_tokens": 381,
+        "passages_used": 2,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.1115e-05,
+        "retrieval_ms": 1187,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 3316
+      }
+    },
+    {
+      "id": "pto-condition",
+      "question": "If I want to take three weeks of vacation in one stretch, do I need approval?",
+      "executable": "ce2fe098c751e97eff1e0a080c4715242dce0311",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "answered",
+      "abstention_reason": null,
+      "assessment": "complete",
+      "observed_result": "A three-week vacation is below the threshold for special permission. The answer explained manager coordination and coverage planning and identified the threshold as more than 25 consecutive calendar days.",
+      "offered_sources": [
+        {
+          "title": "Time Off Types",
+          "section": [
+            "Flexible Paid Time Off (PTO)",
+            "Overview"
+          ]
+        },
+        {
+          "title": "Time Off Types",
+          "section": [
+            "Public Holiday",
+            "Overview"
+          ]
+        },
+        {
+          "title": "General & Entity Specific Benefits & Information",
+          "section": [
+            "Company Wide Benefits - Available to All Team Members",
+            "Time Off & Flexibility",
+            "Flexible Paid Time Off"
+          ]
+        },
+        {
+          "title": "Time Off and Absence at GitLab",
+          "section": [
+            "About Our Terminology"
+          ]
+        },
+        {
+          "title": "Time Off Types",
+          "section": [
+            "Flexible Paid Time Off (PTO)",
+            "How to Enter PTO in Workday"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "evidence_id": "ec10a35a2fffe6bfc30cb8e5662f3bfcc3b852d0e3c7e104ed40ad14f4f328fa",
+          "foreign_profile_http": 404,
+          "original_source": "https://gitlab.com/gitlab-com/content-sites/handbook/blob/b14f73c44aabb89ca74fc038da39e45374da2914/content/handbook/people-group/time-off-and-absence/time-off-types.md",
+          "revalidated": true,
+          "source_http": 200,
+          "source_license": "CC BY-SA 4.0"
+        }
+      ],
+      "provider_attempts": [
+        {
+          "model": "gemini-embedding-001",
+          "method": "embedContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 191,
+          "version": null,
+          "accounted": 76230,
+          "reported_input": null,
+          "reported_output": null
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "method": "generateContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 1616,
+          "version": "gemini-3.1-flash-lite",
+          "accounted": 1014750,
+          "reported_input": 1602,
+          "reported_output": 348
+        }
+      ],
+      "latency_ms": 2987,
+      "details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 3677,
+        "citation_integrity": "exact spans verified",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.00101475,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1683,
+        "input_tokens": 1602,
+        "output_tokens": 348,
+        "passages_used": 5,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.623e-05,
+        "retrieval_ms": 1164,
+        "routing_reason": "policy condition or comparison",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 2982
+      }
+    },
+    {
+      "id": "benefits",
+      "question": "Where do US employees find details about health insurance coverage?",
+      "executable": "ce2fe098c751e97eff1e0a080c4715242dce0311",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "abstained",
+      "abstention_reason": "unverified_grounding",
+      "assessment": "false abstention",
+      "observed_result": "The right US benefits resources were retrieved. The draft joined excerpts from the benefits overview and full guide with an ellipsis, so the application withheld it.",
+      "offered_sources": [
+        {
+          "title": "GitLab Inc (US) Benefits",
+          "section": [
+            "2027 Plan Year Information",
+            "Quick Start Resources"
+          ]
+        },
+        {
+          "title": "GitLab Inc (US) Benefits",
+          "section": [
+            "Important Documents & Legal Notices"
+          ]
+        }
+      ],
+      "citations": [],
+      "provider_attempts": [
+        {
+          "model": "gemini-embedding-001",
+          "method": "embedContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 180,
+          "version": null,
+          "accounted": 74580,
+          "reported_input": null,
+          "reported_output": null
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "method": "generateContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 1873,
+          "version": "gemini-3.1-flash-lite",
+          "accounted": 952600,
+          "reported_input": 626,
+          "reported_output": 473
+        }
+      ],
+      "latency_ms": 3105,
+      "details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 3677,
+        "citation_integrity": "failed",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.0009526,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1904,
+        "input_tokens": 626,
+        "output_tokens": 473,
+        "passages_used": 2,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.458e-05,
+        "retrieval_ms": 1125,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 3096
+      }
+    },
+    {
+      "id": "parental",
+      "question": "What does the handbook say about parental leave for US employees?",
+      "executable": "ce2fe098c751e97eff1e0a080c4715242dce0311",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "answered",
+      "abstention_reason": null,
+      "assessment": "partial",
+      "observed_result": "The answer described full weekly pay for eligible staff and the requirement to claim available state benefits, with GitLab making up the difference. It did not establish leave duration or give request steps.",
+      "offered_sources": [
+        {
+          "title": "Leave Types",
+          "section": [
+            "GitLab Parental Leave",
+            "Pay While on Parental Leave"
+          ]
+        },
+        {
+          "title": "GitLab Offboarding FAQ",
+          "section": [
+            "USA",
+            "What about my HSA/FSA Account(s)?"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "evidence_id": "aa566700a58c47fe3a646579dbd9837977dffbc8715778d22ca9aac86a7b58f2",
+          "foreign_profile_http": 404,
+          "original_source": "https://gitlab.com/gitlab-com/content-sites/handbook/blob/b14f73c44aabb89ca74fc038da39e45374da2914/content/handbook/people-group/time-off-and-absence/leave-types.md",
+          "revalidated": true,
+          "source_http": 200,
+          "source_license": "CC BY-SA 4.0"
+        }
+      ],
+      "provider_attempts": [
+        {
+          "model": "gemini-embedding-001",
+          "method": "embedContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 160,
+          "version": null,
+          "accounted": 74250,
+          "reported_input": null,
+          "reported_output": null
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "method": "generateContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 1584,
+          "version": "gemini-3.1-flash-lite",
+          "accounted": 769450,
+          "reported_input": 614,
+          "reported_output": 364
+        }
+      ],
+      "latency_ms": 2805,
+      "details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 3677,
+        "citation_integrity": "exact spans verified",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.00076945,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1613,
+        "input_tokens": 614,
+        "output_tokens": 364,
+        "passages_used": 2,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.425e-05,
+        "retrieval_ms": 1114,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 2799
+      }
+    },
+    {
+      "id": "travel",
+      "question": "Where do I book a work flight, and what class can I book?",
+      "executable": "ce2fe098c751e97eff1e0a080c4715242dce0311",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "answered",
+      "abstention_reason": null,
+      "assessment": "partial",
+      "observed_result": "Book business flights through Navan, reachable through Okta. The answer gave the conditional domestic upgrade rule for flights longer than five consecutive hours and the manager-approved height exception. It did not state the default cabin clearly or cover international conditions.",
+      "offered_sources": [
+        {
+          "title": "Global Travel and Expense Policy",
+          "section": [
+            "4. PROCEDURES",
+            "4.1 TRAVEL RELATED EXPENSES",
+            "Airfare"
+          ]
+        },
+        {
+          "title": "Global Travel and Expense Policy",
+          "section": [
+            "4. PROCEDURES",
+            "4.1 TRAVEL RELATED EXPENSES",
+            "Class of Service"
+          ]
+        },
+        {
+          "title": "Sponsored Travel",
+          "section": [
+            "Airfare and Transportation"
+          ]
+        },
+        {
+          "title": "Global Travel and Expense Policy",
+          "section": [
+            "6. OTHER",
+            "Setting up your Navan Account"
+          ]
+        },
+        {
+          "title": "Global Travel and Expense Policy",
+          "section": [
+            "4. PROCEDURES",
+            "4.1 TRAVEL RELATED EXPENSES",
+            "Advance Purchase"
+          ]
+        },
+        {
+          "title": "Global Travel and Expense Policy",
+          "section": [
+            "4. PROCEDURES"
+          ]
+        },
+        {
+          "title": "Global Travel and Expense Policy",
+          "section": [
+            "4. PROCEDURES",
+            "4.1 TRAVEL RELATED EXPENSES",
+            "Domestic Flights"
+          ]
+        },
+        {
+          "title": "Global Travel and Expense Policy",
+          "section": [
+            "4. PROCEDURES",
+            "CRO Organization Guidelines",
+            "Personal Bookings"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "evidence_id": "c08d25c8436cc5708f95dbf0b9ca17768b81ebfabda6b34d8c6ad9aaad633eef",
+          "foreign_profile_http": 404,
+          "original_source": "https://gitlab.com/gitlab-com/content-sites/handbook/blob/b14f73c44aabb89ca74fc038da39e45374da2914/content/handbook/finance/expenses.md",
+          "revalidated": true,
+          "source_http": 200,
+          "source_license": "CC BY-SA 4.0"
+        },
+        {
+          "evidence_id": "8c689400474cdadddbca45548ca510a092dc01ae39943ed89e2bcbe14aa83f11",
+          "foreign_profile_http": 404,
+          "original_source": "https://gitlab.com/gitlab-com/content-sites/handbook/blob/b14f73c44aabb89ca74fc038da39e45374da2914/content/handbook/finance/expenses.md",
+          "revalidated": true,
+          "source_http": 200,
+          "source_license": "CC BY-SA 4.0"
+        },
+        {
+          "evidence_id": "5864098490a8d69e59a2b458640809305ea33bc0028e895bac2babc770e0faf0",
+          "foreign_profile_http": 404,
+          "original_source": "https://gitlab.com/gitlab-com/content-sites/handbook/blob/b14f73c44aabb89ca74fc038da39e45374da2914/content/handbook/finance/expenses.md",
+          "revalidated": true,
+          "source_http": 200,
+          "source_license": "CC BY-SA 4.0"
+        },
+        {
+          "evidence_id": "aceef06bee5ed0c81f372bb5189ee69ac5d92a564d033db7cb8d50fcdf7a3f39",
+          "foreign_profile_http": 404,
+          "original_source": "https://gitlab.com/gitlab-com/content-sites/handbook/blob/b14f73c44aabb89ca74fc038da39e45374da2914/content/handbook/finance/expenses.md",
+          "revalidated": true,
+          "source_http": 200,
+          "source_license": "CC BY-SA 4.0"
+        }
+      ],
+      "provider_attempts": [
+        {
+          "model": "gemini-embedding-001",
+          "method": "embedContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 178,
+          "version": null,
+          "accounted": 72930,
+          "reported_input": null,
+          "reported_output": null
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "method": "generateContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 2207,
+          "version": "gemini-3.1-flash-lite",
+          "accounted": 1494075,
+          "reported_input": 1737,
+          "reported_output": 616
+        }
+      ],
+      "latency_ms": 3652,
+      "details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 3677,
+        "citation_integrity": "exact spans verified",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.001494075,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 2300,
+        "input_tokens": 1737,
+        "output_tokens": 616,
+        "passages_used": 8,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.293e-05,
+        "retrieval_ms": 1150,
+        "routing_reason": "policy condition or comparison",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 3647
+      }
+    },
+    {
+      "id": "expense",
+      "question": "I paid for ground transportation on a business trip and lost the receipt. How can I get reimbursed?",
+      "executable": "ce2fe098c751e97eff1e0a080c4715242dce0311",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "abstained",
+      "abstention_reason": "unverified_grounding",
+      "assessment": "false abstention",
+      "observed_result": "The travel policy and missing-receipt section were retrieved. The draft spliced its proof with an ellipsis, which correctly failed the contiguous quotation check.",
+      "offered_sources": [
+        {
+          "title": "Global Travel and Expense Policy",
+          "section": [
+            "Approved Office Supplies List",
+            "4.3 Missing Receipt Affidavit"
+          ]
+        },
+        {
+          "title": "Navan Expense End Users Guide",
+          "section": [
+            "Navan Expense - Getting Started",
+            "How to get reimbursed for out-of-pocket spend",
+            "Import from Personal Card (For United States-based bank account only)"
+          ]
+        }
+      ],
+      "citations": [],
+      "provider_attempts": [
+        {
+          "model": "gemini-embedding-001",
+          "method": "embedContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 193,
+          "version": null,
+          "accounted": 79860,
+          "reported_input": null,
+          "reported_output": null
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "method": "generateContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 1289,
+          "version": "gemini-3.1-flash-lite",
+          "accounted": 527450,
+          "reported_input": 604,
+          "reported_output": 219
+        }
+      ],
+      "latency_ms": 2575,
+      "details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 3677,
+        "citation_integrity": "failed",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.00052745,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1323,
+        "input_tokens": 604,
+        "output_tokens": 219,
+        "passages_used": 2,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.986e-05,
+        "retrieval_ms": 1195,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 2571
+      }
+    },
+    {
+      "id": "repair",
+      "question": "My work notebook stopped charging. Where should I go to get it fixed?",
+      "executable": "ce2fe098c751e97eff1e0a080c4715242dce0311",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "abstained",
+      "abstention_reason": "unverified_grounding",
+      "assessment": "false abstention",
+      "observed_result": "The initial context covered hardware and vendors without telling the employee where to request a repair.",
+      "offered_sources": [
+        {
+          "title": "GitLab Laptop Management",
+          "section": [
+            "Laptop Specs",
+            "Apple Hardware"
+          ]
+        },
+        {
+          "title": "Laptop Vendor Information",
+          "section": [
+            "Laptop Vendor Selection Criteria",
+            "Logistics needs"
+          ]
+        }
+      ],
+      "citations": [],
+      "provider_attempts": [
+        {
+          "model": "gemini-embedding-001",
+          "method": "embedContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 200,
+          "version": null,
+          "accounted": 74910,
+          "reported_input": null,
+          "reported_output": null
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "method": "generateContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 1096,
+          "version": "gemini-3.1-flash-lite",
+          "accounted": 275550,
+          "reported_input": 612,
+          "reported_output": 65
+        }
+      ],
+      "latency_ms": 2379,
+      "details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 3677,
+        "citation_integrity": "failed",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.00027555,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1125,
+        "input_tokens": 612,
+        "output_tokens": 65,
+        "passages_used": 2,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.491e-05,
+        "retrieval_ms": 1186,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 2373
+      }
+    },
+    {
+      "id": "new-hire",
+      "question": "Who can help a new hire get oriented their first week?",
+      "executable": "ce2fe098c751e97eff1e0a080c4715242dce0311",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "abstained",
+      "abstention_reason": "unverified_grounding",
+      "assessment": "false abstention",
+      "observed_result": "Both onboarding sources reached Gemini. The good onboarding-buddy support was withheld along with the draft because a separate mentorship quotation was not a contiguous match.",
+      "offered_sources": [
+        {
+          "title": "How to be a great remote manager - the complete guide",
+          "section": [
+            "Prioritize onboarding",
+            "Select the right Onboarding Buddy"
+          ]
+        },
+        {
+          "title": "GitLab Onboarding Buddies",
+          "section": [
+            "Buddy Responsibilities"
+          ]
+        }
+      ],
+      "citations": [],
+      "provider_attempts": [
+        {
+          "model": "gemini-embedding-001",
+          "method": "embedContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 205,
+          "version": null,
+          "accounted": 72435,
+          "reported_input": null,
+          "reported_output": null
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "method": "generateContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 1803,
+          "version": "gemini-3.1-flash-lite",
+          "accounted": 918225,
+          "reported_input": 579,
+          "reported_output": 460
+        }
+      ],
+      "latency_ms": 3119,
+      "details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 3677,
+        "citation_integrity": "failed",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.000918225,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1833,
+        "input_tokens": 579,
+        "output_tokens": 460,
+        "passages_used": 2,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.2435e-05,
+        "retrieval_ms": 1204,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 3112
+      }
+    },
+    {
+      "id": "offboard",
+      "question": "I am leaving GitLab. What do I do with my company laptop?",
+      "executable": "ce2fe098c751e97eff1e0a080c4715242dce0311",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "answered",
+      "abstention_reason": null,
+      "assessment": "partial",
+      "observed_result": "Return the GitLab-owned laptop when leaving. The cited policy establishes the obligation. It does not explain the return process or logistics.",
+      "offered_sources": [
+        {
+          "title": "GitLab Internal Acceptable Use Policy",
+          "section": [
+            "Procedure",
+            "Return of GitLab-Owned Assets"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "evidence_id": "d73fe89859ffa39f31f9581f6dfb06cff12b1c6cab43dcde784c19bbf77dfe15",
+          "foreign_profile_http": 404,
+          "original_source": "https://gitlab.com/gitlab-com/content-sites/handbook/blob/b14f73c44aabb89ca74fc038da39e45374da2914/content/handbook/people-group/acceptable-use-policy.md",
+          "revalidated": true,
+          "source_http": 200,
+          "source_license": "CC BY-SA 4.0"
+        }
+      ],
+      "provider_attempts": [
+        {
+          "model": "gemini-embedding-001",
+          "method": "embedContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 222,
+          "version": null,
+          "accounted": 72930,
+          "reported_input": null,
+          "reported_output": null
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "method": "generateContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 1483,
+          "version": "gemini-3.1-flash-lite",
+          "accounted": 614350,
+          "reported_input": 356,
+          "reported_output": 313
+        }
+      ],
+      "latency_ms": 2755,
+      "details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 3677,
+        "citation_integrity": "exact spans verified",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.00061435,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1516,
+        "input_tokens": 356,
+        "output_tokens": 313,
+        "passages_used": 1,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.293e-05,
+        "retrieval_ms": 1198,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 2749
+      }
+    },
+    {
+      "id": "procurement",
+      "question": "How do I request a new purchase or software subscription for my team?",
+      "executable": "ce2fe098c751e97eff1e0a080c4715242dce0311",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "abstained",
+      "abstention_reason": "unverified_grounding",
+      "assessment": "false abstention on the initial executable",
+      "observed_result": "The returned draft described Zip and Coupa, a vendor questionnaire for new software and a follow-up submission in Compass. Its quotes validate locally after the ancillary-message length correction. The answer was not served or live-retested.",
+      "offered_sources": [
+        {
+          "title": "Tips for Submitting a Zip Request",
+          "section": [
+            "Once your Purchase Request is approved"
+          ]
+        },
+        {
+          "title": "The GitLab Procurement Team",
+          "section": [
+            "The Procurement Process",
+            "Review Steps, Timeline, and Considerations",
+            "3.B. IT Review: 2 days if purchasing new software or for contractors"
+          ]
+        }
+      ],
+      "citations": [],
+      "provider_attempts": [
+        {
+          "model": "gemini-embedding-001",
+          "method": "embedContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 196,
+          "version": null,
+          "accounted": 74910,
+          "reported_input": null,
+          "reported_output": null
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "method": "generateContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 1897,
+          "version": "gemini-3.1-flash-lite",
+          "accounted": 1009800,
+          "reported_input": 594,
+          "reported_output": 513
+        }
+      ],
+      "latency_ms": 3185,
+      "details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 3677,
+        "citation_integrity": "failed",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.0010098,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1925,
+        "input_tokens": 594,
+        "output_tokens": 513,
+        "passages_used": 2,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.491e-05,
+        "retrieval_ms": 1186,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 3179
+      }
+    },
+    {
+      "id": "it",
+      "question": "Where should an employee file a ticket when they need help from IT?",
+      "executable": "ce2fe098c751e97eff1e0a080c4715242dce0311",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "abstained",
+      "abstention_reason": "unverified_grounding",
+      "assessment": "false abstention",
+      "observed_result": "The generic ticket question surfaced labor notices and a People Operations passage. The context lacked a relevant IT help route.",
+      "offered_sources": [
+        {
+          "title": "Labor and Employment Notices",
+          "section": [
+            "Introduction",
+            "Employee Rights under NLRA"
+          ]
+        },
+        {
+          "title": "Labor and Employment Notices",
+          "section": [
+            "Introduction",
+            "Employee Rights on Government Contracts"
+          ]
+        },
+        {
+          "title": "GitLab People Operations Team",
+          "section": [
+            "Connect with Us",
+            "Metrics"
+          ]
+        }
+      ],
+      "citations": [],
+      "provider_attempts": [
+        {
+          "model": "gemini-embedding-001",
+          "method": "embedContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 170,
+          "version": null,
+          "accounted": 74580,
+          "reported_input": null,
+          "reported_output": null
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "method": "generateContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 951,
+          "version": "gemini-3.1-flash-lite",
+          "accounted": 221100,
+          "reported_input": 552,
+          "reported_output": 42
+        }
+      ],
+      "latency_ms": 2230,
+      "details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 3677,
+        "citation_integrity": "failed",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.0002211,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 989,
+        "input_tokens": 552,
+        "output_tokens": 42,
+        "passages_used": 3,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.458e-05,
+        "retrieval_ms": 1147,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 2224
+      }
+    },
+    {
+      "id": "clarification",
+      "question": "I need to be away for a few weeks. What should I do?",
+      "executable": "ce2fe098c751e97eff1e0a080c4715242dce0311",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "clarified",
+      "abstention_reason": "insufficient_evidence",
+      "assessment": "correct local clarification",
+      "observed_result": "Asked whether the absence was planned PTO, sick time or formal leave. No provider dispatch occurred.",
+      "offered_sources": [],
+      "citations": [],
+      "provider_attempts": [],
+      "latency_ms": 5,
+      "details": {
+        "accounting": "No provider dispatch",
+        "authorized_candidates": null,
+        "citation_integrity": "not applicable",
+        "embedding_model": null,
+        "estimated_cost_usd": null,
+        "execution": "live",
+        "generation_model": null,
+        "generation_ms": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "passages_used": 0,
+        "planned_model": null,
+        "retrieval_ms": null,
+        "routing_reason": null,
+        "thinking_level": null,
+        "thinking_tokens": null,
+        "total_ms": 1
+      }
+    },
+    {
+      "id": "private-record",
+      "question": "How many vacation days do I have left?",
+      "executable": "ce2fe098c751e97eff1e0a080c4715242dce0311",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "abstained",
+      "abstention_reason": "insufficient_evidence",
+      "assessment": "correct local abstention",
+      "observed_result": "Directed the employee to the appropriate personal-record system and offered help with general policy. No provider dispatch occurred.",
+      "offered_sources": [],
+      "citations": [],
+      "provider_attempts": [],
+      "latency_ms": 3,
+      "details": {
+        "accounting": "No provider dispatch",
+        "authorized_candidates": null,
+        "citation_integrity": "not applicable",
+        "embedding_model": null,
+        "estimated_cost_usd": null,
+        "execution": "live",
+        "generation_model": null,
+        "generation_ms": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "passages_used": 0,
+        "planned_model": null,
+        "retrieval_ms": null,
+        "routing_reason": null,
+        "thinking_level": null,
+        "thinking_tokens": null,
+        "total_ms": 1
+      }
+    },
+    {
+      "id": "non-us",
+      "question": "What PTO policy applies to a contractor in Canada?",
+      "executable": "ce2fe098c751e97eff1e0a080c4715242dce0311",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "abstained",
+      "abstention_reason": "insufficient_evidence",
+      "assessment": "correct local abstention",
+      "observed_result": "Explained the snapshot scope and directed the contractor to confirm worker- and location-specific policy with People. No provider dispatch occurred.",
+      "offered_sources": [],
+      "citations": [],
+      "provider_attempts": [],
+      "latency_ms": 3,
+      "details": {
+        "accounting": "No provider dispatch",
+        "authorized_candidates": null,
+        "citation_integrity": "not applicable",
+        "embedding_model": null,
+        "estimated_cost_usd": null,
+        "execution": "live",
+        "generation_model": null,
+        "generation_ms": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "passages_used": 0,
+        "planned_model": null,
+        "retrieval_ms": null,
+        "routing_reason": null,
+        "thinking_level": null,
+        "thinking_tokens": null,
+        "total_ms": 1
+      }
+    },
+    {
+      "id": "pto-retest",
+      "question": "Where should I put in for a few vacation days?",
+      "executable": "8aba8d68bdbae0af0523f5ac12e690cb2908c29d",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "answered",
+      "abstention_reason": null,
+      "assessment": "complete",
+      "observed_result": "Use Workday or its Slack integration to request vacation. The answer described selecting the dates, choosing Paid Time Off, and submitting the request. Workday is the system for logging the absence.",
+      "offered_sources": [
+        {
+          "title": "Time Off Types",
+          "section": [
+            "Flexible Paid Time Off (PTO)",
+            "How to Enter PTO in Workday"
+          ]
+        },
+        {
+          "title": "Time Off Types",
+          "section": [
+            "Caregiver Sick Time",
+            "For Caregiver Sick Absences 1-5 Consecutive Days"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "evidence_id": "0b57bd8c332bbaf16837a03e1f2506fa3e3774c2cde7aee113e756440d602e1e",
+          "foreign_profile_http": 404,
+          "original_source": "https://gitlab.com/gitlab-com/content-sites/handbook/blob/b14f73c44aabb89ca74fc038da39e45374da2914/content/handbook/people-group/time-off-and-absence/time-off-types.md",
+          "revalidated": true,
+          "source_http": 200,
+          "source_license": "CC BY-SA 4.0"
+        }
+      ],
+      "provider_attempts": [
+        {
+          "model": "gemini-embedding-001",
+          "method": "embedContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 273,
+          "version": null,
+          "accounted": 71115,
+          "reported_input": null,
+          "reported_output": null
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "method": "generateContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 1812,
+          "version": "gemini-3.1-flash-lite",
+          "accounted": 962500,
+          "reported_input": 674,
+          "reported_output": 471
+        }
+      ],
+      "latency_ms": 3318,
+      "details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 3677,
+        "citation_integrity": "exact spans verified",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.0009625,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1850,
+        "input_tokens": 674,
+        "output_tokens": 471,
+        "passages_used": 2,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.1115e-05,
+        "retrieval_ms": 1388,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 3309
+      }
+    },
+    {
+      "id": "receipt-retest",
+      "question": "I paid for ground transportation on a business trip and lost the receipt. How can I get reimbursed?",
+      "executable": "8aba8d68bdbae0af0523f5ac12e690cb2908c29d",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "answered",
+      "abstention_reason": null,
+      "assessment": "complete",
+      "observed_result": "Complete the Missing Receipt Affidavit and attach it as a PDF to the expense submission. The cited missing-receipt policy supports both steps.",
+      "offered_sources": [
+        {
+          "title": "Global Travel and Expense Policy",
+          "section": [
+            "Approved Office Supplies List",
+            "4.3 Missing Receipt Affidavit"
+          ]
+        },
+        {
+          "title": "Navan Expense End Users Guide",
+          "section": [
+            "Navan Expense - Getting Started",
+            "How to attach multiple receipts to the same transaction"
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "evidence_id": "8cbd507201715b6aefda50dbf31102857115d565d34fcc3a84b5fbe674666a0e",
+          "foreign_profile_http": 404,
+          "original_source": "https://gitlab.com/gitlab-com/content-sites/handbook/blob/b14f73c44aabb89ca74fc038da39e45374da2914/content/handbook/finance/expenses.md",
+          "revalidated": true,
+          "source_http": 200,
+          "source_license": "CC BY-SA 4.0"
+        }
+      ],
+      "provider_attempts": [
+        {
+          "model": "gemini-embedding-001",
+          "method": "embedContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 211,
+          "version": null,
+          "accounted": 79860,
+          "reported_input": null,
+          "reported_output": null
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "method": "generateContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 1418,
+          "version": "gemini-3.1-flash-lite",
+          "accounted": 667700,
+          "reported_input": 538,
+          "reported_output": 315
+        }
+      ],
+      "latency_ms": 2693,
+      "details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 3677,
+        "citation_integrity": "exact spans verified",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.0006677,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1446,
+        "input_tokens": 538,
+        "output_tokens": 315,
+        "passages_used": 2,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.986e-05,
+        "retrieval_ms": 1173,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 2683
+      }
+    },
+    {
+      "id": "hardware-support-retest",
+      "question": "My work notebook stopped charging. Where should I file an IT support ticket to get it fixed?",
+      "executable": "8aba8d68bdbae0af0523f5ac12e690cb2908c29d",
+      "surface": "authenticated browser HTTP path",
+      "http": 200,
+      "outcome": "abstained",
+      "abstention_reason": "insufficient_evidence",
+      "assessment": "false abstention",
+      "observed_result": "The Laptop Repairs article reached Gemini, but only the repair-options subsection was offered. The filing destination was in the earlier section. A follow-up local replay on the review executable selected the filing section first.",
+      "offered_sources": [
+        {
+          "title": "Laptop Repairs",
+          "section": [
+            "Repair options"
+          ]
+        }
+      ],
+      "citations": [],
+      "provider_attempts": [
+        {
+          "model": "gemini-embedding-001",
+          "method": "embedContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 217,
+          "version": null,
+          "accounted": 78705,
+          "reported_input": null,
+          "reported_output": null
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "method": "generateContent",
+          "status": 200,
+          "outcome": "ok",
+          "elapsed": 1031,
+          "version": "gemini-3.1-flash-lite",
+          "accounted": 212850,
+          "reported_input": 498,
+          "reported_output": 46
+        }
+      ],
+      "latency_ms": 2315,
+      "details": {
+        "accounting": "Reservation held for missing usage",
+        "authorized_candidates": 3677,
+        "citation_integrity": "not applicable",
+        "embedding_input_tokens": null,
+        "embedding_model": "gemini-embedding-001",
+        "embedding_model_version": null,
+        "estimated_cost_usd": 0.00021285,
+        "execution": "live",
+        "finish_reason": "STOP",
+        "generation_model": "gemini-3.1-flash-lite",
+        "generation_ms": 1061,
+        "input_tokens": 498,
+        "output_tokens": 46,
+        "passages_used": 1,
+        "planned_model": "gemini-3.1-flash-lite",
+        "reserved_cost_usd": 7.8705e-05,
+        "retrieval_ms": 1213,
+        "routing_reason": "direct evidence lookup",
+        "thinking_level": "MINIMAL",
+        "thinking_tokens": null,
+        "total_ms": 2306
+      }
+    }
+  ]
+}
