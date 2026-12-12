@@ -426,19 +426,20 @@ def test_exact_local_staging_and_recorded_missing_document_indexing(
     profile = local_profiles[WIX]
     output = tmp_path / "wix"
     packet = prepare_index(profile, profile.database.parent, output)
-    assert len(packet["missing"]) == 2 and packet["provider_approval"] is None
+    pending = len(packet["missing"])
+    assert pending == 6 and packet["provider_approval"] is None
     assert not calls
     assert runtime.index(profile, output / "index.db", output / "vectors.sqlite3") == 1
-    assert len(calls) == 2
+    assert len(calls) == pending
     assert runtime.index(profile, output / "index.db", output / "vectors.sqlite3") == 2
-    assert len(calls) == 2
+    assert len(calls) == pending
     rebuilt = prepare_index(
         profile, profile.database.parent, tmp_path / "wix-copy", previous=output / "index.db"
     )
-    assert rebuilt["index_recovered"] == 2 and not rebuilt["missing"]
+    assert rebuilt["index_recovered"] == pending and not rebuilt["missing"]
     with pytest.raises(CampaignFailure, match="Hosted campaign request failed"):
         runtime.index(local_profiles[EMPLOYEE], output / "index.db", output / "vectors.sqlite3")
-    assert len(calls) == 2
+    assert len(calls) == pending
 
 
 def test_shipped_candidate_cannot_load_provider_credentials(monkeypatch):

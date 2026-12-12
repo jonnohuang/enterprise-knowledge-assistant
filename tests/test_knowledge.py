@@ -47,7 +47,9 @@ def _profile(root, profile, texts):
         generation = store.publish(root, expected_generation=0)
         store.build_index(OfflineEmbedding(), expected_generation=generation)
         profile_digest = index_input_digest(store.index_document_inputs())
-        _, rows = store.search_snapshot("aster-operator", "procedure", OfflineEmbedding())
+        _, rows = store.search_snapshot(
+            "aster-operator", "procedure", OfflineEmbedding(), top_k=len(entries)
+        )
     sources = {
         row["document_id"]: {
             "version": row["version_id"],
@@ -86,7 +88,29 @@ def profiles(tmp_path):
             (
                 "merchant",
                 "Setup free shipping",
-                "# Merchant settings\n\nTo configure shipping in your store, use the dashboard and select a shipping region.",
+                "# Merchant settings\n\nTo configure shipping in your store, use the dashboard and select a shipping region. "
+                "Select Free Shipping\u00a0for orders over $50.\nDo not apply it to express delivery.",
+            ),
+            (
+                "wix-bookings-overview",
+                "Wix Bookings overview",
+                "# Online scheduling\n\nCustomers can book private sessions and appointments online using Wix Bookings.",
+            ),
+            (
+                "payment",
+                "Connect a payment provider to your Wix site",
+                "# Payment processing\n\nPick your payment provider through the site dashboard at any time.",
+            ),
+            (
+                "wix-product-families",
+                "Wix product families and features",
+                "# Product families\n\nWix Editor builds websites, Wix Studio serves design teams, "
+                "Wix Bookings schedules services, and Wix Payments processes payments.",
+            ),
+            (
+                "wix-stores-overview",
+                "Wix Stores overview",
+                "# Digital sales\n\nUse Wix Stores to sell digital products for download.",
             ),
         ],
     )
@@ -173,6 +197,95 @@ def test_shipping_intent_and_ambiguous_questions(browser):
     assert ambiguous["outcome"] == "clarified"
     assert "shopper" in ambiguous["message"]
     assert not ambiguous["evidence"]
+
+
+@pytest.mark.parametrize(
+    ("quote", "expected"),
+    [
+        (
+            "Select Free Shipping for orders over $50. Do not apply it to express delivery.",
+            "answered",
+        ),
+        (
+            "Select Free Shipping for orders over $40. Do not apply it to express delivery.",
+            "abstained",
+        ),
+        ("Select Free Shipping for orders over $50. Do apply it to express delivery.", "abstained"),
+        (
+            "Select Free Shipping for orders over $50. Do not apply it to standard delivery.",
+            "abstained",
+        ),
+    ],
+)
+def test_shipping_quotes_allow_whitespace_only(browser, quote, expected):
+    def record(item):
+        return {
+            "outcome": "answered",
+            "message": "",
+            "claims": [
+                {
+                    "text": "Configure free shipping over $50, excluding express orders.",
+                    "support": [{"evidence_id": item.evidence[0]["evidence_id"], "quote": quote}],
+                }
+            ],
+        }
+
+    status, answer = browser(record)(
+        "/demo/query", question="How do I configure free shipping in my store?", profile=WIX
+    )
+    assert status == 200 and answer["outcome"] == expected
+    if expected == "answered":
+        assert "Shipping\u00a0for" in answer["evidence"][0]["excerpt"]
+        assert "$50.\nDo not" in answer["evidence"][0]["excerpt"]
+
+
+def test_booking_capability_offers_scheduling_evidence_before_payments(browser):
+    def record(item):
+        assert item.evidence[0]["title"] == "Wix Bookings overview"
+        return offline_draft(item)
+
+    status, answer = browser(record)(
+        "/demo/query",
+        question="Could people choose a time for a private session from my website?",
+        profile=WIX,
+    )
+    assert status == 200 and answer["outcome"] == "answered"
+    assert {evidence["document_id"] for evidence in answer["evidence"]} == {"wix-bookings-overview"}
+
+
+def test_product_overview_and_capability_get_separate_evidence(browser):
+    def record(item):
+        overview, stores, *_ = item.evidence
+        assert overview["title"] == "Wix product families and features"
+        assert stores["title"] == "Wix Stores overview"
+        assert (
+            "Address each material part"
+            in item.gemini_payload()["systemInstruction"]["parts"][0]["text"]
+        )
+        return {
+            "outcome": "answered",
+            "message": "",
+            "claims": [
+                {
+                    "text": passage["excerpt"],
+                    "support": [
+                        {"evidence_id": passage["evidence_id"], "quote": passage["excerpt"]}
+                    ],
+                }
+                for passage in (overview, stores)
+            ],
+        }
+
+    status, answer = browser(record)(
+        "/demo/query",
+        question="What services does Wix offer, and can I sell downloadable files?",
+        profile=WIX,
+    )
+    assert status == 200 and answer["outcome"] == "answered"
+    assert {evidence["document_id"] for evidence in answer["evidence"]} == {
+        "wix-product-families",
+        "wix-stores-overview",
+    }
 
 
 def test_recorded_synthesis_routes_once_and_keeps_exact_support(browser):
