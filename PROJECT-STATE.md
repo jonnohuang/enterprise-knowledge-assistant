@@ -1445,7 +1445,31 @@ $1.7747053 held. The engineering listener is stopped. All 64 owner
 attempts remain available in the original window, with $7.7934247
 arithmetic headroom and the protected $2 floor.
 
-The private grant, semantic index and cache are preserved for the single
-guided session after independent Cloud Chat review. Owner acceptance
-and cloud provisioning remain pending.
-[Live evidence, limits and owner instructions](docs/CUSTOMER-LIVE-SCALE.md)
+Cloud Chat independently accepted the scoped engineering run. The owner
+then rejected the product after guided live acceptance on December 12,
+2026. Basic product questions, an irrelevant Payments citation, a mismatch
+between shopper intent and merchant shipping guidance, and rejected or
+overly specific IBM questions are recorded in the live report. The owner
+listener stopped and the original grant was revoked. The shared spend
+ledger retains 660 entries and $2.2183692 accounted, including $1.7761162
+in unresolved holds. The approved index and embedding cache are preserved.
+[Live evidence and owner acceptance outcome](docs/CUSTOMER-LIVE-SCALE.md)
+
+### Revised v1.0 product scope for independent review
+
+The owner selected employee knowledge as the primary scenario, with
+GitLab preferred subject to processing rights, and Wix Customer Support
+as the secondary scenario with all 250 reviewed documents retained.
+IBM Atlas, IBM MQ and Open Liberty remain historical regression assets.
+GitLab's pinned handbook explicitly applies CC BY-SA 4.0. The repository
+MIT file does not independently establish outbound rights for the chosen
+pages under Gemini's submission terms. The proposal includes a rights
+confirmation path, original public facts as a bounded option and a
+fictional US employer fallback.
+
+Both active scenarios will use one configurable RAG engine with distinct
+corpus boundaries. The proposal covers authorized hybrid retrieval,
+context selection, Gemini routing, claim-level grounding, clarification
+and per-answer diagnostics. Product implementation and new hosted
+activation await independent review and applicable authorization.
+[Source rights, product specification and bounded plan](docs/EMPLOYEE-KNOWLEDGE-PROPOSAL.md)

@@ -1,6 +1,14 @@
 # Private portfolio live engineering acceptance
 
-The private application completed live engineering verification on December 12, 2026. All 22 representative Wix and IBM questions met the final engineering expectations, including four correct abstentions. One Wix transfer question cited an equivalent source that covered the registrar lock and authorization code. This result is for the reviewed portfolio corpus and measured questions. Independent Cloud Chat review and named owner acceptance are pending. [Per-case evidence](../evaluation/portfolio-scale/hosted-live-engineering.json)
+The private application completed live engineering verification on December 12, 2026. All 22 representative Wix and IBM questions met the final engineering expectations, including four correct abstentions. One Wix transfer question cited an equivalent source that covered the registrar lock and authorization code. Cloud Chat accepted the scoped engineering evidence. The owner subsequently rejected the product after testing natural-language questions in the private application. [Per-case engineering evidence](../evaluation/portfolio-scale/hosted-live-engineering.json)
+
+## Owner acceptance result
+
+On December 12, 2026, the owner rejected `da43b02f70ad3ee3e54ae5161e8daeec3d33f502`. The DNS ownership and IBM MQ volume workflows returned useful cited answers. Independent queries exposed gaps. The Wix introduction abstained, the Wix products question cited an unrelated Payments account closure article, and a shopper's free-shipping question received merchant setup instructions. The owner reported a separate freight-related response. A broad booking-status question abstained without a clarifying next step. Introductory IBM Atlas and Dockerfile queries failed local admission despite Dockerfile being advertised. A generic container-startup query returned a Windows line-ending case without establishing the symptom. The screenshot originals stayed outside the repository.
+
+The private owner listener stopped cleanly. The original grant `EAEP-2026-12-12-EKA4-SCALE-R1` was revoked and the persisted record confirms revocation. The session used 22 provider attempts. The shared spend ledger has **660 entries**, **$2.2183692 accounted**, including **$1.7761162 in unresolved holds**, and **$7.7816308** in arithmetic headroom under the historical $10 ceiling. The unused owner attempts cannot be spent under the revoked grant. The semantic index, cached vectors, and historical accounting were retained. The Mac forwarding table is host-managed and was not independently inspected from the sandbox. The local owner listener no longer accepts connections.
+
+[Root causes and proposed employee knowledge direction](EMPLOYEE-KNOWLEDGE-PROPOSAL.md)
 
 ## Authorized scope and index
 
@@ -31,7 +39,9 @@ The DNS answer distinguishes the registrar from the DNS host and states which pr
 
 Flash-Lite reported 26,542 input tokens and 2,253 output tokens including thinking. Embedding responses omitted token counts. Their conservative input reservations remain held. The shared ledger records 638 attempts and **$2.2065753 total accounted**, including **$1.7747053 in unresolved holds**. Arithmetic headroom is **$7.7934247** under the cumulative ceiling. No owner attempt was used, and **64 owner attempts** remain with the $2 protected floor. Billing balances do not settle these reservations.
 
-## One guided owner session
+## Historical owner session procedure
+
+This procedure records how the completed session was run. The original grant is revoked. Any future hosted test requires a separately approved grant and packet.
 
 Use the preserved verified index and original grant after independent Cloud Chat review and before expiry. The engineering listener is stopped. On the Mac, inspect the existing loopback mapping. Publish port 8000 only if the mapping is absent.
 
