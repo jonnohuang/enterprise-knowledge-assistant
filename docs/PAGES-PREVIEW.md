@@ -1,13 +1,13 @@
 # Interactive recorded demo
 
-## Owner preview
+## Public browser demo
 
-1. Open the [candidate HTML](../preview/interactive-recorded-demo.html) on GitHub and choose **Download raw file**.
-2. Open the file in your browser. Choose **Customer Support** and **Name servers or pointing?**, then open each citation.
+1. Open the [public recorded demo](https://jonnohuang.github.io/enterprise-knowledge-assistant/).
+2. Choose **Customer Support** and **Name servers or pointing?**, then open each citation.
 3. Choose **Enterprise Technical Support** and **Investigate a missing DataPower metric**. Expect **No answer**.
 4. Check that the banner reads **Interactive recorded demo** and the runtime identifies deterministic passage selection, EKA embeddings and SQLite. Open **Source terms** for attribution.
 
-The HTML runs as a local file without a backend, account or API key. Direct website publication awaits release authorization. The extant Pages deployment is the earlier fictional-device replay.
+The site uses the reviewed artifact from candidate `ec63e291906cb817572af78e5da63bdbcd2c95d8`. GitHub Pages reported a successful build of `f666a6dc201c0edd0001bce5a97dbc277898a148` from `gh-pages`. The site has no live provider or backend. For offline viewing, download the [standalone HTML](../preview/interactive-recorded-demo.html).
 
 ## Build the release artifact
 
@@ -31,6 +31,6 @@ The `pages/` package contains HTML, CSS, JavaScript, recorded JSON, source notic
 1. Identify the exact accepted candidate SHA and verified Readiness artifact. Compare the candidate standalone file with the generated copy and review the `pages/` file list.
 2. In a separate checkout of the current `gh-pages` branch, copy **only** the contents of the accepted artifact's `pages/` directory. Stage the site diff and remove the prior replay assets from that branch as part of the authorized replacement. Commit and push that site update through the existing Pages source configuration.
 3. Confirm GitHub reports the new deployment. Open the [Pages URL](https://jonnohuang.github.io/enterprise-knowledge-assistant/) and check both scenarios, citations, abstention, runtime label, source terms and a narrow viewport under the repository subpath.
-4. At authorized release, change the README's primary call to action to the verified Pages URL. Coordinate the README update, main merge and release tag with Cloud Chat. A Pages deployment failure leaves the candidate download usable while the published site is repaired.
+4. Keep the candidate README's main link on the published browser URL. Coordinate the source promotion and release tag with Cloud Chat separately. A Pages deployment failure leaves the standalone fallback usable while the published site is repaired.
 
 The preparation job produces an artifact with read-only repository permissions. Publishing the site and publishing the source release are separate owner actions.

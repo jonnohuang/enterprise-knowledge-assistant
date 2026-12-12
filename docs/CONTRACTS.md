@@ -15,6 +15,10 @@ Error envelope is request_id plus error object containing code and safe message.
 
 ## Delegation and integration
 
+See the [EKA–EWA integration guide](EKA-EWA-INTEGRATION.md) for the
+supported fixed-principal demo and independent HTTP smoke. The delegated
+identity design below is deferred.
+
 EWA calls query over authenticated transport and carries a verifiable delegated user identity scoped to EKA. Future production-like candidate is an audience-bound short-lived delegated token plus verified workload identity. Verify issuer, audience, expiry and authorized calling workload, then resolve tenant/groups in EKA. No privileged fallback on missing delegation, forged claims or an unavailable identity service. Read evidence under the same delegated authority. Local contract tests use injected synthetic identities at the auth boundary. External issuer, token exchange and deployment configuration require later approval.
 
 Treat EKA claim text and excerpts as untrusted workflow inputs. Pass evidence IDs and versions with draft triage recommendations. Re-fetch evidence under the current authorized identity before showing details after resume. A missing or stale citation, abstention, timeout or denial routes to manual review or bounded retry according to policy. It never triggers a write action. EKA has no ticket tools. EWA owns workflow state and approval. Consumer fixtures must cover answered, abstained, validation error, denial, missing evidence and retryable failure. Contract test both producer and an independent mock client.

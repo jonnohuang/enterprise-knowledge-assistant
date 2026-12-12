@@ -143,6 +143,7 @@ def _request_payload(
     generation_model=GENERATION_MODEL,
     selection_schema=None,
     embedding_profile=LIVE_EMBEDDING_PROFILE,
+    safety_settings=(),
 ):
     if isinstance(request, EmbeddingRequest):
         if (
@@ -192,6 +193,7 @@ def _request_payload(
             ]
         },
         "contents": [{"role": "user", "parts": [{"text": json.dumps(context)}]}],
+        **({"safetySettings": list(safety_settings)} if safety_settings else {}),
         "generationConfig": {
             "candidateCount": 1,
             "temperature": 0,

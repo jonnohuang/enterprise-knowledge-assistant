@@ -51,6 +51,9 @@
           <textarea id="question" required maxlength="2000" rows="2"
             placeholder="Choose a guided question or type your own"></textarea>
           <p id="input-note" class="mode-description" hidden>Keep personal, confidential or credential information out of questions.</p>
+          <div id="external-processing" hidden>
+            <label><input id="external-consent" type="checkbox"> I agree to send the questions I submit and relevant reviewed passages to Google's Gemini Developer API.</label>
+          </div>
           <div id="firmware-field">
             <label for="firmware">Firmware (optional)</label>
             <input id="firmware" maxlength="64" placeholder="2.3">

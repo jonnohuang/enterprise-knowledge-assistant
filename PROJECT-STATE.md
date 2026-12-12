@@ -1198,3 +1198,50 @@ approval-controlled keyless delivery workflow are prepared separately
 from Pages publication. The $5 infrastructure pilot and all resource,
 IAM, credential and deployment changes await approval.
 [Cloud sequence and access proposal](docs/GCP-DEPLOYMENT.md)
+
+## EKA 4 customer-facing delivery and R2 runtime
+
+The owner authorized publication of the reviewed static replay. The
+build at `ec63e291906cb817572af78e5da63bdbcd2c95d8` reproduced its
+standalone file byte for byte. Only its public Pages package was
+published at `f666a6dc201c0edd0001bce5a97dbc277898a148` on `gh-pages`.
+GitHub Pages reported a successful build from that commit. The local
+Chromium replay checks exercised both scenarios, keyboard, citations,
+abstention and the mobile viewport. The direct Pages hostname still
+returned a sandbox policy approval response during checks.
+[Publication record](docs/PAGES-PREVIEW.md)
+
+The customer-facing README leads with the problem, value, screenshot
+and direct browser demo. Developer setup and platform limitations are
+in the separate [Quick Start](docs/QUICK-START.md).
+
+The private R2 runtime uses the actual Gemini adapters with dynamic
+authorized retrieval driven by the returned embedding. The application
+enforces named access, explicit disclosure, local screening, reviewed
+scope, exact dispatch construction, citation and output checks. Its
+global flight lock, atomic quotas and conservative reservations use
+the existing ledger. R2 ships without an active allowance. The read-only
+ledger check retained 105 paid attempts and $1.91401 accounted, with
+$1.55599 in unresolved holds and $3.08599 of arithmetic headroom under
+the same cumulative $5 cap. The existing Gemini model ceiling was
+65,536 output tokens before the 512-token visible allowance.
+No paid provider traffic or private ledger changes were performed.
+[R2 activation and owner walkthrough](docs/CUSTOMER-LIVE-R2.md)
+
+The private offline Cloud Run design and existing Terraform are carried
+forward. GitHub requires the cloud dispatch workflow on the default
+branch, where it is currently absent. The documented single-owner
+environment retains the required owner approval and permits the
+dispatcher to give it. Project, IAM, default-branch promotion and
+provisioning remain approval boundaries.
+[Cloud provisioning and delivery sequence](docs/GCP-DEPLOYMENT.md)
+
+The [EKA–EWA guide](docs/EKA-EWA-INTEGRATION.md) documents the supported
+offline HTTP v1 client, shared tenant, fixed principal and manual-review
+boundaries. The independent client exercised actual loopback HTTP using
+a disposable snapshot and two local principals. Wix and IBM answers
+matched their evidence, unsupported questions returned no claims or
+evidence, and restricted evidence was indistinguishable from missing
+evidence. Historical consumer fixtures remain unchanged. Browser R2
+cannot be invoked through `/v1/query`. Delegated identity and actual
+workflow integration are deferred.

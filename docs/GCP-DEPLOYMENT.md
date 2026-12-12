@@ -108,15 +108,23 @@ authentication and origin in the actual owner smoke before publication.
    version through the approved owner channel. Terraform tracks only
    the secret resource and version number. Use no provider secret.
 3. Configure a GitHub environment named `eka-cloud-release` restricted
-   to the reviewed branch, with required owner reviewers and self-review
-   disabled. Set its `EKA_APPROVED_SHA`, `EKA_GCP_PROJECT`,
+   to the reviewed branch. Add the owner as a required reviewer, clear
+   **Prevent self-review** for the single-owner pilot, and disable bypassing
+   protection rules. The owner still explicitly approves the pending job
+   after dispatch. When a second independent reviewer is available, enable
+   **Prevent self-review**. Set `EKA_APPROVED_SHA`, `EKA_GCP_PROJECT`,
    `EKA_WORKLOAD_IDENTITY_PROVIDER` and `EKA_RELEASE_SERVICE_ACCOUNT`
    variables from the reviewed SHA and Terraform outputs. The workload
    provider fences repository ID, workflow, branch, environment and
    manual dispatch. The reviewed GitHub environment is required for
    the approval step. This is direct GitHub Actions delivery over WIF
    rather than a second builder or a service-account key.
-4. Dispatch **EKA private cloud release** for the exact reviewed SHA
+4. GitHub requires a `workflow_dispatch` workflow on the repository's
+   default branch. The accepted `main` currently has no
+   `.github/workflows/cloud-release.yml`. Obtain separate approval to
+   promote the reviewed workflow to the default branch before scheduling
+   cloud delivery. Leave the release job restricted to the candidate ref.
+   Then dispatch **EKA private cloud release** for the exact reviewed SHA
    with deploy off. If a path-filtered check did not run, first dispatch
    the existing container gate for that SHA. The release job verifies
    both workflow successes, builds locally on AMD64, tests the offline
@@ -129,9 +137,11 @@ authentication and origin in the actual owner smoke before publication.
    release dispatches can stage a digest with no traffic. Terraform
    owns service infrastructure and ignores the image field after its
    first revision, so a plan does not replace staged images. Promote
-   the reviewed revision only after approval and smoke. Use a known
-   revision for rollback. The stable canonical Host is the browser
-   boundary. Traffic-tag URLs are outside that boundary.
+   the reviewed revision only after approval and local image checks. Inspect
+   the staged revision's Ready condition. Run the authenticated browser smoke
+   on the canonical service URL after the approved traffic change, with the
+   stable revision recorded for immediate rollback. Traffic-tag URLs are
+   outside the application's canonical Host boundary.
 6. For teardown, first remove the environment and CI access, revoke
    invokers and stop traffic. Review separate deletion changes for
    the protected service and project. Remove registry images and
@@ -147,3 +157,57 @@ deployed revision. The prior estimate is illustrative and official
 pricing still needs owner confirmation.
 
 Propose **up to $5 for the initial seven-day infrastructure pilot**, separately from inference. Keep the monthly budget notification at $5 with earlier thresholds. Review actual use daily and stop early enough to account for delayed billing.
+
+### Owner command checklist after approvals
+
+Use the dedicated authenticated `eka` configuration and owner-controlled
+Terraform state. The CLI profile and Terraform Application Default Credentials
+are separate. Use the owner-approved Terraform authentication on the Mac. Keep
+host credentials out of the sandbox. Prepare a private absolute `EKA_TFVARS` path with the
+approved project and billing IDs, the numeric GitHub repository ID, and
+named invokers. Keep `bootstrap_image` and `demo_secret_version` null in the
+first plan. Confirm the bootstrap identity and quota project can use the
+Billing Budgets API.
+
+```sh
+terraform -chdir=infra/gcp init -lockfile=readonly
+terraform -chdir=infra/gcp plan -var-file="$EKA_TFVARS" -out="$EKA_PLAN"
+terraform -chdir=infra/gcp show "$EKA_PLAN"
+# Run only after separate provisioning approval of the saved plan.
+terraform -chdir=infra/gcp apply "$EKA_PLAN"
+terraform -chdir=infra/gcp output -raw workload_identity_provider
+terraform -chdir=infra/gcp output -raw release_service_account
+```
+
+Provision the numbered `eka-demo-token` version through the private owner
+channel and record its number without putting the token in state or shell
+history. After the default-branch workflow and protected environment are
+approved, verify the candidate ref is at `EKA_APPROVED_SHA`, then queue the
+registry-only build and approve the environment job in GitHub.
+
+```sh
+gh workflow run cloud-release.yml --ref codex/eka-4-portfolio-release \
+  -f commit="$EKA_APPROVED_SHA" -f deploy=false
+```
+
+Set `bootstrap_image` in the private variable file to the workflow's exact
+image digest and `demo_secret_version` to the approved version. Review a new
+saved plan, obtain approval, then apply it. Record the accepted revision and
+test both authentication layers. Verify unauthenticated and incorrect-app-token
+requests are rejected, then use the proxy and submit one guided and one typed
+question. Inspect citations and verify the offline runtime label.
+
+```sh
+gcloud --configuration=eka run services proxy eka --project "$EKA_GCP_PROJECT" \
+  --region us-central1 --port 8080
+# After a failed approved rollout, stop the smoke and restore the accepted revision.
+gcloud --configuration=eka run services update-traffic eka --project "$EKA_GCP_PROJECT" \
+  --region us-central1 --to-revisions "$EKA_STABLE_REVISION=100"
+```
+
+For teardown, block CI and revoke invokers first. Under separate approval,
+review a Terraform plan removing the service and project deletion protections
+and apply that configuration change. Review a saved destroy plan and confirm
+that the dedicated registry, images, identities, secret versions and budget
+will be removed. After the approved deletion, check remaining log resources,
+the dedicated project's billing linkage, charges and state retention.

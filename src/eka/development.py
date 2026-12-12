@@ -4,7 +4,8 @@ import json
 import os
 import re
 import sqlite3
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
+from contextvars import ContextVar
 from fcntl import LOCK_EX, LOCK_NB, flock
 from pathlib import Path
 from random import uniform
@@ -175,7 +176,17 @@ class DevelopmentUsage:
         return max(0, last_start + SAMPLE_INTERVAL_SECONDS - now) if last_start is not None else 0
 
     def reserve(
-        self, model, method, deadline, guard, *, input_tokens, backoff=0, require_paid=False
+        self,
+        model,
+        method,
+        deadline,
+        guard,
+        *,
+        input_tokens,
+        backoff=0,
+        require_paid=False,
+        authorized_end=None,
+        record_attempt=None,
     ):
         if monotonic() + backoff >= deadline:
             raise CampaignFailure("timeout")
@@ -186,7 +197,9 @@ class DevelopmentUsage:
                 with db:
                     db.execute("BEGIN IMMEDIATE")
                     now = time()
-                    paid = spend.planned_reservation(db, model, method, input_tokens, now)
+                    paid = spend.planned_reservation(
+                        db, model, method, input_tokens, now, authorized_end=authorized_end
+                    )
                     if require_paid and paid is None:
                         raise CampaignFailure("spend_policy")
                     delay = self._wait_seconds(db, model, input_tokens, now)
@@ -197,7 +210,7 @@ class DevelopmentUsage:
                             raise CampaignFailure("timeout")
                         started = time()
                         if paid is not None:
-                            spend.check_time(started)
+                            spend.check_time(started, authorized_end=authorized_end)
                         if pacific_day(started) != pacific_day(now):
                             continue
                         attempt = db.execute(
@@ -216,6 +229,8 @@ class DevelopmentUsage:
                                    VALUES (?,?,?,?,?)""",
                                 (attempt, *paid),
                             )
+                        if record_attempt is not None:
+                            record_attempt(db, attempt, pacific_day(started))
                         return attempt
                 if monotonic() + delay >= deadline:
                     break
@@ -279,6 +294,9 @@ class DevelopmentTransport:
         on_reservation=None,
         require_paid=False,
         validate_dispatch=None,
+        authorized_end=None,
+        record_attempt=None,
+        safety_settings=(),
     ):
         if model not in MODELS:
             raise ValueError("Unsupported development Gemini model")
@@ -291,6 +309,19 @@ class DevelopmentTransport:
         self.on_reservation = on_reservation
         self.require_paid = require_paid
         self.validate_dispatch = validate_dispatch
+        self.authorized_end = authorized_end
+        self.record_attempt = record_attempt
+        self.safety_settings = safety_settings
+        self._flight = ContextVar("development_flight", default=False)
+
+    @contextmanager
+    def single_flight(self):
+        with self.usage.exclusive():
+            token = self._flight.set(True)
+            try:
+                yield
+            finally:
+                self._flight.reset(token)
 
     @classmethod
     def from_env(cls, *, expected_version=None, existing_state=None, model=None, **options):
@@ -335,6 +366,7 @@ class DevelopmentTransport:
             generation_model=self.model,
             selection_schema=None if embedding else selection_schema(request.data),
             embedding_profile=self.embedding_profile,
+            safety_settings=self.safety_settings,
         )
         encoded = json.dumps(data, separators=(",", ":"))
         if len(encoded.encode("utf-8")) > REQUEST_BYTES:
@@ -342,7 +374,7 @@ class DevelopmentTransport:
 
         # Each retry shares the same overall adapter and application deadline.
         deadline = min(deadline, monotonic() + timeout_seconds)
-        with self.usage.exclusive():
+        with nullcontext() if self._flight.get() else self.usage.exclusive():
             backoff = 0
             for retry in range(MAX_ATTEMPTS):
                 self.usage.check_circuit(request.model)
@@ -376,6 +408,8 @@ class DevelopmentTransport:
                 input_tokens=token_reserve(encoded),
                 backoff=backoff,
                 require_paid=self.require_paid,
+                authorized_end=self.authorized_end,
+                record_attempt=self.record_attempt,
             )
         except IndexUnavailable:
             raise CampaignFailure("index") from None
@@ -394,7 +428,13 @@ class DevelopmentTransport:
             if self.require_paid and not paid:
                 raise CampaignFailure("spend_policy")
             if paid:
-                wire_deadline = min(wire_deadline, monotonic() + spend.check_time(time()))
+                wire_deadline = min(
+                    wire_deadline,
+                    monotonic() + spend.check_time(time(), authorized_end=self.authorized_end),
+                )
+            if self.record_attempt is not None:
+                guard()
+                self.validate_dispatch(request, url, encoded)
             status, raw = self.wire(url, encoded, wire_deadline)
             diagnostics["check"] = "http_status"
             if status != 200:

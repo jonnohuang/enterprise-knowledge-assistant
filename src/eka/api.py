@@ -51,6 +51,7 @@ from .portfolio_demo import (
 )
 from .portfolio_hosted import PRINCIPAL as PORTFOLIO_PRINCIPAL
 from .portfolio_hosted import PortfolioRuntime
+from .portfolio_r2 import CONSENT_HEADER, DISCLOSURE, MAX_QUESTION, PortfolioR2Runtime
 from .query import (
     CONTEXT_CHUNKS,
     Evidence,
@@ -122,7 +123,12 @@ class DemoConfig:
     token: str = field(repr=False)
     allow_read: bool = True
     provider: Literal[
-        "offline", "gemini", "gemini-development", "gemini-sample", "gemini-portfolio"
+        "offline",
+        "gemini",
+        "gemini-development",
+        "gemini-sample",
+        "gemini-portfolio",
+        "gemini-portfolio-r2",
     ] = "offline"
     browser_sessions: bool = False
     portfolio: bool = False
@@ -131,9 +137,20 @@ class DemoConfig:
         if (
             self.mode not in {"demo", "test"}
             or self.provider
-            not in {"offline", "gemini", "gemini-development", "gemini-sample", "gemini-portfolio"}
+            not in {
+                "offline",
+                "gemini",
+                "gemini-development",
+                "gemini-sample",
+                "gemini-portfolio",
+                "gemini-portfolio-r2",
+            }
             or (self.portfolio and self.provider != "offline")
             or (self.provider == "gemini-portfolio" and self.principal_id != PORTFOLIO_PRINCIPAL)
+            or (
+                self.provider == "gemini-portfolio-r2"
+                and (self.principal_id != PORTFOLIO_PRINCIPAL or self.browser_sessions)
+            )
             or _principal_params(self.principal_id) is None
             or not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", self.token)
         ):
@@ -192,6 +209,8 @@ def service_errors():
     try:
         yield
     except CampaignFailure as exc:
+        if exc.reason in {"unsafe_input", "outside_scope"}:
+            raise
         status = {
             "forbidden": 403,
             "limit": 429,
@@ -225,6 +244,12 @@ async def read_query(request: Request) -> QueryBody:
         # Reject duplicate keys, explicitly supplied nulls and alternate encodings.
         raw = json.loads(body.decode("utf-8"), object_pairs_hook=unique_keys)
         if type(raw) is not dict or any(value is None for value in raw.values()):
+            raise HTTPException(422)
+        if (
+            request.app.state.r2
+            and isinstance(raw.get("question"), str)
+            and len(raw["question"]) > MAX_QUESTION
+        ):
             raise HTTPException(422)
         return QueryBody.model_validate(raw)
     except TimeoutError:
@@ -330,7 +355,7 @@ class LocalHTTPBoundary:
 def create_app(
     config: DemoConfig | None = None,
     *,
-    hosted: HostedRuntime | DevelopmentRuntime | None = None,
+    hosted: HostedRuntime | DevelopmentRuntime | PortfolioR2Runtime | None = None,
     forward_peer: str | None = None,
     cloud_host: str | None = None,
 ):
@@ -344,7 +369,10 @@ def create_app(
         or not re.fullmatch(r"[a-z0-9][a-z0-9-]*-[0-9]+\.us-central1\.run\.app", cloud_host)
     ):
         raise ValueError("Cloud ingress requires the canonical host and offline bearer mode")
-    if config.provider == "gemini-portfolio" and forward_peer is not None:
+    r2 = config.provider == "gemini-portfolio-r2"
+    if hosted is not None and isinstance(hosted, PortfolioR2Runtime) != r2:
+        raise ValueError("The R2 runtime requires its explicit provider configuration")
+    if config.provider in {"gemini-portfolio", "gemini-portfolio-r2"} and forward_peer is not None:
         sandbox = os.getenv("SANDBOX_NAME") or os.getenv("SANDBOX_VM_ID")
         try:
             valid_forward = sandbox == "eka-dev" and forward_peer == sandbox_forward_peer()
@@ -367,6 +395,7 @@ def create_app(
                 "gemini-development": DevelopmentRuntime,
                 "gemini-sample": SampleRuntime,
                 "gemini-portfolio": PortfolioRuntime,
+                "gemini-portfolio-r2": PortfolioR2Runtime,
             }[config.provider]
             hosted = runtime.from_env()
         embedding, generator = hosted.embedding, hosted.generation
@@ -393,6 +422,7 @@ def create_app(
         forward_peer=forward_peer,
         cloud_host=cloud_host,
     )
+    app.state.r2 = r2
     bearer = HTTPBearer(auto_error=False)
 
     def principal(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]):
@@ -426,6 +456,8 @@ def create_app(
     def ready():
         with service_errors(), VectorStore(config.database, read_only=True) as store:
             current_build(store)
+            if r2:
+                hosted.check_active()
         return {"status": "ready"}
 
     @app.post(
@@ -444,6 +476,10 @@ def create_app(
         account: Annotated[str, Depends(principal)],
         body: Annotated[QueryBody, Depends(read_query)],
     ):
+        if r2:
+            return error_response(
+                request, 403, message="Use the private browser to consent to live AI processing."
+            )
         return run_query(request, account, body)
 
     def run_query(request, account, body):
@@ -455,6 +491,19 @@ def create_app(
                 message="Use a technical support question without personal, confidential or credential information.",
             )
         related = []
+        try:
+            return evaluate_query(request, account, body, related)
+        except CampaignFailure as exc:
+            messages = {
+                "unsafe_input": "Use a technical support question without personal, confidential or credential information.",
+                "outside_scope": "Ask about the Wix or IBM support topics shown in this desk.",
+            }
+            if exc.reason not in messages:
+                raise
+            event("input_safety", outcome="blocked")
+            return error_response(request, 403, message=messages[exc.reason])
+
+    def evaluate_query(request, account, body, related):
         with service_errors(), VectorStore(config.database, read_only=True) as store:
             build = current_build(store)
 
@@ -462,13 +511,22 @@ def create_app(
                 if store.current_build(embedding) != build:
                     raise IndexUnavailable("Index changed before provider dispatch")
 
-            scope = (
-                hosted.browser_query(
+            if r2:
+                scope = hosted.browser_query(
+                    account,
+                    body.question,
+                    body.firmware,
+                    request.headers.getlist(CONSENT_HEADER),
+                    build,
+                    store,
+                    request.state.deadline,
+                )
+            elif hosted is not None:
+                scope = hosted.browser_query(
                     account, body.question, body.firmware, build, request.state.deadline, guard
                 )
-                if hosted is not None
-                else nullcontext()
-            )
+            else:
+                scope = nullcontext()
             top_k = TOP_K if hosted is not None else CONTEXT_CHUNKS
             if guide is not None:
                 top_k = PORTFOLIO_TOP_K
@@ -481,6 +539,8 @@ def create_app(
             )
 
             def guarded_selection(request, rows):
+                if r2 and not rows:
+                    return generate_passages(request, rows)
                 return verify_selected_passages(request, rows, generator.generate(request))
 
             def collect_related(rows):
@@ -501,7 +561,7 @@ def create_app(
                         generate_passages
                         if guide
                         else guarded_selection
-                        if isinstance(hosted, PortfolioRuntime)
+                        if isinstance(hosted, (PortfolioRuntime, PortfolioR2Runtime))
                         else None
                     ),
                     on_context=collect_related
@@ -515,6 +575,8 @@ def create_app(
                 visible = related
             ids = tuple(item.evidence_id for item in visible)
             store.revalidate(account, build, ids, firmware=body.firmware)
+            if r2:
+                hosted.check_active()
         return JSONResponse(body_json)
 
     @app.get(
@@ -527,6 +589,8 @@ def create_app(
 
     def read_evidence(account, evidence_id):
         with service_errors(), VectorStore(config.database, read_only=True) as store:
+            if r2:
+                hosted.check_active()
             try:
                 build = current_build(store)
             except IndexUnavailable:
@@ -545,6 +609,8 @@ def create_app(
                 raise HTTPException(404) from None
             if not unchanged:
                 raise HTTPException(404)
+            if r2:
+                hosted.check_active()
         return response
 
     if sessions is not None:
@@ -591,9 +657,11 @@ def create_app(
         def browser_evidence(evidence_id: str, account: Annotated[str, Depends(browser_principal)]):
             return read_evidence(account, evidence_id)
 
-    if cloud_host is not None:
+    if cloud_host is not None or r2:
 
         def cloud_browser_principal(request: Request):
+            if r2:
+                require_browser(request)
             presented = request.headers.getlist("x-eka-access")
             credentials = (
                 HTTPAuthorizationCredentials(scheme="Bearer", credentials=presented[0])
@@ -622,6 +690,14 @@ def create_app(
 
     @app.get("/demo/samples", include_in_schema=False)
     def samples():
+        if r2:
+            return {
+                "mode": "hosted-free-form",
+                "scenarios": hosted.campaign.scenarios,
+                "bearer_browser": True,
+                "external_consent": DISCLOSURE,
+                "max_question": MAX_QUESTION,
+            }
         if isinstance(hosted, PortfolioRuntime):
             return {"mode": "hosted", "scenarios": hosted.campaign.scenarios}
         if guide is not None:
@@ -668,7 +744,7 @@ def create_app(
     def profile():
         return execution_profile(embedding, generator.model if hosted is not None else None)
 
-    if guide is not None or isinstance(hosted, PortfolioRuntime):
+    if guide is not None or isinstance(hosted, (PortfolioRuntime, PortfolioR2Runtime)):
 
         @app.get("/data-notices.txt", include_in_schema=False)
         def data_notices():

@@ -3,7 +3,7 @@
 ## Public hosted demo
 
 The hosted demo is an experimental Gemini sample. The WixQA and IBM workflows run in
-the offline portfolio app and its recorded replay. Hosted egress remains limited to
+the offline portfolio app and its recorded replay. Public hosted egress uses
 the existing approved synthetic sample. [Portfolio candidate](PORTFOLIO-V1.md)
 
 Use macOS or Linux with the [pinned uv version](../QUALITY-GATES.md) and
@@ -33,7 +33,15 @@ Restart after changing settings. The launcher keeps one index per embedding
 model and dimension in the checkout's ignored `var/quick-start/` directory.
 Generation model changes reuse the compatible index.
 
-## Private customer Gemini candidate
+## Private customer Gemini R2
+
+The free-form customer runtime passes guided and typed questions through the
+same provider adapters and uses returned vectors to rank authorized reviewed
+passages. Recording transports verify this path, including the browser
+workflow. Paid execution requires separate approval and the existing durable
+ledger. [R2 scope, activation and focused acceptance](CUSTOMER-LIVE-R2.md)
+
+## Private customer Gemini R1
 
 The customer scenarios have a separate private inference path. It uses
 Gemini 3.1 Flash-Lite with Gemini Embedding 1 at 768 dimensions and standard

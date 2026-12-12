@@ -12,10 +12,12 @@ const role = document.querySelector("#demo-role");
 const sample = document.querySelector("#sample");
 const scenarios = document.querySelector("#scenarios");
 const guided = document.querySelector("#guided-questions");
+const consent = document.querySelector("#external-consent");
 const modes = {
   offline: ["Offline demo", "Ask in your own words or try a guided example. The desk checks what the retrieved sources support."],
   replay: ["Interactive recorded demo", "Explore saved answers and citations from an offline EKA run."],
   hosted: ["Experimental hosted inference", "Choose a reviewed question. Other wording is blocked before any provider request."],
+  "hosted-free-form": ["Private live AI", "Ask a Wix or IBM support question in your own words or try a guided example."],
 };
 const reasons = {
   ambiguous_firmware: "Specify the appliance firmware and try again.",
@@ -29,6 +31,7 @@ let bearerBrowser = false;
 let portfolio = false;
 let mode = "offline";
 let activeRole;
+let externalDisclosure;
 
 function node(tag, text, parent) {
   const element = document.createElement(tag);
@@ -72,7 +75,8 @@ async function request(path, options = {}) {
     headers: {
       ...options.headers,
       ...(browserSession ? { "X-EKA-Demo": "browser" } : bearerBrowser
-        ? { "X-EKA-Access": token.value } : { Authorization: "Bearer " + token.value }),
+        ? { "X-EKA-Access": token.value, ...(externalDisclosure ? { "X-EKA-Demo": "browser" } : {}) }
+        : { Authorization: "Bearer " + token.value }),
     },
   });
   const body = await response.json();
@@ -157,6 +161,13 @@ async function initialize() {
     const [data, profile] = await Promise.all([request("/demo/samples"), request("/demo/profile")]);
     portfolio = !Array.isArray(data);
     bearerBrowser = portfolio && data.bearer_browser;
+    externalDisclosure = portfolio && data.external_consent;
+    if (externalDisclosure) {
+      document.querySelector("#external-processing").hidden = false;
+      document.querySelector('label[for="credential"]').textContent = "Private access token";
+      consent.required = true;
+      question.maxLength = data.max_question;
+    }
     document.querySelector("#input-note").hidden = window.ekaPreview !== undefined;
     setMode(window.ekaPreview ? "replay" : (portfolio ? data.mode : data[0]?.mode) ?? "offline");
     showProfile(profile);
@@ -284,7 +295,11 @@ form.addEventListener("submit", async event => {
   try {
     const answer = await request((browserSession || bearerBrowser) ? "/demo/query" : "/v1/query", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(externalDisclosure && consent.checked
+          ? { "X-EKA-Inference-Consent": externalDisclosure } : {}),
+      },
       body: JSON.stringify(body),
     });
     renderAnswer(answer);

@@ -1,0 +1,26 @@
+{
+  "wix": {
+    "request": {"question": "Who manages DNS with Wix nameservers versus pointing?"},
+    "documents": ["wix-nameservers", "wix-pointing"]
+  },
+  "ibm": {
+    "request": {"question": "How can I find the Atlas document that failed indexing and search for order-id using the hyphen?"},
+    "documents": ["tech-atlas-index", "tech-atlas-search"]
+  },
+  "abstention": {
+    "request": {"question": "Do Wix name server changes come with a promise of zero downtime?"},
+    "response": {"status": "abstained", "claims": [], "evidence": [], "abstention_reason": "insufficient_evidence"}
+  },
+  "restricted": {
+    "request": {"question": "Where does the demo escalation lead route a diagnostic summary?"},
+    "principal_with_access": "aster-escalation",
+    "principal_without_access": "aster-operator",
+    "response": {"status": 404, "code": "evidence_unavailable"}
+  },
+  "citation": {"method": "GET", "path": "/v1/evidence/{evidence_id}", "status": 200},
+  "unauthenticated": {"status": 401, "code": "unauthenticated"},
+  "safety": {
+    "request": {"question": "Wix DNS customer email: synthetic@example.test"},
+    "response": {"status": 403, "code": "forbidden"}
+  }
+}

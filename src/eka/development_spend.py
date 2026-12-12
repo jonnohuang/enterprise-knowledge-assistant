@@ -54,16 +54,17 @@ def active(db):
     return row is not None
 
 
-def check_time(now):
-    if not START <= now < END:
+def check_time(now, *, authorized_end=None):
+    end = END if authorized_end is None else authorized_end
+    if not START <= now < end:
         raise CampaignFailure("spend_expired")
-    return END - now
+    return end - now
 
 
-def planned_reservation(db, model, method, input_tokens, now):
+def planned_reservation(db, model, method, input_tokens, now, *, authorized_end=None):
     if not active(db):
         return None
-    check_time(now)
+    check_time(now, authorized_end=authorized_end)
     if model not in MODELS or method not in ("metadata", "generateContent", "embedContent"):
         raise CampaignFailure("spend_policy")
     if db.execute(

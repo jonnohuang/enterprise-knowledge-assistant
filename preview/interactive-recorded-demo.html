@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EKA | Evidence Desk</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-F/MDX72UOd4r/6TM2qEZ/S5bqVQ1BaljWQszqyuuujk='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-38qG+QAGQCWnk9x2o3GM+AVh+5x40VOALq5NBiVVId8='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-pz5jlimfQqMBenK2jZaQ5DPhBk/3Rq4DCdLiYQ2kGME='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-uknbCE4LpuxJNv+Uis/h+U0giCDrDj6AIZFL/0Y/k1Q='">
   <style>:root {
   color-scheme: light;
   font: 1rem/1.55 "Inter", system-ui, sans-serif;
@@ -63,6 +63,9 @@ h3 { font-size: .98rem; }
 label { display: block; margin-bottom: .25rem; font-size: .92rem; font-weight: 700; }
 input, select, textarea { display: block; width: 100%; padding: .57rem .7rem; color: inherit; background: var(--paper); border: 1px solid #819a93; border-radius: .42rem; }
 textarea { resize: vertical; field-sizing: content; min-height: 4.8rem; max-height: 15rem; }
+#external-processing { margin-block: .65rem; }
+#external-processing label { display: flex; align-items: start; gap: .55rem; font-weight: normal; }
+#external-consent { width: auto; margin-top: .2rem; }
 .form-actions { display: flex; align-items: start; justify-content: space-between; gap: .75rem; margin-top: .35rem; }
 button { cursor: pointer; }
 button:disabled { cursor: wait; opacity: .72; }
@@ -145,6 +148,9 @@ details p { margin-top: .5rem; color: var(--muted); }
           <textarea id="question" required maxlength="2000" rows="2"
             placeholder="Choose a guided question or type your own"></textarea>
           <p id="input-note" class="mode-description" hidden>Keep personal, confidential or credential information out of questions.</p>
+          <div id="external-processing" hidden>
+            <label><input id="external-consent" type="checkbox"> I agree to send the questions I submit and relevant reviewed passages to Google's Gemini Developer API.</label>
+          </div>
           <div id="firmware-field">
             <label for="firmware">Firmware (optional)</label>
             <input id="firmware" maxlength="64" placeholder="2.3">
@@ -973,10 +979,12 @@ const role = document.querySelector("#demo-role");
 const sample = document.querySelector("#sample");
 const scenarios = document.querySelector("#scenarios");
 const guided = document.querySelector("#guided-questions");
+const consent = document.querySelector("#external-consent");
 const modes = {
   offline: ["Offline demo", "Ask in your own words or try a guided example. The desk checks what the retrieved sources support."],
   replay: ["Interactive recorded demo", "Explore saved answers and citations from an offline EKA run."],
   hosted: ["Experimental hosted inference", "Choose a reviewed question. Other wording is blocked before any provider request."],
+  "hosted-free-form": ["Private live AI", "Ask a Wix or IBM support question in your own words or try a guided example."],
 };
 const reasons = {
   ambiguous_firmware: "Specify the appliance firmware and try again.",
@@ -990,6 +998,7 @@ let bearerBrowser = false;
 let portfolio = false;
 let mode = "offline";
 let activeRole;
+let externalDisclosure;
 
 function node(tag, text, parent) {
   const element = document.createElement(tag);
@@ -1033,7 +1042,8 @@ async function request(path, options = {}) {
     headers: {
       ...options.headers,
       ...(browserSession ? { "X-EKA-Demo": "browser" } : bearerBrowser
-        ? { "X-EKA-Access": token.value } : { Authorization: "Bearer " + token.value }),
+        ? { "X-EKA-Access": token.value, ...(externalDisclosure ? { "X-EKA-Demo": "browser" } : {}) }
+        : { Authorization: "Bearer " + token.value }),
     },
   });
   const body = await response.json();
@@ -1118,6 +1128,13 @@ async function initialize() {
     const [data, profile] = await Promise.all([request("/demo/samples"), request("/demo/profile")]);
     portfolio = !Array.isArray(data);
     bearerBrowser = portfolio && data.bearer_browser;
+    externalDisclosure = portfolio && data.external_consent;
+    if (externalDisclosure) {
+      document.querySelector("#external-processing").hidden = false;
+      document.querySelector('label[for="credential"]').textContent = "Private access token";
+      consent.required = true;
+      question.maxLength = data.max_question;
+    }
     document.querySelector("#input-note").hidden = window.ekaPreview !== undefined;
     setMode(window.ekaPreview ? "replay" : (portfolio ? data.mode : data[0]?.mode) ?? "offline");
     showProfile(profile);
@@ -1245,7 +1262,11 @@ form.addEventListener("submit", async event => {
   try {
     const answer = await request((browserSession || bearerBrowser) ? "/demo/query" : "/v1/query", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(externalDisclosure && consent.checked
+          ? { "X-EKA-Inference-Consent": externalDisclosure } : {}),
+      },
       body: JSON.stringify(body),
     });
     renderAnswer(answer);

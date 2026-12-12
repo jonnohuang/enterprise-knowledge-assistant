@@ -1,5 +1,9 @@
 # Evidence Desk dynamic candidate
 
+This records the R18 dynamic-retrieval baseline and its R2 rehearsal. The
+[private R2 runtime and acceptance guide](CUSTOMER-LIVE-R2.md) describes the
+later browser integration and activation boundary.
+
 ## Product behavior
 
 Guided examples and typed questions use the same SQLite retrieval path.

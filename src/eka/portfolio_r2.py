@@ -1,0 +1,315 @@
+"""Owner-authenticated, free-form Gemini portfolio runtime."""
+
+import json
+from contextlib import closing, contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
+from math import isfinite
+from os import getenv
+from pathlib import Path
+from time import monotonic, time
+
+from . import development_spend as spend
+from .campaign import Case
+from .controlled_inference import _NATIVE_SAFETY, DISCLOSURE
+from .development import DevelopmentTransport, DevelopmentUsage, selection_schema
+from .egress import CampaignFailure, _safe_text, dispatch_guard
+from .gemini_http import _ENDPOINT, _request_payload
+from .hosted import (
+    GENERATION_MODEL,
+    EmbeddingRequest,
+    GeminiEmbedding,
+    GeminiGeneration,
+    GenerationRequest,
+    provider_deadline,
+)
+from .ingest import digest
+from .portfolio_hosted import INSTRUCTION, PRINCIPAL, PROFILE, PortfolioCatalog
+from .sufficiency import terms
+
+CONSENT_HEADER = "x-eka-inference-consent"
+MAX_QUESTION = 1000
+SAFETY_SETTINGS = tuple(
+    {"category": category, "threshold": "BLOCK_MEDIUM_AND_ABOVE"} for category in _NATIVE_SAFETY
+)
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS portfolio_r2_grant (
+    reference TEXT PRIMARY KEY,
+    binding TEXT NOT NULL,
+    revoked INTEGER NOT NULL DEFAULT 0 CHECK (revoked IN (0,1))
+);
+CREATE TABLE IF NOT EXISTS portfolio_r2_attempt (
+    attempt_id INTEGER PRIMARY KEY REFERENCES development_attempt(id),
+    reference TEXT NOT NULL REFERENCES portfolio_r2_grant(reference),
+    subject TEXT NOT NULL
+);
+"""
+
+
+@dataclass(frozen=True)
+class R2Allowance:
+    reference: str
+    packet_sha256: str
+    subject: str
+    expires_at: float
+    per_user_attempts: int = 12
+    daily_attempts: int = 24
+
+    def __post_init__(self):
+        if (
+            not self.reference
+            or not self.subject
+            or not isfinite(self.expires_at)
+            or not 1 <= self.per_user_attempts <= self.daily_attempts <= 24
+        ):
+            raise ValueError("Invalid portfolio R2 allowance")
+
+    @property
+    def binding(self):
+        return digest(
+            [
+                self.reference,
+                self.packet_sha256,
+                self.subject,
+                self.expires_at,
+                self.per_user_attempts,
+                self.daily_attempts,
+                DISCLOSURE,
+            ]
+        )
+
+
+# A separately approved activation commit must supply this binding. R1 never supplies it.
+LIVE_ALLOWANCE: R2Allowance | None = None
+
+
+def configured_grant():
+    grant = LIVE_ALLOWANCE
+    if grant is None or getenv("EKA_R2_SUBJECT") != grant.subject:
+        raise ValueError("Free-form Gemini execution requires a separate named R2 allowance")
+    return grant
+
+
+@dataclass(frozen=True)
+class QueryScope:
+    question: str = field(repr=False)
+    build: object
+    store: object
+
+
+class PortfolioR2Runtime:
+    """Bind free-form dispatch to one named owner, a verified index and the shared ledger."""
+
+    def __init__(
+        self, transport: DevelopmentTransport, catalog: PortfolioCatalog, grant: R2Allowance
+    ):
+        if catalog.packet_sha256 != grant.packet_sha256:
+            raise ValueError("R2 requires the exact reviewed customer corpus")
+        self.campaign = catalog
+        self.grant = grant
+        self.usage = transport.usage
+        self._scope = ContextVar("portfolio_r2_scope", default=None)
+        self._topics = tuple(terms(chunk.text) for chunk in catalog.documents) + tuple(
+            terms(case.question) for case in catalog.approvals
+        )
+        self.transport = transport
+        if (
+            transport.model != GENERATION_MODEL
+            or transport.embedding_profile != PROFILE
+            or transport.allow_document_embeddings
+        ):
+            raise ValueError("R2 requires the reviewed query-only provider configuration")
+        transport.require_paid = True
+        transport.authorized_end = grant.expires_at
+        transport.record_attempt = self.record_attempt
+        transport.validate_dispatch = self.validate_dispatch
+        transport.safety_settings = SAFETY_SETTINGS
+        self.embedding = GeminiEmbedding(transport, self, PROFILE)
+        self.generation = GeminiGeneration(transport, self, INSTRUCTION, GENERATION_MODEL)
+
+    @classmethod
+    def from_env(cls):
+        grant = configured_grant()
+        spend.check_time(time(), authorized_end=grant.expires_at)
+        runtime = cls(
+            DevelopmentTransport.from_env(model=GENERATION_MODEL, embedding_profile=PROFILE),
+            PortfolioCatalog(),
+            grant,
+        )
+        runtime.check_active()
+        return runtime
+
+    def register(self):
+        """Initialize the approved grant in the existing ledger. Never un-revoke a grant."""
+        with self.usage.exclusive(), closing(self.usage.connect()) as db:
+            db.executescript(SCHEMA)
+            with db:
+                if (
+                    spend.planned_reservation(
+                        db,
+                        GENERATION_MODEL,
+                        "generateContent",
+                        0,
+                        time(),
+                        authorized_end=self.grant.expires_at,
+                    )
+                    is None
+                ):
+                    raise CampaignFailure("spend_policy")
+                db.execute(
+                    "INSERT OR IGNORE INTO portfolio_r2_grant(reference,binding) VALUES (?,?)",
+                    (self.grant.reference, self.grant.binding),
+                )
+                self._check_grant(db)
+
+    def _check_grant(self, db):
+        spend.check_time(time(), authorized_end=self.grant.expires_at)
+        entry = db.execute(
+            "SELECT binding, revoked FROM portfolio_r2_grant WHERE reference = ?",
+            (self.grant.reference,),
+        ).fetchone()
+        if entry != (self.grant.binding, 0):
+            raise CampaignFailure("forbidden")
+
+    def check_active(self):
+        with closing(self.usage.connect()) as db:
+            self._check_grant(db)
+            if not spend.active(db):
+                raise CampaignFailure("spend_policy")
+
+    def revoke(self):
+        with closing(self.usage.connect()) as db, db:
+            db.execute(
+                "UPDATE portfolio_r2_grant SET revoked = 1 WHERE reference = ? AND binding = ?",
+                (self.grant.reference, self.grant.binding),
+            )
+
+    def record_attempt(self, db, attempt, day):
+        """Run within the transaction that adds the paid reservation."""
+        self._check_grant(db)
+        count, per_user = db.execute(
+            """SELECT count(*), count(CASE WHEN r.subject=? THEN 1 END)
+               FROM portfolio_r2_attempt r JOIN development_attempt a ON a.id=r.attempt_id
+               WHERE r.reference=? AND a.day=?""",
+            (self.grant.subject, self.grant.reference, day),
+        ).fetchone()
+        if count >= self.grant.daily_attempts or per_user >= self.grant.per_user_attempts:
+            raise CampaignFailure("quota")
+        db.execute(
+            "INSERT INTO portfolio_r2_attempt VALUES (?,?,?)",
+            (attempt, self.grant.reference, self.grant.subject),
+        )
+
+    @contextmanager
+    def browser_query(self, account, question, firmware, consent, build, store, deadline):
+        if account != PRINCIPAL or consent != [DISCLOSURE] or firmware is not None:
+            raise CampaignFailure("forbidden")
+        if not _safe_text(question, MAX_QUESTION):
+            raise CampaignFailure("unsafe_input")
+        question_terms = terms(question)
+        if not any(len(question_terms & topic) >= 2 for topic in self._topics):
+            raise CampaignFailure("outside_scope")
+
+        def guard():
+            self.check_active()
+            if self.campaign.verify_index(store, self.embedding) != build:
+                raise CampaignFailure("index")
+
+        with self.transport.single_flight():
+            guard()
+            time_token = provider_deadline.set(
+                min(
+                    deadline,
+                    monotonic() + spend.check_time(time(), authorized_end=self.grant.expires_at),
+                )
+            )
+            guard_token = dispatch_guard.set(guard)
+            token = self._scope.set(QueryScope(question, build, store))
+            try:
+                yield
+                guard()
+            finally:
+                self._scope.reset(token)
+                dispatch_guard.reset(guard_token)
+                provider_deadline.reset(time_token)
+
+    def check_documents(self, documents):
+        raise CampaignFailure("forbidden")
+
+    def check_question(self, texts):
+        scope = self._scope.get()
+        if (
+            scope is None
+            or texts != (scope.question,)
+            or not _safe_text(scope.question, MAX_QUESTION)
+        ):
+            raise CampaignFailure("forbidden")
+
+    def check_generation(self, request):
+        self.check_question((request.question,))
+        scope = self._scope.get()
+        evidence = request.evidence
+        if (
+            request.firmware is not None
+            or not 1 <= len(evidence) <= 5
+            or len({item.evidence_id for item in evidence}) != len(evidence)
+            or not all(_safe_text(item.excerpt, 1200) for item in evidence)
+        ):
+            raise CampaignFailure("forbidden")
+        case = Case("r2", "runtime", PRINCIPAL, scope.question, None)
+        reviewed = self.campaign.allowed_context(case, scope.build)
+        rows = scope.store.revalidate(
+            PRINCIPAL, scope.build, tuple(item.evidence_id for item in evidence)
+        )
+        if any(
+            reviewed.get(item) != row["document_id"] or item.excerpt != row["excerpt"]
+            for item, row in zip(evidence, rows, strict=True)
+        ):
+            raise CampaignFailure("forbidden")
+
+    def validate_dispatch(self, request, url, encoded):
+        schema = None
+        if isinstance(request, EmbeddingRequest) and request.task_type == "RETRIEVAL_QUERY":
+            self.check_question(request.texts)
+        elif isinstance(request, GenerationRequest) and request.instruction == INSTRUCTION:
+            self.check_generation(request.data)
+            schema = selection_schema(request.data)
+        else:
+            raise CampaignFailure("forbidden")
+        method, expected = _request_payload(
+            request,
+            generation_model=GENERATION_MODEL,
+            selection_schema=schema,
+            embedding_profile=PROFILE,
+            safety_settings=SAFETY_SETTINGS,
+        )
+        if url != f"{_ENDPOINT}/models/{request.model}:{method}" or encoded != json.dumps(
+            expected, separators=(",", ":")
+        ):
+            raise CampaignFailure("security")
+
+
+def main():
+    import argparse
+    import sqlite3
+
+    parser = argparse.ArgumentParser(description="Manage the separately approved R2 grant locally.")
+    parser.add_argument("action", choices=("register", "revoke"))
+    args = parser.parse_args()
+    try:
+        grant = configured_grant()
+        usage = DevelopmentUsage(
+            Path.home() / ".local/share/eka/eka23-development", require_existing=True
+        )
+        transport = DevelopmentTransport(usage, None, GENERATION_MODEL, embedding_profile=PROFILE)
+        runtime = PortfolioR2Runtime(transport, PortfolioCatalog(), grant)
+        if args.action == "register":
+            runtime.register()
+        else:
+            runtime.revoke()
+    except (CampaignFailure, OSError, ValueError, sqlite3.Error) as exc:
+        parser.error(getattr(exc, "reason", "R2 approval or shared ledger is unavailable"))
+
+
+if __name__ == "__main__":
+    main()
