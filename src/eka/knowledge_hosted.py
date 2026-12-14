@@ -40,6 +40,7 @@ from .knowledge import (
     WIX,
     Routing,
     SynthesisInput,
+    applicable_passage,
     index_input_digest,
     synthesis_passage,
 )
@@ -498,6 +499,7 @@ class CorrectiveRuntime:
             if (
                 passage != synthesis_passage(scope.profile, row)
                 or not scope.profile.eligible(row, scope.applicability, scope.intent)
+                or not applicable_passage(scope.intent, scope.question, row)
                 or not evidence_is_safe(row)
                 or not _safe_text(row["excerpt"], 1200)
             ):

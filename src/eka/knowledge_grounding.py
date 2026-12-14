@@ -13,7 +13,8 @@ INSTRUCTION = (
     "verbatim. Choose the applicable policy and include its default, prerequisites, steps "
     "and relevant exceptions. For a product overview choose evidence naming the offerings "
     "and their uses. Respect scope, worker type, geography and policy dates. A passage "
-    "about a particular team, tool or exception does not establish a general rule. Use "
+    "about a particular team, tool or exception does not establish a general rule. For a filing "
+    "question, choose the actual submission instructions as well as any relevant conditions. Use "
     "partial if the selected evidence addresses only some of the request. Use conflict "
     "for conflicting applicable evidence, insufficient if no part can be answered, or "
     "clarified to ask one short non-personal question. Only use message for clarification."
@@ -71,7 +72,7 @@ def _source_segment(evidence_id, excerpt, start, end):
     return {"id": digest([evidence_id, start, text])[:16], "text": text}
 
 
-def select_segments(draft, evidence, part_count):
+def select_segments(draft, evidence, part_count, *, offered_ids=None):
     """Construct claims from currently authorized source spans, never from draft text."""
     if (
         type(draft) is not dict
@@ -87,6 +88,8 @@ def select_segments(draft, evidence, part_count):
     for row in evidence:
         key = row["evidence_id"]
         for segment in source_segments(key, row["excerpt"]):
+            if offered_ids is not None and segment["id"] not in offered_ids:
+                continue
             if segment["id"] in segments:
                 return (), "unverified_grounding", None
             segments[segment["id"]] = Claim(segment["text"], (key,))

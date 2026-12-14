@@ -366,10 +366,11 @@ function renderClaims(body) {
     node("p", body.message ?? (Object.hasOwn(reasons, body.abstention_reason)
       ? reasons[body.abstention_reason] : "The answer could not be verified."), result);
     if (portfolio && !body.message) node("p", "Check the source directly or pass this question to a support specialist.", result);
-    if (body.related?.length) {
+    const references = body.related?.length ? body.related : body.evidence;
+    if (references?.length) {
       node("h3", "Related search evidence", result);
       const related = node("ul", "", result);
-      for (const item of body.related) {
+      for (const item of references) {
         const link = node("a", item.title, node("li", "", related));
         const path = "/demo/evidence/" + encodeURIComponent(item.evidence_id);
         link.href = path;
@@ -381,7 +382,7 @@ function renderClaims(body) {
 
   const partial = body.outcome === "partial";
   node("h2", partial ? "Partial answer" : "Answer", result);
-  if (partial) node("p", body.message, result);
+  if (body.message) node("p", body.message, result);
   const evidence = new Map(body.evidence.map(item => [item.evidence_id, item]));
   for (const claim of body.claims) {
     if (externalDisclosure && claim.evidence_ids.length === 1) {

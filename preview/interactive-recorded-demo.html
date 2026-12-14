@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EKA | Evidence Desk</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-KReY4Z8AEkVuP2c4ddh/++r35SPDr8bMKdsYgWHlotw='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-9y8ywUwMmpc+2U4Bpbgm/avaHphjKuG5Qd/kDzycPUo='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-KReY4Z8AEkVuP2c4ddh/++r35SPDr8bMKdsYgWHlotw='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-Y6iAqoVcBk3dB5kqukjJKN7XMeDr3Dy9dRu3RP+aqQ0='">
   <style>:root {
   color-scheme: light;
   font: 1rem/1.55 "Inter", system-ui, sans-serif;
@@ -1341,10 +1341,11 @@ function renderClaims(body) {
     node("p", body.message ?? (Object.hasOwn(reasons, body.abstention_reason)
       ? reasons[body.abstention_reason] : "The answer could not be verified."), result);
     if (portfolio && !body.message) node("p", "Check the source directly or pass this question to a support specialist.", result);
-    if (body.related?.length) {
+    const references = body.related?.length ? body.related : body.evidence;
+    if (references?.length) {
       node("h3", "Related search evidence", result);
       const related = node("ul", "", result);
-      for (const item of body.related) {
+      for (const item of references) {
         const link = node("a", item.title, node("li", "", related));
         const path = "/demo/evidence/" + encodeURIComponent(item.evidence_id);
         link.href = path;
@@ -1356,7 +1357,7 @@ function renderClaims(body) {
 
   const partial = body.outcome === "partial";
   node("h2", partial ? "Partial answer" : "Answer", result);
-  if (partial) node("p", body.message, result);
+  if (body.message) node("p", body.message, result);
   const evidence = new Map(body.evidence.map(item => [item.evidence_id, item]));
   for (const claim of body.claims) {
     if (externalDisclosure && claim.evidence_ids.length === 1) {

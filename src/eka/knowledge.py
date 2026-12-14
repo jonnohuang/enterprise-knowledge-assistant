@@ -14,6 +14,21 @@ from .gemini_http import _request_payload
 from .generation import AbstentionReason, GenerationInput
 from .hosted import GenerationRequest
 from .ingest import canonical_json, digest
+from .knowledge_applicability import (
+    BENEFITS,
+    FILING_LIMIT,
+    PARENTAL_FILING,
+    PLAN_LIMIT,
+    PURCHASE_LIMIT,
+    TEAM_PURCHASE,
+    asks_filing,
+    plan_year,
+    policy_intent,
+    segment_applicable,
+    team_intake,
+    team_source,
+    us_filing_step,
+)
 from .knowledge_grounding import INSTRUCTION as SYNTHESIS_INSTRUCTION
 from .knowledge_grounding import SCHEMA as SYNTHESIS_SCHEMA
 from .knowledge_grounding import select_segments, source_segments
@@ -228,7 +243,7 @@ class SynthesisInput:
             "evidence": [
                 {
                     **{key: value for key, value in row.items() if key != "excerpt"},
-                    "segments": list(source_segments(row["evidence_id"], row["excerpt"])),
+                    "segments": list(_applicable_segments(self.intent, self.question, row)),
                 }
                 for row in self.evidence
             ],
@@ -272,6 +287,8 @@ class Profile:
             and (intent != "shopper" or source.get("intent") != "merchant")
             and (intent != "merchant" or source.get("intent") != "shopper")
             and (intent != "company-overview" or source["path"] in _OVERVIEW_SOURCES)
+            and (intent != BENEFITS or source.get("category") == "rewards")
+            and (intent != TEAM_PURCHASE or team_source(row, source))
         )
 
 
@@ -351,7 +368,7 @@ def _duration_support(wanted, body):
     return False
 
 
-def _rank_and_route(question, hits, profile, routing, *, hybrid=False):
+def _rank_and_route(question, hits, profile, routing, *, hybrid=False, intent=""):
     parts = _query_parts(question)
     groups = []
     for part in parts:
@@ -362,6 +379,7 @@ def _rank_and_route(question, hits, profile, routing, *, hybrid=False):
         digital_sales = profile.name == WIX and _DIGITAL_SALES.search(part)
         it_support = profile.name == EMPLOYEE and re.search(_IT_SUPPORT, part, re.I)
         duration = _DURATION_REQUEST.search(part)
+        filing = intent == PARENTAL_FILING and asks_filing(part)
         wanted = _original_terms(part)
         for row in hits:
             label = " ".join([row["title"], *row["section"]])
@@ -373,7 +391,13 @@ def _rank_and_route(question, hits, profile, routing, *, hybrid=False):
                 continue
             if digital_sales and not _DIGITAL_EVIDENCE.search(f"{label} {body}"):
                 continue
-            lexical = bool(overview) or _supported(part, label, body)
+            filing_step = filing and any(
+                us_filing_step(row, segment["text"])
+                for segment in _applicable_segments(intent, question, row)
+            )
+            lexical = bool(overview or filing_step or intent == TEAM_PURCHASE) or _supported(
+                part, label, body
+            )
             topical |= lexical
             # Independent retrieval ranks remain the main signal. Capped lexical
             # relevance can resolve nearby hits without discarding a paraphrase.
@@ -396,6 +420,10 @@ def _rank_and_route(question, hits, profile, routing, *, hybrid=False):
                 score += 3 / (1 + sparse_rank / 4) if sparse_rank else 0
             if duration and _duration_support(wanted, body):
                 score += 4
+            if filing_step:
+                score += 6
+            if intent == TEAM_PURCHASE and team_intake(body):
+                score += 4
             if booking and source["path"] == "wix-bookings-overview.md":
                 score += 3
             if digital_sales and source["path"].endswith("-overview.md"):
@@ -411,9 +439,15 @@ def _rank_and_route(question, hits, profile, routing, *, hybrid=False):
             ranked.append((score, row))
         ranked.sort(key=lambda item: (item[0], item[1]["score"]), reverse=True)
         groups.append([row for _, row in ranked] if topical else [])
-    if not groups or not all(groups):
+    if not any(groups) or (
+        not all(groups)
+        and not (
+            intent == PARENTAL_FILING
+            and all(group or asks_filing(part) for part, group in zip(parts, groups, strict=True))
+        )
+    ):
         return [], None
-    if len({group[0]["document_id"] for group in groups}) > 1:
+    if len({group[0]["document_id"] for group in groups if group}) > 1:
         route = Route(
             routing.complex_model, routing.complex_thinking, "multiple supported subquestions"
         )
@@ -439,6 +473,21 @@ def synthesis_passage(profile, row):
     }
 
 
+def _applicable_segments(intent, question, row):
+    return (
+        segment
+        for segment in source_segments(row["evidence_id"], row["excerpt"])
+        if segment_applicable(intent, question, row, segment["text"])
+    )
+
+
+def applicable_passage(intent, question, row):
+    return (
+        intent not in {BENEFITS, PARENTAL_FILING, TEAM_PURCHASE}
+        or next(_applicable_segments(intent, question, row), None) is not None
+    )
+
+
 def _evidence_context(question, groups, profile, route, routing, intent, applicability):
     complex_question = route.reason != "direct evidence lookup"
     budget = routing.complex_tokens if complex_question else routing.routine_tokens
@@ -447,9 +496,11 @@ def _evidence_context(question, groups, profile, route, routing, intent, applica
     # Allocate each part's first passage before adding local context. For a
     # substantive anchor, adjacent steps and conditions can be more useful
     # than fresh hits from other sections with the same vocabulary.
-    anchors = [group[0] for group in groups]
+    anchors = [group[0] for group in groups if group]
     coverage, companions, routing_passages = [], [], []
     for part, group in zip(_query_parts(question), groups, strict=True):
+        if not group:
+            continue
         anchor = group[0]
         anchor_text = " ".join([anchor["title"], *anchor["section"]])
         remaining = _original_terms(part) - _original_terms(anchor_text)
@@ -493,7 +544,12 @@ def _evidence_context(question, groups, profile, route, routing, intent, applica
     for row in (*routing_passages, *anchors, *coverage, *companions, *additional):
         if len(context) >= (12 if complex_question else 5):
             break
-        if row["evidence_id"] in ids or not evidence_is_safe(row):
+        if (
+            row["evidence_id"] in ids
+            or not profile.eligible(row, applicability, intent)
+            or not evidence_is_safe(row)
+            or not applicable_passage(intent, question, row)
+        ):
             continue
         excerpt = row["excerpt"]
         key = " ".join(excerpt.casefold().split())
@@ -723,6 +779,8 @@ class KnowledgeEngine:
             )
 
         intent = "company-overview" if _OVERVIEW.fullmatch(question) else ""
+        if hosted is not None and name == EMPLOYEE:
+            intent = policy_intent(question) or intent
         applicability = "us-employee" if name == EMPLOYEE else "public"
         with ExitStack() as stack:
             store = stack.enter_context(VectorStore(profile.database, read_only=True))
@@ -781,9 +839,45 @@ class KnowledgeEngine:
 
             retrieval_started = monotonic()
             search_terms = " ".join(sorted(_expanded_terms(question)))
+            if intent == PARENTAL_FILING:
+                search_terms += " initiate submit parental leave"
+            if intent == TEAM_PURCHASE:
+                search_terms += " zip procurement purchase software review"
 
             def eligible(row):
-                return profile.eligible(row, applicability, intent)
+                return profile.eligible(row, applicability, intent) and applicable_passage(
+                    intent, question, row
+                )
+
+            def unavailable():
+                if intent == BENEFITS:
+                    return finish("abstained", "insufficient_evidence", PLAN_LIMIT)
+                if intent == TEAM_PURCHASE:
+                    _, navigation = store.search_snapshot(
+                        account,
+                        question,
+                        embedding,
+                        strategy=RetrievalStrategy.SPARSE,
+                        search_terms="zip procurement purchase request",
+                        top_k=1,
+                        eligible=lambda row: (
+                            profile.eligible(row, applicability, intent)
+                            and profile.sources[row["document_id"]]["path"].endswith(
+                                "/procurement/_index.md"
+                            )
+                            and evidence_is_safe(row)
+                        ),
+                    )
+                    current = store.revalidate(
+                        account, build, tuple(row["evidence_id"] for row in navigation)
+                    )
+                    return finish(
+                        "abstained",
+                        "insufficient_evidence",
+                        PURCHASE_LIMIT,
+                        evidence=tuple(evidence_payload(row) for row in current),
+                    )
+                return finish("abstained", "insufficient_evidence")
 
             if hosted is not None:
                 stack.enter_context(
@@ -799,6 +893,12 @@ class KnowledgeEngine:
                         applicability,
                     )
                 )
+                if intent == BENEFITS and plan_year(question) is None:
+                    return finish(
+                        "clarified",
+                        "insufficient_evidence",
+                        "Which benefits plan year should I look up?",
+                    )
                 # Establish local topical support before sending even a query embedding.
                 _, local_hits = store.search_snapshot(
                     account,
@@ -810,9 +910,11 @@ class KnowledgeEngine:
                     eligible=eligible,
                     on_candidates=count,
                 )
-                if not _rank_and_route(question, local_hits, profile, self.routing)[0]:
+                if not _rank_and_route(question, local_hits, profile, self.routing, intent=intent)[
+                    0
+                ]:
                     details["retrieval_ms"] = round((monotonic() - retrieval_started) * 1000)
-                    return finish("abstained", "insufficient_evidence")
+                    return unavailable()
             with stage("knowledge_retrieval", profile=name):
                 retrieved_build, hits = store.search_snapshot(
                     account,
@@ -827,7 +929,9 @@ class KnowledgeEngine:
                     include_neighbors=True,
                     include_hybrid_candidates=True,
                 )
-                groups, route = _rank_and_route(question, hits, profile, self.routing, hybrid=True)
+                groups, route = _rank_and_route(
+                    question, hits, profile, self.routing, hybrid=True, intent=intent
+                )
                 ids, passages = (
                     _evidence_context(
                         question,
@@ -847,11 +951,11 @@ class KnowledgeEngine:
             if details["authorized_candidates"] and hosted is None:
                 details["embedding_model"] = embedding.profile.name
             if not passages:
-                return finish("abstained", "insufficient_evidence")
+                return unavailable()
 
             current = store.revalidate(account, build, tuple(ids), firmware=firmware)
             if any(
-                not profile.eligible(row, applicability, intent)
+                not eligible(row)
                 or not evidence_is_safe(row)
                 or row["excerpt"] != passage["excerpt"]
                 for row, passage in zip(current, passages, strict=True)
@@ -877,7 +981,16 @@ class KnowledgeEngine:
                 type(raw) is not dict
                 or raw.get("outcome") not in ("clarified", "insufficient", "conflict")
             ):
-                claims, reason, message = select_segments(raw, current, len(_query_parts(question)))
+                claims, reason, message = select_segments(
+                    raw,
+                    current,
+                    len(_query_parts(question)),
+                    offered_ids={
+                        segment["id"]
+                        for row in current
+                        for segment in _applicable_segments(intent, question, row)
+                    },
+                )
             else:
                 claims, reason, message = _validated_draft(
                     raw, {row["evidence_id"]: row["excerpt"] for row in current}
@@ -885,15 +998,33 @@ class KnowledgeEngine:
             if reason == "unverified_grounding":
                 details["citation_integrity"] = "failed"
             if claims:
+                if intent == PARENTAL_FILING:
+                    by_id = {row["evidence_id"]: row for row in current}
+                    if not any(
+                        us_filing_step(by_id[claim.evidence_ids[0]], claim.text) for claim in claims
+                    ):
+                        message = FILING_LIMIT
+                if intent == TEAM_PURCHASE and not any(team_intake(claim.text) for claim in claims):
+                    message = PURCHASE_LIMIT
                 details["citation_integrity"] = "exact spans verified"
                 used = {key for claim in claims for key in claim.evidence_ids}
                 evidence = tuple(
                     evidence_payload(row) for row in current if row["evidence_id"] in used
                 )
+                outcome = "partial" if message else "answered"
+                if intent == BENEFITS:
+                    year_note = f"Benefits plan year {plan_year(question)}."
+                    message = f"{year_note} {message}" if message else year_note
                 return finish(
-                    "partial" if message else "answered",
+                    outcome,
                     message=message,
                     claims=claims,
                     evidence=evidence,
                 )
+            if (
+                intent == TEAM_PURCHASE
+                and reason in {"insufficient_evidence", "unverified_grounding"}
+                and not message
+            ):
+                return unavailable()
             return finish("clarified" if message else "abstained", reason, message)

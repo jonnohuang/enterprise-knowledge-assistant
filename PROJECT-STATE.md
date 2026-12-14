@@ -1610,3 +1610,11 @@ The proposed supplemental phase is limited to ten GitLab and four Wix
 questions, 28 attempts and a $1.65 maximum reservation. Authorization and
 funded preflight are pending. The $2.74 owner allocation remains protected
 and owner acceptance is unopened. [Quality evidence and supplemental proposal](docs/CORRECTIVE-RAG-QUALITY-R1.md)
+
+## EKA 4 supplemental live verification
+
+The supplemental engineering checkpoint is independently accepted. The
+applicability safeguards cover plan years, leave filing and team purchasing.
+The combined owner browser requires independent review of the corrected
+executable before an owner grant can be registered.
+[Public engineering summary](docs/CORRECTIVE-APPLICABILITY.md)

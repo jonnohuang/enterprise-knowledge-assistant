@@ -68,7 +68,23 @@ def hosted(tmp_path, local_profiles):
         generation = store.publish(original.database.parent, expected_generation=0)
         store.build_index(embedding, expected_generation=generation)
 
-    def configure(*, tier="paid", phase="engineering", shape="answer", owner_floor=400_000_000):
+    def configure(
+        *,
+        tier="paid",
+        phase="engineering",
+        shape="answer",
+        owner_floor=400_000_000,
+        employee=None,
+        select=None,
+    ):
+        profiles = dict(local_profiles)
+        indexes = {WIX: index}
+        if employee is not None:
+            profiles[EMPLOYEE] = employee
+            indexes[EMPLOYEE] = tmp_path / "semantic-employee.db"
+            with VectorStore(indexes[EMPLOYEE]) as store:
+                generation = store.publish(employee.database.parent, expected_generation=0)
+                store.build_index(embedding, expected_generation=generation)
         usage = DevelopmentUsage(tmp_path / ("ledger-" + tier + "-" + phase))
         quota_file = usage.path.parent / CONFIG_FILE
         quota_file.write_text(
@@ -99,7 +115,9 @@ def hosted(tmp_path, local_profiles):
             tariff_record="recorded",
             starts_at=time() - 30,
             expires_at=time() + 600,
-            scopes=((WIX, original.input_digest, "recorded Wix-specific tier review"),),
+            scopes=tuple(
+                (name, profiles[name].input_digest, "recorded profile review") for name in indexes
+            ),
             routing=Routing(),
             models=tuple(
                 GenerationApproval(model, version, 250, 1500, 2048, "recorded bound")
@@ -162,6 +180,8 @@ def hosted(tmp_path, local_profiles):
                         "candidates": [{"finishReason": "SAFETY"}],
                     }
                 )
+            if select is not None:
+                draft = select(context)
             return 200, json.dumps(
                 {
                     "modelVersion": versions[model] if shape != "wrong-version" else model,
@@ -185,10 +205,10 @@ def hosted(tmp_path, local_profiles):
             transport,
             grant,
             phase,
-            {} if phase == "indexing" else {WIX: index},
+            {} if phase == "indexing" else indexes,
             simulated=True,
         )
-        engine = KnowledgeEngine(local_profiles, hosted=runtime)
+        engine = KnowledgeEngine(profiles, hosted=runtime)
         secret = token_urlsafe(32)
         app = create_app(
             DemoConfig("test", original.database, "aster-operator", secret), knowledge=engine
@@ -367,6 +387,143 @@ def test_segment_selection_preserves_source_steps_and_flags_missing_question_par
     assert message == "Only part of the question could be verified from the available sources."
     draft["claims"][0]["text"] = "A fabricated filing deadline is 20 days."
     assert select_segments(draft, (source,), 2) == ((), "unverified_grounding", None)
+
+
+def test_benefits_asks_plan_year_and_only_offers_the_selected_year(hosted, tmp_path):
+    employee = test_knowledge._profile(
+        tmp_path / "benefits",
+        EMPLOYEE,
+        [
+            (
+                "annual-benefits",
+                "US Medical Coverage",
+                "## 2026 Plan Year Information\n\n"
+                "Read the 2026 Benefits Guide for medical coverage.\n\n"
+                "### Archived coverage\n\nRead the 2025 Annual Rights Notices.\n\n"
+                "## 2027 Plan Year Information\n\nRead the 2027 Benefits Guide for medical coverage.\n\n"
+                "The 2025 coverage notice is available for reference.",
+            ),
+        ],
+    )
+    employee.sources["annual-benefits"]["category"] = "rewards"
+    _, calls, offered, send, sign_in = hosted(employee=employee)
+    cookie = sign_in()
+
+    def request(question):
+        return send(
+            "/demo/query",
+            body={"question": question},
+            cookie=cookie,
+            consent=True,
+            profile=EMPLOYEE,
+        )
+
+    assert (
+        request("Where are the US health plan details and coverage notices?")[2]["outcome"]
+        == "clarified"
+    )
+    assert not calls
+    _, _, answer = request("Which guide explains my medical coverage for 2027?")
+    assert answer["outcome"] == "answered" and answer["message"] == "Benefits plan year 2027."
+    assert len(calls) == 2
+    assert all(
+        "2025" not in item["text"] and "2026" not in item["text"]
+        for row in offered
+        for item in row["segments"]
+    )
+
+
+@pytest.mark.parametrize("file_step", [True, False])
+def test_parental_filing_requires_selected_actionable_us_evidence(hosted, tmp_path, file_step):
+    employee = test_knowledge._profile(
+        tmp_path / "leave",
+        EMPLOYEE,
+        [
+            (
+                "leave",
+                "Parental Leave",
+                "## Parental Leave\n\n"
+                "Eligible employees receive eight weeks of paid parental leave.\n\n"
+                "### How to Request Parental Leave\n\n"
+                "**USA:** Submit your parental leave request through the Benefits Portal.\n\n"
+                "**All other locations:** Enter your parental leave request in a separate service.",
+            ),
+        ],
+    )
+
+    def select(context):
+        all_segments = [item for row in context["evidence"] for item in row["segments"]]
+        duration = next(item for item in all_segments if "eight weeks" in item["text"])
+        filing = next(item for item in all_segments if "Benefits Portal" in item["text"])
+        return {
+            "outcome": "answered",
+            "message": "",
+            "claims": [
+                {"part": 1, "segment_id": duration["id"]},
+                {"part": 2, "segment_id": (filing if file_step else duration)["id"]},
+            ],
+        }
+
+    _, _, offered, send, sign_in = hosted(employee=employee, select=select)
+    _, _, answer = send(
+        "/demo/query",
+        body={"question": "How long is parental leave, and where should I file my application?"},
+        cookie=sign_in(),
+        consent=True,
+        profile=EMPLOYEE,
+    )
+    assert answer["outcome"] == ("answered" if file_step else "partial")
+    assert not any(
+        "separate service" in item["text"] for row in offered for item in row["segments"]
+    )
+    if not file_step:
+        assert "could not verify how to file" in answer["message"]
+        assert len(answer["claims"]) == 1 and "eight weeks" in answer["claims"][0]["text"]
+
+
+@pytest.mark.parametrize("with_intake", [True, False])
+def test_team_purchase_excludes_individual_use_and_can_offer_navigation(
+    hosted, tmp_path, with_intake
+):
+    handbook = (
+        "Submit a Zip request for purchasing new software."
+        if with_intake
+        else "The Procurement handbook explains how the Procurement team works."
+    )
+    employee = test_knowledge._profile(
+        tmp_path / "procurement",
+        EMPLOYEE,
+        [
+            ("team", "Procurement Handbook", "## Purchasing\n\n" + handbook),
+            (
+                "personal",
+                "Individual Use Software",
+                "## Individual Use Software\n\n"
+                "For a new software subscription submit an Individual Bulk Access Request.",
+            ),
+        ],
+    )
+    for row in employee.sources.values():
+        row["category"] = "procurement"
+    employee.sources["team"]["path"] = "handbook/procurement/_index.md"
+    _, calls, offered, send, sign_in = hosted(employee=employee)
+    cookie = sign_in()
+    _, _, answer = send(
+        "/demo/query",
+        body={"question": "How should our department purchase a new software subscription?"},
+        cookie=cookie,
+        consent=True,
+        profile=EMPLOYEE,
+    )
+    assert [item["document_id"] for item in answer["evidence"]] == ["team"]
+    if with_intake:
+        assert answer["outcome"] == "answered" and "Zip request" in answer["claims"][0]["text"]
+        assert len(calls) == 2 and [item["title"] for item in offered] == ["Procurement Handbook"]
+    else:
+        assert answer["outcome"] == "abstained" and not calls and not answer["claims"]
+        path = "/demo/evidence/" + answer["evidence"][0]["evidence_id"]
+        assert send(path, cookie=cookie, profile=EMPLOYEE)[0] == 200
+        assert send(path, cookie=cookie, profile=WIX)[0] == 404
 
 
 @pytest.mark.parametrize(
