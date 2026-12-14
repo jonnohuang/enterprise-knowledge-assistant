@@ -25,6 +25,8 @@ const modes = {
   "knowledge-simulated": ["Simulated knowledge assistant", "Local search with simulated generation. No external inference."],
   "knowledge-live": ["Private live Gemini", "Gemini processes your question and authorized passages with your consent."],
 };
+const browserRequestTimeoutMs = 12_000;
+const browserQueryTimeoutMs = 65_000; // Allow the hosted endpoint's 60-second deadline to respond.
 const reasons = {
   ambiguous_firmware: "Specify the appliance firmware and try again.",
   insufficient_evidence: "No matching evidence was found.",
@@ -91,27 +93,48 @@ function showProfile(profile) {
 
 async function request(path, options = {}) {
   if (window.ekaPreview) return window.ekaPreview(path, options);
-  const response = await fetch(path, {
-    ...options,
-    cache: "no-store",
-    credentials: browserSession || externalDisclosure ? "same-origin" : "omit",
-    redirect: "error",
-    headers: {
-      ...options.headers,
-      ...(knowledgeProfile ? { "X-EKA-Profile": knowledgeProfile } : {}),
-      ...(browserSession || externalDisclosure ? { "X-EKA-Demo": "browser" } : bearerBrowser
-        ? { "X-EKA-Access": token.value }
-        : { Authorization: "Bearer " + token.value }),
-    },
-  });
-  const body = await response.json();
-  if (!response.ok) {
-    const message = browserSession && response.status === 401
-      ? "Your demo session has expired. Reload the page to continue."
-      : body.error?.message || "The request failed.";
-    throw Object.assign(new Error(message), { status: response.status });
+  const timeoutMs = path === "/demo/query" || path === "/v1/query"
+    ? browserQueryTimeoutMs : browserRequestTimeoutMs;
+  const controller = new AbortController();
+  const cancel = () => controller.abort(options.signal.reason);
+  if (options.signal?.aborted) cancel();
+  else options.signal?.addEventListener("abort", cancel, { once: true });
+  const timer = window.setTimeout(() => controller.abort(new DOMException(
+    "The request timed out. Check your connection and live usage before retrying.",
+    "TimeoutError",
+  )), timeoutMs);
+  try {
+    const response = await fetch(path, {
+      ...options,
+      signal: controller.signal,
+      cache: "no-store",
+      credentials: browserSession || externalDisclosure ? "same-origin" : "omit",
+      redirect: "error",
+      headers: {
+        ...options.headers,
+        ...(knowledgeProfile ? { "X-EKA-Profile": knowledgeProfile } : {}),
+        ...(browserSession || externalDisclosure ? { "X-EKA-Demo": "browser" } : bearerBrowser
+          ? { "X-EKA-Access": token.value }
+          : { Authorization: "Bearer " + token.value }),
+      },
+    });
+    const body = await response.json();
+    if (!response.ok) {
+      let message = body.error?.message || "The request failed.";
+      if (response.status === 401 && path === "/demo/access") {
+        message = "The private access token was rejected. Copy the current token and sign in again.";
+      } else if (response.status === 401 && externalDisclosure) {
+        message = "Your private browser session expired. Sign in again.";
+      } else if (response.status === 401 && browserSession) {
+        message = "Your demo session has expired. Reload the page to continue.";
+      }
+      throw Object.assign(new Error(message), { status: response.status });
+    }
+    return body;
+  } finally {
+    window.clearTimeout(timer);
+    options.signal?.removeEventListener("abort", cancel);
   }
-  return body;
 }
 
 function showUsage(data) {
@@ -434,11 +457,13 @@ question.addEventListener("input", () => {
 });
 
 signIn.addEventListener("click", async () => {
-  if (!token.value || signIn.disabled) return;
+  const value = token.value.trim();
+  if (!value || signIn.disabled) return;
   signIn.disabled = true;
+  status.textContent = "Signing in…";
   try {
     showUsage(await request("/demo/access", {
-      method: "POST", headers: { "X-EKA-Access": token.value },
+      method: "POST", headers: { "X-EKA-Access": value },
     }));
     status.textContent = "Signed in for this browser session.";
     question.focus();
