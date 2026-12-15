@@ -1652,3 +1652,13 @@ did not execute. Ten pilot cases were frozen before model startup. The
 [B1 preflight record](evaluation/framework-p2-b1/README.md) records containment
 verification, the exact dependency clearance needed, and the remaining semantic
 and performance checks. LlamaIndex adoption remains deferred.
+
+#### B1 execution result
+
+The exact pinned model ran on ARM64 CPU in a socket-denied worker after private
+extraction of the verified OpenMP dependency. All ten first-attempt answers
+and six plans met their schema. None met the frozen usefulness rubric. Eight
+answerable questions received false abstentions, and the two unsupported
+requests received safe but generic abstentions. Defer LlamaIndex. The
+[B1 results](evaluation/framework-p2-b1/RESULTS.md) record timing, memory,
+safety and the next evidence or prompt changes to assess.
