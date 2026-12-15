@@ -1634,3 +1634,12 @@ authorization boundaries, and the deterministic HTTP v1 path. Evaluation
 used local retrieval diagnostics, captured selections, and recording
 transports. A fresh authorization and independent review are required for
 the proposed live check. [Engineering record and code-reading guide](docs/CORE-RAG-REVISION.md)
+
+## EKA 4 P2 framework-led RAG feasibility
+
+The offline P2 development branch starts from `8f215f696981157bc5c0ba038663d6d72168f683`
+and uses closed P1 evidence at `ecca1edb5a7e463720dc02b2e2713981576dab8c`.
+The custom path reproduced all 24 frozen cases in a network-isolated local run.
+Defer adoption pending separate clearance for the exact ARM64 model, runtime and
+wheel sets, then measure real local inference and framework initialization.
+The branch carries the [feasibility decision, approval scope and verification](evaluation/framework-p2/README.md).
