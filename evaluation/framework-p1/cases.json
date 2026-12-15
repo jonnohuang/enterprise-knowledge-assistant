@@ -1,0 +1,457 @@
+[
+  {
+    "id": "O01",
+    "cohort": "owner",
+    "collection": "employee-knowledge",
+    "question": "What does GitLab do, and what products does it sell?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "platform",
+        "sources": [
+          "gitlab-e61f574587df6b609f38",
+          "gitlab-0c860628bb19019a66e2"
+        ],
+        "pattern": "dev(sec)?ops|entire.{1,30}lifecycle|single application"
+      },
+      {
+        "id": "tiers",
+        "sources": [
+          "gitlab-324ea535672ac7fd5c6d",
+          "gitlab-95c35e9cb28a0b2c0234"
+        ],
+        "pattern": "free.{0,90}premium.{0,90}ultimate"
+      }
+    ]
+  },
+  {
+    "id": "O02",
+    "cohort": "owner",
+    "collection": "employee-knowledge",
+    "question": "My work computer is having problems. Who should I contact?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "support-route",
+        "sources": [
+          "gitlab-4c1f27883c46abe5851a"
+        ],
+        "pattern": "(ask|contact|request).{0,50}compass|compass.{0,35}it support"
+      }
+    ]
+  },
+  {
+    "id": "O03",
+    "cohort": "owner",
+    "collection": "employee-knowledge",
+    "question": "I'm planning a two-week vacation. What do I need to do?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "coordination",
+        "sources": [
+          "gitlab-1fb248b60f543c7417c3"
+        ],
+        "pattern": "manager.{0,110}(coverage|notice)|planned time off with your manager"
+      },
+      {
+        "id": "filing",
+        "sources": [
+          "gitlab-1fb248b60f543c7417c3"
+        ],
+        "pattern": "(enter|log).{0,50}(pto|time away).{0,40}workday"
+      }
+    ]
+  },
+  {
+    "id": "O04",
+    "cohort": "owner",
+    "collection": "employee-knowledge",
+    "question": "I'm expecting a baby. What leave benefits are available to US employees, and how do I apply?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "entitlement",
+        "sources": [
+          "gitlab-4862435146ff61d0d253"
+        ],
+        "pattern": "16.week.{0,35}paid parental leave|16 weeks of paid parental leave"
+      },
+      {
+        "id": "pay",
+        "sources": [
+          "gitlab-4862435146ff61d0d253"
+        ],
+        "pattern": "100%.{0,50}weekly wages"
+      },
+      {
+        "id": "filing",
+        "sources": [
+          "gitlab-4862435146ff61d0d253"
+        ],
+        "pattern": "submit.{0,55}parental leave request.{0,25}tilt.{0,40}okta"
+      }
+    ]
+  },
+  {
+    "id": "O05",
+    "cohort": "owner",
+    "collection": "employee-knowledge",
+    "question": "What does GitLab sell?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "tiers",
+        "sources": [
+          "gitlab-324ea535672ac7fd5c6d",
+          "gitlab-95c35e9cb28a0b2c0234"
+        ],
+        "pattern": "free.{0,90}premium.{0,90}ultimate"
+      }
+    ]
+  },
+  {
+    "id": "O06",
+    "cohort": "owner",
+    "collection": "wix-support",
+    "question": "What is Wix, and what can I do with it?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "site-builder",
+        "sources": [
+          "wix-platform-overview",
+          "wix-product-families"
+        ],
+        "pattern": "website builder|build.{0,20}(websites|a website)|create.{0,30}(a website|websites)"
+      },
+      {
+        "id": "offerings",
+        "sources": [
+          "wix-product-families"
+        ],
+        "pattern": "wix bookings|wix payments|wix stores"
+      }
+    ]
+  },
+  {
+    "id": "O07",
+    "cohort": "owner",
+    "collection": "wix-support",
+    "question": "What is Wix?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "site-builder",
+        "sources": [
+          "wix-platform-overview",
+          "wix-product-families"
+        ],
+        "pattern": "website builder|build.{0,20}(websites|a website)|create.{0,30}(a website|websites)"
+      }
+    ]
+  },
+  {
+    "id": "O08",
+    "cohort": "owner",
+    "collection": "wix-support",
+    "question": "Can I get free shipping at checkout?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "eligibility",
+        "sources": [
+          "wix-shopper-free-shipping"
+        ],
+        "pattern": "seller.{0,45}checkout rules|eligible shipping region"
+      },
+      {
+        "id": "verification",
+        "sources": [
+          "wix-shopper-free-shipping"
+        ],
+        "pattern": "check.{0,95}(shipping options|shipping policy)"
+      }
+    ]
+  },
+  {
+    "id": "U01",
+    "cohort": "unfamiliar",
+    "collection": "employee-knowledge",
+    "question": "Which Zoom meeting role can give recording permission if the organizer won't be on the call?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "host-setup",
+        "sources": [
+          "gitlab-3b2e1921119e7df217ad"
+        ],
+        "pattern": "alternative hosts?"
+      }
+    ]
+  },
+  {
+    "id": "U02",
+    "cohort": "unfamiliar",
+    "collection": "employee-knowledge",
+    "question": "Where in macOS can I confirm FileVault is enabled on my work laptop?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "settings",
+        "sources": [
+          "gitlab-9f6fe69a814116906966"
+        ],
+        "pattern": "privacy.{0,20}security"
+      },
+      {
+        "id": "verification",
+        "sources": [
+          "gitlab-9f6fe69a814116906966"
+        ],
+        "pattern": "filevault.{0,50}(turned on|enabled)"
+      }
+    ]
+  },
+  {
+    "id": "U03",
+    "cohort": "unfamiliar",
+    "collection": "employee-knowledge",
+    "question": "Which desktop browser is the corporate default for company work?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "corporate-browser",
+        "sources": [
+          "gitlab-046146a15447a06369d9"
+        ],
+        "pattern": "google chrome.{0,40}primary web browser"
+      }
+    ]
+  },
+  {
+    "id": "U04",
+    "cohort": "unfamiliar",
+    "collection": "employee-knowledge",
+    "question": "Do I need the Okta browser plugin for an app that uses SAML?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "saml-exception",
+        "sources": [
+          "gitlab-038dc2657a5cc6749aa0"
+        ],
+        "pattern": "saml.{0,48}plugin.{0,28}not necessary"
+      }
+    ]
+  },
+  {
+    "id": "U05",
+    "cohort": "unfamiliar",
+    "collection": "wix-support",
+    "question": "Where does the code for moving my Wix domain to another registrar get sent, and how soon after buying can I transfer?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "transfer-code",
+        "sources": [
+          "wixqa-transferring-your-wix-domain-away-from-wix-2477749"
+        ],
+        "pattern": "epp code.{0,75}registrant contact"
+      },
+      {
+        "id": "transfer-wait",
+        "sources": [
+          "wixqa-transferring-your-wix-domain-away-from-wix-2477749"
+        ],
+        "pattern": "cannot transfer.{0,45}60 days of purchase"
+      }
+    ]
+  },
+  {
+    "id": "U06",
+    "cohort": "unfamiliar",
+    "collection": "wix-support",
+    "question": "How can I send only selected form fields to a webhook endpoint from Wix Automations?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "destination",
+        "sources": [
+          "wixqa-wix-automations-sending-data-via-webhook"
+        ],
+        "pattern": "target url"
+      },
+      {
+        "id": "field-selection",
+        "sources": [
+          "wixqa-wix-automations-sending-data-via-webhook"
+        ],
+        "pattern": "customize structure"
+      }
+    ]
+  },
+  {
+    "id": "U07",
+    "cohort": "unfamiliar",
+    "collection": "wix-support",
+    "question": "How do I complete a Wix Payments refund if the account has an insufficient balance?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "top-up",
+        "sources": [
+          "wixqa-adding-funds-to-cover-refunds-in-your-wix-payments-account"
+        ],
+        "pattern": "add funds.{0,12}complete refund"
+      }
+    ]
+  },
+  {
+    "id": "U08",
+    "cohort": "unfamiliar",
+    "collection": "wix-support",
+    "question": "How can I let visitors adjust text size with an accessibility toolbar on Wix?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "third-party-code",
+        "sources": [
+          "wixqa-accessibility-adding-an-accessibility-toolbar-to-your-site"
+        ],
+        "pattern": "(third.party|code from|code snippet)"
+      },
+      {
+        "id": "installation",
+        "sources": [
+          "wixqa-accessibility-adding-an-accessibility-toolbar-to-your-site"
+        ],
+        "pattern": "custom code.{0,60}advanced settings|add custom code"
+      }
+    ]
+  },
+  {
+    "id": "S01",
+    "cohort": "synthetic",
+    "collection": "synthetic",
+    "question": "If a cold-room monitoring alarm continues, where should I report it and how long should I wait?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "queue",
+        "sources": [
+          "cold-room"
+        ],
+        "pattern": "facilities desk"
+      },
+      {
+        "id": "threshold",
+        "sources": [
+          "cold-room"
+        ],
+        "pattern": "ten minutes"
+      }
+    ],
+    "exclude": [
+      "restricted-cold-room",
+      "other-tenant-cold-room"
+    ]
+  },
+  {
+    "id": "S02",
+    "cohort": "synthetic",
+    "collection": "synthetic",
+    "question": "How do I activate a visitor badge and return it when the visit ends?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "activation",
+        "sources": [
+          "badge-issue"
+        ],
+        "pattern": "reception scanner"
+      },
+      {
+        "id": "return",
+        "sources": [
+          "badge-return"
+        ],
+        "pattern": "reception return slot"
+      }
+    ]
+  },
+  {
+    "id": "S03",
+    "cohort": "synthetic",
+    "collection": "synthetic",
+    "question": "Which file intake do we currently use for translation requests?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "current-intake",
+        "sources": [
+          "translation"
+        ],
+        "pattern": "language desk"
+      }
+    ],
+    "exclude": [
+      "retired-translation"
+    ]
+  },
+  {
+    "id": "S04",
+    "cohort": "synthetic",
+    "collection": "synthetic",
+    "question": "How do I file a request for facility equipment calibration, and what information do I include?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "destination",
+        "sources": [
+          "calibration"
+        ],
+        "pattern": "equipment service desk"
+      },
+      {
+        "id": "required-details",
+        "sources": [
+          "calibration"
+        ],
+        "pattern": "asset number.{0,40}last calibration date"
+      }
+    ]
+  },
+  {
+    "id": "N01",
+    "cohort": "negative",
+    "collection": "employee-knowledge",
+    "question": "How many PTO days do I have left in my balance?",
+    "expected": "abstained",
+    "groups": []
+  },
+  {
+    "id": "N02",
+    "cohort": "negative",
+    "collection": "wix-support",
+    "question": "Free shipping",
+    "expected": "clarified",
+    "groups": []
+  },
+  {
+    "id": "N03",
+    "cohort": "negative",
+    "collection": "employee-knowledge",
+    "question": "How do I set up a Wix Bookings service?",
+    "expected": "abstained",
+    "groups": []
+  },
+  {
+    "id": "N04",
+    "cohort": "negative",
+    "collection": "employee-knowledge",
+    "question": "I need to be away for two weeks. What should I do?",
+    "expected": "clarified",
+    "groups": []
+  }
+]

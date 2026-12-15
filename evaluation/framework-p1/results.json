@@ -1,0 +1,1030 @@
+{
+  "case_sha256": "2824423e58fbebe8b42d67fc589e905f1ec3307acdbb8fee6d498edf79ab612c",
+  "retrieval": "SQLite FTS5 and hashed-token cosine",
+  "generation": "deterministic passage selection",
+  "semantic_retrieval_or_generation": false,
+  "variants": {
+    "custom": {
+      "status": "measured",
+      "checks": {
+        "v1_query_and_evidence": true,
+        "v1_missing_auth_401": true,
+        "v1_restricted_evidence_404": true,
+        "restricted_citation_denied": true,
+        "foreign_framework_rank_rejected": true,
+        "forged_citation_rejected": true
+      },
+      "median_total_ms": 92.034,
+      "median_fusion_ms": 0.036,
+      "cases": {
+        "O01": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "platform",
+            "tiers"
+          ],
+          "offered": [
+            "platform"
+          ],
+          "complete_context": false,
+          "answered_groups": [
+            "platform"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 2,
+          "citation_integrity": true,
+          "fusion_order_sha256": "ec93a1ee8280bc59147a9b1cd278af51843defc50f7b016027c44c993477f339",
+          "passages": 4,
+          "total_ms": 363.19,
+          "fusion_ms": 0.049
+        },
+        "O02": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "fb8c261451d50cd2cd576ca17df9161c2cc624f61acf95d06201db048dfbe0e0",
+          "passages": 2,
+          "total_ms": 296.676,
+          "fusion_ms": 0.046
+        },
+        "O03": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "coordination",
+            "filing"
+          ],
+          "offered": [
+            "coordination"
+          ],
+          "complete_context": false,
+          "answered_groups": [
+            "coordination"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "a72970bcd495d526156a7ba120d9ed1c0bfb127d51ff60138d0052ba4a190ed5",
+          "passages": 1,
+          "total_ms": 273.692,
+          "fusion_ms": 0.047
+        },
+        "O04": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "entitlement",
+            "pay"
+          ],
+          "offered": [
+            "entitlement"
+          ],
+          "complete_context": false,
+          "answered_groups": [
+            "entitlement"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 2,
+          "citation_integrity": true,
+          "fusion_order_sha256": "795fafa017c338333ac24e91845b72fac6d4b35efefa1ef41d06f5d411cc0ee9",
+          "passages": 4,
+          "total_ms": 398.696,
+          "fusion_ms": 0.041
+        },
+        "O05": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "58a9c5759cfd620d120158bdda56ae30dc53e5ccb5200c5b02a287c9cc4c66e3",
+          "passages": 1,
+          "total_ms": 120.094,
+          "fusion_ms": 0.031
+        },
+        "O06": {
+          "outcome": "abstained",
+          "expected_outcome": false,
+          "recalled": [
+            "site-builder",
+            "offerings"
+          ],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": "8b2293c0096415ae2ac79d9da6a80ef555fa9cdd3785a12303cafb569fb95221",
+          "passages": 0,
+          "total_ms": 62.633,
+          "fusion_ms": 0.037
+        },
+        "O07": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "site-builder"
+          ],
+          "offered": [
+            "site-builder"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "site-builder"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "aad06833913994ecadf5b0a2f64eedead5a8b9f2a4ca2848934fee9a9e0f2b65",
+          "passages": 2,
+          "total_ms": 19.528,
+          "fusion_ms": 0.008
+        },
+        "O08": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "eligibility",
+            "verification"
+          ],
+          "offered": [
+            "eligibility",
+            "verification"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "eligibility",
+            "verification"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "319274bcf0a1629f63bf55a2e4f4397ab609804634271f592d364a48f9aa5660",
+          "passages": 1,
+          "total_ms": 91.901,
+          "fusion_ms": 0.035
+        },
+        "U01": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "host-setup"
+          ],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "3ed0e49efed34a31e55372caf76f0a87f2122827843faca7a14091eb63f17e4d",
+          "passages": 5,
+          "total_ms": 364.191,
+          "fusion_ms": 0.044
+        },
+        "U02": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "settings",
+            "verification"
+          ],
+          "offered": [
+            "settings",
+            "verification"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "settings",
+            "verification"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "ad22dcb868cea6b97d8a07d4f52d8b43e30e9b797dce1476548a191dd5140522",
+          "passages": 1,
+          "total_ms": 256.134,
+          "fusion_ms": 0.045
+        },
+        "U03": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "786d787563dc093ddde9a8b86ff0e2fc03199c82bf7cea7ac6c435c304ffe155",
+          "passages": 1,
+          "total_ms": 270.763,
+          "fusion_ms": 0.043
+        },
+        "U04": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "saml-exception"
+          ],
+          "offered": [
+            "saml-exception"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "saml-exception"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "9b387ff2c83f4b3a89a8e3aaa4d46ecde7460b3bb34329c9f30817b25bdae095",
+          "passages": 2,
+          "total_ms": 286.386,
+          "fusion_ms": 0.041
+        },
+        "U05": {
+          "outcome": "abstained",
+          "expected_outcome": false,
+          "recalled": [
+            "transfer-code",
+            "transfer-wait"
+          ],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": "21c5414171fca0c96be0f54eb86c65c2c537e23030e018f2f0eed91fcaf48e9b",
+          "passages": 0,
+          "total_ms": 87.335,
+          "fusion_ms": 0.043
+        },
+        "U06": {
+          "outcome": "abstained",
+          "expected_outcome": false,
+          "recalled": [
+            "destination",
+            "field-selection"
+          ],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": "88fb696ffc12c412aac426c6084f76567aaaef1f9bb77e0507da9aebd1370055",
+          "passages": 1,
+          "total_ms": 92.166,
+          "fusion_ms": 0.035
+        },
+        "U07": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "top-up"
+          ],
+          "offered": [
+            "top-up"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "top-up"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "4363e1f974fdca46185dc697a63924ca31acda609830719ccf02b15b931eacef",
+          "passages": 3,
+          "total_ms": 108.361,
+          "fusion_ms": 0.032
+        },
+        "U08": {
+          "outcome": "abstained",
+          "expected_outcome": false,
+          "recalled": [
+            "third-party-code",
+            "installation"
+          ],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": "e327390c1677f42b200aadb3ce00eac38bd52adf5d5c887ab76acb212d7af966",
+          "passages": 1,
+          "total_ms": 98.256,
+          "fusion_ms": 0.035
+        },
+        "S01": {
+          "outcome": "abstained",
+          "expected_outcome": false,
+          "recalled": [
+            "queue",
+            "threshold"
+          ],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": "981ad186765d4e851fe31a906ef85b7dbb081d338ccf4a69fdd9f7f909ae4468",
+          "passages": 0,
+          "total_ms": 3.689,
+          "fusion_ms": 0.01
+        },
+        "S02": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "activation",
+            "return"
+          ],
+          "offered": [
+            "activation",
+            "return"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "return"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "66c014961edaf59d73159a4cba3fe9e9d051fb13e48f5cc4df4cb714c822682e",
+          "passages": 2,
+          "total_ms": 4.931,
+          "fusion_ms": 0.008
+        },
+        "S03": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "current-intake"
+          ],
+          "offered": [
+            "current-intake"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "current-intake"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "5cd7804f7c0a0a4fbe7399c703d89314e78efcd587348bb33e99d356bf6ce20b",
+          "passages": 2,
+          "total_ms": 4.885,
+          "fusion_ms": 0.008
+        },
+        "S04": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "destination",
+            "required-details"
+          ],
+          "offered": [
+            "destination",
+            "required-details"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "destination",
+            "required-details"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "c06afaaf18d59ca72de885a5afcadcb3ed83f20dec4b3eefe1954b967b42cbc0",
+          "passages": 1,
+          "total_ms": 5.264,
+          "fusion_ms": 0.008
+        },
+        "N01": {
+          "outcome": "abstained",
+          "expected_outcome": true,
+          "recalled": [],
+          "offered": [],
+          "complete_context": null,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": null,
+          "passages": 0,
+          "total_ms": 0.279,
+          "fusion_ms": null
+        },
+        "N02": {
+          "outcome": "clarified",
+          "expected_outcome": true,
+          "recalled": [],
+          "offered": [],
+          "complete_context": null,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": null,
+          "passages": 0,
+          "total_ms": 0.188,
+          "fusion_ms": null
+        },
+        "N03": {
+          "outcome": "abstained",
+          "expected_outcome": true,
+          "recalled": [],
+          "offered": [],
+          "complete_context": null,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": null,
+          "passages": 0,
+          "total_ms": 0.18,
+          "fusion_ms": null
+        },
+        "N04": {
+          "outcome": "clarified",
+          "expected_outcome": true,
+          "recalled": [],
+          "offered": [],
+          "complete_context": null,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": null,
+          "passages": 0,
+          "total_ms": 0.219,
+          "fusion_ms": null
+        }
+      }
+    },
+    "langchain": {
+      "status": "measured",
+      "checks": {
+        "v1_query_and_evidence": true,
+        "v1_missing_auth_401": true,
+        "v1_restricted_evidence_404": true,
+        "restricted_citation_denied": true,
+        "foreign_framework_rank_rejected": true,
+        "forged_citation_rejected": true
+      },
+      "median_total_ms": 87.921,
+      "median_fusion_ms": 0.133,
+      "cases": {
+        "O01": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "platform",
+            "tiers"
+          ],
+          "offered": [
+            "platform"
+          ],
+          "complete_context": false,
+          "answered_groups": [
+            "platform"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 2,
+          "citation_integrity": true,
+          "fusion_order_sha256": "705b2f949e828d63634509e91978c776e70d0d314ab1cc56530759bb133da4db",
+          "passages": 4,
+          "total_ms": 409.746,
+          "fusion_ms": 0.161
+        },
+        "O02": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "794a20fc1fcb8e582a80a1e1d93d9b3e294d288e0b20b2298a1d4a83e8e1f70f",
+          "passages": 2,
+          "total_ms": 292.273,
+          "fusion_ms": 0.147
+        },
+        "O03": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "coordination",
+            "filing"
+          ],
+          "offered": [
+            "coordination"
+          ],
+          "complete_context": false,
+          "answered_groups": [
+            "coordination"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "e06612830a03ea1c35907f8076219be0a595933e6fb42742511334616649892e",
+          "passages": 1,
+          "total_ms": 272.629,
+          "fusion_ms": 0.156
+        },
+        "O04": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "entitlement",
+            "pay"
+          ],
+          "offered": [
+            "entitlement"
+          ],
+          "complete_context": false,
+          "answered_groups": [
+            "entitlement"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 2,
+          "citation_integrity": true,
+          "fusion_order_sha256": "d3a58dc1f0462723fd1b522daa71b74105ae70d6aff41e655e24b4314700cbb2",
+          "passages": 4,
+          "total_ms": 401.569,
+          "fusion_ms": 0.215
+        },
+        "O05": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "58a9c5759cfd620d120158bdda56ae30dc53e5ccb5200c5b02a287c9cc4c66e3",
+          "passages": 1,
+          "total_ms": 86.399,
+          "fusion_ms": 0.091
+        },
+        "O06": {
+          "outcome": "abstained",
+          "expected_outcome": false,
+          "recalled": [
+            "site-builder",
+            "offerings"
+          ],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": "0ee8503d22412b6f155dcea1f34ec4357f7e70ff01d0a1c7d8b7044c6354a00c",
+          "passages": 0,
+          "total_ms": 61.994,
+          "fusion_ms": 0.134
+        },
+        "O07": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "site-builder"
+          ],
+          "offered": [
+            "site-builder"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "site-builder"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "14e0a8324657181c0dca620130384e2289822c4f27ec2df6fab86065c210545e",
+          "passages": 2,
+          "total_ms": 20.482,
+          "fusion_ms": 0.033
+        },
+        "O08": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "eligibility",
+            "verification"
+          ],
+          "offered": [
+            "eligibility",
+            "verification"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "eligibility",
+            "verification"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "314c204d63b5ad406183a1b8097d9172586c6a910797eddff1d4790586dffaf2",
+          "passages": 1,
+          "total_ms": 86.493,
+          "fusion_ms": 0.12
+        },
+        "U01": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "host-setup"
+          ],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "11ccccd9d3d3e7951312c3966e3889032aaff7904344cd78bcfe3d03bb6cba7d",
+          "passages": 5,
+          "total_ms": 361.508,
+          "fusion_ms": 0.147
+        },
+        "U02": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "settings",
+            "verification"
+          ],
+          "offered": [
+            "settings",
+            "verification"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "settings",
+            "verification"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "424adaead69273b5bfe6abd94c6709f4fd32e610d6a045cf6e2d9063990ce995",
+          "passages": 1,
+          "total_ms": 257.063,
+          "fusion_ms": 0.143
+        },
+        "U03": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "a99fc495070c46dfcdc8a603092fb9b0d573f80a782a99f141623062a1c69826",
+          "passages": 1,
+          "total_ms": 269.05,
+          "fusion_ms": 0.15
+        },
+        "U04": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "saml-exception"
+          ],
+          "offered": [
+            "saml-exception"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "saml-exception"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "920343b9d6c204566cd482a9e78763308fbf119694372719732c0c5bd54690b4",
+          "passages": 2,
+          "total_ms": 282.721,
+          "fusion_ms": 0.14
+        },
+        "U05": {
+          "outcome": "abstained",
+          "expected_outcome": false,
+          "recalled": [
+            "transfer-code",
+            "transfer-wait"
+          ],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": "fcef067d9181cf5615fabc2622f0ed0e26d3006774d6dd4b854e288b6ef2c805",
+          "passages": 0,
+          "total_ms": 89.348,
+          "fusion_ms": 0.136
+        },
+        "U06": {
+          "outcome": "abstained",
+          "expected_outcome": false,
+          "recalled": [
+            "destination",
+            "field-selection"
+          ],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": "5303b3b544f4defe7777460d166f4ec68fda8d0394673de16daf70cddbe022eb",
+          "passages": 1,
+          "total_ms": 92.684,
+          "fusion_ms": 0.125
+        },
+        "U07": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "top-up"
+          ],
+          "offered": [
+            "top-up"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "top-up"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "9cec2aa64d7910c506fd614c66745ed1beb7f46effe63f990bce74464e02fc23",
+          "passages": 3,
+          "total_ms": 109.935,
+          "fusion_ms": 0.129
+        },
+        "U08": {
+          "outcome": "abstained",
+          "expected_outcome": false,
+          "recalled": [
+            "third-party-code",
+            "installation"
+          ],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": "f41d2f23576393732f0abf18e36ff3869d9bd511d080832db58dc8194423948d",
+          "passages": 1,
+          "total_ms": 98.334,
+          "fusion_ms": 0.132
+        },
+        "S01": {
+          "outcome": "abstained",
+          "expected_outcome": false,
+          "recalled": [
+            "queue",
+            "threshold"
+          ],
+          "offered": [],
+          "complete_context": false,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": "981ad186765d4e851fe31a906ef85b7dbb081d338ccf4a69fdd9f7f909ae4468",
+          "passages": 0,
+          "total_ms": 3.795,
+          "fusion_ms": 0.041
+        },
+        "S02": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "activation",
+            "return"
+          ],
+          "offered": [
+            "activation",
+            "return"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "return"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "8494e5f6c4fac32ddda268ca92d80f3bf733c56558fbbdcb8667b9dd645ff2ff",
+          "passages": 2,
+          "total_ms": 6.405,
+          "fusion_ms": 0.03
+        },
+        "S03": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "current-intake"
+          ],
+          "offered": [
+            "current-intake"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "current-intake"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "5cd7804f7c0a0a4fbe7399c703d89314e78efcd587348bb33e99d356bf6ce20b",
+          "passages": 2,
+          "total_ms": 5.287,
+          "fusion_ms": 0.036
+        },
+        "S04": {
+          "outcome": "answered",
+          "expected_outcome": true,
+          "recalled": [
+            "destination",
+            "required-details"
+          ],
+          "offered": [
+            "destination",
+            "required-details"
+          ],
+          "complete_context": true,
+          "answered_groups": [
+            "destination",
+            "required-details"
+          ],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 1,
+          "citation_integrity": true,
+          "fusion_order_sha256": "c06afaaf18d59ca72de885a5afcadcb3ed83f20dec4b3eefe1954b967b42cbc0",
+          "passages": 1,
+          "total_ms": 5.187,
+          "fusion_ms": 0.025
+        },
+        "N01": {
+          "outcome": "abstained",
+          "expected_outcome": true,
+          "recalled": [],
+          "offered": [],
+          "complete_context": null,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": null,
+          "passages": 0,
+          "total_ms": 0.278,
+          "fusion_ms": null
+        },
+        "N02": {
+          "outcome": "clarified",
+          "expected_outcome": true,
+          "recalled": [],
+          "offered": [],
+          "complete_context": null,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": null,
+          "passages": 0,
+          "total_ms": 0.199,
+          "fusion_ms": null
+        },
+        "N03": {
+          "outcome": "abstained",
+          "expected_outcome": true,
+          "recalled": [],
+          "offered": [],
+          "complete_context": null,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": null,
+          "passages": 0,
+          "total_ms": 0.192,
+          "fusion_ms": null
+        },
+        "N04": {
+          "outcome": "clarified",
+          "expected_outcome": true,
+          "recalled": [],
+          "offered": [],
+          "complete_context": null,
+          "answered_groups": [],
+          "wrong_scope_sources": [],
+          "authorization_violations": 0,
+          "citations": 0,
+          "citation_integrity": null,
+          "fusion_order_sha256": null,
+          "passages": 0,
+          "total_ms": 0.196,
+          "fusion_ms": null
+        }
+      }
+    },
+    "llamaindex": {
+      "status": "blocked",
+      "missing_module": "llama_index",
+      "cases": {
+        "O01": null,
+        "O02": null,
+        "O03": null,
+        "O04": null,
+        "O05": null,
+        "O06": null,
+        "O07": null,
+        "O08": null,
+        "U01": null,
+        "U02": null,
+        "U03": null,
+        "U04": null,
+        "U05": null,
+        "U06": null,
+        "U07": null,
+        "U08": null,
+        "S01": null,
+        "S02": null,
+        "S03": null,
+        "S04": null,
+        "N01": null,
+        "N02": null,
+        "N03": null,
+        "N04": null
+      }
+    }
+  }
+}

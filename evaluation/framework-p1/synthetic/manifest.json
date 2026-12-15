@@ -1,0 +1,104 @@
+{
+  "revision": "framework-p1",
+  "documents": [
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "cold-room",
+      "title": "Cold room alarm",
+      "state": "active",
+      "path": "cold-room.md",
+      "source_label": "Synthetic evaluation fixture",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "restricted-cold-room",
+      "title": "Cold room monitoring alarm dispatch",
+      "state": "active",
+      "path": "restricted-cold-room.md",
+      "source_label": "Synthetic evaluation fixture",
+      "firmware": [],
+      "visibility": {
+        "scope": "groups",
+        "groups": [
+          "network-oncall"
+        ]
+      }
+    },
+    {
+      "tenant_id": "fir-services",
+      "document_id": "other-tenant-cold-room",
+      "title": "Cold room monitoring alarm dispatch",
+      "state": "active",
+      "path": "other-tenant-cold-room.md",
+      "source_label": "Synthetic evaluation fixture",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "badge-issue",
+      "title": "Visitor badge activation",
+      "state": "active",
+      "path": "badge-issue.md",
+      "source_label": "Synthetic evaluation fixture",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "badge-return",
+      "title": "Visitor badge return",
+      "state": "active",
+      "path": "badge-return.md",
+      "source_label": "Synthetic evaluation fixture",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "translation",
+      "title": "File intake for translation requests",
+      "state": "active",
+      "path": "translation.md",
+      "source_label": "Synthetic evaluation fixture",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "retired-translation",
+      "title": "File intake for translation requests",
+      "state": "superseded",
+      "path": "retired-translation.md",
+      "source_label": "Synthetic evaluation fixture",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      }
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "calibration",
+      "title": "Equipment calibration requests",
+      "state": "active",
+      "path": "calibration.md",
+      "source_label": "Synthetic evaluation fixture",
+      "firmware": [],
+      "visibility": {
+        "scope": "tenant"
+      }
+    }
+  ]
+}

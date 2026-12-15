@@ -1634,3 +1634,17 @@ authorization boundaries, and the deterministic HTTP v1 path. Evaluation
 used local retrieval diagnostics, captured selections, and recording
 transports. A fresh authorization and independent review are required for
 the proposed live check. [Engineering record and code-reading guide](docs/CORE-RAG-REVISION.md)
+
+## EKA 4 offline framework comparison P1
+
+EAEP R19 and the EKA containment and publication handoff scoped the
+experiment to the preserved core RAG checkpoint. Custom Python and
+LangChain fusion produced the same scored outcomes on all 24 frozen cases.
+Both retrieved 29 of 33 evidence groups and delivered 15 to synthesis context.
+The scoped authorization, forged citation, and HTTP v1 probes passed.
+LlamaIndex runtime execution was blocked by dependency footprint. Semantic
+reranking and model generation remain unmeasured in this experiment.
+
+Retain EKA Python fusion for v1.0. The experimental branch carries the
+case set, reproducible adapters, paired results and redacted verification.
+[Experiment and architecture decision](evaluation/framework-p1/README.md)
