@@ -1643,3 +1643,12 @@ The custom path reproduced all 24 frozen cases in a network-isolated local run.
 Defer adoption pending separate clearance for the exact ARM64 model, runtime and
 wheel sets, then measure real local inference and framework initialization.
 The branch carries the [feasibility decision, approval scope and verification](evaluation/framework-p2/README.md).
+
+### EKA 4 P2-B1 local inference preflight
+
+The approved llama.cpp ARM64 archive requires `libgomp.so.1`, which is absent
+from the current sandbox and the existing EKA images checked. The pinned runtime
+did not execute. Ten pilot cases were frozen before model startup. The
+[B1 preflight record](evaluation/framework-p2-b1/README.md) records containment
+verification, the exact dependency clearance needed, and the remaining semantic
+and performance checks. LlamaIndex adoption remains deferred.
