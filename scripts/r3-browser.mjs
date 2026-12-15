@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 
 export async function checkR3({ call, evaluate, until, token }) {
-  const usage = () => evaluate('document.querySelector("#live-usage").textContent');
-  const usageIs = count => until(async () => (await usage()).includes(count + " provider attempts"));
+  const usageIs = count => until(() => evaluate(`(() => {
+    const usage = document.querySelector("#live-usage");
+    return !usage.hidden && usage.textContent.includes(${JSON.stringify(count + " provider attempts")});
+  })()`));
   const question = "document.querySelector('#question')";
   const clickAsk = () => evaluate('document.querySelector("#ask").click()');
   const type = value => evaluate(`
