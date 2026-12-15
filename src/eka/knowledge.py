@@ -22,6 +22,8 @@ from .knowledge_applicability import (
     PURCHASE_LIMIT,
     TEAM_PURCHASE,
     asks_filing,
+    filing_section,
+    parental_topic,
     plan_year,
     policy_intent,
     segment_applicable,
@@ -29,9 +31,9 @@ from .knowledge_applicability import (
     team_source,
     us_filing_step,
 )
+from .knowledge_grounding import ANSWER_INSTRUCTION, ANSWER_SCHEMA, resolve_answer, source_segments
 from .knowledge_grounding import INSTRUCTION as SYNTHESIS_INSTRUCTION
 from .knowledge_grounding import SCHEMA as SYNTHESIS_SCHEMA
-from .knowledge_grounding import select_segments, source_segments
 from .query import Claim, QueryResult, evidence_payload
 from .retrieval import IndexUnavailable, RetrievalStrategy, VectorStore
 from .safety import evidence_is_safe, screen
@@ -52,6 +54,8 @@ _IT_SUPPORT = (
     r"\b(?:help from it|it (?:help|support)|technical support|support ticket|"
     r"helpdesk|help desk|service desk)\b"
 )
+_HELP_REQUEST = re.compile(r"\b(?:problems?|issues?|trouble|help|contact|reach|handles?)\b", re.I)
+_WORK_DEVICE = re.compile(r"\b(?:company(?:[- ]issued)?|work) (?:devices?|machines?)\b", re.I)
 _SUPPORT_DESTINATION = re.compile(
     r"\b(?:issue tracker|it break\s*[/–-]\s*fix|compass app|it support request platform)\b",
     re.I,
@@ -60,6 +64,12 @@ _SUPPORT_DESTINATION = re.compile(
 _IT_SERVICE_ROOTS = ("/corporate-it/_index.md", "/corporate-it/end-user-services/_index.md")
 _DURATION_REQUEST = re.compile(r"\b(?:duration|how long|length|entitlement)\b", re.I)
 _DURATION_VALUE = re.compile(r"\b\d+[- ](?:hours?|days?|weeks?|months?|years?)\b", re.I)
+_WRITTEN_DURATION = re.compile(
+    r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    r"thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)"
+    r"[- ](?:hours?|days?|weeks?|months?|years?)\b",
+    re.I,
+)
 
 # Synonyms inform ranking. They never determine whether a question is admitted.
 _SYNONYMS = (
@@ -133,6 +143,82 @@ _SPLIT = re.compile(
 _QUESTION_WORD = re.compile(
     r"\b(?:how|where|when|what|which|why|who|can|could|should|does)\b", re.I
 )
+_FOLLOW_UP = re.compile(
+    r"^(?:(?:what|which) (?:products?|services?|offerings) (?:does it|do they) (?:sell|offer|provide)"
+    r"|what (?:can|could) (?:i|we|you) (?:do with it|use it for)"
+    r"|(?:how|where) (?:do|can|should|could) (?:i|we|you) "
+    r"(?:apply|file|request|submit|start|do|send|enter|log)"
+    r"(?: (?:it|that|this|(?:the|my|our) (?:application|request|paperwork|form)))?"
+    r"|(?:how|where) (?:is|are) (?:the |my |our )?(?:form|paperwork|request) (?:filed|sent|submitted)"
+    r"|who (?:do|can|should) (?:i|we|you) (?:contact|ask)"
+    r"|what (?:do|should) (?:i|we|you) (?:need to )?do(?: next)?)$",
+    re.I,
+)
+_QUESTION_SENTENCE = re.compile(
+    r"[.!]\s+(?=(?:how|where|when|what|which|why|who|can|could|should|do|does|is|are)\b)",
+    re.I,
+)
+_OFFERINGS = re.compile(r"\b(?:products?|services?|offerings|sell|do with it|use it for)\b", re.I)
+_OFFERINGS_EVIDENCE = re.compile(
+    r"\b(?:pricing tiers?|subscription tiers?|tiering strategy|product families)\b",
+    re.I | re.S,
+)
+_NAMED_PLANS = re.compile(r"\b(?:Free|Premium|Ultimate)\b")
+_PLANNED_PTO = re.compile(r"\b(?:pto|vacation|annual leave|days? off|planned time off)\b", re.I)
+_DISTINCT_LEAVE = re.compile(
+    r"\b(?:sick|caregiver|parental|medical|statutory|bereavement|public holiday|volunteer)\b", re.I
+)
+_PTO_SECTION = re.compile(r"\b(?:flexible (?:paid time off|pto)|pto protocols?)\b", re.I)
+_PREPARE_TIME_OFF = re.compile(
+    r"\b(?:planning|prepar\w*|what (?:do|should) (?:i|we|you) (?:need to )?do)\b", re.I
+)
+_COORDINATE_TIME_OFF = re.compile(
+    r"\b(?:manager.{0,80}(?:notice|coverage|coordinat\w*)|"
+    r"(?:coordinat\w*|discuss|notify).{0,55}\bmanager)\b",
+    re.I,
+)
+_ASK_FOR_CONTACT = re.compile(r"\b(?:who|how|where)\b.{0,40}\b(?:contact|reach|ask)\b", re.I)
+_OVERVIEW_EVIDENCE = re.compile(
+    r"\b(?:DevOps lifecycle|software development|DevSecOps|single application|website builder|"
+    r"builds? websites|create (?:a |your )?websites?|manage (?:a |your )?site)\b",
+    re.I,
+)
+_PROCEDURE_ASK = re.compile(
+    r"\b(?:how (?:do|can|should|could|to)|where (?:do|can|should|could)|"
+    r"who (?:do|can|should) (?:i|we|you) (?:contact|ask)|"
+    r"what (?:do|should) (?:i|we|you) (?:need to )?do|steps|procedure|instructions)\b",
+    re.I,
+)
+_ACTION = re.compile(
+    r"\b(?:contact|open|submit|enter|file|send|log|navigate|select|click|book|apply|"
+    r"report|request|escalate|enable|choose|notify|coordinate|check|access)\b",
+    re.I,
+)
+_ACTION_DESTINATION = re.compile(
+    r"\b(?:in|into|via|through|using|to|with|from|by|under)\b|[>→]", re.I
+)
+_PROCEDURE_HEADING = re.compile(
+    r"\b(?:how to|steps|prerequisites?|process|request|instructions|contact|report)\b", re.I
+)
+_PAY = re.compile(r"\b(?:paid|pay|wages|salary|statutory benefits?)\b", re.I)
+_PAY_RATE = re.compile(
+    r"\b\d+\s*%\s+of\s+(?:(?:their|your|normal|weekly|base|regular|full) ){0,3}(?:pay|salary|wages)\b"
+    r"|\b(?:full|base|regular|normal) (?:pay|salary|wages)\b",
+    re.I,
+)
+_TIMING_ASK = re.compile(
+    r"\b(?:when (?:do|can|should|must)|how (?:soon|early)|deadline|notice period)\b", re.I
+)
+_TIMING_EVIDENCE = re.compile(
+    r"\b(?:before|after|within|at least|no later than|notice|by \w+day)\b", re.I
+)
+_CONDITIONS_ASK = re.compile(r"\b(?:prerequisites?|exceptions?|requirements?|conditions?)\b", re.I)
+_CONDITIONS_EVIDENCE = re.compile(
+    r"\b(?:must|required|only|eligible|if|except|unless|subject to|depends)\b", re.I
+)
+_NAVIGATION_ONLY = re.compile(
+    r"^(?:see|refer to|for more information|for (?:more |additional )?details|read the)\b", re.I
+)
 _QUOTE_WHITESPACE = re.compile(r"[ \t\r\n\u00a0]+")
 _SYSTEM_RECORD = re.compile(
     r"\b(?:how (?:much|many).{0,55}\b(?:do i have|have i|am i owed|left|remaining|did i)|"
@@ -204,6 +290,21 @@ class Route:
 
 
 @dataclass(frozen=True)
+class QuestionPart:
+    text: str
+    focus: str
+    kind: str
+
+
+@dataclass(frozen=True)
+class HostedPlan:
+    parts: tuple[QuestionPart, ...]
+    intent: str
+    search_terms: str
+    focused_terms: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Routing:
     routine_model: str = ROUTINE
     complex_model: str = COMPLEX
@@ -229,6 +330,7 @@ class SynthesisInput:
     route: Route
     intent: str
     applicability: str
+    plan: HostedPlan | None = field(default=None, repr=False)
 
     @property
     def model(self):
@@ -239,7 +341,11 @@ class SynthesisInput:
             "question": self.question,
             "applicability": self.applicability,
             "intent": self.intent,
-            "parts": _query_parts(self.question),
+            "parts": (
+                tuple(part.text for part in self.plan.parts)
+                if self.plan
+                else _query_parts(self.question)
+            ),
             "evidence": [
                 {
                     **{key: value for key, value in row.items() if key != "excerpt"},
@@ -255,14 +361,14 @@ class SynthesisInput:
 
         request = GenerationRequest(
             self.route.model,
-            SYNTHESIS_INSTRUCTION,
+            ANSWER_INSTRUCTION if self.plan else SYNTHESIS_INSTRUCTION,
             GenerationInput(self.question, None, ()),
             SYNTHESIS_OUTPUT_LIMIT,
         )
         return _request_payload(
             request,
             generation_model=self.route.model,
-            selection_schema=SYNTHESIS_SCHEMA,
+            selection_schema=ANSWER_SCHEMA if self.plan else SYNTHESIS_SCHEMA,
             safety_settings=SAFETY_SETTINGS,
             structured_context=self.context(),
             thinking_level=self.route.thinking,
@@ -360,6 +466,253 @@ def _query_parts(question):
     return tuple(parts)
 
 
+def _hosted_plan(profile, question, intent):
+    parts = []
+    context = ""
+    overview = False
+    # The historical offline overview restricts the entire query to overview
+    # documents. Hosted retrieval scopes only the part asking for an overview.
+    if intent == "company-overview":
+        intent = ""
+    for clause in _query_parts(question):
+        # Keep a preceding situation with its question. Split a new question
+        # after an independent request, including "tell me about".
+        fragments = _QUESTION_SENTENCE.split(clause)
+        if len(fragments) > 1 and not (
+            _QUESTION_WORD.search(fragments[0]) or _OVERVIEW.fullmatch(fragments[0])
+        ):
+            fragments[:2] = [". ".join(fragments[:2])]
+        for fragment in fragments:
+            text = fragment.strip(" .!?")
+            dependent = bool(context and _FOLLOW_UP.fullmatch(text))
+            focus = f"{context} {text}" if dependent else text
+            is_overview = bool(_OVERVIEW.fullmatch(text) or (dependent and overview))
+            kind = "fact"
+            if is_overview:
+                kind = "offerings" if _OFFERINGS.search(text) else "overview"
+            elif _PROCEDURE_ASK.search(text) or asks_filing(text):
+                kind = "procedure"
+            if not dependent:
+                context, overview = text, is_overview
+            parts.append(QuestionPart(text, focus, kind))
+
+    queries, broad_terms = [], []
+    for part in parts:
+        terms = _expanded_terms(part.focus)
+        # Preserve the subject for lexical matching and add retrieval cues
+        # for the question type separately from topical admission.
+        if part.kind == "procedure":
+            terms |= {"steps", "submit", "enter", "instructions", "request"}
+        if part.kind == "offerings":
+            terms |= {"product", "products", "features"}
+            terms |= (
+                {"pricing", "tier", "tiering", "tiers", "subscription"}
+                if profile == EMPLOYEE
+                else {"families", "website"}
+            )
+        if intent == PARENTAL_FILING and parental_topic(part.focus):
+            terms |= {"parental", "leave", "eligibility", "entitlement", "paid", "pay", "wages"}
+            if part.kind == "procedure":
+                terms |= {"initiate", "submit"}
+        if intent == TEAM_PURCHASE:
+            terms |= {"zip", "procurement", "purchase", "software", "review"}
+        if profile == EMPLOYEE and _it_support(part.focus):
+            terms |= {"compass", "helpdesk", "support", "ticket", "contact"}
+        if profile == EMPLOYEE and _planned_pto(part.focus) and part.kind == "procedure":
+            terms |= {"pto", "enter", "workday", "coordination"}
+        broad_terms.extend(sorted(terms))
+        if profile == EMPLOYEE and part.kind == "offerings":
+            terms = {"tiers", "tiering", "subscription", "free", "premium", "ultimate"}
+        elif "pay rate" in _required_support(part, intent):
+            terms = {"wages", "salary", "statutory", "pay", "supplement"}
+        elif (
+            profile == EMPLOYEE
+            and _it_support(part.focus)
+            and not re.search(_REPAIR, part.focus, re.I)
+        ):
+            terms = {"compass", "ticket", "issue", "tracker"}
+        queries.append(" ".join(sorted(terms)))
+    return HostedPlan(
+        tuple(parts),
+        intent,
+        " ".join(dict.fromkeys(broad_terms)),
+        tuple(queries),
+    )
+
+
+def _it_support(question):
+    return re.search(_IT_SUPPORT, question, re.I) or (
+        (re.search(_EQUIPMENT, question, re.I) or _WORK_DEVICE.search(question))
+        and _HELP_REQUEST.search(question)
+    )
+
+
+def _focus_documents(profile, plan):
+    scopes = []
+    for part in plan.parts:
+        documents = None
+        if profile.name == EMPLOYEE:
+            if part.kind == "offerings":
+                documents = frozenset(
+                    key
+                    for key, source in profile.sources.items()
+                    if source.get("category") == "company-product"
+                )
+            elif _it_support(part.focus) and not re.search(_REPAIR, part.focus, re.I):
+                documents = frozenset(
+                    key
+                    for key, source in profile.sources.items()
+                    if source["path"].endswith(_IT_SERVICE_ROOTS)
+                )
+        scopes.append(documents or None)
+    return tuple(scopes)
+
+
+def _planned_pto(text):
+    return _PLANNED_PTO.search(text) and not _DISTINCT_LEAVE.search(text)
+
+
+def _has_procedure(text):
+    if _SIGNPOST.search(text.lstrip("*_- ")):
+        return False
+    for action in _ACTION.finditer(text):
+        following = text[action.end() : action.end() + 95]
+        if _ACTION_DESTINATION.search(following) or _ACTION.search(following):
+            return True
+    return False
+
+
+def _required_support(part, intent):
+    required = {"action" if part.kind == "procedure" else "topic"}
+    if part.kind == "overview":
+        required.add("definition")
+    if (
+        part.kind == "procedure"
+        and _planned_pto(part.focus)
+        and _PREPARE_TIME_OFF.search(part.text)
+    ):
+        required.add("coordination")
+    if _it_support(part.focus) and _ASK_FOR_CONTACT.search(part.text):
+        required.add("contact")
+    if intent == PARENTAL_FILING and part.kind == "fact":
+        if _DURATION_REQUEST.search(part.text) or re.search(
+            r"\b(?:how much|leave benefits)\b", part.text, re.I
+        ):
+            required.add("duration")
+        if _PAY.search(part.text) or re.search(r"\bleave benefits\b", part.text, re.I):
+            required.add("pay")
+        if re.search(
+            r"\b(?:leave benefits|what pay|pay rate|weekly wages|how is (?:the |leave )?pay)\b",
+            part.text,
+            re.I,
+        ):
+            required.add("pay rate")
+    if _TIMING_ASK.search(part.text):
+        required.add("timing")
+    if _CONDITIONS_ASK.search(part.text):
+        required.add("condition")
+    return required
+
+
+def _claim_support(part, row, text, intent):
+    """Check the claim's topic and the evidence needed to answer this part."""
+    label = " ".join((row["title"], *row["section"]))
+    body = text.lstrip("*_- ")
+    navigation = _SIGNPOST.search(body) or _NAVIGATION_ONLY.search(body)
+    if intent == BENEFITS and re.search(
+        r"\b(?:guide|notice|document|resources?)s?\b", part.text, re.I
+    ):
+        navigation = False
+    filing = intent == PARENTAL_FILING and part.kind == "procedure"
+    if intent == PARENTAL_FILING and part.kind == "fact" and filing_section(row):
+        return set()
+    if part.kind in {"overview", "offerings"}:
+        if navigation:
+            return set()
+        offering = bool(
+            _OFFERINGS_EVIDENCE.search(text)
+            or _NAMED_PLANS.search(text)
+            or re.search(r"\bWix (?:Editor|Studio|Stores|Bookings|Payments)\b", text)
+        )
+        definition = bool(_OVERVIEW_EVIDENCE.search(text))
+        if not (offering or (part.kind == "overview" and definition)):
+            return set()
+    elif not (
+        (filing and us_filing_step(row, text))
+        or (intent == PARENTAL_FILING and part.kind == "fact" and parental_topic(f"{label} {text}"))
+        or (intent == TEAM_PURCHASE and team_intake(text))
+        or (_planned_pto(part.focus) and _PTO_SECTION.search(label))
+        or (_it_support(part.focus) and _SUPPORT_DESTINATION.search(text))
+        or _supported(part.focus, label, text)
+    ):
+        return set()
+
+    features = {"topic"} if not navigation else {"related"}
+    if part.kind == "overview" and definition:
+        features.add("definition")
+    if not navigation and (
+        (filing and us_filing_step(row, text))
+        or (intent == TEAM_PURCHASE and team_intake(text))
+        or (intent not in {PARENTAL_FILING, TEAM_PURCHASE} and _has_procedure(text))
+    ):
+        features.add("action")
+    if not navigation and (_DURATION_VALUE.search(text) or _WRITTEN_DURATION.search(text)):
+        features.add("duration")
+    if not navigation and _PAY.search(text):
+        features.add("pay")
+    if (
+        not navigation
+        and _PAY.search(text)
+        and _PAY_RATE.search(text)
+        and (
+            intent != PARENTAL_FILING
+            or re.search(r"\bpay (?:while on|during)\b", label, re.I)
+            or re.search(
+                r"\b(?:on|during|through) (?:the |GitLab )?(?:paid )?parental leave\b", text, re.I
+            )
+        )
+    ):
+        features.add("pay rate")
+    if not navigation and _TIMING_EVIDENCE.search(text):
+        features.add("timing")
+    if not navigation and _CONDITIONS_EVIDENCE.search(text):
+        features.add("condition")
+    if not navigation and _COORDINATE_TIME_OFF.search(text):
+        features.add("coordination")
+    if not navigation and _has_procedure(text) and _SUPPORT_DESTINATION.search(text):
+        features.add("contact")
+    return features
+
+
+def _assess_answer(raw, current, question, plan):
+    offered_ids = {
+        segment["id"]
+        for row in current
+        for segment in _applicable_segments(plan.intent, question, row)
+    }
+
+    def support(part, row, text):
+        return _claim_support(plan.parts[part], row, text, plan.intent)
+
+    resolved, missing = resolve_answer(
+        raw,
+        current,
+        len(plan.parts),
+        offered_ids=offered_ids,
+        relevant=lambda part, row, text: bool(support(part, row, text) - {"related"}),
+    )
+    coverage = [set() for _ in plan.parts]
+    for item in resolved:
+        coverage[item.part].update(support(item.part, item.evidence, item.support))
+    partial = missing or any(
+        not _required_support(part, plan.intent) <= covered
+        for part, covered in zip(plan.parts, coverage, strict=True)
+    )
+    claims = tuple(dict.fromkeys(item.claim for item in resolved))
+    synthesized = sum(item.synthesized for item in resolved)
+    return claims, partial, synthesized
+
+
 def _duration_support(wanted, body):
     for duration in _DURATION_VALUE.finditer(body):
         adjacent = body[max(0, duration.start() - 24) : duration.end() + 48]
@@ -368,18 +721,29 @@ def _duration_support(wanted, body):
     return False
 
 
-def _rank_and_route(question, hits, profile, routing, *, hybrid=False, intent=""):
-    parts = _query_parts(question)
+def _rank_and_route(question, hits, profile, routing, *, hybrid=False, intent="", plan=None):
+    parts = plan.parts if plan else tuple(QuestionPart(p, p, "") for p in _query_parts(question))
     groups = []
-    for part in parts:
+    for index, requirement in enumerate(parts):
+        part = requirement.focus
         ranked = []
         topical = False
-        overview = _OVERVIEW.fullmatch(part)
+        overview = (
+            requirement.kind in {"overview", "offerings"} if plan else _OVERVIEW.fullmatch(part)
+        )
+        offerings = requirement.kind == "offerings"
         booking = profile.name == WIX and _BOOKING_CAPABILITY.search(part)
         digital_sales = profile.name == WIX and _DIGITAL_SALES.search(part)
-        it_support = profile.name == EMPLOYEE and re.search(_IT_SUPPORT, part, re.I)
+        it_support = profile.name == EMPLOYEE and (
+            _it_support(part) if plan else re.search(_IT_SUPPORT, part, re.I)
+        )
         duration = _DURATION_REQUEST.search(part)
-        filing = intent == PARENTAL_FILING and asks_filing(part)
+        parental = plan and intent == PARENTAL_FILING and parental_topic(part)
+        filing = (parental if plan else intent == PARENTAL_FILING) and (
+            requirement.kind == "procedure" if plan else asks_filing(part)
+        )
+        team = intent == TEAM_PURCHASE and (not plan or policy_intent(part) == TEAM_PURCHASE)
+        pto = plan and profile.name == EMPLOYEE and _planned_pto(part)
         wanted = _original_terms(part)
         for row in hits:
             label = " ".join([row["title"], *row["section"]])
@@ -387,17 +751,39 @@ def _rank_and_route(question, hits, profile, routing, *, hybrid=False, intent=""
             source = profile.sources[row["document_id"]]
             semantic_rank = row.get("dense_rank")
             sparse_rank = row.get("sparse_rank")
-            if overview and source["path"] not in _OVERVIEW_SOURCES:
+            focus_ranks = row.get("focus_ranks")
+            focus_rank = focus_ranks[index] if focus_ranks else None
+            listed_plans = len(set(_NAMED_PLANS.findall(body))) if offerings else 0
+            tier_evidence = (
+                offerings
+                and source.get("category") == "company-product"
+                and (_OFFERINGS_EVIDENCE.search(label) or listed_plans >= 2)
+            )
+            if overview and source["path"] not in _OVERVIEW_SOURCES and not tier_evidence:
                 continue
             if digital_sales and not _DIGITAL_EVIDENCE.search(f"{label} {body}"):
+                continue
+            if pto and _DISTINCT_LEAVE.search(label) and not _PTO_SECTION.search(label):
                 continue
             filing_step = filing and any(
                 us_filing_step(row, segment["text"])
                 for segment in _applicable_segments(intent, question, row)
             )
-            lexical = bool(overview or filing_step or intent == TEAM_PURCHASE) or _supported(
-                part, label, body
+            shelf = bool(
+                plan
+                and it_support
+                and source.get("category") == "equipment-it"
+                and _SUPPORT_DESTINATION.search(body)
+                and source["path"].endswith(_IT_SERVICE_ROOTS)
             )
+            lexical = bool(
+                overview
+                or filing_step
+                or shelf
+                or team
+                or (parental and _supported("parental leave", label, body))
+                or (pto and _PTO_SECTION.search(label))
+            ) or _supported(part, label, body)
             topical |= lexical
             # Independent retrieval ranks remain the main signal. Capped lexical
             # relevance can resolve nearby hits without discarding a paraphrase.
@@ -418,11 +804,27 @@ def _rank_and_route(question, hits, profile, routing, *, hybrid=False, intent=""
             if hybrid:
                 score += 4 / (1 + semantic_rank / 4) if semantic_rank else 0
                 score += 3 / (1 + sparse_rank / 4) if sparse_rank else 0
+            if focus_rank:
+                score += 3 / (1 + focus_rank / 4)
+            if requirement.kind == "procedure" and _has_procedure(body):
+                score += 2 + bool(_PROCEDURE_HEADING.search(label))
+            if tier_evidence:
+                score += 1 + min(listed_plans, 3) * 2
+                if listed_plans >= 2 and re.search(
+                    r"(?m)^(?:Free|Premium|Ultimate) (?:is|offers|includes)\b", body
+                ):
+                    score += 3
+            elif offerings and _OFFERINGS_EVIDENCE.search(label):
+                score += 4
+            if pto and _PTO_SECTION.search(label):
+                score += 4
+            if parental and not filing:
+                score += 3 * bool(_DURATION_VALUE.search(body)) + 2 * bool(_PAY.search(body))
             if duration and _duration_support(wanted, body):
                 score += 4
             if filing_step:
                 score += 6
-            if intent == TEAM_PURCHASE and team_intake(body):
+            if team and team_intake(body):
                 score += 4
             if booking and source["path"] == "wix-bookings-overview.md":
                 score += 3
@@ -436,6 +838,8 @@ def _rank_and_route(question, hits, profile, routing, *, hybrid=False, intent=""
                     _IT_SERVICE_ROOTS
                 ):
                     score += 4
+                if shelf and not re.search(_REPAIR, part, re.I):
+                    score += 5
             ranked.append((score, row))
         ranked.sort(key=lambda item: (item[0], item[1]["score"]), reverse=True)
         groups.append([row for _, row in ranked] if topical else [])
@@ -443,7 +847,15 @@ def _rank_and_route(question, hits, profile, routing, *, hybrid=False, intent=""
         not all(groups)
         and not (
             intent == PARENTAL_FILING
-            and all(group or asks_filing(part) for part, group in zip(parts, groups, strict=True))
+            and all(
+                group
+                or (
+                    part.kind == "procedure" and parental_topic(part.focus)
+                    if plan
+                    else asks_filing(part.text)
+                )
+                for part, group in zip(parts, groups, strict=True)
+            )
         )
     ):
         return [], None
@@ -454,6 +866,13 @@ def _rank_and_route(question, hits, profile, routing, *, hybrid=False, intent=""
     elif _CONDITION.search(question) or len(parts) > 1:
         route = Route(
             routing.complex_model, routing.complex_thinking, "policy condition or comparison"
+        )
+    elif plan and (
+        parts[0].kind in {"procedure", "offerings"}
+        or (profile.name == EMPLOYEE and _it_support(parts[0].focus))
+    ):
+        route = Route(
+            routing.complex_model, routing.complex_thinking, "procedure or offering details"
         )
     else:
         route = Route(routing.routine_model, routing.routine_thinking, "direct evidence lookup")
@@ -488,7 +907,9 @@ def applicable_passage(intent, question, row):
     )
 
 
-def _evidence_context(question, groups, profile, route, routing, intent, applicability):
+def _evidence_context(
+    question, groups, profile, route, routing, intent, applicability, *, plan=None
+):
     complex_question = route.reason != "direct evidence lookup"
     budget = routing.complex_tokens if complex_question else routing.routine_tokens
     context, ids, seen = [], [], set()
@@ -497,14 +918,34 @@ def _evidence_context(question, groups, profile, route, routing, intent, applica
     # substantive anchor, adjacent steps and conditions can be more useful
     # than fresh hits from other sections with the same vocabulary.
     anchors = [group[0] for group in groups if group]
-    coverage, companions, routing_passages = [], [], []
-    for part, group in zip(_query_parts(question), groups, strict=True):
+    coverage, companions, routing_passages, material = [], [], [], []
+    parts = plan.parts if plan else tuple(QuestionPart(p, p, "") for p in _query_parts(question))
+
+    def support(part, row):
+        features = set()
+        for segment in _applicable_segments(intent, question, row):
+            features.update(_claim_support(part, row, segment["text"], intent))
+        return features
+
+    for requirement, group in zip(parts, groups, strict=True):
         if not group:
             continue
+        part = requirement.focus
         anchor = group[0]
         anchor_text = " ".join([anchor["title"], *anchor["section"]])
         remaining = _original_terms(part) - _original_terms(anchor_text)
-        it_routing = profile.name == EMPLOYEE and re.search(_IT_SUPPORT, part, re.I)
+        it_routing = profile.name == EMPLOYEE and (
+            _it_support(part) if plan else re.search(_IT_SUPPORT, part, re.I)
+        )
+        if plan:
+            needed = _required_support(requirement, intent) - support(requirement, anchor)
+            for row in group[1:]:
+                if not needed:
+                    break
+                supported = needed & support(requirement, row)
+                if supported:
+                    material.append(row)
+                    needed -= supported
         if remaining:
             matching = [
                 row for row in group[1:] if remaining & _original_terms(" ".join(row["section"]))
@@ -541,7 +982,12 @@ def _evidence_context(question, groups, profile, route, routing, intent, applica
         for row in group_rows
         if row is not None
     )
-    for row in (*routing_passages, *anchors, *coverage, *companions, *additional):
+    prioritized = (
+        (*anchors, *material, *routing_passages, *companions, *coverage)
+        if plan
+        else (*routing_passages, *anchors, *coverage, *companions)
+    )
+    for row in (*prioritized, *additional):
         if len(context) >= (12 if complex_question else 5):
             break
         if (
@@ -556,7 +1002,7 @@ def _evidence_context(question, groups, profile, route, routing, intent, applica
         if any(key in previous or previous in key for previous in seen):
             continue
         passage = synthesis_passage(profile, row)
-        envelope = SynthesisInput(question, (*context, passage), route, intent, applicability)
+        envelope = SynthesisInput(question, (*context, passage), route, intent, applicability, plan)
         encoded = canonical_json(envelope.gemini_payload())
         if token_reserve(encoded) <= budget and len(encoded.encode()) <= REQUEST_BYTES:
             ids.append(row["evidence_id"])
@@ -838,11 +1284,22 @@ class KnowledgeEngine:
                 details["authorized_candidates"] = value
 
             retrieval_started = monotonic()
-            search_terms = " ".join(sorted(_expanded_terms(question)))
-            if intent == PARENTAL_FILING:
-                search_terms += " initiate submit parental leave"
-            if intent == TEAM_PURCHASE:
-                search_terms += " zip procurement purchase software review"
+            plan = _hosted_plan(name, question, intent) if hosted is not None else None
+            search_terms = (
+                plan.search_terms if plan else " ".join(sorted(_expanded_terms(question)))
+            )
+            focused_documents = (
+                _focus_documents(profile, plan) if plan and len(plan.parts) <= 4 else ()
+            )
+            focused_terms = (
+                plan.focused_terms
+                if focused_documents and (len(plan.parts) > 1 or any(focused_documents))
+                else ()
+            )
+            if not focused_terms:
+                focused_documents = ()
+            if plan:
+                intent = plan.intent
 
             def eligible(row):
                 return profile.eligible(row, applicability, intent) and applicable_passage(
@@ -899,6 +1356,12 @@ class KnowledgeEngine:
                         "insufficient_evidence",
                         "Which benefits plan year should I look up?",
                     )
+                if len(plan.parts) > 4:
+                    return finish(
+                        "clarified",
+                        "insufficient_evidence",
+                        "Which of those topics should I start with?",
+                    )
                 # Establish local topical support before sending even a query embedding.
                 _, local_hits = store.search_snapshot(
                     account,
@@ -907,12 +1370,14 @@ class KnowledgeEngine:
                     top_k=28,
                     strategy=RetrievalStrategy.SPARSE,
                     search_terms=search_terms,
+                    focused_terms=focused_terms,
+                    focused_documents=focused_documents,
                     eligible=eligible,
                     on_candidates=count,
                 )
-                if not _rank_and_route(question, local_hits, profile, self.routing, intent=intent)[
-                    0
-                ]:
+                if not _rank_and_route(
+                    question, local_hits, profile, self.routing, intent=intent, plan=plan
+                )[0]:
                     details["retrieval_ms"] = round((monotonic() - retrieval_started) * 1000)
                     return unavailable()
             with stage("knowledge_retrieval", profile=name):
@@ -924,13 +1389,15 @@ class KnowledgeEngine:
                     top_k=28,
                     strategy=RetrievalStrategy.RRF,
                     search_terms=search_terms,
+                    focused_terms=focused_terms,
+                    focused_documents=focused_documents,
                     eligible=eligible,
                     on_candidates=count,
                     include_neighbors=True,
                     include_hybrid_candidates=True,
                 )
                 groups, route = _rank_and_route(
-                    question, hits, profile, self.routing, hybrid=True, intent=intent
+                    question, hits, profile, self.routing, hybrid=True, intent=intent, plan=plan
                 )
                 ids, passages = (
                     _evidence_context(
@@ -941,6 +1408,7 @@ class KnowledgeEngine:
                         self.routing,
                         intent,
                         applicability,
+                        plan=plan,
                     )
                     if route is not None
                     else ([], ())
@@ -970,7 +1438,7 @@ class KnowledgeEngine:
             )
             generation_started = monotonic()
             with stage("knowledge_generation", profile=name, route=route.model):
-                request = SynthesisInput(question, passages, route, intent, applicability)
+                request = SynthesisInput(question, passages, route, intent, applicability, plan)
                 raw = self.draft(request) if hosted is None else hosted.generate(request)
             details["generation_ms"] = round((monotonic() - generation_started) * 1000)
 
@@ -981,16 +1449,15 @@ class KnowledgeEngine:
                 type(raw) is not dict
                 or raw.get("outcome") not in ("clarified", "insufficient", "conflict")
             ):
-                claims, reason, message = select_segments(
-                    raw,
-                    current,
-                    len(_query_parts(question)),
-                    offered_ids={
-                        segment["id"]
-                        for row in current
-                        for segment in _applicable_segments(intent, question, row)
-                    },
+                claims, partial, synthesized = _assess_answer(raw, current, question, plan)
+                reason = None if claims else "unverified_grounding"
+                message = (
+                    "Only part of the question could be verified from the available sources."
+                    if claims and partial
+                    else None
                 )
+                details["answer_style"] = "grounded synthesis" if synthesized else "source wording"
+                details["checked_statements"] = synthesized
             else:
                 claims, reason, message = _validated_draft(
                     raw, {row["evidence_id"]: row["excerpt"] for row in current}

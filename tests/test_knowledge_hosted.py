@@ -17,7 +17,7 @@ from eka.egress import CampaignFailure
 from eka.embeddings import OfflineEmbedding
 from eka.ingest import digest
 from eka.knowledge import COMPLEX, EMPLOYEE, ROUTINE, WIX, KnowledgeEngine, Routing
-from eka.knowledge_grounding import select_segments, source_segments
+from eka.knowledge_grounding import _checked_wording, select_segments, source_segments
 from eka.knowledge_hosted import (
     DISCLOSURE,
     CorrectiveGrant,
@@ -369,6 +369,151 @@ def test_partial_hosted_answer_releases_only_verified_source_segments(hosted):
         {"text": offered[0]["segments"][0]["text"], "evidence_ids": [offered[0]["evidence_id"]]}
     ]
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize(
+    ("statement", "outcome", "style"),
+    [
+        (
+            "Free shipping is contingent on seller checkout rules and your order subtotal.",
+            "answered",
+            "grounded synthesis",
+        ),
+        ("Free shipping depends on your order subtotal.", "partial", "source wording"),
+        ("Free shipping is guaranteed above $25.", "partial", "source wording"),
+        (
+            "Seller checkout rules and your order subtotal depend on free shipping.",
+            "partial",
+            "source wording",
+        ),
+    ],
+)
+def test_checked_statement_preserves_qualifiers_and_predicate_order(
+    hosted, statement, outcome, style
+):
+    def select(context):
+        segment = context["evidence"][0]["segments"][0]
+        return {
+            "outcome": "answered",
+            "message": "Unused model metadata can be discarded.",
+            "claims": [{"part": 1, "segment_id": segment["id"], "text": statement}],
+        }
+
+    _, calls, offered, send, sign_in = hosted(select=select)
+    cookie = sign_in()
+    status, _, answer = send(
+        "/demo/query",
+        body={"question": "Can I get free shipping at checkout?"},
+        cookie=cookie,
+        consent=True,
+    )
+    assert status == 200 and answer["outcome"] == outcome and len(calls) == 2
+    assert answer["answer_details"]["answer_style"] == style
+    original = offered[0]["segments"][0]["text"]
+    assert answer["claims"][0]["text"] == (statement if style == "grounded synthesis" else original)
+    citation = answer["claims"][0]["evidence_ids"][0]
+    status, _, evidence = send("/demo/evidence/" + citation, cookie=cookie)
+    assert status == 200 and original in evidence["excerpt"]
+
+
+def test_capability_rephrasing_keeps_actor_tool_and_condition():
+    source = "The scheduler lets customers book sessions if the organizer has published them."
+    assert (
+        _checked_wording(
+            "Customers can use the scheduler to book sessions if the organizer has published them.",
+            source,
+        )
+        == source
+    )
+    assert _checked_wording("Customers can use the scheduler to book sessions.", source) is None
+    assert (
+        _checked_wording(
+            "Organizers can use the scheduler to book sessions if the customers have published them.",
+            source,
+        )
+        is None
+    )
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["What is Wix, and what can I do with it?", "Tell me about Wix. What could I use it for?"],
+)
+def test_dependent_overview_follow_up_stays_in_scope(hosted, question):
+    def select(context):
+        assert len(context["parts"]) == 2
+        segment = next(
+            item
+            for row in context["evidence"]
+            for item in row["segments"]
+            if "Wix Editor builds websites" in item["text"]
+        )
+        return {
+            "outcome": "answered",
+            "message": "",
+            "claims": [{"part": part, "segment_id": segment["id"]} for part in (1, 2)],
+        }
+
+    _, calls, _, send, sign_in = hosted(select=select)
+    cookie = sign_in()
+    _, _, answer = send(
+        "/demo/query",
+        body={"question": "What is Wix, and what is the capital of Peru?"},
+        cookie=cookie,
+        consent=True,
+    )
+    assert answer["outcome"] == "abstained" and not calls
+    _, _, answer = send("/demo/query", body={"question": question}, cookie=cookie, consent=True)
+    assert answer["outcome"] == "answered" and len(calls) == 2
+    assert len(answer["claims"]) == 1 and "schedules services" in answer["claims"][0]["text"]
+
+
+def test_part_number_cannot_turn_a_definition_into_a_filing_step(hosted, tmp_path):
+    employee = test_knowledge._profile(
+        tmp_path / "planned-leave",
+        EMPLOYEE,
+        [
+            (
+                "time-off",
+                "Time Off Types",
+                "## Flexible Paid Time Off\n\n"
+                "Flexible paid time off applies to vacation.\n\n"
+                "### PTO Protocols (Planning and Coordination)\n\n"
+                "Discuss planned time off with your manager and arrange coverage.\n\n"
+                "### How to Enter PTO in Workday\n\n"
+                "Enter PTO in Workday and select the Paid Time Off label.",
+            ),
+            (
+                "parental",
+                "Parental Leave",
+                "## Supplement with Paid Time Off\n\n"
+                "After parental leave, submit your extra vacation days via the Leave Portal.",
+            ),
+        ],
+    )
+
+    def select(context):
+        segments = [item for row in context["evidence"] for item in row["segments"]]
+        assert any("Enter PTO in Workday" in item["text"] for item in segments)
+        assert any("manager and arrange coverage" in item["text"] for item in segments)
+        assert all("Leave Portal" not in item["text"] for item in segments)
+        segment = next(item for item in segments if "applies to vacation" in item["text"])
+        return {
+            "outcome": "answered",
+            "message": "",
+            "claims": [{"part": 1, "segment_id": segment["id"], "text": segment["text"]}],
+        }
+
+    _, calls, _, send, sign_in = hosted(employee=employee, select=select)
+    status, _, answer = send(
+        "/demo/query",
+        body={"question": "I'd like to schedule a vacation in advance. What should I do?"},
+        profile=EMPLOYEE,
+        cookie=sign_in(),
+        consent=True,
+    )
+    assert status == 200 and len(calls) == 2
+    assert answer["outcome"] == "partial" and "applies to vacation" in answer["claims"][0]["text"]
 
 
 def test_segment_selection_preserves_source_steps_and_flags_missing_question_parts():

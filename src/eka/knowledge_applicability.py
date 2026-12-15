@@ -21,11 +21,18 @@ _ARCHIVE = re.compile(r"\b(?:archived|historical)\b", re.I)
 _PARENTAL = re.compile(
     r"\b(?:parental|maternity|paternity|adoption) leave\b|\bnew[- ]parent leave\b", re.I
 )
+_OTHER_LEAVE = re.compile(r"\b(?:sick|caregiver|military|bereavement|medical) leave\b", re.I)
+_GROWING_FAMILY = re.compile(
+    r"\b(?:expecting (?:a|our|my) (?:baby|child)|(?:baby|child) (?:is )?due|"
+    r"newborn|birth of (?:a|my|our) child|adopting (?:a|our) child|new (?:baby|child))\b",
+    re.I,
+)
 _REQUEST = re.compile(
     r"\b(?:how|where|which)\b.{0,80}\b(?:request|apply|submit|file|initiate|start|enter|send)\b|"
     r"\b(?:how to|steps (?:to|for)|process (?:to|for)|procedure (?:to|for))\b.{0,45}"
     r"\b(?:request|apply|submit|file|initiate|start|filing|requesting)\b|"
-    r"\b(?:where|how)\b.{0,60}\b(?:application|paperwork|filing)\b",
+    r"\b(?:where|how)\b.{0,60}\b(?:application|paperwork|filing)\b|"
+    r"\bwhat (?:do|should) (?:i|we|you) (?:need to )?do (?:to|next)\b",
     re.I,
 )
 _FILING_SECTION = re.compile(
@@ -77,11 +84,18 @@ PLAN_LIMIT = "I could not verify coverage for that plan year in the available so
 def policy_intent(question):
     if _PLAN.search(question):
         return BENEFITS
-    if _PARENTAL.search(question) and asks_filing(question):
+    if parental_topic(question) and asks_filing(question):
         return PARENTAL_FILING
     if _TEAM.search(question) and _SOFTWARE.search(question) and _PURCHASE.search(question):
         return TEAM_PURCHASE
     return ""
+
+
+def parental_topic(text):
+    return bool(
+        _PARENTAL.search(text)
+        or (_GROWING_FAMILY.search(text) and re.search(r"\b(?:leave|time off)\b", text, re.I))
+    )
 
 
 def plan_year(question):
@@ -130,7 +144,10 @@ def segment_applicable(intent, question, passage, text):
     if intent == PARENTAL_FILING:
         if filing_section(passage):
             return us_filing_step(passage, text)
-        return bool(_PARENTAL.search(" ".join((passage["title"], *passage["section"], text))))
+        heading = " ".join((passage["title"], *passage["section"]))
+        if _OTHER_LEAVE.search(heading):
+            return False
+        return bool(_PARENTAL.search(heading) or _PARENTAL.search(text))
     if intent == TEAM_PURCHASE:
         return not _INDIVIDUAL_INSTRUCTION.search(text) and bool(
             team_intake(text) or _REVIEW.search(text)

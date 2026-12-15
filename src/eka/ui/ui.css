@@ -82,6 +82,9 @@ details p { margin-top: .5rem; color: var(--muted); }
 .answer li a { display: block; padding: .35rem .62rem; border-radius: .4rem; background: var(--pale); font-size: .84rem; font-weight: 700; }
 .answer p, .source { overflow-wrap: anywhere; }
 .answer p { white-space: pre-wrap; }
+.answer .answer-steps { display: block; padding-inline-start: 1.5rem; }
+.answer ul.answer-steps { list-style: disc; }
+.answer .claim-source { display: inline; margin-inline-start: .35em; padding: 0; background: none; font-weight: 700; }
 .source { margin-top: 1rem; border-left: .28rem solid #4b9b84; }
 .source > p { font-size: .85rem; color: var(--muted); }
 .source blockquote { margin: .75rem 0; padding: .75rem .9rem; background: #f2f6f5; border-radius: .45rem; white-space: pre-wrap; }

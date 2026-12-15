@@ -34,16 +34,16 @@ from .knowledge import (
     COMPLEX,
     EMPLOYEE,
     ROUTINE,
-    SYNTHESIS_INSTRUCTION,
     SYNTHESIS_OUTPUT_LIMIT,
-    SYNTHESIS_SCHEMA,
     WIX,
     Routing,
     SynthesisInput,
+    _hosted_plan,
     applicable_passage,
     index_input_digest,
     synthesis_passage,
 )
+from .knowledge_grounding import ANSWER_INSTRUCTION, ANSWER_SCHEMA
 from .portfolio_hosted import PRINCIPAL, PROFILE
 from .portfolio_r2 import SAFETY_SETTINGS
 from .portfolio_scale_live import ResumableEmbeddings, _open_cache
@@ -154,8 +154,8 @@ class CorrectiveGrant:
                 DISCLOSURE,
                 asdict(PROFILE),
                 SYNTHESIS_OUTPUT_LIMIT,
-                SYNTHESIS_INSTRUCTION,
-                SYNTHESIS_SCHEMA,
+                ANSWER_INSTRUCTION,
+                ANSWER_SCHEMA,
                 SAFETY_SETTINGS,
             ]
         )
@@ -485,7 +485,10 @@ class CorrectiveRuntime:
     def check_generation(self, request):
         self.check_question((request.question,))
         scope = self._scope.get()
-        if (request.intent, request.applicability) != (scope.intent, scope.applicability):
+        if (request.intent, request.applicability) != (
+            scope.intent,
+            scope.applicability,
+        ) or request.plan != _hosted_plan(scope.profile.name, scope.question, scope.intent):
             raise CampaignFailure("forbidden")
         ids = tuple(item["evidence_id"] for item in request.evidence)
         if (

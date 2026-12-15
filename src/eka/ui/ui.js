@@ -367,6 +367,7 @@ function renderAnswer(body) {
     ["Accounting", values.accounting], ["Retrieval (ms)", values.retrieval_ms],
     ["Generation (ms)", values.generation_ms], ["Total (ms)", values.total_ms],
     ["Citation integrity", values.citation_integrity],
+    ...(values.answer_style ? [["Answer wording", values.answer_style], ["Checked statements", values.checked_statements]] : []),
   ];
   const list = node("dl", "", details);
   for (const [label, value] of fields) {
@@ -405,8 +406,40 @@ function renderClaims(body) {
 
   const partial = body.outcome === "partial";
   node("h2", partial ? "Partial answer" : "Answer", result);
-  if (body.message) node("p", body.message, result);
   const evidence = new Map(body.evidence.map(item => [item.evidence_id, item]));
+  if (body.answer_details?.answer_style) {
+    const numbers = new Map();
+    for (const claim of body.claims) {
+      const lines = claim.text.split("\n").map(line => line.trim()).filter(Boolean);
+      let list;
+      let tail;
+      for (const line of lines) {
+        const item = line.match(/^(\d+[.)]|[-*+])\s+(.+)$/);
+        if (item) {
+          const tag = /^\d/.test(item[1]) ? "ol" : "ul";
+          if (list?.localName !== tag) {
+            list = node(tag, "", result);
+            list.className = "answer-steps";
+          }
+          tail = node("li", item[2], list);
+        } else {
+          list = undefined;
+          tail = node("p", line, result);
+        }
+      }
+      if (!tail) continue;
+      for (const id of claim.evidence_ids) {
+        if (!evidence.has(id) || !/^[a-f0-9]{64}$/.test(id)) continue;
+        if (!numbers.has(id)) numbers.set(id, numbers.size + 1);
+        const link = addCitation(tail, id, "[" + numbers.get(id) + "]");
+        link.className = "claim-source";
+        link.setAttribute("aria-label", "Source " + numbers.get(id) + " · " + evidence.get(id).title);
+      }
+    }
+    if (body.message) node("p", body.message, result);
+    return;
+  }
+  if (body.message) node("p", body.message, result);
   for (const claim of body.claims) {
     if (externalDisclosure && claim.evidence_ids.length === 1) {
       const item = evidence.get(claim.evidence_ids[0]);
@@ -416,12 +449,17 @@ function renderClaims(body) {
     const links = node("ul", "", result);
     for (const id of claim.evidence_ids) {
       if (!evidence.has(id) || !/^[a-f0-9]{64}$/.test(id)) continue;
-      const path = ((browserSession || bearerBrowser) ? "/demo/evidence/" : "/v1/evidence/") + id;
-      const link = node("a", evidence.get(id).title, node("li", "", links));
-      link.href = window.ekaPreview ? "#source" : path;
-      link.addEventListener("click", event => showEvidence(event, path));
+      addCitation(node("li", "", links), id, evidence.get(id).title);
     }
   }
+}
+
+function addCitation(parent, id, label) {
+  const path = ((browserSession || bearerBrowser) ? "/demo/evidence/" : "/v1/evidence/") + id;
+  const link = node("a", label, parent);
+  link.href = window.ekaPreview ? "#source" : path;
+  link.addEventListener("click", event => showEvidence(event, path));
+  return link;
 }
 
 function idleAnswer() {

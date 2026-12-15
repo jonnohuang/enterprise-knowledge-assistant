@@ -110,6 +110,25 @@ export async function checkR3({ call, evaluate, until, token }) {
   await usageIs(4);
   assert.equal(await evaluate('document.querySelector("#manual-access").hidden'), true);
 
+  const evidenceId = "a".repeat(64);
+  const rendered = {
+    status: "answered",
+    outcome: "partial",
+    message: "A prerequisite could not be verified.",
+    claims: [{ text: "1. Open the portal.\n2. Select <example>.", evidence_ids: [evidenceId] }],
+    evidence: [{ evidence_id: evidenceId, title: "Synthetic instructions", section: ["Procedure"] }],
+    answer_details: { answer_style: "grounded synthesis", checked_statements: 1 },
+  };
+  await evaluate(`renderAnswer(${JSON.stringify(rendered)}); true;`);
+  assert.equal(await evaluate('document.querySelector("#result h2").textContent'), "Partial answer");
+  assert.equal(await evaluate('document.querySelectorAll("#result ol li").length'), 2);
+  assert.equal(await evaluate('document.querySelector("#result ol example") === null'), true);
+  assert.match(await evaluate('document.querySelector("#result ol").textContent'), /Select <example>/);
+  assert.equal(await evaluate('document.querySelector("#result a").getAttribute("aria-label")'), "Source 1 · Synthetic instructions");
+  assert.match(await evaluate('document.querySelector("#result a").getAttribute("href")'), /\/evidence\/a{64}$/);
+  assert.equal(await evaluate('document.querySelector("#result h3") === null'), true);
+  assert.equal(await evaluate('document.querySelector("#result details summary").textContent'), "Answer details");
+
   await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   assert.equal(await evaluate("document.documentElement.scrollWidth"), 390);
   console.log("R3 browser verified sign-in, guided and free-form answers, citations, abstention, no-dispatch denials and usage.");

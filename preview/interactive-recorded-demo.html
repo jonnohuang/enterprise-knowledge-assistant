@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EKA | Evidence Desk</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-KReY4Z8AEkVuP2c4ddh/++r35SPDr8bMKdsYgWHlotw='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-L7BYVXLVnXRFsCh11A26EV/mpns10YXS5YmB/wKXe+o='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-KhAL42OQUXSffv+7+Bwhsj1brE3Lhjnn6xe2QEVq3ng='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-mVV1P/05ujSHCwNbb6qJGLtf3f/D96ZonWMPccyBdp8='">
   <style>:root {
   color-scheme: light;
   font: 1rem/1.55 "Inter", system-ui, sans-serif;
@@ -89,6 +89,9 @@ details p { margin-top: .5rem; color: var(--muted); }
 .answer li a { display: block; padding: .35rem .62rem; border-radius: .4rem; background: var(--pale); font-size: .84rem; font-weight: 700; }
 .answer p, .source { overflow-wrap: anywhere; }
 .answer p { white-space: pre-wrap; }
+.answer .answer-steps { display: block; padding-inline-start: 1.5rem; }
+.answer ul.answer-steps { list-style: disc; }
+.answer .claim-source { display: inline; margin-inline-start: .35em; padding: 0; background: none; font-weight: 700; }
 .source { margin-top: 1rem; border-left: .28rem solid #4b9b84; }
 .source > p { font-size: .85rem; color: var(--muted); }
 .source blockquote { margin: .75rem 0; padding: .75rem .9rem; background: #f2f6f5; border-radius: .45rem; white-space: pre-wrap; }
@@ -1342,6 +1345,7 @@ function renderAnswer(body) {
     ["Accounting", values.accounting], ["Retrieval (ms)", values.retrieval_ms],
     ["Generation (ms)", values.generation_ms], ["Total (ms)", values.total_ms],
     ["Citation integrity", values.citation_integrity],
+    ...(values.answer_style ? [["Answer wording", values.answer_style], ["Checked statements", values.checked_statements]] : []),
   ];
   const list = node("dl", "", details);
   for (const [label, value] of fields) {
@@ -1380,8 +1384,40 @@ function renderClaims(body) {
 
   const partial = body.outcome === "partial";
   node("h2", partial ? "Partial answer" : "Answer", result);
-  if (body.message) node("p", body.message, result);
   const evidence = new Map(body.evidence.map(item => [item.evidence_id, item]));
+  if (body.answer_details?.answer_style) {
+    const numbers = new Map();
+    for (const claim of body.claims) {
+      const lines = claim.text.split("\n").map(line => line.trim()).filter(Boolean);
+      let list;
+      let tail;
+      for (const line of lines) {
+        const item = line.match(/^(\d+[.)]|[-*+])\s+(.+)$/);
+        if (item) {
+          const tag = /^\d/.test(item[1]) ? "ol" : "ul";
+          if (list?.localName !== tag) {
+            list = node(tag, "", result);
+            list.className = "answer-steps";
+          }
+          tail = node("li", item[2], list);
+        } else {
+          list = undefined;
+          tail = node("p", line, result);
+        }
+      }
+      if (!tail) continue;
+      for (const id of claim.evidence_ids) {
+        if (!evidence.has(id) || !/^[a-f0-9]{64}$/.test(id)) continue;
+        if (!numbers.has(id)) numbers.set(id, numbers.size + 1);
+        const link = addCitation(tail, id, "[" + numbers.get(id) + "]");
+        link.className = "claim-source";
+        link.setAttribute("aria-label", "Source " + numbers.get(id) + " · " + evidence.get(id).title);
+      }
+    }
+    if (body.message) node("p", body.message, result);
+    return;
+  }
+  if (body.message) node("p", body.message, result);
   for (const claim of body.claims) {
     if (externalDisclosure && claim.evidence_ids.length === 1) {
       const item = evidence.get(claim.evidence_ids[0]);
@@ -1391,12 +1427,17 @@ function renderClaims(body) {
     const links = node("ul", "", result);
     for (const id of claim.evidence_ids) {
       if (!evidence.has(id) || !/^[a-f0-9]{64}$/.test(id)) continue;
-      const path = ((browserSession || bearerBrowser) ? "/demo/evidence/" : "/v1/evidence/") + id;
-      const link = node("a", evidence.get(id).title, node("li", "", links));
-      link.href = window.ekaPreview ? "#source" : path;
-      link.addEventListener("click", event => showEvidence(event, path));
+      addCitation(node("li", "", links), id, evidence.get(id).title);
     }
   }
+}
+
+function addCitation(parent, id, label) {
+  const path = ((browserSession || bearerBrowser) ? "/demo/evidence/" : "/v1/evidence/") + id;
+  const link = node("a", label, parent);
+  link.href = window.ekaPreview ? "#source" : path;
+  link.addEventListener("click", event => showEvidence(event, path));
+  return link;
 }
 
 function idleAnswer() {

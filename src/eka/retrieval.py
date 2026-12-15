@@ -145,7 +145,8 @@ def _sparse_index(chunks):
         try:
             index.execute(
                 """CREATE VIRTUAL TABLE keywords USING fts5(
-                    chunk_id UNINDEXED, body, tokenize = "unicode61 tokenchars '-_.'"
+                    chunk_id UNINDEXED, document_id UNINDEXED, body,
+                    tokenize = "unicode61 tokenchars '-_.'"
                 )"""
             )
         except sqlite3.OperationalError as exc:
@@ -153,25 +154,42 @@ def _sparse_index(chunks):
                 raise
             raise IndexUnavailable("Experimental sparse retrieval requires SQLite FTS5") from None
         index.executemany(
-            "INSERT INTO keywords VALUES (?, ?)",
-            ((chunk_id, " ".join(_keywords(text))) for chunk_id, text in chunks),
+            "INSERT INTO keywords VALUES (?, ?, ?)",
+            (
+                (chunk_id, document_id, " ".join(_keywords(text)))
+                for chunk_id, document_id, text in chunks
+            ),
         )
         yield index
 
 
-def _sparse_matches(index, match, depth):
+def _sparse_matches(index, match, depth, documents=None):
+    scope = ""
+    params = [match]
+    if documents is not None:
+        if not documents:
+            return []
+        scope = " AND document_id IN (" + ",".join("?" for _ in documents) + ")"
+        params.extend(sorted(documents))
     return index.execute(
-        """SELECT -bm25(keywords) AS score, chunk_id FROM keywords
-               WHERE keywords MATCH ? ORDER BY score DESC, chunk_id LIMIT ?""",
-        (match, depth),
+        "SELECT -bm25(keywords) AS score, chunk_id FROM keywords WHERE keywords MATCH ?"
+        + scope
+        + " ORDER BY score DESC, chunk_id LIMIT ?",
+        (*params, depth),
     ).fetchall()
 
 
 def _sparse_rank(rows, question, depth, *, include_headings=False):
-    terms = islice(dict.fromkeys(_keywords(question)), _MAX_MATCH_TERMS)
-    match = " OR ".join(f'"{term}"' for term in terms)
-    if not match:
-        return []
+    return _sparse_rankings(rows, (question,), depth, include_headings=include_headings)[0]
+
+
+def _sparse_rankings(rows, questions, depth, *, include_headings, focused_documents=()):
+    matches = [
+        " OR ".join(f'"{term}"' for term in islice(dict.fromkeys(_keywords(q)), _MAX_MATCH_TERMS))
+        for q in questions
+    ]
+    if not any(matches):
+        return [[] for _ in matches]
 
     def search_text(row):
         chunk = json.loads(row["payload"])
@@ -180,9 +198,13 @@ def _sparse_rank(rows, question, depth, *, include_headings=False):
         title = json.loads(row["metadata"])["title"]
         return " ".join([title, *chunk["heading_path"], chunk["text"]])
 
-    chunks = ((row["chunk_id"], search_text(row)) for row in rows)
+    chunks = ((row["chunk_id"], row["document_id"], search_text(row)) for row in rows)
     with _sparse_index(chunks) as index:
-        return _sparse_matches(index, match, depth)
+        scopes = (None, *focused_documents) if focused_documents else (None,) * len(matches)
+        return [
+            _sparse_matches(index, match, depth, documents) if match else []
+            for match, documents in zip(matches, scopes, strict=True)
+        ]
 
 
 def _fuse(dense, sparse, top_k):
@@ -436,6 +458,8 @@ class VectorStore(CorpusStore):
         top_k: int = 5,
         strategy: RetrievalStrategy = RetrievalStrategy.DENSE,
         search_terms: str | None = None,
+        focused_terms: tuple[str, ...] = (),
+        focused_documents: tuple[frozenset[str] | None, ...] = (),
         eligible=None,
         on_candidates=None,
         include_neighbors=False,
@@ -451,6 +475,10 @@ class VectorStore(CorpusStore):
         strategy = RetrievalStrategy(strategy)
         if include_hybrid_candidates and strategy != RetrievalStrategy.RRF:
             raise ValueError("Hybrid candidates require reciprocal rank fusion")
+        if focused_terms and (strategy == RetrievalStrategy.DENSE or len(focused_terms) > 4):
+            raise ValueError("Focused retrieval requires bounded sparse searches")
+        if focused_documents and len(focused_documents) != len(focused_terms):
+            raise ValueError("Focused document scopes must match their searches")
 
         profile, key = _profile(provider)
         build = self._current_build(key)
@@ -466,21 +494,26 @@ class VectorStore(CorpusStore):
         if strategy != RetrievalStrategy.SPARSE:
             (query,) = embed_normalized(provider, profile, (question,), query=True)
 
+        focused = []
+        if strategy != RetrievalStrategy.DENSE:
+            depth = top_k if strategy == RetrievalStrategy.SPARSE else max(_FUSION_DEPTH, top_k)
+            if focused_terms:
+                sparse, *focused = _sparse_rankings(
+                    rows,
+                    (search_terms or question, *focused_terms),
+                    depth,
+                    include_headings=search_terms is not None,
+                    focused_documents=focused_documents,
+                )
+            elif search_terms is None:
+                sparse = _sparse_rank(rows, question, depth)
+            else:
+                sparse = _sparse_rank(rows, search_terms or question, depth, include_headings=True)
         if strategy == RetrievalStrategy.DENSE:
             ranked = _dense_rank(rows, query, top_k)
         elif strategy == RetrievalStrategy.SPARSE:
-            ranked = (
-                _sparse_rank(rows, question, top_k)
-                if search_terms is None
-                else _sparse_rank(rows, search_terms or question, top_k, include_headings=True)
-            )
+            ranked = sparse
         else:
-            depth = max(_FUSION_DEPTH, top_k)
-            sparse = (
-                _sparse_rank(rows, question, depth)
-                if search_terms is None
-                else _sparse_rank(rows, search_terms or question, depth, include_headings=True)
-            )
             dense = _dense_rank(rows, query, depth)
             ranked = _fuse(dense, sparse, top_k)
             if include_hybrid_candidates:
@@ -491,6 +524,13 @@ class VectorStore(CorpusStore):
                     if chunk_id not in candidates:
                         ranked.append((0.0, chunk_id))
                         candidates[chunk_id] = None
+        if focused:
+            candidates = {chunk_id for _, chunk_id in ranked}
+            for channel in focused:
+                for _, chunk_id in channel[: min(5, top_k)]:
+                    if chunk_id not in candidates:
+                        ranked.append((0.0, chunk_id))
+                        candidates.add(chunk_id)
         hits = _ranked_evidence(rows, ranked)
         if include_hybrid_candidates:
             dense_ranks = {chunk: index for index, (_, chunk) in enumerate(dense, 1)}
@@ -498,6 +538,12 @@ class VectorStore(CorpusStore):
             for hit, (_, chunk) in zip(hits, ranked, strict=True):
                 hit["dense_rank"] = dense_ranks.get(chunk)
                 hit["sparse_rank"] = sparse_ranks.get(chunk)
+        if focused:
+            focus_ranks = [
+                {chunk: rank for rank, (_, chunk) in enumerate(channel, 1)} for channel in focused
+            ]
+            for hit, (_, chunk) in zip(hits, ranked, strict=True):
+                hit["focus_ranks"] = tuple(channel.get(chunk) for channel in focus_ranks)
         if include_neighbors:
             by_position = {
                 (row["document_id"], row["version_id"], json.loads(row["payload"])["ordinal"]): row
