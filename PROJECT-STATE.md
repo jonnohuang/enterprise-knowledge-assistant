@@ -1618,3 +1618,19 @@ applicability safeguards cover plan years, leave filing and team purchasing.
 The combined owner browser requires independent review of the corrected
 executable before an owner grant can be registered.
 [Public engineering summary](docs/CORRECTIVE-APPLICABILITY.md)
+
+## EKA 4 core RAG revision
+
+The live owner walkthrough on c55e11b demonstrated both hosted profiles.
+The owner withheld product acceptance because the answer experience and
+procedure coverage fell short. The listener stopped and its binding was
+revoked with historical accounting preserved. The walkthrough executable
+remains the rollback point.
+
+The bounded correction at ca79c0b903912278e755ccaf89acc56dbd73ed83 adds
+question-part retrieval and concise hosted synthesis with independently
+checked wording and coverage. It preserves the existing vector inventories,
+authorization boundaries, and the deterministic HTTP v1 path. Evaluation
+used local retrieval diagnostics, captured selections, and recording
+transports. A fresh authorization and independent review are required for
+the proposed live check. [Engineering record and code-reading guide](docs/CORE-RAG-REVISION.md)
