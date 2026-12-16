@@ -16,7 +16,7 @@ from contextlib import closing
 from ctypes import CDLL, POINTER, Structure, byref, c_char_p, c_int32, c_long, c_uint32, c_void_p
 from pathlib import Path
 from secrets import token_hex
-from stat import S_IMODE
+from stat import S_IMODE, S_ISREG, S_IWGRP, S_IWOTH
 from time import time
 
 from src.eka.anthropic_messages import (
@@ -129,13 +129,15 @@ class Keychain:
         _host_only()
         self.path = Path.home() / "Library/Keychains/login.keychain-db"
         details = self.path.lstat()
+        # macOS protects item access independently of the encrypted database's
+        # read bits. Other users must still be unable to write the file.
         if (
-            self.path.resolve() != self.path
-            or not self.path.is_file()
+            not S_ISREG(details.st_mode)
             or details.st_uid != os.geteuid()
-            or S_IMODE(details.st_mode) & 0o077
+            or details.st_mode & (S_IWGRP | S_IWOTH)
+            or self.path.resolve() != self.path
         ):
-            raise Denied("The expected owner-only Mac login Keychain is unavailable")
+            raise Denied("The expected owner-controlled Mac login Keychain is unavailable")
 
     def _item(self, service):
         return ["-a", ACCOUNT, "-s", service, str(self.path)]

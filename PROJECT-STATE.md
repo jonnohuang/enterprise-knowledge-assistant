@@ -1693,3 +1693,8 @@ browser bridge on port 18804 remains separate. The new relay has no
 listener and dispatch is hard-disabled. The Mac canary, provider contract
 and pricing checks and separate authorization remain prerequisites for
 connectivity testing. [Owner runbook](docs/ANTHROPIC-RELAY.md)
+
+The macOS canary reported a login Keychain owned by the owner with mode
+`0644`. The relay now accepts the existing read bits while retaining its
+canonical path, file type, ownership and non-owner write checks. Native
+item ACL approval remains the macOS canary gate.

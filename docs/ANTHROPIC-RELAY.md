@@ -37,17 +37,24 @@ Claude-Mem worker or listener on its former port.
 
 Run the following in the owner's **Mac Terminal**, outside Codex, any
 sandbox shell, recording or clipboard automation. Use the existing
-approved EKA macOS interpreter. The prepared branch is in the shared Git
-object store. This copies only the two reviewed relay files into an
+approved EKA macOS interpreter. The setup and refresh commands fetch the
+preparation branch and copy only its two relay files into a fresh
 owner-only host directory outside the checkout and build context.
+The login Keychain may retain its existing mode, including `0644`.
+The relay checks the canonical path, regular file type, owner and absence
+of group or other write access. Item secrets remain encrypted and item
+access still requires the owner prompt. Leave the Keychain's filesystem
+permissions unchanged.
 
 ```sh
 eka_repo="$HOME/Developer/portfolio/enterprise-knowledge-assistant"
 eka_python="$HOME/Library/Application Support/EKA/toolchain/venv-macos-arm64/bin/python"
-eka_ref=refs/heads/codex/eka-4-anthropic-relay-prep
+eka_branch=codex/eka-4-anthropic-relay-prep
 eka_parent="$HOME/Library/Application Support/EKA Anthropic Relay"
 
 test -x "$eka_python" || exit 1
+git -C "$eka_repo" fetch origin "refs/heads/$eka_branch" || exit 1
+eka_ref=$(git -C "$eka_repo" rev-parse --verify 'FETCH_HEAD^{commit}') || exit 1
 umask 077
 mkdir -p "$eka_parent" || exit 1
 test "$(stat -f '%u:%Lp' "$eka_parent")" = "$(id -u):700" || exit 1
@@ -63,7 +70,7 @@ eka_relay() {
     "$eka_python" -B -m scripts.anthropic_relay "$@"
 }
 
-eka_relay plan
+eka_relay plan || exit 1
 sbx exec eka-dev /bin/sh -c '
   test ! -e "$1" && test ! -e "$2"
 ' check "$HOME/Library/Keychains/login.keychain-db" "$eka_parent" || exit 1

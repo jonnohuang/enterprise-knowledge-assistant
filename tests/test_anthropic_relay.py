@@ -33,6 +33,55 @@ def dispatch(relay_instance, body=None):
     )
 
 
+@pytest.fixture
+def login_keychain(tmp_path, monkeypatch):
+    monkeypatch.setattr(relay, "_host_only", lambda: None)
+    monkeypatch.setattr(relay.Path, "home", lambda: tmp_path)
+    path = tmp_path / "Library/Keychains/login.keychain-db"
+    path.parent.mkdir(parents=True)
+    return path
+
+
+@pytest.mark.parametrize("mode", (0o600, 0o644))
+def test_login_keychain_accepts_native_file_modes(login_keychain, mode):
+    login_keychain.touch(mode=mode)
+    login_keychain.chmod(mode)
+    assert relay.Keychain().path == login_keychain
+    assert login_keychain.stat().st_mode & 0o777 == mode
+
+
+@pytest.mark.parametrize("mode", (0o664, 0o646))
+def test_login_keychain_rejects_non_owner_write_permissions(login_keychain, mode):
+    login_keychain.touch()
+    login_keychain.chmod(mode)
+    with pytest.raises(relay.Denied, match="owner-controlled"):
+        relay.Keychain()
+
+
+def test_login_keychain_rejects_wrong_owner(login_keychain, monkeypatch):
+    login_keychain.touch(mode=0o600)
+    owner = login_keychain.stat().st_uid
+    monkeypatch.setattr(relay.os, "geteuid", lambda: owner + 1)
+    with pytest.raises(relay.Denied, match="owner-controlled"):
+        relay.Keychain()
+
+
+@pytest.mark.parametrize("kind", ("symlink", "symlinked_parent", "directory"))
+def test_login_keychain_rejects_noncanonical_or_nonregular_paths(login_keychain, kind):
+    if kind == "symlink":
+        target = login_keychain.with_name("other.keychain-db")
+        target.touch(mode=0o600)
+        login_keychain.symlink_to(target)
+    elif kind == "symlinked_parent":
+        target = login_keychain.parent.rename(login_keychain.parent.with_name("Other"))
+        (target / login_keychain.name).touch(mode=0o600)
+        login_keychain.parent.symlink_to(target, target_is_directory=True)
+    else:
+        login_keychain.mkdir()
+    with pytest.raises(relay.Denied, match="owner-controlled"):
+        relay.Keychain()
+
+
 def test_synthetic_allowlist_and_persistent_single_attempt(tmp_path, capsys):
     ledger = relay.Ledger(tmp_path / "relay" / "budget.sqlite")
     ledger.create()
