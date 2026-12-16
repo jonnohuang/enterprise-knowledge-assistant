@@ -1681,3 +1681,15 @@ omit required procedure steps or conditions. Keep the candidate opt-in for
 owner testing. Defer default and LlamaIndex adoption. Hosted validation
 remains suspended.
 [Local browser guide](docs/LOCAL-RAG.md) · [Evaluation](evaluation/framework-p2-b2/README.md)
+
+### EKA 4 Anthropic relay preparation
+
+A separate development branch from P2-B2 stages the Anthropic structured
+generation adapter and a Mac-only relay for a single synthetic request.
+The verified Docker proxy credential pattern has sandbox, host and header
+scope. It lacks evidence of a relay-process-only or budget enforcement
+boundary, so the owner Keychain candidate is used for preparation. The
+browser bridge on port 18804 remains separate. The new relay has no
+listener and dispatch is hard-disabled. The Mac canary, provider contract
+and pricing checks and separate authorization remain prerequisites for
+connectivity testing. [Owner runbook](docs/ANTHROPIC-RELAY.md)

@@ -6,10 +6,11 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from time import monotonic
-from typing import Annotated, Literal, Protocol
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from .generation import StructuredGenerator
 from .knowledge import _expanded_terms, _original_terms, applicable_passage
 from .knowledge_applicability import (
     FILING_LIMIT,
@@ -105,14 +106,6 @@ _ACCOUNT_MESSAGE = (
     "I can explain the general policy or process. These sources cannot verify the status of your "
     "individual request, balance, or account. Check the system where the request or order was made."
 )
-
-
-class LocalGenerator(Protocol):
-    name: str
-
-    def generate(
-        self, instruction, payload, schema, *, max_tokens: int, deadline: float
-    ) -> dict: ...
 
 
 class _Structured(BaseModel):
@@ -309,7 +302,7 @@ def _pack(rankings, parts, budget=6700):
 
 
 class LocalRAG:
-    def __init__(self, model: LocalGenerator):
+    def __init__(self, model: StructuredGenerator):
         self.model = model
 
     def _complete(self, schema, instruction, payload, deadline, limit, *, bounds=None):

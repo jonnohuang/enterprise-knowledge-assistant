@@ -1,4 +1,4 @@
-"""Provider boundary and scripted generation for the offline synthetic demo."""
+"""Generation interfaces and scripted generation for the offline synthetic demo."""
 
 from dataclasses import dataclass
 from typing import Literal, Protocol, TypedDict
@@ -31,6 +31,13 @@ class GenerationInput:
     question: str
     firmware: str | None
     evidence: tuple[SourceExcerpt, ...]
+
+
+class StructuredGenerator(Protocol):
+    name: str
+
+    def generate(self, instruction, payload, schema, *, max_tokens: int, deadline: float) -> dict:
+        """Return a structured draft for application-side validation."""
 
 
 class GenerationProvider(Protocol):
