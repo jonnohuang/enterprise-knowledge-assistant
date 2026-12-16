@@ -21,6 +21,7 @@ const modes = {
   replay: ["Interactive recorded demo", "Explore saved answers and citations from an offline EKA run."],
   hosted: ["Experimental hosted inference", "Choose a reviewed question. Other wording is blocked before any provider request."],
   "hosted-free-form": ["Private live AI", "Ask a Wix or IBM support question in your own words or try a guided example."],
+  "knowledge-local-rag": ["Local AI knowledge assistant", "The local model checks authorized sources. An answer can take a few minutes."],
   "knowledge-offline": ["Offline knowledge assistant", "Local search and deterministic excerpts. No external inference."],
   "knowledge-simulated": ["Simulated knowledge assistant", "Local search with simulated generation. No external inference."],
   "knowledge-live": ["Private live Gemini", "Gemini processes your question and authorized passages with your consent."],
@@ -94,13 +95,15 @@ function showProfile(profile) {
 async function request(path, options = {}) {
   if (window.ekaPreview) return window.ekaPreview(path, options);
   const timeoutMs = path === "/demo/query" || path === "/v1/query"
-    ? browserQueryTimeoutMs : browserRequestTimeoutMs;
+    ? (mode === "knowledge-local-rag" && path === "/demo/query" ? 180_000 : browserQueryTimeoutMs)
+    : browserRequestTimeoutMs;
   const controller = new AbortController();
   const cancel = () => controller.abort(options.signal.reason);
   if (options.signal?.aborted) cancel();
   else options.signal?.addEventListener("abort", cancel, { once: true });
   const timer = window.setTimeout(() => controller.abort(new DOMException(
-    "The request timed out. Check your connection and live usage before retrying.",
+    mode === "knowledge-local-rag" ? "The local answer timed out. Try a shorter question."
+      : "The request timed out. Check your connection and live usage before retrying.",
     "TimeoutError",
   )), timeoutMs);
   try {
@@ -126,7 +129,9 @@ async function request(path, options = {}) {
       } else if (response.status === 401 && externalDisclosure) {
         message = "Your private browser session expired. Sign in again.";
       } else if (response.status === 401 && browserSession) {
-        message = "Your demo session has expired. Reload the page to continue.";
+        message = mode === "knowledge-local-rag" && path.startsWith("/demo/evidence/")
+          ? "Your local session expired. Reload the page and ask the question again to reopen citations."
+          : "Your demo session has expired. Reload the page to continue.";
       }
       throw Object.assign(new Error(message), { status: response.status });
     }
@@ -359,6 +364,10 @@ function renderAnswer(body) {
     ["Provider embedding version", values.embedding_model_version], ["Provider finish reason", values.finish_reason],
     ["Planned Gemini route", values.planned_model], ["Planned thinking level", values.thinking_level],
     ["Route reason", values.routing_reason],
+    ...(values.execution === "local-rag" && values.query_parts ? [
+      ["Question parts with verified evidence", (values.supported_parts ?? 0) + " of " + values.query_parts],
+      ["Corrective retrieval rounds", values.corrective_rounds],
+    ] : []),
     ["Authorized candidates", values.authorized_candidates], ["Context passages", values.passages_used],
     ["Provider input tokens", values.input_tokens], ["Provider output tokens", values.output_tokens],
     ["Provider embedding tokens", values.embedding_input_tokens],
@@ -371,6 +380,7 @@ function renderAnswer(body) {
   ];
   const list = node("dl", "", details);
   for (const [label, value] of fields) {
+    if (values.execution === "local-rag" && value == null) continue;
     node("dt", label, list);
     node("dd", value ?? "Unavailable", list);
   }
@@ -527,7 +537,8 @@ form.addEventListener("submit", async event => {
   const body = { question: question.value.trim() };
   if (firmware.value.trim()) body.firmware = firmware.value.trim();
   setBusy(true);
-  status.textContent = "Checking evidence…";
+  status.textContent = mode === "knowledge-local-rag"
+    ? "Checking local sources and drafting an answer…" : "Checking evidence…";
   try {
     const answer = await request((browserSession || bearerBrowser) ? "/demo/query" : "/v1/query", {
       method: "POST",

@@ -1662,3 +1662,22 @@ answerable questions received false abstentions, and the two unsupported
 requests received safe but generic abstentions. Defer LlamaIndex. The
 [B1 results](evaluation/framework-p2-b1/RESULTS.md) record timing, memory,
 safety and the next evidence or prompt changes to assess.
+
+### EKA 4 P2-B2 local RAG application
+
+The development checkpoint adds an opt-in ARM64 Qwen browser pipeline for the
+existing SQLite knowledge profiles. It uses profile-aware planning, bounded
+per-part retrieval and corrective search, and claim-level citations with
+authorization revalidation. The deterministic browser default and EKA–EWA
+HTTP v1 behavior remain available. Omitting `--local-rag` rolls back the browser
+to deterministic mode.
+
+Real local inference scored 7/10 on the ten B1 frozen cases against the
+archived 0/10, and 6/8 on the unfamiliar cases. P1 retrieval, context,
+complete context and verified claim coverage reached 31/33, 27/33,
+15/20 and 22/33. Citation reopens passed and the negative cases preserved
+their safe outcomes. The 8/10 B1 target remains open, mainly because answers
+omit required procedure steps or conditions. Keep the candidate opt-in for
+owner testing. Defer default and LlamaIndex adoption. Hosted validation
+remains suspended.
+[Local browser guide](docs/LOCAL-RAG.md) · [Evaluation](evaluation/framework-p2-b2/README.md)

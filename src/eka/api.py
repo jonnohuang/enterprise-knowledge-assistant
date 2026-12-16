@@ -42,6 +42,7 @@ from .embeddings import EmbeddingError, OfflineEmbedding
 from .generation import OfflineGeneration
 from .ingest import unique_keys
 from .knowledge import EMPLOYEE, KnowledgeEngine
+from .local_rag import LOCAL_QUERY_SECONDS
 from .portfolio_demo import (
     CORPUS,
     PORTFOLIO_TOP_K,
@@ -272,12 +273,14 @@ async def read_query(request: Request) -> QueryBody:
 
 
 class LocalHTTPBoundary:
-    def __init__(self, app, *, hosted=False, forward_peer=None, cloud_host=None):
+    def __init__(self, app, *, hosted=False, forward_peer=None, cloud_host=None, local_rag=False):
         self.app = app
         self.hosted = hosted
         self.forward_peer = forward_peer
         self.cloud_host = cloud_host
         self.active = 0
+        self.local_rag = local_rag
+        self.local_query_active = False
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -295,7 +298,14 @@ class LocalHTTPBoundary:
             else "other"
         )
         hosted_query = self.hosted and route == "query"
-        duration = HOSTED_QUERY_SECONDS if hosted_query else DEADLINE_SECONDS
+        local_query = self.local_rag and scope["path"] == "/demo/query"
+        duration = (
+            HOSTED_QUERY_SECONDS
+            if hosted_query
+            else LOCAL_QUERY_SECONDS
+            if local_query
+            else DEADLINE_SECONDS
+        )
         request.state.deadline = start + duration
         bounded = route != "other"
         status = None
@@ -332,13 +342,17 @@ class LocalHTTPBoundary:
                 await error_response(request, 403)(scope, receive, send_response)
                 return
             if bounded:
-                if self.active >= (1 if self.hosted else MAX_ACTIVE):
+                if self.active >= (1 if self.hosted else MAX_ACTIVE) or (
+                    local_query and self.local_query_active
+                ):
                     await error_response(request, 429)(scope, receive, send_response)
                     return
                 self.active += 1
+                if local_query:
+                    self.local_query_active = True
                 admitted = True
             try:
-                async with timeout(duration if hosted_query else None):
+                async with timeout(duration if hosted_query or local_query else None):
                     await self.app(scope, receive, send_response)
                 if expired:
                     expired = False
@@ -356,6 +370,8 @@ class LocalHTTPBoundary:
         finally:
             if admitted:
                 self.active -= 1
+                if local_query:
+                    self.local_query_active = False
             event(
                 "outcome",
                 route=route,
@@ -375,6 +391,7 @@ def create_app(
 ):
     config = config if config is not None else DemoConfig.from_env()
     corrective_hosted = knowledge is not None and knowledge.hosted is not None
+    local_rag = knowledge is not None and knowledge.local_rag is not None
     if knowledge is not None and (
         config.provider != "offline"
         or config.browser_sessions == corrective_hosted
@@ -382,6 +399,7 @@ def create_app(
         or config.portfolio
         or hosted is not None
         or cloud_host is not None
+        or (local_rag and forward_peer is not None)
     ):
         raise ValueError("Corrective knowledge requires its private browser configuration")
     if cloud_host is not None and (
@@ -462,6 +480,7 @@ def create_app(
         hosted=hosted is not None or corrective_hosted,
         forward_peer=forward_peer,
         cloud_host=cloud_host,
+        local_rag=local_rag,
     )
     app.state.r2 = r2
     bearer = HTTPBearer(auto_error=False)
@@ -953,7 +972,12 @@ def create_app(
     @app.get("/demo/profile", include_in_schema=False)
     def profile():
         if knowledge is not None:
-            return execution_profile(knowledge.embedding)
+            details = execution_profile(knowledge.embedding)
+            if local_rag:
+                details.update(
+                    generation=knowledge.local_rag.model.name, generation_provider="Local CPU"
+                )
+            return details
         return execution_profile(embedding, generator.model if hosted is not None else None)
 
     if (

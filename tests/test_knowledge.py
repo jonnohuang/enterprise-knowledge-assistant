@@ -18,6 +18,7 @@ from eka.knowledge import (
     offline_draft,
 )
 from eka.knowledge_profiles import _safe_markdown
+from eka.local_rag import LocalRAG
 from eka.retrieval import VectorStore
 
 DRAFT = "Submit the request in the time-off portal and confirm team coverage with your manager."
@@ -129,8 +130,11 @@ def browser(profiles):
         browser_sessions=True,
     )
 
-    def open_app(recording=None, *, selected_config=config):
-        app = create_app(selected_config, knowledge=KnowledgeEngine(profiles, recording=recording))
+    def open_app(recording=None, *, selected_config=config, local_rag=None):
+        app = create_app(
+            selected_config,
+            knowledge=KnowledgeEngine(profiles, recording=recording, local_rag=local_rag),
+        )
         browser_headers = {"X-EKA-Demo": "browser", "Origin": "http://localhost:8000"}
         status, headers, _ = exchange(app, "/demo/session", method="POST", headers=browser_headers)
         assert status == 200
@@ -420,3 +424,71 @@ def test_source_adaptation_preserves_line_positions_and_excludes_contacts_and_co
 def test_routing_rejects_unverified_settings(settings):
     with pytest.raises(ValueError):
         Routing(**settings)
+
+
+def test_local_model_browser_boundary_and_citation(browser):
+    class LocalModel:
+        name = "Test model"
+        requests = 0
+
+        def generate(self, instruction, payload, schema, **kwargs):
+            self.requests += 1
+            if "evidence" not in payload:
+                assert "employee handbook" in instruction
+                return {
+                    "kind": "documentation",
+                    "audience": "general",
+                    "parts": [{"search": "vacation time off coverage portal", "procedure": True}],
+                }
+            assert payload["parts"][0]["part"] == 1
+            limits = schema["$defs"]["_Proposal"]["properties"]
+            assert limits["part"]["maximum"] == 1
+            assert limits["source"]["maximum"] == len(payload["evidence"])
+            source = next(s for s in payload["evidence"] if DRAFT in s["text"])
+            return {
+                "outcome": "answered",
+                "claims": [{"part": 1, "source": source["source"], "text": DRAFT}],
+            }
+
+    model = LocalModel()
+    request = browser(local_rag=LocalRAG(model))
+    assert request("/demo/samples")[1]["mode"] == "knowledge-local-rag"
+    assert request("/demo/query", question="Vacation", authorized=False)[0] == 401
+    status, v1 = request("/v1/query", question="Vacation", v1=True)
+    assert status == 200 and "answer_details" not in v1
+    status, personal = request(
+        "/demo/query",
+        profile=WIX,
+        question="Has this shop already applied free shipping to my current order?",
+    )
+    assert status == 200 and personal["outcome"] == "abstained"
+    assert "individual" in personal["message"]
+    assert model.requests == 0
+
+    status, answer = request("/demo/query", question="How do I request vacation time off?")
+    assert status == 200 and answer["outcome"] == "answered"
+    assert answer["answer_details"]["answer_style"] == "grounded synthesis"
+    assert model.requests == 2
+    (source_id,) = answer["claims"][0]["evidence_ids"]
+    citation = "/demo/evidence/" + source_id
+    assert request(citation)[0] == 200
+    assert request(citation, profile=WIX)[0] == 404
+
+
+def test_local_model_cannot_cite_an_unoffered_source(browser):
+    class LocalModel:
+        name = "Test model"
+
+        def generate(self, instruction, payload, schema, **kwargs):
+            if "evidence" not in payload:
+                return {
+                    "kind": "documentation",
+                    "audience": "general",
+                    "parts": [{"search": "vacation time off coverage portal", "procedure": False}],
+                }
+            return {"outcome": "answered", "claims": [{"part": 1, "source": 24, "text": DRAFT}]}
+
+    request = browser(local_rag=LocalRAG(LocalModel()))
+    status, body = request("/demo/query", question="How do I request vacation time off?")
+    assert status == 200 and body["abstention_reason"] == "unverified_grounding"
+    assert not body["claims"] and not body["evidence"]

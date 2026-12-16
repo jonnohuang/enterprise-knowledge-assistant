@@ -15,7 +15,8 @@ const mode = process.env.EKA_BROWSER_MODE;
 const r3 = mode === "portfolio-r3-mock";
 const scale = mode === "portfolio-scale";
 const corrective = mode === "corrective";
-const live = !r3 && !scale && !corrective && process.env.EKA_PROVIDER === "gemini-development";
+const localRag = mode === "local-rag";
+const live = !r3 && !scale && !corrective && !localRag && process.env.EKA_PROVIDER === "gemini-development";
 const standalone = mode === "portfolio-standalone";
 const preview = ["preview", "portfolio-preview"].includes(mode) || standalone;
 const portfolio = ["portfolio", "portfolio-preview"].includes(mode) || standalone;
@@ -27,8 +28,12 @@ const caseData = offline ? { question: "What does E42 mean?", firmware: "2.3" }
   : live ? developmentCases.find(row => row.id === "reed-handoff") : manifest.browser_demo;
 const directory = await mkdtemp(join(tmpdir(), "eka-hosted-browser-"));
 const token = randomBytes(32).toString("hex");
-const port = live ? Number(process.env.EKA_BROWSER_PORT || 8765) : null;
-const app = standalone ? null : spawn(process.env.EKA_PYTHON || "python", live
+const port = live || localRag ? Number(process.env.EKA_BROWSER_PORT || 8765) : null;
+const app = standalone ? null : spawn(process.env.EKA_PYTHON || "python", localRag
+  ? ["-m", "src.eka.demo", "serve", "--port", String(port),
+    "--knowledge-profiles", process.env.EKA_BROWSER_KNOWLEDGE,
+    "--local-rag", process.env.EKA_BROWSER_LOCAL_RAG]
+  : live
   ? ["-m", "src.eka.demo", "serve", "--port", String(port)]
   : r3 ? ["tests/browser_r3.py"] : ["-m", "scripts.hosted_browser"], {
   env: { ...process.env, EKA_BROWSER_WORKDIR: directory, EKA_BROWSER_TOKEN: token,
@@ -125,12 +130,43 @@ try {
   if (r3) await checkR3({ call, evaluate, until, token });
   else if (scale) await checkScale({ call, evaluate, until });
   else if (corrective) await checkCorrective();
+  else if (localRag) await checkLocalRag();
   else if (portfolio) await checkPortfolio({ call, evaluate, until, replay: preview });
   else await checkLegacy();
   if (standalone) {
     await evaluate('document.querySelector("#data-notices").click()');
     assert.equal(await evaluate('document.querySelector("#source-terms").open'), true);
     assert.equal(await evaluate('performance.getEntriesByType("resource").length'), 0);
+  }
+
+  async function checkLocalRag() {
+    await until(() => evaluate('!document.querySelector("#ask").disabled'));
+    assert.match(await evaluate('document.querySelector("#mode").textContent'), /Local AI/);
+    assert.match(await evaluate('document.querySelector("#model-description").textContent'), /Qwen.*Local CPU/);
+    assert.equal(await evaluate('document.querySelector("#external-processing").hidden'), true);
+    const submit = async input => {
+      await evaluate(`document.querySelector("#question").value = ${JSON.stringify(input)};
+        document.querySelector("#query").requestSubmit(); true;`);
+      await until(() => evaluate('!document.querySelector("#ask").disabled'), 183_000);
+    };
+    await submit("Which desktop browser is the corporate default for company work?");
+    assert.equal(await evaluate('document.querySelector("#result").dataset.state'), "answered");
+    assert.match(await evaluate('document.querySelector("#result").textContent'), /Google Chrome/i);
+    await evaluate('document.querySelector("#result a").click()');
+    await until(() => evaluate('document.activeElement.id === "source"'));
+    assert.match(await evaluate('document.querySelector("#source a").href'), /gitlab\.com/);
+    await call("Network.clearBrowserCookies");
+    await evaluate('document.querySelector("#result a").click()');
+    await until(() => evaluate('document.querySelector("#status").textContent.includes("reopen citations")'));
+    assert.equal(await evaluate('document.querySelector("#source").hidden'), true);
+    await evaluate('window.ekaBeforeReload = true');
+    await call("Page.reload");
+    await until(() => evaluate('!window.ekaBeforeReload && document.querySelector("#ask")?.disabled === false && !!document.querySelector("#scenarios button:last-child")'));
+    await evaluate('document.querySelector("#scenarios button:last-child").click()');
+    await submit("Has the shop already applied the free-shipping offer to my current order?");
+    assert.equal(await evaluate('document.querySelector("#result").dataset.state'), "abstained");
+    assert.match(await evaluate('document.querySelector("#result").textContent'), /individual.*account/);
+    console.log("Local RAG rendered a verified citation and treated individual order status as unavailable");
   }
 
   async function checkCorrective() {

@@ -63,7 +63,8 @@ unofficial demonstration. Wix includes the previously reviewed help-center corpu
 and additions for product discovery and shopper shipping.
 
 Build and start both profiles using the [corrective implementation guide](docs/CORRECTIVE-IMPLEMENTATION.md#run-the-two-scenarios-locally).
-The local browser uses deterministic passages and requires no inference API key.
+The local browser defaults to deterministic passages and requires no inference API key.
+An opt-in local model mode is available with the [approved offline artifacts](docs/LOCAL-RAG.md).
 The recorded replay above preserves the earlier portfolio workflows. The
 [December 12 owner acceptance](docs/CUSTOMER-LIVE-SCALE.md#owner-acceptance-result)
 rejected that earlier product. The corrective Gemini integration has passed recorded-transport checks. Its

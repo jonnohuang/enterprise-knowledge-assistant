@@ -1126,16 +1126,31 @@ class KnowledgeEngine:
     """One query path for independent, explicitly local knowledge profiles."""
 
     def __init__(
-        self, profiles, *, routing=Routing(), recording: Callable | None = None, hosted=None
+        self,
+        profiles,
+        *,
+        routing=Routing(),
+        recording: Callable | None = None,
+        hosted=None,
+        local_rag=None,
     ):
         self.profiles = dict(profiles)
         if tuple(self.profiles) != (EMPLOYEE, WIX):
             raise ValueError("Employee and Wix profiles are required in display order")
+        if local_rag is not None and (hosted is not None or recording is not None):
+            raise ValueError("Local model requires the offline knowledge configuration")
         self.embedding = OfflineEmbedding()
         self.hosted = hosted
+        self.local_rag = local_rag
         self.routing = routing if hosted is None else hosted.grant.routing
         self.draft = offline_draft if recording is None else recording
-        self.mode = "offline" if recording is None else "simulated"
+        self.mode = (
+            "local-rag"
+            if local_rag is not None
+            else "offline"
+            if recording is None
+            else "simulated"
+        )
         self._verified_builds = {}
 
     def execution_profile(self, name, browser):
@@ -1143,7 +1158,8 @@ class KnowledgeEngine:
         if browser and self.hosted is not None and name in self.hosted.indexes:
             profile = replace(profile, database=self.hosted.indexes[name])
             return profile, self.hosted.embedding, self.hosted.mode
-        return profile, self.embedding, self.mode
+        mode = "offline" if self.local_rag is not None and not browser else self.mode
+        return profile, self.embedding, mode
 
     def current_build(self, profile, store, embedding=None):
         embedding = self.embedding if embedding is None else embedding
@@ -1225,7 +1241,10 @@ class KnowledgeEngine:
             )
 
         intent = "company-overview" if _OVERVIEW.fullmatch(question) else ""
-        if hosted is not None and name == EMPLOYEE:
+        local = self.local_rag if browser is not None else None
+        if local is not None:
+            intent = policy_intent(question) if name == EMPLOYEE else ""
+        elif hosted is not None and name == EMPLOYEE:
             intent = policy_intent(question) or intent
         applicability = "us-employee" if name == EMPLOYEE else "public"
         with ExitStack() as stack:
@@ -1238,7 +1257,7 @@ class KnowledgeEngine:
                 name == EMPLOYEE and re.search(r"\bwix\b", question, re.I)
             ):
                 return finish("abstained", "insufficient_evidence")
-            if name == EMPLOYEE and _SYSTEM_RECORD.search(question):
+            if local is None and name == EMPLOYEE and _SYSTEM_RECORD.search(question):
                 return finish(
                     "abstained",
                     "insufficient_evidence",
@@ -1268,6 +1287,44 @@ class KnowledgeEngine:
                         "This snapshot covers US employees and global guidance. Check the policy for "
                         "your worker classification and location with your People team.",
                     )
+            if local is not None:
+                if intent == BENEFITS and plan_year(question) is None:
+                    return finish(
+                        "clarified",
+                        "insufficient_evidence",
+                        "Which benefits plan year should I look up?",
+                    )
+                if name == WIX and _SHIPPING.search(question):
+                    merchant, shopper = _MERCHANT.search(question), _SHOPPER.search(question)
+                    if bool(merchant) != bool(shopper):
+                        intent = "merchant" if merchant else "shopper"
+                    elif not (merchant or shopper) and len(_original_terms(question)) <= 2:
+                        return finish(
+                            "clarified",
+                            "insufficient_evidence",
+                            "Are you setting shipping rules for a Wix store or checking shipping as a shopper?",
+                        )
+                response = local.answer(
+                    store,
+                    build,
+                    profile,
+                    account,
+                    question,
+                    embedding=embedding,
+                    firmware=firmware,
+                    scope=applicability,
+                    intent=intent,
+                    deadline=browser[1],
+                    details=details,
+                    account_record=lambda value: bool(_SYSTEM_RECORD.search(value)),
+                )
+                return finish(
+                    response.outcome,
+                    response.reason,
+                    response.message,
+                    response.claims,
+                    response.evidence,
+                )
             if name == WIX and _SHIPPING.search(question):
                 if _MERCHANT.search(question):
                     intent = "merchant"
@@ -1430,7 +1487,7 @@ class KnowledgeEngine:
             ):
                 raise IndexUnavailable("Knowledge evidence changed before generation")
             details.update(
-                generation_model="EKA deterministic passages" if self.mode == "offline" else None,
+                generation_model="EKA deterministic passages" if mode == "offline" else None,
                 planned_model=route.model,
                 thinking_level=route.thinking,
                 routing_reason=route.reason,

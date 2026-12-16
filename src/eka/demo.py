@@ -40,6 +40,7 @@ def main():
     serve.add_argument("--forward-peer", type=IPv4Address)
     serve.add_argument("--listener-fd", type=int, help=argparse.SUPPRESS)
     serve.add_argument("--knowledge-profiles", type=Path, help="Local corrective knowledge release")
+    serve.add_argument("--local-rag", type=Path, help="Pinned local inference artifact manifest")
     serve.add_argument(
         "--knowledge-hosted-indexes",
         type=Path,
@@ -115,7 +116,17 @@ def main():
         print("Customer Gemini index is ready")
         return
 
+    local_model = None
     try:
+        if args.local_rag is not None and (
+            args.knowledge_profiles is None
+            or args.knowledge_hosted_indexes is not None
+            or not args.host.is_loopback
+            or args.forward_peer is not None
+            or args.listener_fd is not None
+            or os.getenv("EKA_PROVIDER", "offline") != "offline"
+        ):
+            parser.error("Local RAG requires loopback, local profiles and offline configuration")
         if not args.host.is_loopback and args.forward_peer is None:
             parser.error("A non-loopback demo listener requires an explicit --forward-peer")
         if args.knowledge_hosted_indexes is not None and args.knowledge_profiles is None:
@@ -139,7 +150,16 @@ def main():
                     for name, _, _ in ALLOWANCE.scopes
                 }
                 backend = CorrectiveRuntime.from_env(args.knowledge_phase, indexes)
-            knowledge = load_engine(args.knowledge_profiles.resolve(), hosted=backend)
+            local_rag = None
+            if args.local_rag is not None:
+                from .local_model import LocalQwen
+                from .local_rag import LocalRAG
+
+                local_model = LocalQwen(args.local_rag)
+                local_rag = LocalRAG(local_model)
+            knowledge = load_engine(
+                args.knowledge_profiles.resolve(), hosted=backend, local_rag=local_rag
+            )
             knowledge.ready()
             config = DemoConfig(
                 "demo",
@@ -152,8 +172,12 @@ def main():
         else:
             app = create_app(DemoConfig.from_env(), forward_peer=forward_peer)
     except (CampaignFailure, ValueError) as exc:
+        if local_model is not None:
+            local_model.close()
         parser.error(str(exc))
     except sqlite3.Error:
+        if local_model is not None:
+            local_model.close()
         parser.error("Campaign ledger is unavailable")
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
     logging.getLogger("eka.runtime").setLevel(logging.INFO)
@@ -165,11 +189,15 @@ def main():
         timeout_keep_alive=5,
         timeout_graceful_shutdown=5,
     )
-    if args.listener_fd is None:
-        uvicorn.run(app, **options)
-    else:
-        with socket.socket(fileno=args.listener_fd) as listener:
-            uvicorn.Server(uvicorn.Config(app, **options)).run(sockets=[listener])
+    try:
+        if args.listener_fd is None:
+            uvicorn.run(app, **options)
+        else:
+            with socket.socket(fileno=args.listener_fd) as listener:
+                uvicorn.Server(uvicorn.Config(app, **options)).run(sockets=[listener])
+    finally:
+        if local_model is not None:
+            local_model.close()
 
 
 if __name__ == "__main__":

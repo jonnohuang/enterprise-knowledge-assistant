@@ -1,0 +1,164 @@
+[
+  {
+    "id": "X01",
+    "collection": "employee-knowledge",
+    "question": "What does Reclaim.ai help staff schedule, and is it the official record for that information?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "scheduling",
+        "sources": [
+          "gitlab-b137cd56682dfd7caf4d"
+        ],
+        "pattern": "focus time|manage tasks|meeting schedules"
+      },
+      {
+        "id": "record_boundary",
+        "sources": [
+          "gitlab-b137cd56682dfd7caf4d"
+        ],
+        "pattern": "not.{0,40}(?:primary )?system of record"
+      }
+    ]
+  },
+  {
+    "id": "X02",
+    "collection": "employee-knowledge",
+    "question": "If I witness a coworker being harassed and don't want to approach the person involved, whom can I report it to?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "reporting_route",
+        "sources": [
+          "gitlab-ccc38e4d840237af64b4"
+        ],
+        "pattern": "(?:report|incident|misconduct).{0,130}(?:manager|people business partner)|(?:manager|people business partner).{0,130}(?:report|harassment)"
+      }
+    ]
+  },
+  {
+    "id": "X03",
+    "collection": "employee-knowledge",
+    "question": "How should I substantiate impact in a GitLab promotion case and use links so reviewers can verify it?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "measurable_impact",
+        "sources": [
+          "gitlab-989d18f62a6ff3206420"
+        ],
+        "pattern": "quantif|measurable|metrics|concrete numbers"
+      },
+      {
+        "id": "links",
+        "sources": [
+          "gitlab-989d18f62a6ff3206420"
+        ],
+        "pattern": "(?:link.{0,75}(?:text|examples|contribution|resource)|(?:text|examples|contribution).{0,75}link)"
+      }
+    ]
+  },
+  {
+    "id": "X04",
+    "collection": "employee-knowledge",
+    "question": "Where can a GitLab team member reach People Operations with a handbook question?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "contact",
+        "sources": [
+          "gitlab-fbc1374e91c7e8b93eb4"
+        ],
+        "pattern": "compass"
+      }
+    ]
+  },
+  {
+    "id": "X05",
+    "collection": "wix-support",
+    "question": "Does Wix's listed Premium price include tax, and when can tax be added?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "listed_price",
+        "sources": [
+          "wixqa-tax-vat-charges-for-wix-premium-subscriptions"
+        ],
+        "pattern": "(?:prices?|plans?).{0,35}(?:do not|does not|exclude).{0,40}tax"
+      },
+      {
+        "id": "when_added",
+        "sources": [
+          "wixqa-tax-vat-charges-for-wix-premium-subscriptions"
+        ],
+        "pattern": "(?:checkout|purchas|buy).{0,130}(?:tax|territor|country)|(?:tax|territor|country).{0,130}(?:checkout|purchas|buy)"
+      }
+    ]
+  },
+  {
+    "id": "X06",
+    "collection": "wix-support",
+    "question": "My Wix Editor page shows a white strip when the background moves. How do I keep the background fixed?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "open_settings",
+        "sources": [
+          "wixqa-wix-editor-white-spaces-appearing-on-background"
+        ],
+        "pattern": "(?:site design|page background).{0,130}(?:customize|settings)"
+      },
+      {
+        "id": "fixed",
+        "sources": [
+          "wixqa-wix-editor-white-spaces-appearing-on-background"
+        ],
+        "pattern": "(?:it.s fixed|fixed background|set.{0,30}fixed)"
+      }
+    ]
+  },
+  {
+    "id": "X07",
+    "collection": "wix-support",
+    "question": "In Wix Editor, where do I choose between Compact and Vertical for the mobile Wix Video player?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "controls",
+        "sources": [
+          "wixqa-wix-editor-customizing-video-players-on-mobile"
+        ],
+        "pattern": "mobile editor.{0,120}settings|settings.{0,120}mobile editor"
+      },
+      {
+        "id": "choices",
+        "sources": [
+          "wixqa-wix-editor-customizing-video-players-on-mobile"
+        ],
+        "pattern": "compact.{0,85}vertical|vertical.{0,85}compact"
+      }
+    ]
+  },
+  {
+    "id": "X08",
+    "collection": "wix-support",
+    "question": "Which Wix subscriptions bought in Indian Rupee need a payment-method update for renewal, and who verifies the new details?",
+    "expected": "answered",
+    "groups": [
+      {
+        "id": "date_and_action",
+        "sources": [
+          "wixqa-update-payment-method-for-subscriptions-in-indian-rupee"
+        ],
+        "pattern": "(?:before|originally purchased).{0,55}july 31,? 2024.{0,80}updat|updat.{0,85}july 31,? 2024"
+      },
+      {
+        "id": "verification",
+        "sources": [
+          "wixqa-update-payment-method-for-subscriptions-in-indian-rupee"
+        ],
+        "pattern": "verif.{0,110}razorpay|razorpay.{0,110}verif"
+      }
+    ]
+  }
+]
