@@ -80,12 +80,18 @@ def message_request(instruction, payload, schema, max_tokens):
 
 
 def synthetic_request():
-    return message_request(
-        "Return the color of the fictional cube using the provided JSON schema.",
-        {"fictional_cube_color": "blue"},
-        SYNTHETIC_SCHEMA,
-        SYNTHETIC_OUTPUT_TOKENS,
+    request = json_object(
+        message_request(
+            "Return the color of the fictional cube using the provided JSON schema.",
+            {"fictional_cube_color": "blue"},
+            SYNTHETIC_SCHEMA,
+            SYNTHETIC_OUTPUT_TOKENS,
+        )
     )
+    request.update(
+        service_tier="standard_only", inference_geo="global", thinking={"type": "disabled"}
+    )
+    return json.dumps(request, separators=(",", ":"), sort_keys=True).encode("ascii")
 
 
 def response_usage(envelope):
@@ -94,6 +100,18 @@ def response_usage(envelope):
     usage = envelope.get("usage")
     if type(usage) is not dict:
         raise ValueError("Missing Anthropic usage")
+    if (
+        usage.get("service_tier") not in (None, "standard")
+        or usage.get("speed") not in (None, "standard")
+        or usage.get("inference_geo") not in (None, "global")
+    ):
+        raise ValueError("Unexpected Anthropic billing dimension")
+    server_tools = usage.get("server_tool_use")
+    if server_tools is not None and (
+        type(server_tools) is not dict
+        or any(type(value) is not int or value != 0 for value in server_tools.values())
+    ):
+        raise ValueError("Unexpected Anthropic server tool usage")
     counts = tuple(usage.get(key) for key in ("input_tokens", "output_tokens"))
     for key in ("cache_creation_input_tokens", "cache_read_input_tokens"):
         tokens = usage.get(key, 0)

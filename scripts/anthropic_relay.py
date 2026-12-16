@@ -1,22 +1,13 @@
-"""Owner-operated Anthropic relay preparation. No server or application entry point."""
+"""One-shot native Anthropic connectivity check in eka-dev."""
 
 import argparse
-import getpass
-import hmac
-import http.client
 import json
 import os
-import re
-import signal
 import sqlite3
 import subprocess
-import sys
-import warnings
 from contextlib import closing
-from ctypes import CDLL, POINTER, Structure, byref, c_char_p, c_int32, c_long, c_uint32, c_void_p
 from pathlib import Path
-from secrets import token_hex
-from stat import S_IMODE, S_ISREG, S_IWGRP, S_IWOTH
+from stat import S_IMODE
 from time import time
 
 from src.eka.anthropic_messages import (
@@ -32,155 +23,30 @@ from src.eka.anthropic_messages import (
     response_usage,
     synthetic_request,
 )
+from src.eka.gemini_http import _curl_value, _sandbox_proxy, check_curl
 
-# This checkpoint cannot dispatch, even with a provisioned Keychain item.
-LIVE_DISPATCH_ENABLED = False
 CAP_NANO_USD = 5_000_000_000
 SMOKE_NANO_USD = 10_000_000
-# Ceiling rates in nano-USD/token, pending verification against the owner's plan.
-INPUT_RATE = 5_000
-OUTPUT_RATE = 25_000
-ACCOUNT = "eka-dev-inference"
-SERVICE = "com.eka.EKA-Dev.eka-dev-haiku"
-SECURITY = "/usr/bin/security"
+INPUT_RATE = 100
+OUTPUT_RATE = 500
+LONG_PROMPT_TOKENS = 100_000
+LONG_INPUT_RATE = 500
+LONG_OUTPUT_RATE = 2_500
 TIMEOUT = 30
+APPROVAL = "eka-dev:one-synthetic-anthropic-request"
 _SLOT = "synthetic-messages-v1"
+_MODEL_PATH = f"/v1/models/{MODEL}"
+_SENTINEL = "proxy-managed"
 
 
 class Denied(RuntimeError):
     pass
 
 
-def _host_only():
-    if sys.platform != "darwin" or os.geteuid() == 0 or os.environ.get("SANDBOX_NAME"):
-        raise Denied("Run this command directly on the owner's Mac as a standard user")
-
-
-class _Attribute(Structure):
-    _fields_ = [("tag", c_uint32), ("length", c_uint32), ("data", c_char_p)]
-
-
-class _Attributes(Structure):
-    _fields_ = [("count", c_uint32), ("attributes", POINTER(_Attribute))]
-
-
-def _fourcc(name):
-    return int.from_bytes(name, "big")
-
-
-def _create_keychain_item(path, service, value):
-    """Write using the native API with an explicit empty trusted-application list."""
-    try:
-        cf = CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
-        security = CDLL("/System/Library/Frameworks/Security.framework/Security")
-        cf.CFArrayCreate.argtypes = [c_void_p, c_void_p, c_long, c_void_p]
-        cf.CFArrayCreate.restype = c_void_p
-        cf.CFStringCreateWithCString.argtypes = [c_void_p, c_char_p, c_uint32]
-        cf.CFStringCreateWithCString.restype = c_void_p
-        cf.CFRelease.argtypes = [c_void_p]
-        cf.CFRelease.restype = None
-        security.SecKeychainOpen.argtypes = [c_char_p, POINTER(c_void_p)]
-        security.SecKeychainOpen.restype = c_int32
-        security.SecAccessCreate.argtypes = [c_void_p, c_void_p, POINTER(c_void_p)]
-        security.SecAccessCreate.restype = c_int32
-        create = security.SecKeychainItemCreateFromContent
-        create.argtypes = [
-            c_uint32,
-            POINTER(_Attributes),
-            c_uint32,
-            c_char_p,
-            c_void_p,
-            c_void_p,
-            POINTER(c_void_p),
-        ]
-        create.restype = c_int32
-    except AttributeError, OSError:
-        raise Denied("Native Keychain installation is unavailable") from None
-
-    keychain, access, item = c_void_p(), c_void_p(), c_void_p()
-    trusted = cf.CFArrayCreate(None, None, 0, None)
-    label = cf.CFStringCreateWithCString(None, service.encode("ascii"), 0x08000100)
-    fields = ((b"acct", ACCOUNT.encode("ascii")), (b"svce", service.encode("ascii")))
-    attributes = (_Attribute * len(fields))(
-        *(_Attribute(_fourcc(tag), len(data), data) for tag, data in fields)
-    )
-    values = _Attributes(len(fields), attributes)
-    try:
-        if (
-            not trusted
-            or not label
-            or security.SecKeychainOpen(os.fsencode(path), byref(keychain))
-            or security.SecAccessCreate(label, trusted, byref(access))
-            or create(
-                _fourcc(b"genp"), byref(values), len(value), value, keychain, access, byref(item)
-            )
-        ):
-            raise Denied("Native Keychain installation was denied")
-    finally:
-        for reference in (item, access, keychain, label, trusted):
-            if reference:
-                cf.CFRelease(reference)
-
-
-class Keychain:
-    """Login Keychain items with no preauthorized application ACL."""
-
-    def __init__(self):
-        _host_only()
-        self.path = Path.home() / "Library/Keychains/login.keychain-db"
-        details = self.path.lstat()
-        # macOS protects item access independently of the encrypted database's
-        # read bits. Other users must still be unable to write the file.
-        if (
-            not S_ISREG(details.st_mode)
-            or details.st_uid != os.geteuid()
-            or details.st_mode & (S_IWGRP | S_IWOTH)
-            or self.path.resolve() != self.path
-        ):
-            raise Denied("The expected owner-controlled Mac login Keychain is unavailable")
-
-    def _item(self, service):
-        return ["-a", ACCOUNT, "-s", service, str(self.path)]
-
-    def _run(self, args, *, capture=False):
-        try:
-            return subprocess.run(
-                [SECURITY, *args],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=False,
-                timeout=TIMEOUT,
-                env={"HOME": str(Path.home()), "PATH": "/usr/bin:/bin"},
-            )
-        except OSError, subprocess.TimeoutExpired:
-            raise Denied("Keychain operation unavailable") from None
-
-    def exists(self, service):
-        result = self._run(["find-generic-password", *self._item(service)])
-        if result.returncode not in (0, 44):
-            raise Denied("Cannot verify the Keychain item")
-        return result.returncode == 0
-
-    def add(self, service, value):
-        if self.exists(service):
-            raise Denied("Keychain item already exists")
-        if not re.fullmatch(r"[a-zA-Z0-9_-]{16,256}", value):
-            raise Denied("Invalid credential format")
-        _create_keychain_item(self.path, service, value.encode("ascii"))
-        if not self.exists(service):
-            raise Denied("Keychain installation was not verified")
-
-    def read(self, service):
-        result = self._run(["find-generic-password", "-w", *self._item(service)], capture=True)
-        if result.returncode or not re.fullmatch(rb"[a-zA-Z0-9_-]{16,256}\n?", result.stdout):
-            raise Denied("Keychain access was denied")
-        return result.stdout.strip().decode("ascii")
-
-    def delete(self, service):
-        result = self._run(["delete-generic-password", *self._item(service)])
-        if result.returncode or self.exists(service):
-            raise Denied("Canary cleanup failed")
+def _sandbox_only():
+    sandbox = os.environ.get("SANDBOX_NAME") or os.environ.get("SANDBOX_VM_ID")
+    if sandbox != "eka-dev" or os.geteuid() == 0 or os.uname().sysname != "Linux":
+        raise Denied("Run as the standard user inside eka-dev")
 
 
 class Ledger:
@@ -248,7 +114,7 @@ class Ledger:
         }
 
     def reserve(self):
-        bound = SYNTHETIC_INPUT_LIMIT * INPUT_RATE + SYNTHETIC_OUTPUT_TOKENS * OUTPUT_RATE
+        bound = SYNTHETIC_INPUT_LIMIT * LONG_INPUT_RATE + SYNTHETIC_OUTPUT_TOKENS * LONG_OUTPUT_RATE
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             _, accounted, _, halted = self._totals(db)
@@ -262,7 +128,12 @@ class Ledger:
 
     def settle(self, envelope):
         input_tokens, output_tokens = response_usage(envelope)
-        cost = input_tokens * INPUT_RATE + output_tokens * OUTPUT_RATE
+        rates = (
+            (LONG_INPUT_RATE, LONG_OUTPUT_RATE)
+            if input_tokens > LONG_PROMPT_TOKENS
+            else (INPUT_RATE, OUTPUT_RATE)
+        )
+        cost = input_tokens * rates[0] + output_tokens * rates[1]
         exceeded = (
             input_tokens > SYNTHETIC_INPUT_LIMIT
             or output_tokens > SYNTHETIC_OUTPUT_TOKENS
@@ -284,9 +155,8 @@ class Ledger:
 class Relay:
     """Exact synthetic request allowlist. Inputs cannot select URLs or attach data."""
 
-    def __init__(self, ledger, read_secret, exchange):
+    def __init__(self, ledger, exchange):
         self._ledger = ledger
-        self._read_secret = read_secret
         self._exchange = exchange
 
     def synthetic(self, provider, host, path, version, body):
@@ -299,7 +169,7 @@ class Relay:
         ):
             raise Denied("Request is outside the reviewed synthetic allowlist")
         self._ledger.reserve()
-        status, raw = self._exchange(self._read_secret(), body)
+        status, raw = self._exchange(body)
         if status != 200 or type(raw) is not bytes or len(raw) > MAX_RESPONSE_BYTES:
             raise Denied("Anthropic response unavailable; reservation retained")
         envelope = json_object(raw)
@@ -309,50 +179,77 @@ class Relay:
         return {"result": "verified"}
 
 
-def _deadline(*_):
-    raise TimeoutError
-
-
-def _post(secret, body):
-    if not LIVE_DISPATCH_ENABLED:
-        raise Denied("External dispatch is disabled")
-    _host_only()
-    # Direct verified TLS to the pinned endpoint. No redirects, proxy, SDK or retry.
-    connection = http.client.HTTPSConnection(HOST, timeout=TIMEOUT)
-    previous = signal.signal(signal.SIGALRM, _deadline)
-    signal.setitimer(signal.ITIMER_REAL, TIMEOUT)
-    try:
-        connection.request(
-            "POST",
-            PATH,
-            body,
-            {
-                "x-api-key": secret,
-                "anthropic-version": API_VERSION,
-                "content-type": "application/json",
-            },
+def _exchange(path, body=None, *, approval=None):
+    if path == PATH and approval != APPROVAL:
+        raise Denied("Explicit owner authorization is required for paid dispatch")
+    _sandbox_only()
+    if (path, body) not in ((_MODEL_PATH, None), (PATH, synthetic_request())):
+        raise Denied("Native proxy request outside the allowlist")
+    config = (
+        f"url = {_curl_value(f'https://{HOST}{path}')}\n"
+        f'header = "anthropic-version: {API_VERSION}"\n'
+        f'header = "x-api-key: {_SENTINEL}"\n'
+    )
+    if body is not None:
+        config += (
+            'header = "Content-Type: application/json"\n'
+            f"data-binary = {_curl_value(body.decode('ascii'))}\n"
         )
-        response = connection.getresponse()
-        return response.status, response.read(MAX_RESPONSE_BYTES + 1)
-    except OSError, http.client.HTTPException:
-        raise Denied("Anthropic response unavailable; reservation retained") from None
-    finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
-        signal.signal(signal.SIGALRM, previous)
-        connection.close()
+    try:
+        result = subprocess.run(
+            [
+                "/usr/bin/curl",
+                "--disable",
+                "--config",
+                "-",
+                "--proxy",
+                _sandbox_proxy(),
+                "--noproxy",
+                "",
+                "--proto",
+                "=https",
+                "--max-time",
+                str(TIMEOUT),
+                "--max-filesize",
+                str(MAX_RESPONSE_BYTES),
+                "--retry",
+                "0",
+                "--silent",
+                "--write-out",
+                r"\n%{http_code}",
+            ],
+            input=config.encode("ascii"),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env={"PATH": "/usr/bin:/bin"},
+            timeout=TIMEOUT + 1,
+            check=False,
+        )
+    except OSError, subprocess.TimeoutExpired, ValueError:
+        raise Denied("Native Anthropic proxy request unavailable") from None
+    raw, _, status = result.stdout.rpartition(b"\n")
+    if (
+        result.returncode
+        or len(raw) > MAX_RESPONSE_BYTES
+        or len(status) != 3
+        or not status.isdigit()
+    ):
+        raise Denied("Native Anthropic proxy response unavailable")
+    return int(status), raw
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "command", choices=("plan", "initialize", "canary", "install", "status", "smoke")
+        "command", choices=("plan", "initialize", "verify-proxy", "status", "smoke")
     )
-    command = parser.parse_args().command
-    if command == "plan":
+    parser.add_argument("--owner-approval")
+    args = parser.parse_args()
+    if args.command == "plan":
         print(
             json.dumps(
                 {
-                    "dispatch_enabled": LIVE_DISPATCH_ENABLED,
+                    "dispatch_requires_owner_approval": True,
                     "provider": "anthropic",
                     "model": MODEL,
                     "endpoint": f"https://{HOST}{PATH}",
@@ -365,42 +262,26 @@ def main():
             )
         )
         return
-    if command == "smoke" and not LIVE_DISPATCH_ENABLED:
-        raise Denied("External dispatch is disabled")
-    _host_only()
+    if args.command == "smoke" and args.owner_approval != APPROVAL:
+        raise Denied("Explicit owner authorization is required for paid dispatch")
+    _sandbox_only()
     os.umask(0o077)
-    ledger = Ledger(Path.home() / "Library/Application Support/EKA Anthropic Relay/usage.sqlite")
-    if command == "initialize":
+    ledger = Ledger(Path.home() / ".local/share/eka/anthropic/usage.sqlite")
+    if args.command == "initialize":
         ledger.create()
-        print("Initialized the private Anthropic ledger")
-    elif command == "status":
-        print(json.dumps({**ledger.status(), "dispatch_enabled": LIVE_DISPATCH_ENABLED}))
-    elif command == "canary":
-        keychain = Keychain()
-        service = SERVICE + ".canary." + token_hex(8)
-        canary = token_hex(24)
-        keychain.add(service, canary)
-        try:
-            if not hmac.compare_digest(canary, keychain.read(service)):
-                raise Denied("Keychain canary did not match")
-        finally:
-            keychain.delete(service)
-        print("Synthetic Keychain canary round trip and cleanup verified")
-    elif command == "install":
-        keychain = Keychain()
-        if keychain.exists(SERVICE):
-            raise Denied("Keychain item already exists")
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", getpass.GetPassWarning)
-            try:
-                value = getpass.getpass("EKA Anthropic key (masked): ")
-            except getpass.GetPassWarning, EOFError:
-                raise Denied("An owner-controlled terminal is required") from None
-        keychain.add(SERVICE, value)
-        print("Verified presence of the restricted Keychain item")
+        print("Initialized the private sandbox Anthropic ledger")
+    elif args.command == "status":
+        print(json.dumps(ledger.status()))
+    elif args.command == "verify-proxy":
+        check_curl()
+        status, raw = _exchange(_MODEL_PATH)
+        if status != 200 or json_object(raw).get("id") != MODEL:
+            raise Denied(f"Native model metadata verification failed (HTTP {status})")
+        print(json.dumps({"model": MODEL, "metadata_status": status, "inference_sent": False}))
     else:
-        keychain = Keychain()
-        relay = Relay(ledger, lambda: keychain.read(SERVICE), _post)
+        check_curl()
+        _sandbox_proxy()
+        relay = Relay(ledger, lambda body: _exchange(PATH, body, approval=args.owner_approval))
         print(
             json.dumps(relay.synthetic("anthropic", HOST, PATH, API_VERSION, synthetic_request()))
         )

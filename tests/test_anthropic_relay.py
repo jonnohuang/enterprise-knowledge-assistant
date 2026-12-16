@@ -2,7 +2,6 @@ import json
 import sqlite3
 import subprocess
 import sys
-from secrets import token_hex
 from time import monotonic
 
 import pytest
@@ -33,68 +32,17 @@ def dispatch(relay_instance, body=None):
     )
 
 
-@pytest.fixture
-def login_keychain(tmp_path, monkeypatch):
-    monkeypatch.setattr(relay, "_host_only", lambda: None)
-    monkeypatch.setattr(relay.Path, "home", lambda: tmp_path)
-    path = tmp_path / "Library/Keychains/login.keychain-db"
-    path.parent.mkdir(parents=True)
-    return path
-
-
-@pytest.mark.parametrize("mode", (0o600, 0o644))
-def test_login_keychain_accepts_native_file_modes(login_keychain, mode):
-    login_keychain.touch(mode=mode)
-    login_keychain.chmod(mode)
-    assert relay.Keychain().path == login_keychain
-    assert login_keychain.stat().st_mode & 0o777 == mode
-
-
-@pytest.mark.parametrize("mode", (0o664, 0o646))
-def test_login_keychain_rejects_non_owner_write_permissions(login_keychain, mode):
-    login_keychain.touch()
-    login_keychain.chmod(mode)
-    with pytest.raises(relay.Denied, match="owner-controlled"):
-        relay.Keychain()
-
-
-def test_login_keychain_rejects_wrong_owner(login_keychain, monkeypatch):
-    login_keychain.touch(mode=0o600)
-    owner = login_keychain.stat().st_uid
-    monkeypatch.setattr(relay.os, "geteuid", lambda: owner + 1)
-    with pytest.raises(relay.Denied, match="owner-controlled"):
-        relay.Keychain()
-
-
-@pytest.mark.parametrize("kind", ("symlink", "symlinked_parent", "directory"))
-def test_login_keychain_rejects_noncanonical_or_nonregular_paths(login_keychain, kind):
-    if kind == "symlink":
-        target = login_keychain.with_name("other.keychain-db")
-        target.touch(mode=0o600)
-        login_keychain.symlink_to(target)
-    elif kind == "symlinked_parent":
-        target = login_keychain.parent.rename(login_keychain.parent.with_name("Other"))
-        (target / login_keychain.name).touch(mode=0o600)
-        login_keychain.parent.symlink_to(target, target_is_directory=True)
-    else:
-        login_keychain.mkdir()
-    with pytest.raises(relay.Denied, match="owner-controlled"):
-        relay.Keychain()
-
-
-def test_synthetic_allowlist_and_persistent_single_attempt(tmp_path, capsys):
+def test_synthetic_allowlist_and_persistent_single_attempt(tmp_path):
     ledger = relay.Ledger(tmp_path / "relay" / "budget.sqlite")
     ledger.create()
-    credential_canary = token_hex(24)
     calls = []
 
-    def local_exchange(secret, body):
-        assert secret == credential_canary
-        assert body == messages.synthetic_request() and credential_canary.encode() not in body
+    def local_exchange(body):
+        assert body == messages.synthetic_request()
         calls.append(body)
         return 200, json.dumps(envelope()).encode()
 
-    instance = relay.Relay(ledger, lambda: credential_canary, local_exchange)
+    instance = relay.Relay(ledger, local_exchange)
     with pytest.raises(relay.Denied, match="allowlist"):
         dispatch(instance, b'{"model":"claude-haiku-5-5","temperature":0}')
     with pytest.raises(relay.Denied, match="allowlist"):
@@ -109,11 +57,8 @@ def test_synthetic_allowlist_and_persistent_single_attempt(tmp_path, capsys):
         "halted": False,
     }
     with pytest.raises(relay.Denied, match="already reserved"):
-        dispatch(relay.Relay(restarted, lambda: credential_canary, local_exchange))
+        dispatch(relay.Relay(restarted, local_exchange))
     assert len(calls) == 1
-    captured = capsys.readouterr()
-    assert credential_canary not in captured.out + captured.err
-    assert credential_canary.encode() not in ledger.path.read_bytes()
 
 
 def test_budget_denial_hold_and_anomalous_settlement(tmp_path):
@@ -129,7 +74,7 @@ def test_budget_denial_hold_and_anomalous_settlement(tmp_path):
     unresolved = relay.Ledger(tmp_path / "unresolved" / "budget.sqlite")
     unresolved.create()
     with pytest.raises(relay.Denied, match="reservation retained"):
-        dispatch(relay.Relay(unresolved, lambda: "synthetic", lambda *_: (503, b"{}")))
+        dispatch(relay.Relay(unresolved, lambda _: (503, b"{}")))
     assert unresolved.status()["unresolved_nano_usd"] == relay.SMOKE_NANO_USD
     with pytest.raises(relay.Denied, match="usage exceeded"):
         unresolved.settle(envelope(input_tokens=3000))
@@ -153,7 +98,57 @@ def test_structured_adapter_keeps_application_validation():
         messages.response_object(envelope('{"color":"blue","color":"green"}'))
 
 
-def test_disabled_entry_point_uses_no_secret_or_socket():
+def test_native_transport_uses_only_host_proxy_and_sentinel(monkeypatch):
+    monkeypatch.setattr(relay, "_sandbox_only", lambda: None)
+    monkeypatch.setattr(relay, "_sandbox_proxy", lambda: "http://gateway.docker.internal:3128")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "synthetic-value-that-must-not-be-inherited")
+    calls = []
+
+    def recorded_curl(argv, *, input, env, **kwargs):
+        calls.append(input)
+        assert argv[:4] == ["/usr/bin/curl", "--disable", "--config", "-"]
+        assert argv[argv.index("--proxy") + 1] == "http://gateway.docker.internal:3128"
+        assert argv[argv.index("--noproxy") + 1] == ""
+        assert argv[argv.index("--retry") + 1] == "0"
+        assert argv[argv.index("--proto") + 1] == "=https"
+        assert env == {"PATH": "/usr/bin:/bin"}
+        assert b"x-api-key: proxy-managed" in input
+        assert b"synthetic-value-that-must-not-be-inherited" not in input
+        assert b"anthropic-version: 2026-10-21" in input
+        return subprocess.CompletedProcess(argv, 0, b"{}\n200")
+
+    monkeypatch.setattr(relay.subprocess, "run", recorded_curl)
+    with pytest.raises(relay.Denied, match="outside the allowlist"):
+        relay._exchange("/v1/messages", b'{"arbitrary":true}', approval=relay.APPROVAL)
+    assert relay._exchange(relay._MODEL_PATH) == (200, b"{}")
+    assert b"/v1/models/claude-haiku-5-5" in calls[0] and b"data-binary" not in calls[0]
+    assert relay._exchange(
+        messages.PATH, messages.synthetic_request(), approval=relay.APPROVAL
+    ) == (200, b"{}")
+    assert b"/v1/messages" in calls[1] and b"data-binary" in calls[1]
+    assert len(calls) == 2
+
+
+def test_messages_synthetic_policy_and_unsupported_charges():
+    request = messages.json_object(messages.synthetic_request())
+    assert request["service_tier"] == "standard_only"
+    assert request["inference_geo"] == "global"
+    assert request["thinking"] == {"type": "disabled"}
+    assert request["max_tokens"] == 64
+    assert request.keys().isdisjoint({"temperature", "top_p", "top_k", "tools", "stream"})
+    for extra in (
+        {"service_tier": "priority"},
+        {"inference_geo": "us"},
+        {"cache_read_input_tokens": 1},
+        {"server_tool_use": {"web_search_requests": 1}},
+    ):
+        response = envelope()
+        response["usage"].update(extra)
+        with pytest.raises(ValueError, match="Unexpected Anthropic"):
+            messages.response_usage(response)
+
+
+def test_paid_entry_point_requires_approval_before_access():
     result = subprocess.run(
         [sys.executable, "-B", "-m", "scripts.anthropic_relay", "smoke"],
         capture_output=True,
@@ -161,6 +156,6 @@ def test_disabled_entry_point_uses_no_secret_or_socket():
         check=False,
     )
     assert result.returncode == 1 and result.stdout == b""
-    assert result.stderr.strip() == b"External dispatch is disabled"
-    with pytest.raises(relay.Denied, match="dispatch is disabled"):
-        relay._post("synthetic", messages.synthetic_request())
+    assert result.stderr.strip() == b"Explicit owner authorization is required for paid dispatch"
+    with pytest.raises(relay.Denied, match="Explicit owner authorization"):
+        relay._exchange(messages.PATH, messages.synthetic_request())

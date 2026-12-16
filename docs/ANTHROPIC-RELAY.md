@@ -1,148 +1,83 @@
-# EKA Anthropic relay preparation
+# EKA native Anthropic connectivity
 
-The current checkpoint has external dispatch disabled. P2-B2 continues to
-use Qwen for the opt-in browser. The Anthropic generator implements the same
-structured generation interface and retains application-side schema
-validation. No application entry point selects it. The preparation opens no
-host or sandbox inference port and gives the sandbox no Anthropic route.
+The owner approved the Docker Sandboxes credential boundary for `eka-dev`.
+The proxy substitutes the host-stored Anthropic secret on eligible HTTPS
+requests inside that sandbox. The EKA transport sends only the documented
+`proxy-managed` sentinel in the `x-api-key` header through the existing
+Docker proxy. It reads no credential from the environment, passes no actual
+key to curl and prints only redacted status. The previous Mac Keychain
+preparation was superseded. The separate browser bridge on port 18804 has
+no role in inference. [Docker credentials](https://docs.docker.com/ai/sandboxes/configuration/credentials/) · [Anthropic authentication and version migration](https://platform.claude.com/docs/en/api/migration-2026-10-21)
 
-## Credential boundary
+The owner verified the Anthropic secret is scoped to `eka-dev`, that no
+Gemini secret is listed, and that network policy has an explicit Gemini
+deny and a default-deny fallback. A credential-free Gemini reachability
+probe returned the policy's explicit deny (HTTP 403). The native proxy
+metadata check retrieved the exact model ID (HTTP 200) using the sentinel
+and pinned `2026-10-21` version. No request to generate text was sent.
+These checks leave existing network policy and secrets in place.
 
-EKA's verified Gemini implementation is an application HTTP transport. For
-Docker Sandboxes credentials, it sends an `sbx-cs-` placeholder in
-`x-goog-api-key` through the configured Docker HTTPS proxy. Docker's custom
-secret binding substitutes the actual credential at that boundary. The
-available configuration and EKA code show sandbox, destination host and
-header scoping. They provide no evidence of relay-process-only attribution,
-body adjudication or reservation enforcement in that proxy. A sandbox
-process with access to an eligible placeholder, endpoint and proxy could
-submit a request without going through the EKA ledger. Keep Anthropic out of
-`sbx secret` for `eka-dev` unless Docker's process-level binding and its
-resistance to bypass are independently demonstrated. [Existing EKA Gemini transport](../src/eka/gemini_http.py) · [Docker credential usage in EKA](GEMINI-SMOKE.md#docker-sandbox-credential)
+The host protects the credential value. Processes inside `eka-dev` can
+use an eligible proxy binding independently of the EKA command, so
+EKA's allowlist and ledger bound **requests made through EKA**. They
+cannot enforce the $5 cap against a different process calling Anthropic
+through the proxy. Keep the binding sandbox-scoped, reconcile aggregate
+usage in the Anthropic workspace, and stop if other activity is present
+or would consume the remaining headroom.
 
-The inspected listener on sandbox port `18804` is the `socat` browser
-bridge to P2-B2 loopback port `8000`. It passes the existing browser
-protocol and has no Anthropic role. No separate host inference relay or
-host secret ACL was verifiable from the sandbox. The prepared Mac entry
-point therefore implements a one-shot relay process with no listener. It
-uses an owner-only login Keychain item with an empty trusted-application
-ACL. The real item is installed by the owner and is read only by an
-authorized future relay invocation. Keep the login Keychain unmounted in
-the sandbox. Preserve current Gemini egress restrictions and the separate
-historical Gemini ledger. The preparation makes no Claude-Mem changes.
-Process and listener checks in `eka-dev` observed the browser bridge and no
-Claude-Mem worker or listener on its former port.
+## Approved request shape and accounting
 
-## Mac Terminal preparation
+The one-shot command allows a single fixed synthetic body on
+`POST https://api.anthropic.com/v1/messages` for `claude-haiku-5-5`,
+using API version `2026-10-21`. It asks for the color of a fictional
+blue cube and requests a closed JSON object via `output_config.format`.
+The exact result must be `{"color":"blue"}`. The request uses standard
+capacity, global inference, and no thinking blocks. Sampling parameters,
+tools, streaming, caching directives, redirects and retries are absent.
+The deadline is 30 seconds, and the output limit is 64 tokens.
+[Haiku 5.5 model card](https://platform.claude.com/docs/en/models/haiku-5-5/overview) · [API versions](https://platform.claude.com/docs/en/api/versioning) · [Messages](https://platform.claude.com/docs/en/api/messages/create) · [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) · [Thinking](https://platform.claude.com/docs/en/build-with-claude/thinking#configuring-thinking)
 
-Run the following in the owner's **Mac Terminal**, outside Codex, any
-sandbox shell, recording or clipboard automation. Use the existing
-approved EKA macOS interpreter. The setup and refresh commands fetch the
-preparation branch and copy only its two relay files into a fresh
-owner-only host directory outside the checkout and build context.
-The login Keychain may retain its existing mode, including `0644`.
-The relay checks the canonical path, regular file type, owner and absence
-of group or other write access. Item secrets remain encrypted and item
-access still requires the owner prompt. Leave the Keychain's filesystem
-permissions unchanged.
+The public first-party rate for prompts up to 100,000 tokens is
+$0.10 per million input tokens and $0.50 per million output tokens.
+The higher tier is $0.50 and $2.50, respectively. Even at those higher
+rates, the 1,024-input and 64-output engineering bounds cost $0.000672.
+That calculation estimates a bound for the fixed payload and schema.
+Provider-reported usage is checked after dispatch. EKA reserves the
+full $0.01 before starting the request. The single durable slot survives
+process restarts and remains consumed after an unknown outcome. A valid
+response settles reported usage at the applicable published rate.
+Unrecognized charges or unavailable usage retain the hold. A recognized
+overrun records the charge and halts. EKA counts settled amounts and
+outstanding holds against a separate $5 cumulative cap.
+[Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing)
 
-```sh
-eka_repo="$HOME/Developer/portfolio/enterprise-knowledge-assistant"
-eka_python="$HOME/Library/Application Support/EKA/toolchain/venv-macos-arm64/bin/python"
-eka_branch=codex/eka-4-anthropic-relay-prep
-eka_parent="$HOME/Library/Application Support/EKA Anthropic Relay"
+The ledger lives at `~/.local/share/eka/anthropic/usage.sqlite` in
+`eka-dev`. It is separate from the historical Gemini ledger and any
+earlier Mac preparation ledger. Preserve it across key rotation and
+restarts. Reconcile workspace usage before replacing a lost ledger or
+extending the request allowance.
 
-test -x "$eka_python" || exit 1
-git -C "$eka_repo" fetch origin "refs/heads/$eka_branch" || exit 1
-eka_ref=$(git -C "$eka_repo" rev-parse --verify 'FETCH_HEAD^{commit}') || exit 1
-umask 077
-mkdir -p "$eka_parent" || exit 1
-test "$(stat -f '%u:%Lp' "$eka_parent")" = "$(id -u):700" || exit 1
-eka_source=$(mktemp -d "$eka_parent/prep.XXXXXX") || exit 1
-git -C "$eka_repo" archive "$eka_ref" scripts/anthropic_relay.py src/eka/anthropic_messages.py |
-  tar -xf - -C "$eka_source" || exit 1
-test -f "$eka_source/scripts/anthropic_relay.py" || exit 1
-test -f "$eka_source/src/eka/anthropic_messages.py" || exit 1
-cd "$eka_source" || exit 1
+## Operator checks before authorization
 
-eka_relay() {
-  /usr/bin/env -i HOME="$HOME" PATH=/usr/bin:/bin \
-    "$eka_python" -B -m scripts.anthropic_relay "$@"
-}
-
-eka_relay plan || exit 1
-sbx exec eka-dev /bin/sh -c '
-  test ! -e "$1" && test ! -e "$2"
-' check "$HOME/Library/Keychains/login.keychain-db" "$eka_parent" || exit 1
-eka_relay canary || exit 1
-```
-
-For the canary's Keychain read, verify macOS asks for approval. Choose
-**Allow** for that one read. Keep **Always Allow** unselected. Stop before
-installing the real credential if the prompt, the canary round trip, its
-cleanup or the sandbox path checks fail. The canary generates and removes
-a separate synthetic item and never connects to a provider. The sandbox
-path check covers the expected Mac paths. Confirm that neither directory
-is part of any alternate custom sandbox bind mount if one is configured.
-
-The exact owner-only credential installation command in that terminal is:
+Run from the EKA checkout inside `eka-dev` with its existing locked
+Python environment.
 
 ```sh
-eka_relay install
+python -B -m scripts.anthropic_relay plan
+python -B -m scripts.anthropic_relay verify-proxy
+python -B -m scripts.anthropic_relay status
 ```
 
-Enter the workspace `EKA-Dev` key for service account
-`eka-dev-inference`, key name `eka-dev-haiku`, at the masked prompt. The
-item is stored with service name `com.eka.EKA-Dev.eka-dev-haiku`. The relay
-writes it through macOS Security.framework in the owner relay process.
-The credential stays out of arguments, environment variables and logs. Installation
-checks item presence without retrieving the value. Inspect the item's
-Access Control in Keychain Access if needed. Keep access subject to the
-owner prompt and the trusted-application list empty. Delete the item
-through Keychain Access for rollback, and retain the spend ledger across
-relay shutdown or key replacement.
+Run `python -B -m scripts.anthropic_relay initialize` once if the ledger
+has never been created. The model-metadata check uses an authenticated
+GET and sends no inference payload or corpus content. The `smoke` command
+refuses paid dispatch unless the invoking operator explicitly supplies
+the one-shot approval. Its CLI flag records that operational decision.
+It cannot authenticate an owner or constrain unrelated sandbox processes.
 
-Initialize the Anthropic ledger once and check that it shows zero usage
-and disabled dispatch. An existing ledger must be preserved.
-
-```sh
-eka_relay initialize
-eka_relay status
-```
-
-## Prepared connectivity request
-
-Only an exact, fixed synthetic JSON request is accepted by the prepared
-relay. The request asks for the color of a fictional blue cube using a
-closed object schema. It contains no EKA question, evidence or customer
-data. The provider, model, HTTP method, endpoint, API version and exact
-body are fixed. It uses `POST https://api.anthropic.com/v1/messages`,
-`claude-haiku-5-5`, `anthropic-version: 2026-10-21`,
-`output_config.format.type: json_schema` and at most 64 generated tokens.
-Sampling, tools, streaming, cache directives, redirects and retries
-are absent.
-
-A private SQLite transaction holds the full $0.01 before any credential
-read or send. A unique slot prevents another attempt after a restart. The
-ledger counts settled usage plus outstanding holds against $5. The
-prepared ceiling rates are $5 and $25 per million input and output tokens,
-respectively. A 1,024 input-token bound and 64 output-token bound give
-$0.00672 at those rates. Timeouts, unknown responses and invalid usage
-retain the hold. A recognized usage overrun records the amount and halts
-further attempts. The ledger and status expose only counts, timing of the
-reservation, and its outcome. A deleted or manually replaced ledger
-cannot establish historical headroom. Preserve it as an operational control.
-
-## Pre-dispatch gate
-
-The Mac Keychain ACL, real provider metadata, API version acceptance,
-token bound and applicable pricing remain unverified. Linux tests use a
-synthetic credential canary and an injected local exchange. They exercise
-the exact protocol, policy, strict structured parsing and spend states.
-They cannot establish native Mac Keychain behavior or entitlement to the
-pinned API/model. Before authorizing even the one request, verify these
-on the owner side, including pricing and any premiums against the
-thresholds above. An independently reviewed change is needed to enable
-the disabled smoke command. Any future connection from the RAG
-application requires an authorized host transport, an egress policy for
-the actual data and a tested non-bypassable relay admission boundary.
+After separate owner authorization, verify headroom and execute the one
+attempt. Review the redacted result and ledger status before proceeding
+toward P2-C. The Qwen fallback remains available and the Anthropic
+generator has no browser or HTTP v1 route. Customer questions and
+corpus text require applicable hosted-processing approval before they
+can use the provider.

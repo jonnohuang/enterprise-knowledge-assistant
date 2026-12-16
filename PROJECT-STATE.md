@@ -1698,3 +1698,15 @@ The macOS canary reported a login Keychain owned by the owner with mode
 `0644`. The relay now accepts the existing read bits while retaining its
 canonical path, file type, ownership and non-owner write checks. Native
 item ACL approval remains the macOS canary gate.
+
+### EKA 4 native Anthropic connectivity readiness
+
+The owner accepted sandbox-scoped Anthropic credential use in `eka-dev`.
+The native proxy returned the pinned Haiku model ID over the versioned
+non-billable metadata route and the explicit Gemini deny remained effective.
+One fixed synthetic Messages request is staged behind explicit owner approval.
+It has a $0.01 reservation and zero retries in the separate $5 Anthropic ledger.
+The cap governs EKA dispatch and does not count independent proxy use by other
+processes. The Mac Keychain approach has been superseded. P2-B2 and Qwen
+remain available. Hosted corpus processing and P2-C are outside this
+connectivity checkpoint. [Native connectivity runbook](docs/ANTHROPIC-RELAY.md)
