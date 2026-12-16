@@ -1729,3 +1729,12 @@ authorized restoration scoped to the original project and `eka-dev`.
 The sandbox's last reachability check still returned its explicit Gemini
 deny and its current session lacked the placeholder. Host-side restoration
 is pending. [Mac owner runbook](docs/P2-C-OWNER.md)
+
+The original Gemini project and sandbox policy were restored. Both model
+metadata checks passed, and P2-C reused the exact semantic indexes with
+query-only embeddings. Gemini scored 8/10 owner questions and 7/8
+unfamiliar questions, with 36/36 citation reopens and a verified Chromium
+acceptance flow. The remaining owner checks are the GitLab usage workflow,
+customer-facing booking guidance, and Mac Chrome acceptance. The owner can
+persist the Docker placeholder in the sandbox-native environment file.
+[Gemini results and limitations](evaluation/p2-c/README.md)

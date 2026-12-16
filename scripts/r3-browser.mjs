@@ -13,7 +13,15 @@ export async function checkR3({ call, evaluate, until, token }) {
     true;
   `);
   const ready = () => until(() => evaluate('document.querySelector("#mode").textContent === "Private live AI"'));
-  await ready();
+  try {
+    await ready();
+  } catch (error) {
+    const state = await evaluate(`({
+      mode: document.querySelector("#mode")?.textContent,
+      status: document.querySelector("#status")?.textContent,
+    })`);
+    throw new Error("Recorded R3 failed to initialize: " + JSON.stringify(state), { cause: error });
+  }
   assert.match(await evaluate('document.querySelector("#model-description").textContent'),
     /gemini-3.1-flash-lite.*gemini-embedding-001/);
   const signIn = value => evaluate(`

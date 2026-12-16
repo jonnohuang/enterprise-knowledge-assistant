@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -16,8 +17,9 @@ const r3 = mode === "portfolio-r3-mock";
 const scale = mode === "portfolio-scale";
 const corrective = mode === "corrective";
 const localRag = mode === "local-rag";
-const anthropic = mode === "anthropic";
-const live = !r3 && !scale && !corrective && !localRag && !anthropic && process.env.EKA_PROVIDER === "gemini-development";
+const geminiP2C = mode === "gemini-p2c";
+const p2c = mode === "anthropic" || geminiP2C;
+const live = !r3 && !scale && !corrective && !localRag && !p2c && process.env.EKA_PROVIDER === "gemini-development";
 const standalone = mode === "portfolio-standalone";
 const preview = ["preview", "portfolio-preview"].includes(mode) || standalone;
 const portfolio = ["portfolio", "portfolio-preview"].includes(mode) || standalone;
@@ -29,8 +31,8 @@ const caseData = offline ? { question: "What does E42 mean?", firmware: "2.3" }
   : live ? developmentCases.find(row => row.id === "reed-handoff") : manifest.browser_demo;
 const directory = await mkdtemp(join(tmpdir(), "eka-hosted-browser-"));
 const token = randomBytes(32).toString("hex");
-const port = live || localRag || anthropic ? Number(process.env.EKA_BROWSER_PORT || 8765) : null;
-const app = standalone || anthropic ? null : spawn(process.env.EKA_PYTHON || "python", localRag
+const port = live || localRag || p2c ? Number(process.env.EKA_BROWSER_PORT || 8765) : null;
+const app = standalone || p2c ? null : spawn(process.env.EKA_PYTHON || "python", localRag
   ? ["-m", "src.eka.demo", "serve", "--port", String(port),
     "--knowledge-profiles", process.env.EKA_BROWSER_KNOWLEDGE,
     "--local-rag", process.env.EKA_BROWSER_LOCAL_RAG]
@@ -61,6 +63,19 @@ async function until(read, timeout = 20_000) {
   throw new Error("Browser check timed out");
 }
 
+async function windowsDevToolsPort() {
+  if (process.platform !== "win32") return 0;
+  const listener = createServer();
+  await new Promise((resolvePort, reject) => {
+    listener.once("error", reject);
+    listener.listen(0, "127.0.0.1", resolvePort);
+  });
+  const chosen = listener.address().port;
+  await new Promise((resolveClose, reject) =>
+    listener.close(error => error ? reject(error) : resolveClose()));
+  return chosen;
+}
+
 try {
   let site;
   let page;
@@ -73,14 +88,16 @@ try {
     await until(async () => (await fetch(preview ? page : site + "/readyz")).ok);
   }
   const profile = join(directory, "chrome");
+  const windowsPort = await windowsDevToolsPort();
   chrome = spawn(process.env.EKA_CHROME || "google-chrome", [
     "--headless", "--no-sandbox", "--no-first-run", "--disable-background-networking",
     "--disable-component-update", "--disable-sync", "--disable-dev-shm-usage",
     "--no-proxy-server", "--window-size=1280,1100",
-    "--remote-debugging-port=0", "--user-data-dir=" + profile, "about:blank",
+    "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + windowsPort,
+    "--user-data-dir=" + profile, "about:blank",
   ], { stdio: "ignore", env: { ...process.env, GEMINI_API_KEY: "" } });
   const chromeFailure = new Promise((_, reject) => chrome.once("error", reject));
-  const devtoolsFile = await Promise.race([
+  const devtoolsFile = windowsPort ? String(windowsPort) : await Promise.race([
     until(async () => {
       try {
         return await readFile(join(profile, "DevToolsActivePort"), "utf8");
@@ -93,10 +110,13 @@ try {
     chromeFailure,
   ]);
   const [browserPort] = devtoolsFile.split("\n");
-  const tab = await until(async () => {
-    const response = await fetch("http://127.0.0.1:" + browserPort + "/json/list");
-    return (await response.json()).find(item => item.type === "page");
-  });
+  const tab = await Promise.race([
+    until(async () => {
+      const response = await fetch("http://127.0.0.1:" + browserPort + "/json/list");
+      return (await response.json()).find(item => item.type === "page");
+    }, windowsPort ? 45_000 : 20_000),
+    chromeFailure,
+  ]);
   client = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
     client.addEventListener("open", resolve, { once: true });
@@ -132,7 +152,7 @@ try {
   else if (scale) await checkScale({ call, evaluate, until });
   else if (corrective) await checkCorrective();
   else if (localRag) await checkLocalRag();
-  else if (anthropic) await checkAnthropic();
+  else if (p2c) await checkP2C();
   else if (portfolio) await checkPortfolio({ call, evaluate, until, replay: preview });
   else await checkLegacy();
   if (standalone) {
@@ -141,10 +161,13 @@ try {
     assert.equal(await evaluate('performance.getEntriesByType("resource").length'), 0);
   }
 
-  async function checkAnthropic() {
+  async function checkP2C() {
     await until(() => evaluate('document.querySelector("#mode").textContent === "Private knowledge assistant"'));
     assert.equal(await evaluate('document.querySelector("#role-picker").hidden'), true);
-    assert.match(await evaluate('document.querySelector("#consent-text").textContent'), /Anthropic/);
+    const provider = geminiP2C ? /Google Gemini/ : /Anthropic/;
+    assert.match(await evaluate('document.querySelector("#consent-text").textContent'), provider);
+    if (geminiP2C) assert.match(await evaluate('document.querySelector("#model-description").textContent'),
+      /gemini-embedding-001/);
     assert.equal(await evaluate('document.querySelector("#external-consent").checked'), false);
     const accessToken = (await readFile(process.env.EKA_BROWSER_TOKEN_FILE, "utf8")).trim();
     await until(() => evaluate('!document.querySelector("#sign-in").disabled'));
@@ -156,7 +179,8 @@ try {
       document.querySelector("#query").requestSubmit(); true;`);
     await until(() => evaluate('!document.querySelector("#ask").disabled'), 65_000);
     assert.match(await evaluate('document.querySelector("#result").textContent'), /Google Chrome/i);
-    assert.match(await evaluate('document.querySelector("#result details").textContent'), /claude-haiku-5-5/);
+    const model = geminiP2C ? /gemini-3.1-flash-lite/ : /claude-haiku-5-5/;
+    assert.match(await evaluate('document.querySelector("#result details").textContent'), model);
     assert.equal(await evaluate('document.querySelector("#external-consent").checked'), false);
     assert.equal(await evaluate('document.querySelector("#result a").getAttribute("href")'), "#source");
     await evaluate('document.querySelector("#result a").click()');
@@ -168,7 +192,7 @@ try {
     await evaluate('document.querySelector("#result a").click()');
     await until(() => evaluate('document.querySelector("#status").textContent.includes("session expired")'));
     assert.equal(await evaluate('document.querySelector("#source").hidden'), true);
-    console.log("Anthropic Chromium flow passed with consent, citation reopening and expired-session denial");
+    console.log("P2-C Chromium flow passed with consent, citation reopening and expired-session denial");
   }
 
   async function checkLocalRag() {

@@ -899,7 +899,7 @@ def create_app(
             from .knowledge_profiles import SCENARIOS
 
             if public_generation is not None:
-                from .knowledge_anthropic import MAX_QUESTION
+                from .knowledge_anthropic import MAX_QUESTION as PUBLIC_KNOWLEDGE_MAX_QUESTION
 
                 return {
                     "mode": "knowledge-" + public_generation.mode,
@@ -910,7 +910,11 @@ def create_app(
                             "provider_processing": scenario["id"]
                             in public_generation.scope.profiles,
                             "profile": {
-                                **execution_profile(knowledge.embedding),
+                                **execution_profile(
+                                    public_generation.index_embedding
+                                    if scenario["id"] in getattr(public_generation, "indexes", {})
+                                    else knowledge.embedding
+                                ),
                                 "generation": public_generation.model_name,
                                 "generation_provider": public_generation.provider_name,
                             },
@@ -921,7 +925,7 @@ def create_app(
                     "external_consent": public_generation.disclosure,
                     "provider_name": public_generation.provider_name,
                     "consent_optional": True,
-                    "max_question": MAX_QUESTION,
+                    "max_question": PUBLIC_KNOWLEDGE_MAX_QUESTION,
                 }
             if not corrective_hosted:
                 return {"mode": "knowledge-" + knowledge.mode, "scenarios": SCENARIOS}

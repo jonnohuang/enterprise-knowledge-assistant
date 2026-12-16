@@ -1,11 +1,10 @@
 # EKA P2-C owner acceptance
 
 The published candidate supports Gemini Flash-Lite, Anthropic Haiku and
-offline Qwen through the same structured generation interface. The public
-knowledge profiles still use the local SQLite and FTS5 indexes. That
-preserves stable source IDs and avoids an embedding authorization or another
-index rebuild. The Gemini embedding implementation and prior indexes
-remain available. Existing browser citations reopen through the signed
+offline Qwen through the same structured generation interface. Gemini uses query-only semantic embedding against the two verified
+existing SQLite indexes, with local FTS5 hybrid retrieval. No documents
+are re-embedded. Qwen and Anthropic still use the local sparse and
+hashed-token indexes. Existing browser citations reopen through the signed
 session and selected profile. HTTP v1 remains deterministic.
 
 ## Conditional Gemini restoration
@@ -60,11 +59,53 @@ sbx secret set-custom --sandbox eka-dev \
 
 [Docker Sandboxes custom secret documentation](https://docs.docker.com/ai/sandboxes/configuration/credentials/#custom-secrets)
 
+## Persist the Docker placeholder once
+
+Run this in Mac Terminal and enter the generated `sbx-cs-` placeholder,
+never the API key. The value travels through standard input to the existing
+sandbox only. The script preserves an existing assignment for manual review.
+
+```bash
+/bin/bash <<'MAC'
+set -e
+set +x
+printf 'Docker Gemini placeholder (hidden): ' >&2
+IFS= read -r -s eka_placeholder </dev/tty
+printf '\n' >&2
+[[ $eka_placeholder =~ ^sbx-cs-[A-Za-z0-9_-]{1,121}$ ]] ||
+  { echo 'Expected the Docker-generated placeholder' >&2; exit 1; }
+printf '%s\n' "$eka_placeholder" | sbx exec eka-dev /bin/bash -c '
+  set -eu
+  set +x
+  IFS= read -r eka_placeholder
+  [[ $eka_placeholder =~ ^sbx-cs-[A-Za-z0-9_-]{1,121}$ ]]
+  eka_file=/etc/sandbox-persistent.sh
+  [[ -f $eka_file && ! -L $eka_file && -w $eka_file ]]
+  if grep -Eq "^[[:space:]]*(export[[:space:]]+)?GEMINI_API_KEY=" "$eka_file"; then
+    echo "An assignment already exists. It was preserved." >&2
+    exit 1
+  fi
+  printf "\nexport GEMINI_API_KEY=%s\n" "$eka_placeholder" >> "$eka_file"
+'
+unset eka_placeholder
+sbx exec eka-dev /bin/bash -lc '
+  [[ ${GEMINI_API_KEY:-} =~ ^sbx-cs-[A-Za-z0-9_-]{1,121}$ ]] &&
+    echo "Scoped Docker placeholder available in a fresh shell."
+'
+MAC
+```
+
+Fresh Bash shells source the file automatically. Existing processes keep
+their original environments. Start a new Codex process if it needs the
+variable in its own environment. An existing Codex session can also start
+a fresh login Bash child and launch the browser from that shell. No sandbox
+restart is needed.
+
 ## Start the private browser
 
-From Mac Terminal, enter the existing sandbox. In its shell, load
-the generated `sbx-cs-` placeholder through the masked prompt.
-The browser access token generated below is a separate, temporary token.
+When the prepared owner listener is already running, proceed directly to
+publishing its loopback mapping. To start a fresh listener later, enter
+the existing sandbox from Mac Terminal.
 
 ```sh
 sbx exec eka-dev bash -l
@@ -80,10 +121,6 @@ eka_catalog=/Users/jonathanhuang/Developer/portfolio/enterprise-knowledge-assist
 test -x "$eka_python"
 umask 077
 eka_owner_dir=$(mktemp -d /tmp/eka-p2c-owner.XXXXXX)
-printf 'Paste the Docker placeholder (input hidden): '
-IFS= read -r -s GEMINI_API_KEY
-printf '\n'
-export GEMINI_API_KEY
 "$eka_python" -B - "$eka_owner_dir" <<'PY'
 import json
 import os
@@ -114,7 +151,9 @@ eka_peer=$("$eka_python" -B -c 'from src.eka.demo_session import sandbox_forward
 eka_host=$(ip -o -4 addr show dev eth0 scope global | awk 'NR==1 {split($4,a,"/"); print a[1]}')
 "$eka_python" -B -m src.eka.demo serve --host "$eka_host" --forward-peer "$eka_peer" \
   --port 18805 --knowledge-profiles "$eka_catalog" \
-  --gemini-scope "$eka_owner_dir/gemini.json" --local-rag /tmp/eka-p2-b2-model-config.json
+  --gemini-scope "$eka_owner_dir/gemini.json" \
+  --gemini-indexes /Users/jonathanhuang/Developer/portfolio/enterprise-knowledge-assistant/var/corrective-hosted \
+  --local-rag /tmp/eka-p2-b2-model-config.json
 ```
 
 In a second Mac Terminal window, publish one loopback-only mapping. Remove

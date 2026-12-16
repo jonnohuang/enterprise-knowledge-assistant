@@ -13,7 +13,6 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from .generation import StructuredGenerator
 from .knowledge import (
     _OVERVIEW_EVIDENCE,
-    _OVERVIEW_SOURCES,
     _expanded_terms,
     _hosted_plan,
     _original_terms,
@@ -53,6 +52,18 @@ _MULTI_PART = re.compile(
     re.I,
 )
 _COMPOUND = re.compile(r"\b(?:and|or|plus|as well as|versus|compare|both)\b|\?\s*\w", re.I)
+_GENERAL_MODIFIERS = frozenset(
+    {
+        "current",
+        "currently",
+        "today",
+        "latest",
+        "recent",
+        "right",
+        "now",
+    }
+)
+_DOMAIN_SUFFIX = re.compile(r"(?<![\w])\.[a-z][a-z0-9-]{1,24}\b", re.I)
 _SEARCH_NOISE = frozenset(
     "handbook documentation guide profile workplace generally requirements procedures procedure process".split()
 )
@@ -109,6 +120,13 @@ _ANSWER_PROMPT = (
     "answered, and conflict when applicable sources disagree. Do not infer live individual status, "
     "provide unsupported facts, or cite text that only describes a related topic."
 )
+_CUSTOMER_CAPABILITY = re.compile(
+    r"^how (?:can|do) (?:customers|clients|visitors|members) book "
+    r"(?:appointments?|services?|sessions?|classes?)\s*\??$",
+    re.I,
+)
+_ACTION_HEADING = re.compile(r"^how to .{1,70}\b(?:in|through|using|via) \w", re.I)
+
 _BRAND_CAPABILITY = re.compile(r"^\s*how (?:can|does) (?:gitlab|wix) help\b", re.I)
 _PRONOUN_FOLLOWUP = re.compile(r"^how (?:do|can|should|could) (?:i|we|you) use it$", re.I)
 
@@ -209,6 +227,14 @@ def _concepts(text):
     return tokens
 
 
+def _directly_relevant(span, question):
+    wanted = _concepts(question) - _GENERAL_MODIFIERS
+    if not wanted:
+        return False
+    text = _DOMAIN_SUFFIX.sub("", span.text)
+    return len(wanted & (_concepts(text) | span.heading)) >= min(2, len(wanted))
+
+
 def _search_text(text):
     terms = _original_terms(text) - _SEARCH_NOISE
     if terms & _DEFAULT_WORDS:
@@ -255,6 +281,9 @@ def _rank(hits, parts, intent, question, *, overview=None):
             heading = wanted & span.heading
             action = part.procedure and _PROCEDURE.search(span.text)
             definition = overview and _OVERVIEW_EVIDENCE.search(span.text)
+            capability = overview == "booking-capability" and re.search(
+                r"book(?:ings?)?|schedul", span.text, re.I
+            )
             tiers = overview == "offerings" and all(
                 name in span.text for name in ("Free", "Premium", "Ultimate")
             )
@@ -264,7 +293,7 @@ def _rank(hits, parts, intent, question, *, overview=None):
                 and span.row["document_id"] in filing_ids
                 and us_filing_step(span.row, span.text)
             )
-            if not (filing or definition or tiers) and (
+            if not (filing or definition or tiers or capability) and (
                 len(body | heading) < min(2, len(wanted)) or not (body or action)
             ):
                 continue
@@ -283,6 +312,7 @@ def _rank(hits, parts, intent, question, *, overview=None):
                 + (2 if filing else 0.55 if span.row["document_id"] in filing_ids else 0)
                 + (1.6 if definition else 0)
                 + (1.3 if tiers else 0)
+                + (2 if capability else 0)
             )
             ranked.append((score, span))
         rankings.append([span for _, span in sorted(ranked, key=lambda pair: -pair[0])])
@@ -365,21 +395,6 @@ def _overview_scope(question, companion):
     return first.kind if len(companion.parts) == 1 else "offerings"
 
 
-def _product_document(profile, row, overview):
-    source = profile.sources[row["document_id"]]
-    if source["path"] in _OVERVIEW_SOURCES:
-        return True
-    if overview != "offerings" or profile.name != "employee-knowledge":
-        return False
-    if source.get("category") != "company-product":
-        return False
-    title = f"{row['title']} {' '.join(row['section'])}"
-    body = row["excerpt"]
-    return bool(re.search(r"\b(?:pricing|subscription|product tiering)\b", title, re.I)) or (
-        "Free" in body and "Premium" in body and "Ultimate" in body
-    )
-
-
 class LocalRAG:
     def __init__(self, model: StructuredGenerator, *, eligible=None, enhanced=False):
         self.model = model
@@ -433,6 +448,12 @@ class LocalRAG:
         profile_name = _PROFILE[profile.name]
         companion = _hosted_plan(profile.name, question, intent) if self.enhanced else None
         overview = _overview_scope(question, companion) if companion else None
+        if (
+            self.enhanced
+            and profile.name == "wix-support"
+            and _CUSTOMER_CAPABILITY.search(question)
+        ):
+            overview = "booking-capability"
         if (
             _DIRECT_QUESTION.search(question)
             and not _MULTI_PART.search(question)
@@ -599,6 +620,14 @@ class LocalRAG:
                 3900 if len(parts) == 1 and not parts[0].procedure else 5400,
                 9900 - len(json.dumps(payload, ensure_ascii=False).encode()),
             )
+        if (
+            self.enhanced
+            and not overview
+            and len(parts) == 1
+            and _DIRECT_QUESTION.search(question)
+            and not parts[0].procedure
+        ):
+            rankings[0] = [span for span in rankings[0] if _directly_relevant(span, question)]
         offered, passages, supports = _pack(rankings, parts, budget, expanded=self.enhanced)
         if not offered:
             return LocalAnswer("abstained", "insufficient_evidence")
@@ -620,6 +649,8 @@ class LocalRAG:
                 "from features. For a broad how-to, explain supported uses, not employee sign-in, "
                 "admin screens, third-party tools, or internal pricing strategy."
             )
+        if overview == "booking-capability":
+            instruction += " Explain the customer-facing booking feature and what the site needs."
         draft = self._complete(
             _LiveDraft if self.enhanced else _Draft,
             instruction,
@@ -675,7 +706,23 @@ class LocalRAG:
         if not resolved:
             details["citation_integrity"] = "failed"
             return LocalAnswer("abstained", "unverified_grounding")
-        claims = tuple(dict.fromkeys(item.claim for item in resolved))
+
+        def display_claim(item):
+            claim = item.claim
+            section = item.evidence["section"]
+            heading = section[-1] if section else ""
+            if (
+                self.enhanced
+                and parts[item.part].procedure
+                and _ACTION_HEADING.search(heading)
+                and heading.casefold() not in claim.text.casefold()
+                and not screen(heading)
+                and _PROCEDURE.search(item.support)
+            ):
+                return Claim(f"{heading}\n{claim.text}", claim.evidence_ids)
+            return claim
+
+        claims = tuple(dict.fromkeys(display_claim(item) for item in resolved))
         covered = {item.part for item in resolved}
         steps = {item.part for item in resolved if _PROCEDURE.search(item.support)}
         partial |= (

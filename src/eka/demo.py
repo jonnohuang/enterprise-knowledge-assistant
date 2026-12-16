@@ -46,6 +46,7 @@ def main():
         "--anthropic-scope", type=Path, help="Private Anthropic processing approval"
     )
     providers.add_argument("--gemini-scope", type=Path, help="Private Gemini processing approval")
+    serve.add_argument("--gemini-indexes", type=Path, help="Existing reviewed Gemini index root")
     serve.add_argument(
         "--knowledge-hosted-indexes",
         type=Path,
@@ -133,6 +134,8 @@ def main():
             or os.getenv("EKA_PROVIDER", "offline") != "offline"
         ):
             parser.error("Local RAG requires loopback, local profiles and offline configuration")
+        if (args.gemini_scope is None) != (args.gemini_indexes is None):
+            parser.error("Gemini requires both its private scope and the existing semantic indexes")
         if public_scope is not None and (
             args.knowledge_profiles is None
             or args.knowledge_hosted_indexes is not None
@@ -175,7 +178,9 @@ def main():
             if args.gemini_scope is not None:
                 from .knowledge_gemini import GeminiKnowledge
 
-                public_generation = GeminiKnowledge.open(args.gemini_scope.absolute())
+                public_generation = GeminiKnowledge.open(
+                    args.gemini_scope.absolute(), args.gemini_indexes
+                )
             elif args.anthropic_scope is not None:
                 from .knowledge_anthropic import AnthropicKnowledge
 

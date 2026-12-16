@@ -1179,6 +1179,10 @@ class KnowledgeEngine:
             self._verified_builds[profile.database] = build
         return build
 
+    def _semantic_profile(self, profile):
+        indexes = getattr(self.public_generation, "indexes", {})
+        return replace(profile, database=indexes[profile.name]) if profile.name in indexes else None
+
     def ready(self):
         if self.hosted is not None:
             self.hosted.check_active()
@@ -1187,11 +1191,12 @@ class KnowledgeEngine:
                 profile, embedding, _ = self.execution_profile(name, browser)
                 with VectorStore(profile.database, read_only=True) as store:
                     self.current_build(profile, store, embedding)
+            semantic = self._semantic_profile(profile)
+            if semantic is not None:
+                with VectorStore(semantic.database, read_only=True) as store:
+                    self.current_build(semantic, store, self.public_generation.index_embedding)
 
-    def evidence(self, name, account, evidence_id, *, browser=False):
-        profile, embedding, _ = self.execution_profile(name, browser)
-        if embedding is not self.embedding:
-            self.hosted.check_active()
+    def _read_evidence(self, profile, embedding, account, evidence_id):
         with VectorStore(profile.database, read_only=True) as store:
             build = self.current_build(profile, store, embedding)
             row = store.indexed_evidence(account, evidence_id)
@@ -1202,9 +1207,22 @@ class KnowledgeEngine:
                 or store.revalidate(account, build, (evidence_id,), check_firmware=False) != [row]
             ):
                 return None
-            if embedding is not self.embedding:
-                self.hosted.check_active()
             return evidence_payload(row), profile.sources[row["document_id"]]
+
+    def evidence(self, name, account, evidence_id, *, browser=False):
+        profile, embedding, _ = self.execution_profile(name, browser)
+        if self.hosted is not None and embedding is not self.embedding:
+            self.hosted.check_active()
+            result = self._read_evidence(profile, embedding, account, evidence_id)
+            self.hosted.check_active()
+            return result
+        result = self._read_evidence(profile, embedding, account, evidence_id)
+        semantic = self._semantic_profile(profile) if browser else None
+        if result is None and semantic is not None:
+            return self._read_evidence(
+                semantic, self.public_generation.index_embedding, account, evidence_id
+            )
+        return result
 
     def query(self, name, account, question, request_id, *, firmware=None, browser=None):
         started = monotonic()
@@ -1253,6 +1271,12 @@ class KnowledgeEngine:
             if consent:
                 self.public_generation.permitted(profile, consent, question)
                 local = self.public_generation.rag(profile, details)
+                semantic = self._semantic_profile(profile)
+                if semantic is not None:
+                    profile = semantic
+                    embedding = self.public_generation.query_embedding(
+                        question, browser[1], details
+                    )
             else:
                 details["execution"] = "local-rag" if local is not None else "offline"
         if local is not None:

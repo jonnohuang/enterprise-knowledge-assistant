@@ -17,10 +17,11 @@ from .development import DevelopmentTransport
 from .egress import CampaignFailure, dispatch_guard
 from .gemini_http import _ENDPOINT, _request_payload, generation_candidate
 from .generation import GenerationInput
-from .hosted import GenerationRequest, provider_deadline
+from .hosted import EmbeddingRequest, GeminiEmbedding, GenerationRequest, provider_deadline
 from .ingest import digest, unique_keys
 from .knowledge import ROUTINE
 from .knowledge_anthropic import MAX_CALLS, PublicKnowledge, Scope, open_scope, screen_outbound
+from .portfolio_hosted import PROFILE
 from .portfolio_r2 import SAFETY_SETTINGS
 
 DISCLOSURE = "eka-p2c-gemini-paid-public-and-synthetic-v1"
@@ -73,6 +74,11 @@ class GeminiStructuredTransport(DevelopmentTransport):
     observation = ContextVar("p2c_gemini_observation", default=None)
 
     def encode(self, request):
+        if isinstance(request, EmbeddingRequest):
+            if request.task_type != "RETRIEVAL_QUERY" or len(request.texts) != 1:
+                raise CampaignFailure("forbidden")
+            screen_outbound({"question": request.texts[0]})
+            return super().encode(request)
         if (
             type(request) is not StructuredRequest
             or request.model != ROUTINE
@@ -92,10 +98,10 @@ class GeminiStructuredTransport(DevelopmentTransport):
         )
 
     def verify_dispatch(self, request, url, encoded):
-        if url != f"{_ENDPOINT}/models/{ROUTINE}:generateContent":
-            raise CampaignFailure("forbidden")
-        _, payload = self.encode(request)
-        if encoded != json.dumps(payload, separators=(",", ":")):
+        method, payload = self.encode(request)
+        if url != f"{_ENDPOINT}/models/{request.model}:{method}" or encoded != json.dumps(
+            payload, separators=(",", ":")
+        ):
             raise CampaignFailure("forbidden")
 
     def decode_generation(self, body, request, version, diagnostics):
@@ -124,6 +130,8 @@ class GeminiStructuredTransport(DevelopmentTransport):
                 (attempt,),
             ).fetchone()
             spend.active(db)
+        if isinstance(request, EmbeddingRequest):
+            details["embedding_input_tokens"] = inputs
         details.update(
             provider_attempts=details.get("provider_attempts", 0) + 1,
             input_tokens=(details["input_tokens"] or 0) + (inputs or 0),
@@ -132,6 +140,35 @@ class GeminiStructuredTransport(DevelopmentTransport):
             estimated_cost_usd=round((details["estimated_cost_usd"] or 0) + cost / 1e9, 9),
             accounting=("Settled provider usage" if inputs is not None else "Reservation pending"),
         )
+
+
+def _query_call(transport, request, guard, details, deadline, timeout_seconds):
+    guard()
+    remaining = deadline - monotonic()
+    if remaining <= 0:
+        raise TimeoutError("Gemini query deadline exceeded")
+    guard_token = dispatch_guard.set(guard)
+    deadline_token = provider_deadline.set(deadline)
+    observation_token = transport.observation.set(details)
+    try:
+        return transport(request, timeout_seconds=min(timeout_seconds, remaining))
+    finally:
+        transport.observation.reset(observation_token)
+        provider_deadline.reset(deadline_token)
+        dispatch_guard.reset(guard_token)
+
+
+@dataclass(frozen=True)
+class ExactEmbeddingQuestion:
+    question: str | None = field(repr=False)
+
+    def check_question(self, texts):
+        if self.question is None or texts != (self.question,):
+            raise CampaignFailure("forbidden")
+        screen_outbound({"question": self.question})
+
+    def check_documents(self, _):
+        raise CampaignFailure("forbidden")
 
 
 class GeminiStructuredGenerator:
@@ -158,23 +195,13 @@ class GeminiStructuredGenerator:
             schema,
             payload,
         )
-        guard_token = dispatch_guard.set(self.guard)
-        deadline_token = provider_deadline.set(deadline)
-        observation_token = self.transport.observation.set(self.details)
-        try:
-            remaining = deadline - monotonic()
-            if remaining <= 0:
-                raise TimeoutError("Gemini generation deadline exceeded")
-            return self.transport(request, timeout_seconds=remaining).body
-        finally:
-            self.transport.observation.reset(observation_token)
-            provider_deadline.reset(deadline_token)
-            dispatch_guard.reset(guard_token)
+        return _query_call(self.transport, request, self.guard, self.details, deadline, 30).body
 
 
 @dataclass(frozen=True)
 class GeminiKnowledge(PublicKnowledge):
     transport: GeminiStructuredTransport
+    indexes: dict[str, Path] = field(default_factory=dict, repr=False)
 
     disclosure = DISCLOSURE
     mode = "gemini"
@@ -182,7 +209,7 @@ class GeminiKnowledge(PublicKnowledge):
     provider_name = "Google Gemini"
 
     @classmethod
-    def open(cls, path):
+    def open(cls, path, indexes):
         try:
             _sandbox_only()
             scope = open_scope(
@@ -219,7 +246,13 @@ class GeminiKnowledge(PublicKnowledge):
                 authorized_end=scope.expires_at,
                 budget=budget,
             )
-            runtime = cls(scope, transport)
+            root = indexes.resolve()
+            if not root.is_dir():
+                raise ValueError("Existing semantic index directory is required")
+            paths = {name: root / name / "index.db" for name in scope.profiles}
+            if any(path.resolve() != path or not path.is_file() for path in paths.values()):
+                raise ValueError("Semantic indexes must be the existing reviewed files")
+            runtime = cls(scope, transport, paths)
             transport.validate_dispatch = transport.verify_dispatch
             transport.record_attempt = runtime.record_attempt
             runtime.register()
@@ -264,3 +297,18 @@ class GeminiKnowledge(PublicKnowledge):
 
     def generator(self, details):
         return GeminiStructuredGenerator(self.transport, self._active, details)
+
+    @property
+    def index_embedding(self):
+        return GeminiEmbedding(self.transport, ExactEmbeddingQuestion(None), PROFILE)
+
+    def query_embedding(self, question, deadline, details):
+        def call(request, *, timeout_seconds):
+            return _query_call(
+                self.transport, request, self._active, details, deadline, timeout_seconds
+            )
+
+        return GeminiEmbedding(call, ExactEmbeddingQuestion(question), PROFILE)
+
+    def usage_summary(self):
+        return {**super().usage_summary(), "typical_attempts": MAX_CALLS + 1}

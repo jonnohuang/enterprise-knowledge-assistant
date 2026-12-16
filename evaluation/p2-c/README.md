@@ -42,3 +42,41 @@ Index generation and HTTP v1 semantics are preserved. Retrieval uses
 the existing local hashed-token and FTS5 index with profile-aware
 planning, focused search, and procedural neighbor expansion. No
 external embedding requests were used.
+
+## Gemini owner candidate
+
+Gemini 3.1 Flash-Lite and Gemini Embedding 1 ran on the original
+project through Docker's native credential proxy. Authenticated
+metadata checks passed. The existing semantic indexes matched the
+locked GitLab and Wix releases (3,677 and 470 chunks). The browser
+embedded only the approved question at query time, reused the local
+vectors, and performed the sparse and procedural searches in SQLite.
+
+- **8/10** owner questions were useful and correct, up from the
+  historical owner recap of 4/10 and the Anthropic checkpoint's 7/10.
+  The goal was 9/10. GitLab usage guidance was fragmented. The booking
+  answer named Wix Bookings, but added obsolete merchant guidance
+  and omitted a clear customer booking path.
+- **7/8** unfamiliar questions passed the frozen rubric. Both
+  unsupported controls abstained on the final path. The out-of-scope
+  control initially surfaced an unrelated domain article and abstained
+  after the local topic check. Individual-status questions spent zero
+  provider attempts.
+- **36/36** citations reopened with matching evidence. Real Chromium
+  passed private sign-in, provider consent, citation focus and return,
+  and denial after session expiry. The Chromium test verified the
+  generation and embedding labels.
+- The 18 model-assisted evaluation requests took a median **4.320 s**
+  and a maximum **9.525 s**. They used 50 provider attempts and reported
+  29,232 input and 5,653 output tokens. Some embedding calls report no
+  token usage, so their conservative reservations remain outstanding.
+- The separate Gemini ledger includes 60 P2-C attempts and
+  **$0.040158900** in P2-C accounting, including **$0.002925900**
+  unresolved. Historical and P2-C usage together account for
+  **$2.868710750** of the cumulative $5 ceiling, leaving **$2.131289250**.
+
+The case report preserves the first pilot and complete cohort, with
+replacements for the targeted vacation, booking and unrelated-question
+rechecks. Closing the scope or replacing the sandbox credential does
+not clear accounting. No recorded answer was used to score Gemini.
+[Gemini case results](gemini-results.jsonl) · [Owner instructions](../../docs/P2-C-OWNER.md)
