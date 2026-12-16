@@ -41,9 +41,11 @@ def main():
     serve.add_argument("--listener-fd", type=int, help=argparse.SUPPRESS)
     serve.add_argument("--knowledge-profiles", type=Path, help="Local corrective knowledge release")
     serve.add_argument("--local-rag", type=Path, help="Pinned local inference artifact manifest")
-    serve.add_argument(
-        "--anthropic-scope", type=Path, help="Private public-source processing approval"
+    providers = serve.add_mutually_exclusive_group()
+    providers.add_argument(
+        "--anthropic-scope", type=Path, help="Private Anthropic processing approval"
     )
+    providers.add_argument("--gemini-scope", type=Path, help="Private Gemini processing approval")
     serve.add_argument(
         "--knowledge-hosted-indexes",
         type=Path,
@@ -120,26 +122,25 @@ def main():
         return
 
     local_model = None
+    public_scope = args.gemini_scope or args.anthropic_scope
     try:
         if args.local_rag is not None and (
             args.knowledge_profiles is None
             or args.knowledge_hosted_indexes is not None
-            or (not args.host.is_loopback and args.anthropic_scope is None)
-            or (args.forward_peer is not None and args.anthropic_scope is None)
+            or (not args.host.is_loopback and public_scope is None)
+            or (args.forward_peer is not None and public_scope is None)
             or args.listener_fd is not None
             or os.getenv("EKA_PROVIDER", "offline") != "offline"
         ):
             parser.error("Local RAG requires loopback, local profiles and offline configuration")
-        if args.anthropic_scope is not None and (
+        if public_scope is not None and (
             args.knowledge_profiles is None
             or args.knowledge_hosted_indexes is not None
             or args.listener_fd is not None
             or os.getenv("EKA_PROVIDER", "offline") != "offline"
             or not os.environ.get("EKA_DEMO_TOKEN")
         ):
-            parser.error(
-                "Anthropic requires curated knowledge profiles and a private browser token"
-            )
+            parser.error("Live generation requires curated profiles and a private browser token")
         if not args.host.is_loopback and args.forward_peer is None:
             parser.error("A non-loopback demo listener requires an explicit --forward-peer")
         if args.knowledge_hosted_indexes is not None and args.knowledge_profiles is None:
@@ -170,16 +171,20 @@ def main():
 
                 local_model = LocalQwen(args.local_rag)
                 local_rag = LocalRAG(local_model)
-            anthropic = None
-            if args.anthropic_scope is not None:
+            public_generation = None
+            if args.gemini_scope is not None:
+                from .knowledge_gemini import GeminiKnowledge
+
+                public_generation = GeminiKnowledge.open(args.gemini_scope.absolute())
+            elif args.anthropic_scope is not None:
                 from .knowledge_anthropic import AnthropicKnowledge
 
-                anthropic = AnthropicKnowledge.open(args.anthropic_scope.absolute())
+                public_generation = AnthropicKnowledge.open(args.anthropic_scope.absolute())
             knowledge = load_engine(
                 args.knowledge_profiles.resolve(),
                 hosted=backend,
                 local_rag=local_rag,
-                anthropic=anthropic,
+                public_generation=public_generation,
             )
             knowledge.ready()
             config = DemoConfig(
@@ -187,7 +192,7 @@ def main():
                 knowledge.profiles[EMPLOYEE].database,
                 "aster-operator",
                 token or token_urlsafe(32),
-                browser_sessions=backend is None and anthropic is None,
+                browser_sessions=backend is None and public_generation is None,
             )
             app = create_app(config, forward_peer=forward_peer, knowledge=knowledge)
         else:

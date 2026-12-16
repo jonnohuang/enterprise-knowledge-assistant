@@ -1721,3 +1721,11 @@ citation navigation. The application and results are preserved as an
 optional provider path while Gemini restoration is prepared. The owner
 still has to complete the acceptance walkthrough.
 [Evaluation](evaluation/p2-c/README.md)
+
+The follow-up adapts Gemini 3.1 Flash-Lite to the same P2-C generation
+interface and reuses the historical paid project ledger. Existing local
+retrieval and curated provider-specific consent remain in place. The owner
+authorized restoration scoped to the original project and `eka-dev`.
+The sandbox's last reachability check still returned its explicit Gemini
+deny and its current session lacked the placeholder. Host-side restoration
+is pending. [Mac owner runbook](docs/P2-C-OWNER.md)

@@ -45,10 +45,15 @@ SOURCE_NOTICES = (
     f"{_WIX_NOTICE}"
 )
 NOTICES = SOURCE_NOTICES.replace("CC BY-SA 4.0.\n\n", "CC BY-SA 4.0. Local processing only.\n\n", 1)
-ANTHROPIC_NOTICES = SOURCE_NOTICES + (
-    "\n\nWith explicit consent, the private Anthropic browser sends the question "
-    "and eligible public excerpts for generation under the approved processing scope.\n"
-)
+
+
+def public_notices(provider):
+    return SOURCE_NOTICES + (
+        f"\n\nWith explicit consent, the private browser sends the question and eligible "
+        f"public excerpts to {provider} under the approved processing scope.\n"
+    )
+
+
 SCENARIOS = (
     {
         "id": EMPLOYEE,
@@ -378,7 +383,7 @@ def build_profiles(repository, output, *, expected):
     return lock
 
 
-def load_engine(path, *, recording=None, hosted=None, local_rag=None, anthropic=None):
+def load_engine(path, *, recording=None, hosted=None, local_rag=None, public_generation=None):
     expected = json.loads((INVENTORY / "profiles.lock.json").read_text(encoding="utf-8"))
     profiles = {}
     for name in (EMPLOYEE, WIX):
@@ -400,7 +405,11 @@ def load_engine(path, *, recording=None, hosted=None, local_rag=None, anthropic=
             name, root / "knowledge.db", sources, expected[name]["input_digest"]
         )
     return KnowledgeEngine(
-        profiles, recording=recording, hosted=hosted, local_rag=local_rag, anthropic=anthropic
+        profiles,
+        recording=recording,
+        hosted=hosted,
+        local_rag=local_rag,
+        public_generation=public_generation,
     )
 
 

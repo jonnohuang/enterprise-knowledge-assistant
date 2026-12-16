@@ -15,7 +15,10 @@ UNSUPPORTED = (
     },
     {"id": "N02", "profile": "wix-support", "question": "What is the current weather in Tokyo?"},
 )
-DISCLOSURE = "eka-p2c-anthropic-public-and-synthetic-v1"
+DISCLOSURES = {
+    "anthropic": "eka-p2c-anthropic-public-and-synthetic-v1",
+    "gemini": "eka-p2c-gemini-paid-public-and-synthetic-v1",
+}
 
 
 def cases(cohort):
@@ -27,7 +30,9 @@ def cases(cohort):
     return UNSUPPORTED
 
 
-def request(port, method, route, *, cookie=None, profile=None, token=None, question=None):
+def request(
+    port, method, route, *, cookie=None, profile=None, token=None, question=None, consent=None
+):
     headers = {"X-EKA-Demo": "browser", "Origin": f"http://127.0.0.1:{port}"}
     if token is not None:
         headers["X-EKA-Access"] = token
@@ -37,7 +42,7 @@ def request(port, method, route, *, cookie=None, profile=None, token=None, quest
         headers["Cookie"] = cookie
     body = None
     if question is not None:
-        headers.update({"X-EKA-Inference-Consent": DISCLOSURE, "Content-Type": "application/json"})
+        headers.update({"X-EKA-Inference-Consent": consent, "Content-Type": "application/json"})
         body = json.dumps({"question": question})
     with_connection = http.client.HTTPConnection("127.0.0.1", port, timeout=182)
     try:
@@ -69,6 +74,7 @@ def run(args):
                     cookie=cookie,
                     profile=profile,
                     question=case["question"],
+                    consent=DISCLOSURES[args.provider],
                 )
                 elapsed = round(monotonic() - start, 3)
                 citations = {}
@@ -111,4 +117,5 @@ if __name__ == "__main__":
         "--cohort", choices=("owner", "unfamiliar", "unsupported"), action="append", required=True
     )
     parser.add_argument("--only", nargs="+")
+    parser.add_argument("--provider", choices=tuple(DISCLOSURES), default="anthropic")
     run(parser.parse_args())

@@ -392,8 +392,8 @@ def create_app(
     config = config if config is not None else DemoConfig.from_env()
     corrective_hosted = knowledge is not None and knowledge.hosted is not None
     local_rag = knowledge is not None and knowledge.local_rag is not None
-    anthropic = knowledge.anthropic if knowledge is not None else None
-    private_knowledge = corrective_hosted or anthropic is not None
+    public_generation = knowledge.public_generation if knowledge is not None else None
+    private_knowledge = corrective_hosted or public_generation is not None
     if knowledge is not None and (
         config.provider != "offline"
         or config.browser_sessions == private_knowledge
@@ -401,7 +401,7 @@ def create_app(
         or config.portfolio
         or hosted is not None
         or cloud_host is not None
-        or (local_rag and anthropic is None and forward_peer is not None)
+        or (local_rag and public_generation is None and forward_peer is not None)
     ):
         raise ValueError("Corrective knowledge requires its private browser configuration")
     if cloud_host is not None and (
@@ -484,7 +484,7 @@ def create_app(
         hosted=hosted is not None or corrective_hosted,
         forward_peer=forward_peer,
         cloud_host=cloud_host,
-        local_rag=local_rag or anthropic is not None,
+        local_rag=local_rag or public_generation is not None,
     )
     app.state.r2 = r2
     bearer = HTTPBearer(auto_error=False)
@@ -824,7 +824,7 @@ def create_app(
             return read_evidence(account, evidence_id, browser=True)
 
     if cloud_host is not None or r2 or private_knowledge:
-        private_runtime = anthropic or (knowledge.hosted if corrective_hosted else hosted)
+        private_runtime = public_generation or (knowledge.hosted if corrective_hosted else hosted)
         private_sessions = (
             DemoSessions(config.principal_id, offline=False) if r2 or private_knowledge else None
         )
@@ -843,7 +843,7 @@ def create_app(
                 account = private_sessions.identity(request)
                 if account is not None and config.allow_read:
                     return account
-                if anthropic is not None:
+                if public_generation is not None:
                     raise HTTPException(401)
             return browser_bearer(request)
 
@@ -898,27 +898,28 @@ def create_app(
         if knowledge is not None:
             from .knowledge_profiles import SCENARIOS
 
-            if anthropic is not None:
-                from .anthropic_messages import MODEL
+            if public_generation is not None:
                 from .knowledge_anthropic import MAX_QUESTION
 
                 return {
-                    "mode": "knowledge-anthropic",
+                    "mode": "knowledge-" + public_generation.mode,
                     "scenarios": [
                         {
                             **scenario,
-                            "execution": "anthropic",
-                            "provider_processing": scenario["id"] in anthropic.scope.profiles,
+                            "execution": public_generation.mode,
+                            "provider_processing": scenario["id"]
+                            in public_generation.scope.profiles,
                             "profile": {
                                 **execution_profile(knowledge.embedding),
-                                "generation": MODEL,
-                                "generation_provider": "Anthropic",
+                                "generation": public_generation.model_name,
+                                "generation_provider": public_generation.provider_name,
                             },
                         }
                         for scenario in SCENARIOS
                     ],
                     "bearer_browser": True,
-                    "external_consent": anthropic.disclosure,
+                    "external_consent": public_generation.disclosure,
+                    "provider_name": public_generation.provider_name,
                     "consent_optional": True,
                     "max_question": MAX_QUESTION,
                 }
@@ -1022,9 +1023,13 @@ def create_app(
         @app.get("/data-notices.txt", include_in_schema=False)
         def data_notices():
             if knowledge is not None:
-                from .knowledge_profiles import ANTHROPIC_NOTICES, NOTICES
+                from .knowledge_profiles import NOTICES, public_notices
 
-                return PlainTextResponse(ANTHROPIC_NOTICES if anthropic is not None else NOTICES)
+                return PlainTextResponse(
+                    public_notices(public_generation.provider_name)
+                    if public_generation is not None
+                    else NOTICES
+                )
             if released is not None:
                 return PlainTextResponse(released.source_notices())
             return FileResponse(CORPUS / "data-notices.txt", media_type="text/plain")

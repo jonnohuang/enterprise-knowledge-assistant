@@ -24,6 +24,7 @@ const modes = {
   "knowledge-local-rag": ["Local AI knowledge assistant", "The local model checks authorized sources. An answer can take a few minutes."],
   "knowledge-offline": ["Offline knowledge assistant", "Local search and deterministic excerpts. No external inference."],
   "knowledge-simulated": ["Simulated knowledge assistant", "Local search with simulated generation. No external inference."],
+  "knowledge-gemini": ["Private knowledge assistant", "Choose a knowledge profile. Enable Gemini to generate a cited answer from reviewed public sources."],
   "knowledge-anthropic": ["Private knowledge assistant", "Choose a knowledge profile. Enable Anthropic to generate a cited answer from reviewed public sources."],
   "knowledge-live": ["Private live Gemini", "Gemini processes your question and authorized passages with your consent."],
 };
@@ -274,7 +275,7 @@ async function initialize() {
     optionalConsent = Boolean(data.consent_optional);
     if (optionalConsent) {
       document.querySelector("#consent-text").textContent =
-        "Use Anthropic for this question. This sends the question and relevant reviewed public excerpts.";
+        "Use " + data.provider_name + " for this question. This sends the question and relevant reviewed public excerpts.";
     }
     if (externalDisclosure) {
       document.querySelector("#external-processing").hidden = false;

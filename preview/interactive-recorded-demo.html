@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EKA | Evidence Desk</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-KhAL42OQUXSffv+7+Bwhsj1brE3Lhjnn6xe2QEVq3ng='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-66B6ITt/UzpFij1Wtt7XE/KTf8YbfWEw7sKlnmDgK7M='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-KhAL42OQUXSffv+7+Bwhsj1brE3Lhjnn6xe2QEVq3ng='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-s7gw/DtVQkSVkAXqKl8zwFHCqGRwBdKaaHr+49ZOVwU='">
   <style>:root {
   color-scheme: light;
   font: 1rem/1.55 "Inter", system-ui, sans-serif;
@@ -1002,6 +1002,7 @@ const modes = {
   "knowledge-local-rag": ["Local AI knowledge assistant", "The local model checks authorized sources. An answer can take a few minutes."],
   "knowledge-offline": ["Offline knowledge assistant", "Local search and deterministic excerpts. No external inference."],
   "knowledge-simulated": ["Simulated knowledge assistant", "Local search with simulated generation. No external inference."],
+  "knowledge-gemini": ["Private knowledge assistant", "Choose a knowledge profile. Enable Gemini to generate a cited answer from reviewed public sources."],
   "knowledge-anthropic": ["Private knowledge assistant", "Choose a knowledge profile. Enable Anthropic to generate a cited answer from reviewed public sources."],
   "knowledge-live": ["Private live Gemini", "Gemini processes your question and authorized passages with your consent."],
 };
@@ -1252,7 +1253,7 @@ async function initialize() {
     optionalConsent = Boolean(data.consent_optional);
     if (optionalConsent) {
       document.querySelector("#consent-text").textContent =
-        "Use Anthropic for this question. This sends the question and relevant reviewed public excerpts.";
+        "Use " + data.provider_name + " for this question. This sends the question and relevant reviewed public excerpts.";
     }
     if (externalDisclosure) {
       document.querySelector("#external-processing").hidden = false;

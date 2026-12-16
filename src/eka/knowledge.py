@@ -1133,24 +1133,24 @@ class KnowledgeEngine:
         recording: Callable | None = None,
         hosted=None,
         local_rag=None,
-        anthropic=None,
+        public_generation=None,
     ):
         self.profiles = dict(profiles)
         if tuple(self.profiles) != (EMPLOYEE, WIX):
             raise ValueError("Employee and Wix profiles are required in display order")
-        if (local_rag is not None or anthropic is not None) and (
+        if (local_rag is not None or public_generation is not None) and (
             hosted is not None or recording is not None
         ):
             raise ValueError("Local model requires the offline knowledge configuration")
         self.embedding = OfflineEmbedding()
         self.hosted = hosted
         self.local_rag = local_rag
-        self.anthropic = anthropic
+        self.public_generation = public_generation
         self.routing = routing if hosted is None else hosted.grant.routing
         self.draft = offline_draft if recording is None else recording
         self.mode = (
-            "anthropic"
-            if anthropic is not None
+            public_generation.mode
+            if public_generation is not None
             else "local-rag"
             if local_rag is not None
             else "offline"
@@ -1248,11 +1248,11 @@ class KnowledgeEngine:
 
         intent = "company-overview" if _OVERVIEW.fullmatch(question) else ""
         local = self.local_rag if browser is not None else None
-        if self.anthropic is not None and browser is not None:
+        if self.public_generation is not None and browser is not None:
             consent = browser[0]
             if consent:
-                self.anthropic.permitted(profile, consent, question)
-                local = self.anthropic.rag(profile, details)
+                self.public_generation.permitted(profile, consent, question)
+                local = self.public_generation.rag(profile, details)
             else:
                 details["execution"] = "local-rag" if local is not None else "offline"
         if local is not None:
