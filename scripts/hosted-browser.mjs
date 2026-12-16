@@ -16,7 +16,8 @@ const r3 = mode === "portfolio-r3-mock";
 const scale = mode === "portfolio-scale";
 const corrective = mode === "corrective";
 const localRag = mode === "local-rag";
-const live = !r3 && !scale && !corrective && !localRag && process.env.EKA_PROVIDER === "gemini-development";
+const anthropic = mode === "anthropic";
+const live = !r3 && !scale && !corrective && !localRag && !anthropic && process.env.EKA_PROVIDER === "gemini-development";
 const standalone = mode === "portfolio-standalone";
 const preview = ["preview", "portfolio-preview"].includes(mode) || standalone;
 const portfolio = ["portfolio", "portfolio-preview"].includes(mode) || standalone;
@@ -28,8 +29,8 @@ const caseData = offline ? { question: "What does E42 mean?", firmware: "2.3" }
   : live ? developmentCases.find(row => row.id === "reed-handoff") : manifest.browser_demo;
 const directory = await mkdtemp(join(tmpdir(), "eka-hosted-browser-"));
 const token = randomBytes(32).toString("hex");
-const port = live || localRag ? Number(process.env.EKA_BROWSER_PORT || 8765) : null;
-const app = standalone ? null : spawn(process.env.EKA_PYTHON || "python", localRag
+const port = live || localRag || anthropic ? Number(process.env.EKA_BROWSER_PORT || 8765) : null;
+const app = standalone || anthropic ? null : spawn(process.env.EKA_PYTHON || "python", localRag
   ? ["-m", "src.eka.demo", "serve", "--port", String(port),
     "--knowledge-profiles", process.env.EKA_BROWSER_KNOWLEDGE,
     "--local-rag", process.env.EKA_BROWSER_LOCAL_RAG]
@@ -131,12 +132,43 @@ try {
   else if (scale) await checkScale({ call, evaluate, until });
   else if (corrective) await checkCorrective();
   else if (localRag) await checkLocalRag();
+  else if (anthropic) await checkAnthropic();
   else if (portfolio) await checkPortfolio({ call, evaluate, until, replay: preview });
   else await checkLegacy();
   if (standalone) {
     await evaluate('document.querySelector("#data-notices").click()');
     assert.equal(await evaluate('document.querySelector("#source-terms").open'), true);
     assert.equal(await evaluate('performance.getEntriesByType("resource").length'), 0);
+  }
+
+  async function checkAnthropic() {
+    await until(() => evaluate('document.querySelector("#mode").textContent === "Private knowledge assistant"'));
+    assert.equal(await evaluate('document.querySelector("#role-picker").hidden'), true);
+    assert.match(await evaluate('document.querySelector("#consent-text").textContent'), /Anthropic/);
+    assert.equal(await evaluate('document.querySelector("#external-consent").checked'), false);
+    const accessToken = (await readFile(process.env.EKA_BROWSER_TOKEN_FILE, "utf8")).trim();
+    await until(() => evaluate('!document.querySelector("#sign-in").disabled'));
+    await evaluate(`document.querySelector("#credential").value = ${JSON.stringify(accessToken)};
+      document.querySelector("#sign-in").click(); true;`);
+    await until(() => evaluate('!document.querySelector("#ask").disabled'));
+    await evaluate(`document.querySelector("#question").value = "Which web browser should I use?";
+      document.querySelector("#external-consent").click();
+      document.querySelector("#query").requestSubmit(); true;`);
+    await until(() => evaluate('!document.querySelector("#ask").disabled'), 65_000);
+    assert.match(await evaluate('document.querySelector("#result").textContent'), /Google Chrome/i);
+    assert.match(await evaluate('document.querySelector("#result details").textContent'), /claude-haiku-5-5/);
+    assert.equal(await evaluate('document.querySelector("#external-consent").checked'), false);
+    assert.equal(await evaluate('document.querySelector("#result a").getAttribute("href")'), "#source");
+    await evaluate('document.querySelector("#result a").click()');
+    await until(() => evaluate('document.activeElement.id === "source"'));
+    assert.match(await evaluate('document.querySelector("#source a").href'), /gitlab\.com/);
+    await evaluate('document.querySelector("#source button").click()');
+    assert.equal(await evaluate('document.activeElement.classList.contains("claim-source")'), true);
+    await call("Network.clearBrowserCookies");
+    await evaluate('document.querySelector("#result a").click()');
+    await until(() => evaluate('document.querySelector("#status").textContent.includes("session expired")'));
+    assert.equal(await evaluate('document.querySelector("#source").hidden'), true);
+    console.log("Anthropic Chromium flow passed with consent, citation reopening and expired-session denial");
   }
 
   async function checkLocalRag() {

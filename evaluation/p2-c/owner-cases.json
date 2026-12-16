@@ -1,0 +1,12 @@
+[
+  {"id":"C01","profile":"employee-knowledge","question":"What is GitLab? How do I use it?"},
+  {"id":"C02","profile":"employee-knowledge","question":"Which web browser should I use?"},
+  {"id":"C03","profile":"employee-knowledge","question":"Who should I contact about my laptop?"},
+  {"id":"C04","profile":"employee-knowledge","question":"What is the procedure for taking a two-week vacation?"},
+  {"id":"C05","profile":"employee-knowledge","question":"What are the US parental leave policies and how do I apply?"},
+  {"id":"C06","profile":"employee-knowledge","question":"What does GitLab sell?"},
+  {"id":"C07","profile":"wix-support","question":"How can Wix help a small business?"},
+  {"id":"C08","profile":"wix-support","question":"How can customers book appointments?"},
+  {"id":"C09","profile":"wix-support","question":"Has free shipping been applied to my order?"},
+  {"id":"C10","profile":"wix-support","question":"What is Wix?"}
+]

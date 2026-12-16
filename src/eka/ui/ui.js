@@ -24,6 +24,7 @@ const modes = {
   "knowledge-local-rag": ["Local AI knowledge assistant", "The local model checks authorized sources. An answer can take a few minutes."],
   "knowledge-offline": ["Offline knowledge assistant", "Local search and deterministic excerpts. No external inference."],
   "knowledge-simulated": ["Simulated knowledge assistant", "Local search with simulated generation. No external inference."],
+  "knowledge-anthropic": ["Private knowledge assistant", "Choose a knowledge profile. Enable Anthropic to generate a cited answer from reviewed public sources."],
   "knowledge-live": ["Private live Gemini", "Gemini processes your question and authorized passages with your consent."],
 };
 const browserRequestTimeoutMs = 12_000;
@@ -46,6 +47,7 @@ let liveAccess;
 let lastSuccessful;
 let knowledgeProfile;
 let providerProcessing = true;
+let optionalConsent = false;
 
 function node(tag, text, parent) {
   const element = document.createElement(tag);
@@ -57,7 +59,9 @@ function node(tag, text, parent) {
 function updateAsk() {
   button.disabled = busy || Boolean(externalDisclosure && (
     !liveAccess || (providerProcessing && (
-      liveAccess.remaining < liveAccess.typical_attempts || normalizedQuestion() === lastSuccessful
+      (!optionalConsent || consent.checked) && (
+        liveAccess.remaining < liveAccess.typical_attempts || normalizedQuestion() === lastSuccessful
+      )
     ))
   ));
 }
@@ -115,7 +119,7 @@ async function request(path, options = {}) {
       redirect: "error",
       headers: {
         ...options.headers,
-        ...(knowledgeProfile ? { "X-EKA-Profile": knowledgeProfile } : {}),
+        ...((options.profile || knowledgeProfile) ? { "X-EKA-Profile": options.profile || knowledgeProfile } : {}),
         ...(browserSession || externalDisclosure ? { "X-EKA-Demo": "browser" } : bearerBrowser
           ? { "X-EKA-Access": token.value }
           : { Authorization: "Bearer " + token.value }),
@@ -188,7 +192,7 @@ function renderGuide(data) {
         setMode("knowledge-" + scenario.execution);
         providerProcessing = scenario.provider_processing;
         document.querySelector("#external-processing").hidden = !providerProcessing;
-        consent.required = providerProcessing;
+        consent.required = providerProcessing && !optionalConsent;
         consent.checked = false;
         lastSuccessful = undefined;
         showProfile(scenario.profile);
@@ -267,13 +271,18 @@ async function initialize() {
     portfolio = !Array.isArray(data);
     bearerBrowser = portfolio && data.bearer_browser;
     externalDisclosure = portfolio && data.external_consent;
+    optionalConsent = Boolean(data.consent_optional);
+    if (optionalConsent) {
+      document.querySelector("#consent-text").textContent =
+        "Use Anthropic for this question. This sends the question and relevant reviewed public excerpts.";
+    }
     if (externalDisclosure) {
       document.querySelector("#external-processing").hidden = false;
       document.querySelector('label[for="credential"]').textContent = "Private access token";
       token.required = false;
       signIn.hidden = false;
       if (data.mode.startsWith("knowledge-")) signIn.disabled = true;
-      consent.required = true;
+      consent.required = !optionalConsent;
       question.maxLength = data.max_question;
       const hint = document.querySelector("#own-question-hint");
       hint.textContent = "Use your own words about a listed topic. Name the product or task. EKA will say when the reviewed sources cannot answer.";
@@ -313,7 +322,7 @@ async function initialize() {
   }
 }
 
-async function showEvidence(event, path) {
+async function showEvidence(event, path, profile = knowledgeProfile) {
   event.preventDefault();
   const citation = event.currentTarget;
   pendingEvidence?.abort();
@@ -323,7 +332,7 @@ async function showEvidence(event, path) {
   source.replaceChildren();
   status.textContent = "Loading evidence…";
   try {
-    const item = await request(path, { signal: controller.signal });
+    const item = await request(path, { signal: controller.signal, profile });
     if (controller.signal.aborted) return;
     node("h2", item.title, source);
     const location = item.start_line === item.end_line
@@ -331,7 +340,7 @@ async function showEvidence(event, path) {
     node("p", [...item.section, location].join(" · "), source);
     if (item.source_license) {
       const scopes = { "us-employee": "US employee policy", global: "Global guidance", public: "Public support article" };
-      node("p", [scopes[item.source_scope], item.source_license].filter(Boolean).join(" · "), source);
+      node("p", [scopes[item.source_scope], item.source_license, item.source_attribution].filter(Boolean).join(" · "), source);
     }
     node("blockquote", item.excerpt, source);
     if (item.original_source && item.original_source.startsWith("https://")) {
@@ -345,6 +354,7 @@ async function showEvidence(event, path) {
     back.addEventListener("click", () => citation.focus());
     source.hidden = false;
     source.focus();
+    source.scrollIntoView({ block: "nearest" });
     status.textContent = "";
   } catch (error) {
     if (!controller.signal.aborted) status.textContent = error.message;
@@ -407,8 +417,9 @@ function renderClaims(body) {
       for (const item of references) {
         const link = node("a", item.title, node("li", "", related));
         const path = "/demo/evidence/" + encodeURIComponent(item.evidence_id);
-        link.href = path;
-        link.addEventListener("click", event => showEvidence(event, path));
+        const profile = knowledgeProfile;
+        link.href = profile ? "#source" : path;
+        link.addEventListener("click", event => showEvidence(event, path, profile));
       }
     }
     return;
@@ -467,8 +478,9 @@ function renderClaims(body) {
 function addCitation(parent, id, label) {
   const path = ((browserSession || bearerBrowser) ? "/demo/evidence/" : "/v1/evidence/") + id;
   const link = node("a", label, parent);
-  link.href = window.ekaPreview ? "#source" : path;
-  link.addEventListener("click", event => showEvidence(event, path));
+  const profile = knowledgeProfile;
+  link.href = window.ekaPreview || profile ? "#source" : path;
+  link.addEventListener("click", event => showEvidence(event, path, profile));
   return link;
 }
 
@@ -498,6 +510,8 @@ role.addEventListener("change", async () => {
     role.focus();
   }
 });
+
+consent.addEventListener("change", updateAsk);
 
 question.addEventListener("input", () => {
   highlight(null);
@@ -550,7 +564,10 @@ form.addEventListener("submit", async event => {
       body: JSON.stringify(body),
     });
     renderAnswer(answer);
-    if (externalDisclosure) lastSuccessful = body.question.replace(/\s+/g, " ").toLowerCase();
+    if (externalDisclosure && (!optionalConsent || consent.checked)) {
+      lastSuccessful = body.question.replace(/\s+/g, " ").toLowerCase();
+    }
+    if (optionalConsent) consent.checked = false;
     status.textContent = "";
     result.focus();
   } catch (error) {

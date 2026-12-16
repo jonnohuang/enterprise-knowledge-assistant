@@ -6,8 +6,8 @@ from time import monotonic
 
 import pytest
 
-from scripts import anthropic_relay as relay
 from src.eka import anthropic_messages as messages
+from src.eka import anthropic_runtime as relay
 from src.eka.local_rag import LocalRAG, _SinglePlan
 from src.eka.query import InvalidGeneration
 
@@ -85,7 +85,16 @@ def test_structured_adapter_keeps_application_validation():
     def recorded_wire_output(body, deadline):
         assert deadline > monotonic()
         payload = json.loads(body)
-        assert set(payload) == {"model", "system", "messages", "max_tokens", "output_config"}
+        assert set(payload) == {
+            "model",
+            "system",
+            "messages",
+            "max_tokens",
+            "output_config",
+            "thinking",
+            "service_tier",
+            "inference_geo",
+        }
         assert payload["output_config"]["format"]["type"] == "json_schema"
         # An extra field could slip past a provider or a faulty relay.
         text = '{"kind":"documentation","parts":[],"audience":"general","extra":true}'

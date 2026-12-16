@@ -164,6 +164,19 @@ def _checked_wording(text, source):
     return None
 
 
+def _exact_quote(quote, source):
+    if type(quote) is not str or not 16 <= len(quote.strip()) <= 330 or screen(quote):
+        return None
+    normalized = " ".join(_plain(quote).split())
+    units = tuple(_source_units(source))
+    for unit in units:
+        if " ".join(_plain(unit).split()) == normalized:
+            if any(_QUALIFIER.search(other) for other in units if other != unit):
+                return source
+            return unit
+    return None
+
+
 @dataclass(frozen=True)
 class ResolvedClaim:
     claim: Claim
@@ -173,7 +186,9 @@ class ResolvedClaim:
     synthesized: bool
 
 
-def resolve_answer(draft, evidence, part_count, *, offered_ids, relevant):
+def resolve_answer(
+    draft, evidence, part_count, *, offered_ids, relevant, allow_verified_quote=False
+):
     """Release concise checked statements or their authorized source wording."""
     if (
         type(draft) is not dict
@@ -194,10 +209,13 @@ def resolve_answer(draft, evidence, part_count, *, offered_ids, relevant):
 
     resolved = []
     missing = draft["outcome"] == "partial"
+    claim_keys = ({"part", "segment_id"}, {"part", "segment_id", "text"})
+    if allow_verified_quote:
+        claim_keys += ({"part", "segment_id", "text", "quote"},)
     for choice in draft["claims"]:
         if (
             type(choice) is not dict
-            or choice.keys() not in ({"part", "segment_id"}, {"part", "segment_id", "text"})
+            or choice.keys() not in claim_keys
             or type(choice["part"]) is not int
             or not 1 <= choice["part"] <= part_count
             or type(choice["segment_id"]) is not str
@@ -212,6 +230,12 @@ def resolve_answer(draft, evidence, part_count, *, offered_ids, relevant):
         if support is not None and relevant(part, row, support):
             text = wording.strip()
             synthesized = True
+        elif (
+            allow_verified_quote
+            and (support := _exact_quote(choice.get("quote"), segment)) is not None
+            and relevant(part, row, support)
+        ):
+            text, synthesized = _plain(support), False
         elif relevant(part, row, segment):
             text, support, synthesized = _plain(segment), segment, False
             # A historical selection contains no generated assertion. For a

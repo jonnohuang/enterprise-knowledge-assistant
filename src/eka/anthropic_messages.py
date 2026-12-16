@@ -10,7 +10,7 @@ PATH = "/v1/messages"
 API_VERSION = "2026-10-21"
 MAX_REQUEST_BYTES = 16_384
 MAX_RESPONSE_BYTES = 32_768
-MAX_OUTPUT_TOKENS = 512
+MAX_OUTPUT_TOKENS = 800
 SYNTHETIC_OUTPUT_TOKENS = 64
 SYNTHETIC_INPUT_LIMIT = 1024
 SYNTHETIC_SCHEMA = {
@@ -79,8 +79,19 @@ def message_request(instruction, payload, schema, max_tokens):
     return body
 
 
+def live_request(body):
+    request = json_object(body)
+    request.update(
+        service_tier="standard_only", inference_geo="global", thinking={"type": "disabled"}
+    )
+    body = json.dumps(request, separators=(",", ":"), sort_keys=True).encode("ascii")
+    if len(body) > MAX_REQUEST_BYTES:
+        raise ValueError("Anthropic request exceeds the byte limit")
+    return body
+
+
 def synthetic_request():
-    request = json_object(
+    return live_request(
         message_request(
             "Return the color of the fictional cube using the provided JSON schema.",
             {"fictional_cube_color": "blue"},
@@ -88,10 +99,6 @@ def synthetic_request():
             SYNTHETIC_OUTPUT_TOKENS,
         )
     )
-    request.update(
-        service_tier="standard_only", inference_geo="global", thinking={"type": "disabled"}
-    )
-    return json.dumps(request, separators=(",", ":"), sort_keys=True).encode("ascii")
 
 
 def response_usage(envelope):
@@ -149,7 +156,7 @@ class AnthropicGenerator:
 
         try:
             body = message_request(instruction, payload, schema, max_tokens)
-            raw = self._transport(body, deadline)
+            raw = self._transport(live_request(body), deadline)
             if deadline <= monotonic():
                 raise TimeoutError("Anthropic generation deadline exceeded")
             if type(raw) is not bytes or len(raw) > MAX_RESPONSE_BYTES:

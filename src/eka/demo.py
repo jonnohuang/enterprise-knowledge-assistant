@@ -42,6 +42,9 @@ def main():
     serve.add_argument("--knowledge-profiles", type=Path, help="Local corrective knowledge release")
     serve.add_argument("--local-rag", type=Path, help="Pinned local inference artifact manifest")
     serve.add_argument(
+        "--anthropic-scope", type=Path, help="Private public-source processing approval"
+    )
+    serve.add_argument(
         "--knowledge-hosted-indexes",
         type=Path,
         help="Approved private corrective hosted staging root",
@@ -121,12 +124,22 @@ def main():
         if args.local_rag is not None and (
             args.knowledge_profiles is None
             or args.knowledge_hosted_indexes is not None
-            or not args.host.is_loopback
-            or args.forward_peer is not None
+            or (not args.host.is_loopback and args.anthropic_scope is None)
+            or (args.forward_peer is not None and args.anthropic_scope is None)
             or args.listener_fd is not None
             or os.getenv("EKA_PROVIDER", "offline") != "offline"
         ):
             parser.error("Local RAG requires loopback, local profiles and offline configuration")
+        if args.anthropic_scope is not None and (
+            args.knowledge_profiles is None
+            or args.knowledge_hosted_indexes is not None
+            or args.listener_fd is not None
+            or os.getenv("EKA_PROVIDER", "offline") != "offline"
+            or not os.environ.get("EKA_DEMO_TOKEN")
+        ):
+            parser.error(
+                "Anthropic requires curated knowledge profiles and a private browser token"
+            )
         if not args.host.is_loopback and args.forward_peer is None:
             parser.error("A non-loopback demo listener requires an explicit --forward-peer")
         if args.knowledge_hosted_indexes is not None and args.knowledge_profiles is None:
@@ -157,8 +170,16 @@ def main():
 
                 local_model = LocalQwen(args.local_rag)
                 local_rag = LocalRAG(local_model)
+            anthropic = None
+            if args.anthropic_scope is not None:
+                from .knowledge_anthropic import AnthropicKnowledge
+
+                anthropic = AnthropicKnowledge.open(args.anthropic_scope.absolute())
             knowledge = load_engine(
-                args.knowledge_profiles.resolve(), hosted=backend, local_rag=local_rag
+                args.knowledge_profiles.resolve(),
+                hosted=backend,
+                local_rag=local_rag,
+                anthropic=anthropic,
             )
             knowledge.ready()
             config = DemoConfig(
@@ -166,7 +187,7 @@ def main():
                 knowledge.profiles[EMPLOYEE].database,
                 "aster-operator",
                 token or token_urlsafe(32),
-                browser_sessions=backend is None,
+                browser_sessions=backend is None and anthropic is None,
             )
             app = create_app(config, forward_peer=forward_peer, knowledge=knowledge)
         else:

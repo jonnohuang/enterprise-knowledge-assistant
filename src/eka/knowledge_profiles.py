@@ -33,7 +33,7 @@ GITLAB_LICENSE = "CC BY-SA 4.0"
 GITLAB_ATTRIBUTION = "GitLab and Handbook contributors"
 GITLAB_LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/"
 WIX_SOURCE = "https://huggingface.co/datasets/Wix/WixQA"
-NOTICES = (
+SOURCE_NOTICES = (
     "EKA is an unofficial portfolio demonstration.\n\n"
     f"GitLab Handbook content by {GITLAB_ATTRIBUTION}, revision {GITLAB_REVISION}.\n"
     f"Handbook license: {GITLAB_LICENSE} ({GITLAB_LICENSE_URL}).\n"
@@ -41,8 +41,13 @@ NOTICES = (
     "content/handbook/about/handbook-usage.md\n"
     f"Repository MIT notice: {GITLAB_REPOSITORY}/blob/{GITLAB_REVISION}/LICENSE\n"
     "Handbook excerpts are adapted to omit selected content and normalize Markdown. "
-    "Covered adaptations are under CC BY-SA 4.0. Local processing only.\n\n"
+    "Covered adaptations are under CC BY-SA 4.0.\n\n"
     f"{_WIX_NOTICE}"
+)
+NOTICES = SOURCE_NOTICES.replace("CC BY-SA 4.0.\n\n", "CC BY-SA 4.0. Local processing only.\n\n", 1)
+ANTHROPIC_NOTICES = SOURCE_NOTICES + (
+    "\n\nWith explicit consent, the private Anthropic browser sends the question "
+    "and eligible public excerpts for generation under the approved processing scope.\n"
 )
 SCENARIOS = (
     {
@@ -373,7 +378,7 @@ def build_profiles(repository, output, *, expected):
     return lock
 
 
-def load_engine(path, *, recording=None, hosted=None, local_rag=None):
+def load_engine(path, *, recording=None, hosted=None, local_rag=None, anthropic=None):
     expected = json.loads((INVENTORY / "profiles.lock.json").read_text(encoding="utf-8"))
     profiles = {}
     for name in (EMPLOYEE, WIX):
@@ -394,7 +399,9 @@ def load_engine(path, *, recording=None, hosted=None, local_rag=None):
         profiles[name] = Profile(
             name, root / "knowledge.db", sources, expected[name]["input_digest"]
         )
-    return KnowledgeEngine(profiles, recording=recording, hosted=hosted, local_rag=local_rag)
+    return KnowledgeEngine(
+        profiles, recording=recording, hosted=hosted, local_rag=local_rag, anthropic=anthropic
+    )
 
 
 def main():

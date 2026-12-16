@@ -1710,3 +1710,14 @@ The cap governs EKA dispatch and does not count independent proxy use by other
 processes. The Mac Keychain approach has been superseded. P2-B2 and Qwen
 remain available. Hosted corpus processing and P2-C are outside this
 connectivity checkpoint. [Native connectivity runbook](docs/ANTHROPIC-RELAY.md)
+
+### EKA 4 P2-C Anthropic browser checkpoint
+
+P2-C adds a private browser consent path for bounded public excerpts,
+durable Anthropic accounting, grounded claim synthesis and in-page
+citation navigation. The reconstructed owner set scored 7/10 and the
+frozen unfamiliar set 6/8. Real Chromium verified browser consent and
+citation navigation. The application and results are preserved as an
+optional provider path while Gemini restoration is prepared. The owner
+still has to complete the acceptance walkthrough.
+[Evaluation](evaluation/p2-c/README.md)

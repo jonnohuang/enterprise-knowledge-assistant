@@ -1133,19 +1133,25 @@ class KnowledgeEngine:
         recording: Callable | None = None,
         hosted=None,
         local_rag=None,
+        anthropic=None,
     ):
         self.profiles = dict(profiles)
         if tuple(self.profiles) != (EMPLOYEE, WIX):
             raise ValueError("Employee and Wix profiles are required in display order")
-        if local_rag is not None and (hosted is not None or recording is not None):
+        if (local_rag is not None or anthropic is not None) and (
+            hosted is not None or recording is not None
+        ):
             raise ValueError("Local model requires the offline knowledge configuration")
         self.embedding = OfflineEmbedding()
         self.hosted = hosted
         self.local_rag = local_rag
+        self.anthropic = anthropic
         self.routing = routing if hosted is None else hosted.grant.routing
         self.draft = offline_draft if recording is None else recording
         self.mode = (
-            "local-rag"
+            "anthropic"
+            if anthropic is not None
+            else "local-rag"
             if local_rag is not None
             else "offline"
             if recording is None
@@ -1158,7 +1164,7 @@ class KnowledgeEngine:
         if browser and self.hosted is not None and name in self.hosted.indexes:
             profile = replace(profile, database=self.hosted.indexes[name])
             return profile, self.hosted.embedding, self.hosted.mode
-        mode = "offline" if self.local_rag is not None and not browser else self.mode
+        mode = self.mode if browser or self.mode == "simulated" else "offline"
         return profile, self.embedding, mode
 
     def current_build(self, profile, store, embedding=None):
@@ -1242,6 +1248,13 @@ class KnowledgeEngine:
 
         intent = "company-overview" if _OVERVIEW.fullmatch(question) else ""
         local = self.local_rag if browser is not None else None
+        if self.anthropic is not None and browser is not None:
+            consent = browser[0]
+            if consent:
+                self.anthropic.permitted(profile, consent, question)
+                local = self.anthropic.rag(profile, details)
+            else:
+                details["execution"] = "local-rag" if local is not None else "offline"
         if local is not None:
             intent = policy_intent(question) if name == EMPLOYEE else ""
         elif hosted is not None and name == EMPLOYEE:

@@ -392,14 +392,16 @@ def create_app(
     config = config if config is not None else DemoConfig.from_env()
     corrective_hosted = knowledge is not None and knowledge.hosted is not None
     local_rag = knowledge is not None and knowledge.local_rag is not None
+    anthropic = knowledge.anthropic if knowledge is not None else None
+    private_knowledge = corrective_hosted or anthropic is not None
     if knowledge is not None and (
         config.provider != "offline"
-        or config.browser_sessions == corrective_hosted
-        or (corrective_hosted and config.principal_id != PORTFOLIO_PRINCIPAL)
+        or config.browser_sessions == private_knowledge
+        or (private_knowledge and config.principal_id != PORTFOLIO_PRINCIPAL)
         or config.portfolio
         or hosted is not None
         or cloud_host is not None
-        or (local_rag and forward_peer is not None)
+        or (local_rag and anthropic is None and forward_peer is not None)
     ):
         raise ValueError("Corrective knowledge requires its private browser configuration")
     if cloud_host is not None and (
@@ -424,7 +426,7 @@ def create_app(
     ):
         raise ValueError("Private portfolio runtime requires its explicit provider configuration")
     if (
-        config.provider == "gemini-portfolio" or r2 or corrective_hosted
+        config.provider == "gemini-portfolio" or r2 or private_knowledge
     ) and forward_peer is not None:
         sandbox = os.getenv("SANDBOX_NAME") or os.getenv("SANDBOX_VM_ID")
         try:
@@ -432,12 +434,14 @@ def create_app(
         except OSError, SubprocessError, ValueError:
             valid_forward = False
         if not valid_forward:
-            raise ValueError("Customer-data Gemini forwarding requires the exact eka-dev gateway")
+            raise ValueError("Private knowledge forwarding requires the exact eka-dev gateway")
     scale = ScaleRelease(config.portfolio_release) if config.portfolio_release else None
     guide = (scale or PortfolioGuide()) if config.portfolio else None
     sessions = (
         DemoSessions(
-            config.principal_id, offline=config.provider == "offline", portfolio=config.portfolio
+            config.principal_id,
+            offline=config.provider == "offline" and knowledge is None,
+            portfolio=config.portfolio,
         )
         if config.browser_sessions
         else None
@@ -480,7 +484,7 @@ def create_app(
         hosted=hosted is not None or corrective_hosted,
         forward_peer=forward_peer,
         cloud_host=cloud_host,
-        local_rag=local_rag,
+        local_rag=local_rag or anthropic is not None,
     )
     app.state.r2 = r2
     bearer = HTTPBearer(auto_error=False)
@@ -737,6 +741,9 @@ def create_app(
                     **jsonable_encoder(item),
                     "original_source": source["url"],
                     "source_license": source["license"],
+                    "source_attribution": source.get("attribution"),
+                    "source_revision": source.get("revision"),
+                    "source_modifications": source.get("modifications"),
                     "source_scope": source.get("scope"),
                 }
             )
@@ -816,10 +823,10 @@ def create_app(
                 return knowledge_evidence(request, account, evidence_id)
             return read_evidence(account, evidence_id, browser=True)
 
-    if cloud_host is not None or r2 or corrective_hosted:
-        private_runtime = knowledge.hosted if corrective_hosted else hosted
+    if cloud_host is not None or r2 or private_knowledge:
+        private_runtime = anthropic or (knowledge.hosted if corrective_hosted else hosted)
         private_sessions = (
-            DemoSessions(config.principal_id, offline=False) if r2 or corrective_hosted else None
+            DemoSessions(config.principal_id, offline=False) if r2 or private_knowledge else None
         )
 
         def browser_bearer(request: Request):
@@ -836,6 +843,8 @@ def create_app(
                 account = private_sessions.identity(request)
                 if account is not None and config.allow_read:
                     return account
+                if anthropic is not None:
+                    raise HTTPException(401)
             return browser_bearer(request)
 
         if private_sessions is not None:
@@ -876,7 +885,7 @@ def create_app(
             evidence_id: str,
             account: Annotated[str, Depends(cloud_browser_principal)],
         ):
-            if corrective_hosted:
+            if private_knowledge:
                 return knowledge_evidence(request, account, evidence_id)
             return read_evidence(account, evidence_id, browser=True)
 
@@ -889,6 +898,30 @@ def create_app(
         if knowledge is not None:
             from .knowledge_profiles import SCENARIOS
 
+            if anthropic is not None:
+                from .anthropic_messages import MODEL
+                from .knowledge_anthropic import MAX_QUESTION
+
+                return {
+                    "mode": "knowledge-anthropic",
+                    "scenarios": [
+                        {
+                            **scenario,
+                            "execution": "anthropic",
+                            "provider_processing": scenario["id"] in anthropic.scope.profiles,
+                            "profile": {
+                                **execution_profile(knowledge.embedding),
+                                "generation": MODEL,
+                                "generation_provider": "Anthropic",
+                            },
+                        }
+                        for scenario in SCENARIOS
+                    ],
+                    "bearer_browser": True,
+                    "external_consent": anthropic.disclosure,
+                    "consent_optional": True,
+                    "max_question": MAX_QUESTION,
+                }
             if not corrective_hosted:
                 return {"mode": "knowledge-" + knowledge.mode, "scenarios": SCENARIOS}
             from .knowledge_hosted import MAX_QUESTION as CORRECTIVE_MAX_QUESTION
@@ -989,9 +1022,9 @@ def create_app(
         @app.get("/data-notices.txt", include_in_schema=False)
         def data_notices():
             if knowledge is not None:
-                from .knowledge_profiles import NOTICES
+                from .knowledge_profiles import ANTHROPIC_NOTICES, NOTICES
 
-                return PlainTextResponse(NOTICES)
+                return PlainTextResponse(ANTHROPIC_NOTICES if anthropic is not None else NOTICES)
             if released is not None:
                 return PlainTextResponse(released.source_notices())
             return FileResponse(CORPUS / "data-notices.txt", media_type="text/plain")
