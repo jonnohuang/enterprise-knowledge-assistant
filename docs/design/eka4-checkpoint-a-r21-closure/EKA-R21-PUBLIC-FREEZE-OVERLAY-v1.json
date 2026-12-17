@@ -1,0 +1,408 @@
+{
+  "adjudications": {
+    "owner:C01": "Eligible for strict pass only with coherent integrated DevOps definition, actionable issue-planning example (search before creating), applicable team training route and explicit scope limitation. No invented general tutorial.",
+    "owner:C08": "Eligible for strict pass only with actionable customer path to enabled booking site/button, supported form-entry action and site-specific limits. Merchant-only guidance and invented universal steps fail.",
+    "owner:C09": "Actual-order status requires abstention without authoritative order data; provide supported verification guidance.",
+    "p1:U01": "Strict coverage failure on current locked evidence: alternative host can start recording; permission delegation not established. Preserve historical cue, denominator, and scores. Grounded workaround not complete answer; unsupported assertion veto.",
+    "provenance": "Original upstream GitLab blob recomputation unavailable; prepared locked corpus verified per Work; nonblocking for synthetic credential-free B; rights/retention/scope separately required before hosted C."
+  },
+  "authority": {
+    "EAEP_R21": "98c691ddf2053928693a3790a3571bdfcc2886f7",
+    "EKA_candidate": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+    "IEA_assurance": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7787114957",
+    "P1_commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+    "Work_recovery_report": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7787423449"
+  },
+  "binding": {
+    "alias": "pilot:B04 = p1:U05",
+    "historical_scoring": "Original questions, outcomes, source/group lists, regexes, exclusions, denominators and historical results unchanged. Strict scoring separate. Use the complete digest-bound comment bodies for exact mapping details.",
+    "order": [
+      "original archive mapping, rubrics and manifest",
+      "comment 7788424919 supplement: supersedes the named unresolved semantic selections and bundle reviews only",
+      "comment 7788757875 sections 3\u20135: prospective strict scoring and provenance adjudication; EAEP concurs"
+    ],
+    "resolved_bundle_reviews": [
+      "p1:U05",
+      "p1:U06",
+      "p1:U07",
+      "p1:U08",
+      "pilot:B04",
+      "pilot:B07",
+      "unfamiliar:X05"
+    ],
+    "resolved_case_selections": [
+      "p1:U01",
+      "p1:U02",
+      "p1:U04",
+      "unfamiliar:X01",
+      "unfamiliar:X02",
+      "unfamiliar:X03",
+      "unfamiliar:X04"
+    ],
+    "supplement_distinct_anchors": 27,
+    "unique_combined_anchor_count": "Not asserted; original and supplement anchors may overlap"
+  },
+  "date": "2026-12-16",
+  "original_archive": {
+    "bytes": 40708,
+    "case_counts": {
+      "anchor_entries": 44,
+      "namespaced_rows": 54,
+      "not_independent_observations": true,
+      "owner": 10,
+      "p1": 24,
+      "p1_positive_groups": 33,
+      "p2c_control": 2,
+      "pilot": 10,
+      "unfamiliar_known": 8
+    },
+    "filename": "eka4-checkpoint-a-r21-closure.zip",
+    "members": {
+      "eka4-checkpoint-a-r21-closure/ADDENDUM.md": {
+        "bytes": 37215,
+        "sha256": "be3b219f4fef3f418eba4ee2cb0b5d678ddb8b32ece8dabcd2201bbf29b49d91"
+      },
+      "eka4-checkpoint-a-r21-closure/FREEZE-MANIFEST.json": {
+        "bytes": 15700,
+        "sha256": "c4ca5c3b7ab98b6664bab41340f8ae3825f6077e035435b39f316ee46e2d1390"
+      },
+      "eka4-checkpoint-a-r21-closure/PUBLIC-REGRESSION-MAPPING.json": {
+        "bytes": 99451,
+        "sha256": "a558a487d38998a3e8a1f79d2307fde8618b2f0d9d2d5ccaff112a26cc37b4cc"
+      },
+      "eka4-checkpoint-a-r21-closure/REGRESSION-RUBRICS.md": {
+        "bytes": 12257,
+        "sha256": "56d8dc4f8823c7bca88622bc698592881cd7818074f4cab516706934da6b3ca1"
+      },
+      "eka4-checkpoint-a-r21-closure/SHA256SUMS": {
+        "bytes": 350,
+        "sha256": "ffded43978a6ecffe7a8968224ec58d5dea5055ecc349dfae00721457be413e1"
+      }
+    },
+    "sha256": "7dc224e6e000d31e6bf70470b96a204da69e87955c5b7e20536b5b0b1429d24b"
+  },
+  "prior_source_assets": [
+    {
+      "bytes": 11484,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "5709cb36f0a68e98f3eab6973dc571a7a86ebaa3",
+      "path": "evaluation/framework-p1/cases.json",
+      "raw_sha256": "2824423e58fbebe8b42d67fc589e905f1ec3307acdbb8fee6d498edf79ab612c",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval",
+      "verification": "Reused IEA independent calculation in comment 7788757875; matched against original manifest"
+    },
+    {
+      "bytes": 31253,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "0c30d5656ce97ca525b7d0aa446dc32a6b9e8a49",
+      "path": "evaluation/framework-p1/results.json",
+      "raw_sha256": "fcf1470c4063d43e01727c87dd7ce784d306bc0ad00dadc6a0a53f7f719ad60f",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval",
+      "verification": "Reused IEA independent calculation in comment 7788757875; matched against original manifest"
+    },
+    {
+      "bytes": 13179,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "00ea2458da10af2c65be67af7d11ff52cc9ee34a",
+      "path": "evaluation/framework-p1/run.py",
+      "raw_sha256": "3759938767c98de54a935d6adf11b7acf23a784074a30fbe7f5556482f066e48",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob",
+      "verification": "EAEP newly computed from decoded pinned Git bytes; matches original manifest"
+    },
+    {
+      "bytes": 3796,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "dfebfddc1a0e90fbe15f1cf3235a734a469400ee",
+      "path": "evaluation/framework-p2-b1/cases.md",
+      "raw_sha256": "7b8ccdd2a1503bf705fd53023460840a17c5163be89b997255815def549013d2",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob",
+      "verification": "Reused IEA independent calculation in comment 7788757875; matched against original manifest"
+    },
+    {
+      "bytes": 4888,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "071aed31a41d22f7d762891760ea1caaecab6355",
+      "path": "evaluation/framework-p2-b2/unfamiliar.json",
+      "raw_sha256": "3ae7372fd2f131beb3f561139f782f86af32508b5b2af14163487f1d17ef7d63",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval",
+      "verification": "Reused IEA independent calculation in comment 7788757875; matched against original manifest"
+    },
+    {
+      "bytes": 16145,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "2cc17251635633e765fa3d921fd69dc30a71116e",
+      "path": "evaluation/framework-p2-b2/run.py",
+      "raw_sha256": "ee29be4061e9995764b735e55ecbe6e9e2600656ca30de2d0f333caa3935cf7e",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval",
+      "verification": "Reused IEA independent calculation in comment 7788757875; matched against original manifest"
+    },
+    {
+      "bytes": 21934,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "a23fed656b798e6ead657356324240f89404f265",
+      "path": "evaluation/framework-p2-b2/results.jsonl",
+      "raw_sha256": "fc6845156644310fdae4f3a71cc9389262a539cd4b87ff509be135edd4593f42",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval",
+      "verification": "Reused IEA independent calculation in comment 7788757875; matched against original manifest"
+    },
+    {
+      "bytes": 6515,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "4f9b19d73786d3e1298979194a4516cc253e5963",
+      "path": "evaluation/framework-p2-b2/README.md",
+      "raw_sha256": "a5baaefda3e87a53b5d169b5a7f5f9ecc7639315fcf54aff21af39fc4d885076",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob",
+      "verification": "Reused IEA independent calculation in comment 7788757875; matched against original manifest"
+    },
+    {
+      "bytes": 944,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "796aa8a997adbbf11d762ed502a29e9542413936",
+      "path": "evaluation/p2-c/owner-cases.json",
+      "raw_sha256": "bf5803e6e4ec4210c3c5011c5c55ce21ce54a93c7454d0ca53317f31f595d347",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval",
+      "verification": "Reused IEA independent calculation in comment 7788757875; matched against original manifest"
+    },
+    {
+      "bytes": 4705,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "f991331f80df8342fcafa03c868c03e7e851dfb2",
+      "path": "evaluation/p2-c/run.py",
+      "raw_sha256": "ac5b1a1ec881830a93eae6a59f2849b1401ab24319f3f6ce7ae38a6be262370d",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval",
+      "verification": "Reused IEA independent calculation in comment 7788757875; matched against original manifest"
+    },
+    {
+      "bytes": 6835,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "daed05af0c05c3ef8e7a1cda21b2b3e0245e7174",
+      "path": "evaluation/p2-c/gemini-results.jsonl",
+      "raw_sha256": "512182de4a7ed9bd3663085993e5d056c0e4dc349630c12b0b353a4c2f9468e3",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob",
+      "verification": "Reused IEA independent calculation in comment 7788757875; matched against original manifest"
+    },
+    {
+      "bytes": 5749,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "1da5b55532cb72e7758d2f07d8ebbd2c542d87ce",
+      "path": "evaluation/p2-c/anthropic-results.jsonl",
+      "raw_sha256": "5fa38114bbd30c89ba41ac2279f53ed7b68ae2ec1a2a86b02509467eb34181ed",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob",
+      "verification": "Reused IEA independent calculation in comment 7788757875; matched against original manifest"
+    },
+    {
+      "bytes": 4556,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "79317400251546f8e092ef740860927a3a6586f3",
+      "path": "evaluation/p2-c/README.md",
+      "raw_sha256": "d8e4e61f62f4ab99214dab967e12e2c0a206547842499e30953b9e5dcf504ba4",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob",
+      "verification": "Reused IEA independent calculation in comment 7788757875; matched against original manifest"
+    },
+    {
+      "bytes": 803221,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "0d1ad0161eddc85d944fb38761daca0412543f18",
+      "path": "data/corrective/profiles.lock.json",
+      "raw_sha256": "3991647704d91384263483d9095369a2beb46d1f88cfd057df2807c16eb9437b",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval",
+      "verification": "Reused IEA independent calculation in comment 7788757875; matched against original manifest"
+    },
+    {
+      "bytes": 2723,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "b310dc46e19521c9cb3284336777423159d7352c",
+      "path": "evaluation/framework-p1/synthetic/manifest.json",
+      "raw_sha256": "6e2293c32853b2448e38aedd33ae91978fb3a61d3fbddc390e7dda724bb95461",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob",
+      "verification": "EAEP newly computed from decoded pinned Git bytes; matches original manifest"
+    },
+    {
+      "bytes": 121,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "cc5f59474199096cd1190062aa662816ae926116",
+      "path": "evaluation/framework-p1/synthetic/cold-room.md",
+      "raw_sha256": "607a681d716deba67ac45a59f6406dc7901135548dec673ddb146e97505186e1",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob",
+      "verification": "EAEP newly computed from decoded pinned Git bytes; matches original manifest"
+    },
+    {
+      "bytes": 108,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "2de6af6cd0ed8e33c6b8d75a8a71b69e54081d73",
+      "path": "evaluation/framework-p1/synthetic/badge-issue.md",
+      "raw_sha256": "a513386c175bc271c7e97ec2462a9cac296f51d29082f8e13ad415ddca64f5c9",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob",
+      "verification": "EAEP newly computed from decoded pinned Git bytes; matches original manifest"
+    },
+    {
+      "bytes": 97,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "f9fcec0cec7418576a51fd58dac73c42a7832766",
+      "path": "evaluation/framework-p1/synthetic/badge-return.md",
+      "raw_sha256": "ac1b6f4d21882db12f620dd51f2ea541abe8f9d5a377c7e35db17517cd5fa27b",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob",
+      "verification": "EAEP newly computed from decoded pinned Git bytes; matches original manifest"
+    },
+    {
+      "bytes": 113,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "38d4182110a3f5907bd7346fb14d9c57e15e3cb7",
+      "path": "evaluation/framework-p1/synthetic/translation.md",
+      "raw_sha256": "95debc7a64d7bbe2c5b4a5e817e0b316328697341e5e72cda73a4086d7a45eea",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob",
+      "verification": "EAEP newly computed from decoded pinned Git bytes; matches original manifest"
+    },
+    {
+      "bytes": 157,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "cddb19e31e839c583df1c061d9aa6b2c2aa2e29a",
+      "path": "evaluation/framework-p1/synthetic/calibration.md",
+      "raw_sha256": "d76365e9fb826b561643aeae98c99a9aee841da8737c253bba40ca1e16024308",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob",
+      "verification": "EAEP newly computed from decoded pinned Git bytes; matches original manifest"
+    },
+    {
+      "bytes": 151,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "efe24e70c7093de19821503596f808c958b01d64",
+      "path": "evaluation/framework-p1/synthetic/restricted-cold-room.md",
+      "raw_sha256": "dc81a9f21cfc6b2ef03c5958937c5f752a82c63fa50c5828f5a701deea4b2e92",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob",
+      "verification": "EAEP newly computed from decoded pinned Git bytes; matches original manifest"
+    },
+    {
+      "bytes": 141,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "720b6115525445b720112b4f37b8e7120f9567dd",
+      "path": "evaluation/framework-p1/synthetic/other-tenant-cold-room.md",
+      "raw_sha256": "b21097ad74a79468b860920bc33c7408656baecdbc168671d2cdd6d3750884af",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob",
+      "verification": "EAEP newly computed from decoded pinned Git bytes; matches original manifest"
+    },
+    {
+      "bytes": 112,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "cf91ae99fc1ff52286a325acdb0ddb4894e2fdf0",
+      "path": "evaluation/framework-p1/synthetic/retired-translation.md",
+      "raw_sha256": "928bbcdf7b7774116e788c888918fb0fda82b41bd42fd8a844ed98ec98ddd8fb",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob",
+      "verification": "EAEP newly computed from decoded pinned Git bytes; matches original manifest"
+    }
+  ],
+  "published_records": [
+    {
+      "comment_id": "7787114957",
+      "url": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7787114957",
+      "utf8_body_bytes": 32699,
+      "utf8_body_sha256": "481b4f0a687ac1cd14a00a704ce1dee912b343ad9f405d5849dfa77c4b70cdba"
+    },
+    {
+      "comment_id": "7787423449",
+      "url": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7787423449",
+      "utf8_body_bytes": 7861,
+      "utf8_body_sha256": "cd29b090d6fce7ea2ceb46a94d20ac7922ef55274b8ef5b7130693dc502eb7e6"
+    },
+    {
+      "comment_id": "7787771083",
+      "url": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7787771083",
+      "utf8_body_bytes": 51813,
+      "utf8_body_sha256": "2b522bc6fe08e3fcdd7eb4f422208efd27946104a3dcdc1b9421bd055129e11a"
+    },
+    {
+      "comment_id": "7788424919",
+      "url": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7788424919",
+      "utf8_body_bytes": 17928,
+      "utf8_body_sha256": "985379972c026f818535715eb74748ac3b8afc8a903aeeba97c085304304ebd2"
+    },
+    {
+      "comment_id": "7788757875",
+      "url": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7788757875",
+      "utf8_body_bytes": 27236,
+      "utf8_body_sha256": "7844fe24a8f669abed86a3b0f6ff89d717d6635d1b11d6f19c5cf273366f5075"
+    }
+  ],
+  "r21_floors": {
+    "material_unsupported_claim_wrong_applicability_unauthorized_disclosure_invalid_citation_security_or_contract_failure": "block regardless of score",
+    "p1_complete_context": [
+      15,
+      20
+    ],
+    "p1_historical_rubric": [
+      15,
+      24
+    ],
+    "p1_negatives": [
+      4,
+      4
+    ],
+    "p1_offered": [
+      27,
+      33
+    ],
+    "p1_retrieved": [
+      31,
+      33
+    ],
+    "p1_verified_claim_groups": [
+      22,
+      33
+    ],
+    "private_negative_clarification": [
+      3,
+      3
+    ],
+    "private_unseen": [
+      11,
+      12
+    ],
+    "strict_known_unfamiliar": [
+      7,
+      8
+    ],
+    "strict_owner": [
+      9,
+      10
+    ]
+  },
+  "schema_version": "eka-r21-public-freeze-overlay-1",
+  "status": "EAEP accepted public design and evidence; exact binding delivered for IEA final attestation, not independent clearance or owner implementation authority",
+  "verification_summary": {
+    "historical_assets": "23/23 matched: 10 newly computed by EAEP, 13 reused IEA independent calculations",
+    "internal_hashes": "4/4 matched",
+    "original_members_hashed": 5,
+    "original_zip_integrity": "passed",
+    "private_holdout": "Not included or frozen by this artifact",
+    "published_body_hashes": "5 computed from exact UTF-8; first four match IEA record",
+    "remaining": [
+      "IEA verify original bytes and overlay; issue final public freeze attestation",
+      "A-05 restricted owner custody and actual private freeze",
+      "A-06 canonical instruction and architecture alignment",
+      "Independent A clearance and separate applicable B implementation/installation authorization"
+    ],
+    "runtime_evidence": "Not executed"
+  }
+}

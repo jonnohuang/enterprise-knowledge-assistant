@@ -56,6 +56,8 @@ EKA checks access again when a user opens a citation. Local safety checks screen
 
 ## Developer Quick Start
 
+For engineering initialization, start with [current authority](PROJECT-STATE.md#current-authority--eka-4-checkpoint-a), [architecture](ARCHITECTURE.md), the [targeted addendum](docs/design/eka4-checkpoint-a-r21-closure/ADDENDUM.md), and the [final public freeze overlay](docs/design/eka4-checkpoint-a-r21-closure/EKA-R21-PUBLIC-FREEZE-OVERLAY-v1.json). Retrieve EAEP R21 and current Issue #1 decisions, verify the authorized SHA and branch, and check outstanding gates. For issue-directed work read the latest applicable decision and report scoped results directly to the issue. The examples and live workflow descriptions above describe existing or historical behavior. Installation and hosted execution require applicable current authorization.
+
 The corrective offline candidate opens **Employee Knowledge Assistant** first and
 **Wix Customer Support** second. It uses a locally prepared, pinned GitLab public
 handbook snapshot for US employees and applicable global guidance. EKA is an

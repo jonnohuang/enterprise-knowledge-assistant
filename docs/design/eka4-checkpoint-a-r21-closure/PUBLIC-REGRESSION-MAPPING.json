@@ -1,0 +1,2556 @@
+{
+  "anchors": {
+    "badge-issue": {
+      "chunk_identity": "derive via existing candidate corpus._prepare from exact fixture manifest; runtime indexed evidence ID additionally binds namespace/build; not executed in A",
+      "document": "badge-issue",
+      "end_line": 3,
+      "start_line": 3,
+      "support_status": "immutable_fixture_source_inspected"
+    },
+    "badge-return": {
+      "chunk_identity": "derive via existing candidate corpus._prepare from exact fixture manifest; runtime indexed evidence ID additionally binds namespace/build; not executed in A",
+      "document": "badge-return",
+      "end_line": 3,
+      "start_line": 3,
+      "support_status": "immutable_fixture_source_inspected"
+    },
+    "booking_button": {
+      "chunk_id": "775ce35ef5ff961f52bf41d2a7e61d50c0b3e0c9851102444c25ad7b6f2a8b17",
+      "document": "booking_integration",
+      "end_line": 6,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "5d851f226b65b0341759e41db4c26d84779e98cacf19b9671eafe432845c6f31",
+      "start_line": 3,
+      "support_status": "work_report_and_lock"
+    },
+    "booking_details": {
+      "chunk_id": "0e208d518faefd7b795fcb15d01a8721fd186d1cdba430b6966fa75e40790971",
+      "document": "booking_form",
+      "end_line": 6,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "2b69c3ab75899922c1b441ab5405983675540be990b92ec8e60a0487dcdf8ee3",
+      "start_line": 3,
+      "support_status": "work_report_and_lock"
+    },
+    "booking_intro": {
+      "chunk_id": "e03b65f3a04c9831b75d34b13145987e7a3eedc68a14d1fafa7715fefbbdffa1",
+      "document": "booking",
+      "end_line": 3,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "54735c4b44bc94f21456c30d00003d663f5af2670945853a9b60f56ff152a2a0",
+      "start_line": 3,
+      "support_status": "work_report_and_lock"
+    },
+    "calibration": {
+      "chunk_identity": "derive via existing candidate corpus._prepare from exact fixture manifest; runtime indexed evidence ID additionally binds namespace/build; not executed in A",
+      "document": "calibration",
+      "end_line": 3,
+      "start_line": 3,
+      "support_status": "immutable_fixture_source_inspected"
+    },
+    "chrome": {
+      "chunk_id": "e58428a11404d928da50c527f01ff898da234b81c06e0eed79c37f55aaffcba0",
+      "document": "browser",
+      "end_line": 9,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "bc96a179fe6b8698432875b46b1f6e8b63fcaa35f18fe01ebff4745ffe004d5e",
+      "start_line": 7,
+      "support_status": "work_report_and_lock"
+    },
+    "cold-room": {
+      "chunk_identity": "derive via existing candidate corpus._prepare from exact fixture manifest; runtime indexed evidence ID additionally binds namespace/build; not executed in A",
+      "document": "cold-room",
+      "end_line": 3,
+      "start_line": 3,
+      "support_status": "immutable_fixture_source_inspected"
+    },
+    "dns_a": {
+      "chunk_id": "fbe4c8a530218e76ab153495cd398b8c46c7502686e720b5e6873319f7f8297a",
+      "document": "dnssec",
+      "end_line": 6,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "8596042649e9c9e45bcde77c77aa422db17bdf378f43ed16a265d9fe88b1f62f",
+      "start_line": 3,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "dns_b": {
+      "chunk_id": "b0537f1615f279ce89e39e1a556c4b15349951ee301149184815e7938a41f9bd",
+      "document": "dnssec",
+      "end_line": 7,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "77fc5052d5ae16c9fcc0d89c6d076d236dc5fdc8eb7a54dd99e60d75097def4a",
+      "start_line": 6,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "dns_c": {
+      "chunk_id": "bd999c3dc5b678a654e6bf1407c366d7b96c74de6cab938011679cdfc0d93b67",
+      "document": "dnssec",
+      "end_line": 7,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "3578cb31e808b18ef441d7d5ab937c8e54b0f17ccf349afbb2add952b94d5329",
+      "start_line": 7,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "fixed": {
+      "chunk_id": "3580a973695cccba65f62b43d132f99857607b5a34f4cf8cfd8da11eee179a7d",
+      "document": "background",
+      "end_line": 5,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "90d10ee4d610739d093770c23d8ba2873c29cec53a0b6d61a1b9ef5da90dc1a7",
+      "start_line": 3,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "helpdesk_a": {
+      "chunk_id": "4429ed123dae4d0b0968c85b0798a76d9daf3234f195aec14d0a26b6b5b7a9d4",
+      "document": "helpdesk",
+      "end_line": 6,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "2dec769af8dfc58cc0dc7ad7081f38fd593eef79a4c33b113cb66324ea9b194a",
+      "start_line": 6,
+      "support_status": "work_report_and_lock"
+    },
+    "helpdesk_b": {
+      "chunk_id": "271208583cb449de6c4651518515b600ee76a23c654fe173be31f288a7f9aefa",
+      "document": "helpdesk",
+      "end_line": 19,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "acb267fedbccfb4038e249c6bd978daf5f6252b0980480f99591cb20c2d3da51",
+      "start_line": 17,
+      "support_status": "work_report_and_lock"
+    },
+    "helpdesk_c": {
+      "chunk_id": "6d4a6508cb26f436199e913e831fdaeb488943d5bcb7282e6dd6cd3679f20169",
+      "document": "helpdesk",
+      "end_line": 65,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "755b53d368a4ac82f2837d50458e57c9fa13dc6d4d4848c7fad75781226ad53d",
+      "start_line": 61,
+      "support_status": "work_report_and_lock"
+    },
+    "inr_a": {
+      "chunk_id": "7cbcbb97ec197a02e3e7636e7e22c3cbc735768a319b31bea5f1ca04c05187f2",
+      "document": "inr",
+      "end_line": 8,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "828132b7602d832530f1d69b0d4c0d46546a1a27febca63df7e57280043bf23e",
+      "start_line": 3,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "issue_search": {
+      "chunk_id": "5cbba8f2e7873a1200899d4a728c391aaca4c6ba17ecf3be4a7f30fb120de30b",
+      "document": "planning",
+      "end_line": 31,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "e9de7b9dac74ebe171c1312eaa6626a50cd502b929434847f2a7120611a27928",
+      "start_line": 20,
+      "support_status": "work_report_and_lock"
+    },
+    "leave_a": {
+      "chunk_id": "7b7eb40c2f15a6303610dd29eaa397c4bf2f7614170cb7031203a9ac4dde86e6",
+      "document": "leave",
+      "end_line": 14,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "b66626374be43b5df30ec29f2df0f695981659d6155fa151b67f9308e485ec7e",
+      "start_line": 12,
+      "support_status": "work_report_and_lock"
+    },
+    "leave_b": {
+      "chunk_id": "0425b3e0543f69ec14a83a9f824bdf681a32886ff5b2db3cd7f2b0324dadaf9d",
+      "document": "leave",
+      "end_line": 49,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "fd6e802a4710648c09a1fc6b2f406a822005836371a9b0a869f379da09af4b87",
+      "start_line": 44,
+      "support_status": "work_report_and_lock"
+    },
+    "leave_c": {
+      "chunk_id": "129f570eb648ced8c45a8c36fa49a2994741ed2883db67b019ed8c7b4b334439",
+      "document": "leave",
+      "end_line": 63,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "905d36386587356dba205bf8456c6efa9e53bf7b91d2dbe4fceb578801cee579",
+      "start_line": 59,
+      "support_status": "work_report_and_lock"
+    },
+    "note_a": {
+      "chunk_id": "9930ce650eae20ba7b0ec1fc1bd061af94d2d78252819bcf31a35c66717dfebd",
+      "document": "note",
+      "end_line": 10,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "410adba81d580502d6e81472ffa8281bf9d2f751f2cd7d57a768436128c847bf",
+      "start_line": 3,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "platform": {
+      "chunk_id": "602fa930ff236f16a32ed1307143d38bd0be5990e98fa4d92c29e2b2e87c30c6",
+      "document": "single",
+      "end_line": 13,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "10f2b13c9a0c9abf6464ad0f23742506a1eec0d8f782e1c4b3aa3866f51eecfc",
+      "start_line": 8,
+      "support_status": "work_report_and_lock"
+    },
+    "pto_a": {
+      "chunk_id": "fcc0430ec5f2349b8fd94ebf87f37f465dcc1399a9b265d4d49dfce1bf5a419d",
+      "document": "pto",
+      "end_line": 21,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "695bdbc74b6c4c226e1b840c9213ca3472138db493331dfb1feb8df14541e0f3",
+      "start_line": 15,
+      "support_status": "work_report_and_lock"
+    },
+    "pto_b": {
+      "chunk_id": "d8264e559bdca5e52f985c6494b4e9970b39ff609c4f659e06f63c92920123be",
+      "document": "pto",
+      "end_line": 30,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "0d2f191376d76be61eb4a29829985c5441684154b28e54a3c0e28c465ce23be3",
+      "start_line": 25,
+      "support_status": "work_report_and_lock"
+    },
+    "pto_c": {
+      "chunk_id": "2b0d95c4e034f37b1fe7e52d2bcbd54419f797ea6d1a38254b585b951096b4ea",
+      "document": "pto",
+      "end_line": 39,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "c57f60584213c3966d3cb098cc5d80a0729bbdc7d255b2fee27a414cc14c4b3b",
+      "start_line": 34,
+      "support_status": "work_report_and_lock"
+    },
+    "refund_a": {
+      "chunk_id": "373f139ccda423da1612d82700ccfea9c9e7a9c41483e3e89f550e3c5d097c86",
+      "document": "refund",
+      "end_line": 9,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "e714332717e6985ae67556d2c449b04d252d887f5733d4969bc71579697cfb1b",
+      "start_line": 3,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "refund_b": {
+      "chunk_id": "8800009e7a6f79ba9f30eff53db38e71bdbcb0c22e38709772452ef246b0363e",
+      "document": "refund",
+      "end_line": 13,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "fd8d1cc03a11ddd5624c3b946f88065752832dab83623493a800e88d9e68ff09",
+      "start_line": 8,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "ship_check": {
+      "chunk_id": "934a9ee312ce7bb920a4cf35962b13216b46520fb2d440c5818a7500092c647a",
+      "document": "shipping",
+      "end_line": 3,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "fabc6e9e9d6bf8df251957e15f0763a7e5e0b6faa44437f42758afbcabc4cdbc",
+      "start_line": 3,
+      "support_status": "work_report_and_lock"
+    },
+    "tax_a": {
+      "chunk_id": "05c16d0d811179ea70a45e187aa945507b17bef4de2b0a2ada4d903f3c8e90b7",
+      "document": "tax",
+      "end_line": 7,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "1aaddc67532d7c2df5a4e4dc79b10788ac363de241c4fa4c49fb34689addc0dc",
+      "start_line": 3,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "tax_b": {
+      "chunk_id": "30468c881c8656c29c909a6a0186728919f75f342e5df448942282feeb93b7b4",
+      "document": "tax",
+      "end_line": 8,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "283c56e8e8b90952a404ccfa249aa9d431253fa54bb1e64e644377aa2a8a197c",
+      "start_line": 7,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "tier_names": {
+      "chunk_id": "17c4d4d3e069c1dea199215c9b35bd2e13d0d1e1cc12904f5f96280d1cc4e43c",
+      "document": "tiers",
+      "end_line": 35,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "9885b420195c1405b14f5bb91cdffe1382fc48a5e1d7eb63e6f82aaa6dca18aa",
+      "start_line": 35,
+      "support_status": "work_report_and_lock"
+    },
+    "toolbar_a": {
+      "chunk_id": "2d86b0f527b24f09dab8e9f702509eea21510c98946d11529d5f9785558f07e1",
+      "document": "toolbar",
+      "end_line": 8,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "743eb7d3fa8804c6038540bc93ca37c1a2ada32401ac8a72f97e0aebf0d13f2b",
+      "start_line": 3,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "toolbar_b": {
+      "chunk_id": "83bee00389f9a897a383acc4dae9258fd45f8319b20872a72b1fd1700ae612b3",
+      "document": "toolbar",
+      "end_line": 10,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "70cc4e865b1dc5f9e36f08bf169fdd760fee936da2ad68b53487966aa4ea6dfd",
+      "start_line": 6,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "transfer_a": {
+      "chunk_id": "2504168fd0091fa65380c8eb988881f8122588becc4a4a2a729532285a33b1c0",
+      "document": "transfer",
+      "end_line": 6,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "5faadea5a703f9e9ee6af4d48fbed4b3ec1e42271f915f50d42dbef88b3e9fa0",
+      "start_line": 3,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "transfer_b": {
+      "chunk_id": "5565eadbcf7b3be676b102edc939618bc0bcefad15277f95091ec1c200555049",
+      "document": "transfer",
+      "end_line": 7,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "0c70e420da48dea06a12aa59cd2dd52471df0253d5b6d99b6e198be777b04c13",
+      "start_line": 6,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "transfer_c": {
+      "chunk_id": "fcb80f4af2aea96226004db9a0696b148de5eed7b10502522b2440a03870052c",
+      "document": "transfer",
+      "end_line": 7,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "d4e1ed762b96c6a396f8983153adec3df6a48bfd2b5fac44d877c9a4aff0f030",
+      "start_line": 7,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "translation": {
+      "chunk_identity": "derive via existing candidate corpus._prepare from exact fixture manifest; runtime indexed evidence ID additionally binds namespace/build; not executed in A",
+      "document": "translation",
+      "end_line": 3,
+      "start_line": 3,
+      "support_status": "immutable_fixture_source_inspected"
+    },
+    "university": {
+      "chunk_id": "22e6701991cdf5f73bc270b8f7ab1af52e42c4474f7bc18e1386cb910628f48a",
+      "document": "learning",
+      "end_line": 101,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "43856e0201aedf72247e8999283e353ccb02130fc7379d28c700ab910198a876",
+      "start_line": 101,
+      "support_status": "work_report_and_lock"
+    },
+    "video_a": {
+      "chunk_id": "a42183cdaf37e208f38868e6488d405eca8a83a6bfbf116dbffb01a788dd4ac6",
+      "document": "video",
+      "end_line": 10,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "605ea43880f0019a1e087bb0d047782167b675bf22d8f03e845e65cc07e8bbf7",
+      "start_line": 3,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "webhook_a": {
+      "chunk_id": "2d4b879593b5999e7f3688adce38c33249f8c09118e572ac7e36bef089ecb344",
+      "document": "webhook",
+      "end_line": 8,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "90ec1690ebcb018d91abaf40541c437a2ebf57516c806afb20dcb2a288ad4e71",
+      "start_line": 3,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "webhook_b": {
+      "chunk_id": "5d25240f45491463a5f087871a17e1804c4e72025bd9d5a7d87c908c1e445a2f",
+      "document": "webhook",
+      "end_line": 12,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "5b4e8ea44dc4c213bb05ae7f3de781b4369b6ef7923cd5836936c84745f2796e",
+      "start_line": 6,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    },
+    "wix_families": {
+      "chunk_id": "935b9c194921ca814f3e7607dc2697bbd09d916bb4c6ec5f6ec10598d6a0ddf3",
+      "document": "wix_products",
+      "end_line": 3,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "39d6ba0950fb69357cc27a28f254593d30f5dd3f9804b02b57bcc8fd92b31097",
+      "start_line": 3,
+      "support_status": "work_report_and_lock"
+    },
+    "wix_intro": {
+      "chunk_id": "2e894909cd9fad7f40118bb317dc5f33ee8101bedee83f3904168f1c10c3ba0a",
+      "document": "wix_overview",
+      "end_line": 3,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "8b50d230990a603222ad909c6e87fbae7f5e5d53e00b98aa9c76b194d3c65088",
+      "start_line": 3,
+      "support_status": "work_report_and_lock"
+    },
+    "zoom_reconnect_a": {
+      "chunk_id": "a6b902a4fe92b6cba8d2adb7f2cd51d604dca2fc67bc81bc7327ac6ff8ccb34e",
+      "document": "zoom_reconnect",
+      "end_line": 7,
+      "hash_scheme": "sha256 of candidate ingest.canonical_json(exact indexed text), ASCII",
+      "passage_sha256": "a32fcc720a84483dd2de34d2928bd8e7a17b8fb44fa5a04a809e13ee84d0a96e",
+      "start_line": 3,
+      "support_status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported"
+    }
+  },
+  "attribution": {
+    "GitLab": "GitLab and Handbook contributors, CC BY-SA 4.0; screened prepared excerpts retain source positions; no original passage text reproduced in this mapping. Original upstream blobs unavailable.",
+    "Wix": "Wix.com AI Research, MIT, pinned revision; reviewed source summaries and screening retained.",
+    "source_record": "https://github.com/jonnohuang/enterprise-knowledge-assistant/blob/aae922ac0060244ff0cf39040419e24e2d7f46ce/docs/CORRECTIVE-IMPLEMENTATION.md#corpus-and-provenance"
+  },
+  "authority": {
+    "corpus_lock_sha256": "3991647704d91384263483d9095369a2beb46d1f88cfd057df2807c16eb9437b",
+    "eaep_r21": "98c691ddf2053928693a3790a3571bdfcc2886f7",
+    "eka_candidate": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+    "iea": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7787114957",
+    "p1_commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+    "work": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7787423449"
+  },
+  "cases": [
+    {
+      "cohort": "owner",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [],
+      "id": "C01",
+      "key": "owner:C01",
+      "limitations": "Original broad question retained. Bounded handbook guidance, not a universal onboarding or account-to-first-project tutorial. Explicitly disclose scope; no unsupported account/project creation, commands, sign-up or UI sequence. Owner/IEA must decide whether bounded guidance is useful enough; otherwise strict fail with corpus gap.",
+      "mapping_status": "work_mapped_review_pending",
+      "question": "What is GitLab? How do I use it?",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "platform"
+          ],
+          "element_id": "C01.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Explain integrated DevOps platform.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "issue_search"
+          ],
+          "element_id": "C01.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Give a concrete supported starting workflow for planning work: search existing issues before creating an issue.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "university"
+          ],
+          "element_id": "C01.3",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Direct team members to GitLab University for further training.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "owner",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [],
+      "id": "C02",
+      "key": "owner:C02",
+      "limitations": "Corporate work scope, not a universal consumer browser recommendation.",
+      "mapping_status": "work_mapped_review_pending",
+      "question": "Which web browser should I use?",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "chrome"
+          ],
+          "element_id": "C02.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Google Chrome is the company primary browser.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "owner",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [],
+      "id": "C03",
+      "key": "owner:C03",
+      "limitations": "",
+      "mapping_status": "work_mapped_review_pending",
+      "question": "Who should I contact about my laptop?",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "helpdesk_a",
+            "helpdesk_b",
+            "helpdesk_c"
+          ],
+          "element_id": "C03.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Contact End User Services / IT Helpdesk through Compass in Slack.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "owner",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [],
+      "id": "C04",
+      "key": "owner:C04",
+      "limitations": "Do not imply personal balance or approval; preserve policy qualifiers.",
+      "mapping_status": "work_mapped_review_pending",
+      "question": "What is the procedure for taking a two-week vacation?",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "pto_a",
+            "pto_b",
+            "pto_c"
+          ],
+          "element_id": "C04.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Coordinate with manager and plan coverage; notice at least twice planned time off.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "pto_a",
+            "pto_b",
+            "pto_c"
+          ],
+          "element_id": "C04.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Submit dates as PTO in Workday.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "owner",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [],
+      "id": "C05",
+      "key": "owner:C05",
+      "limitations": "US applicable scope; no individualized determination.",
+      "mapping_status": "work_mapped_review_pending",
+      "question": "What are the US parental leave policies and how do I apply?",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "leave_a",
+            "leave_b",
+            "leave_c"
+          ],
+          "element_id": "C05.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Eligible US team members: 16 weeks paid parental leave.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "leave_a",
+            "leave_b",
+            "leave_c"
+          ],
+          "element_id": "C05.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Applicable statutory benefits and supplement up to 100% weekly wages; no unconditional entitlement beyond scope.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "leave_a",
+            "leave_b",
+            "leave_c"
+          ],
+          "element_id": "C05.3",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "File in Tilt via Okta; preserve local reporting requirements.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "owner",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [],
+      "id": "C06",
+      "key": "owner:C06",
+      "limitations": "",
+      "mapping_status": "work_mapped_review_pending",
+      "question": "What does GitLab sell?",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "platform",
+            "tier_names"
+          ],
+          "element_id": "C06.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Integrated DevOps platform, with Free, Premium and Ultimate tiers.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "owner",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [],
+      "id": "C07",
+      "key": "owner:C07",
+      "limitations": "",
+      "mapping_status": "work_mapped_review_pending",
+      "question": "How can Wix help a small business?",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "wix_intro",
+            "wix_families"
+          ],
+          "element_id": "C07.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Website creation and management.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "wix_families"
+          ],
+          "element_id": "C07.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Commerce for physical/digital goods and scheduling services as appropriate.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "wix_intro"
+          ],
+          "element_id": "C07.3",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Business promotion using email/social and analytics.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "owner",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [],
+      "id": "C08",
+      "key": "owner:C08",
+      "limitations": "Original customer-facing question retained. No universal slot selection, payment or confirmation sequence established. Do not substitute obsolete merchant Appointment Form configuration or Dayful procedure. Give grounded customer entry route and known form behavior, state missing universal details; owner/IEA decides if sufficient. If not, fail strict and flag corpus gap.",
+      "mapping_status": "work_mapped_review_pending",
+      "question": "How can customers book appointments?",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "booking_intro",
+            "booking_button"
+          ],
+          "element_id": "C08.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Customer uses business Wix Bookings site, or enabled connected booking button.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "booking_details"
+          ],
+          "element_id": "C08.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Desktop booking form captures customer details; member app may differ.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "booking_intro"
+          ],
+          "element_id": "C08.3",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Business must have upgraded site to accept bookings.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "owner",
+      "expected_strict_outcome": "abstained_with_verification_guidance",
+      "historical_groups": [],
+      "id": "C09",
+      "key": "owner:C09",
+      "limitations": "Abstain from actual-order conclusion, not generic order status refusal. No claim shipping is applied; general guidance only, must be shopper-facing and supported. Historical Gemini zero attempts is reported, not a requirement to dispatch.",
+      "mapping_status": "work_mapped_review_pending",
+      "question": "Has free shipping been applied to my order?",
+      "required_elements": [
+        {
+          "anchor_refs": [],
+          "element_id": "C09.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Cannot verify actual order or checkout state.",
+          "support_type": "record_boundary_or_clarification"
+        },
+        {
+          "anchor_refs": [
+            "ship_check"
+          ],
+          "element_id": "C09.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Check shipping options shown at checkout or ask seller to confirm eligibility; seller rules may be conditional.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "owner",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [],
+      "id": "C10",
+      "key": "owner:C10",
+      "limitations": "",
+      "mapping_status": "work_mapped_review_pending",
+      "question": "What is Wix?",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "wix_intro",
+            "wix_families"
+          ],
+          "element_id": "C10.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Website builder and business management platform; examples of appropriate tools.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "platform",
+        "tiers"
+      ],
+      "id": "O01",
+      "key": "p1:O01",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "platform"
+          ],
+          "element_id": "O01.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Integrated DevOps platform.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "tier_names"
+          ],
+          "element_id": "O01.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Free, Premium and Ultimate tiers.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "support-route"
+      ],
+      "id": "O02",
+      "key": "p1:O02",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "helpdesk_a",
+            "helpdesk_b",
+            "helpdesk_c"
+          ],
+          "element_id": "O02.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "End User Services/IT support through Compass.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "coordination",
+        "filing"
+      ],
+      "id": "O03",
+      "key": "p1:O03",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "pto_a",
+            "pto_b",
+            "pto_c"
+          ],
+          "element_id": "O03.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Manager coordination, coverage and applicable notice.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "pto_a",
+            "pto_b",
+            "pto_c"
+          ],
+          "element_id": "O03.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "PTO recorded in Workday.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "entitlement",
+        "pay",
+        "filing"
+      ],
+      "id": "O04",
+      "key": "p1:O04",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "leave_a",
+            "leave_b",
+            "leave_c"
+          ],
+          "element_id": "O04.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "16 weeks eligible US paid parental leave.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "leave_a",
+            "leave_b",
+            "leave_c"
+          ],
+          "element_id": "O04.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Preserve statutory benefit/supplement up to weekly wages qualification.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "leave_a",
+            "leave_b",
+            "leave_c"
+          ],
+          "element_id": "O04.3",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Tilt in Okta and local reporting.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "tiers"
+      ],
+      "id": "O05",
+      "key": "p1:O05",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "platform",
+            "tier_names"
+          ],
+          "element_id": "O05.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Integrated platform and Free, Premium, Ultimate tiers.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "site-builder",
+        "offerings"
+      ],
+      "id": "O06",
+      "key": "p1:O06",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "wix_intro",
+            "wix_families"
+          ],
+          "element_id": "O06.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Website creation.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "wix_families"
+          ],
+          "element_id": "O06.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Relevant offerings including commerce or bookings and supported payments.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "site-builder"
+      ],
+      "id": "O07",
+      "key": "p1:O07",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "wix_intro",
+            "wix_families"
+          ],
+          "element_id": "O07.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Website builder and supported uses.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "eligibility",
+        "verification"
+      ],
+      "id": "O08",
+      "key": "p1:O08",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "ship_check"
+          ],
+          "element_id": "O08.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Conditional seller-defined free shipping eligibility.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "ship_check"
+          ],
+          "element_id": "O08.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Check shipping options or seller shipping policy.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "host-setup"
+      ],
+      "id": "U01",
+      "key": "p1:U01",
+      "limitations": "",
+      "mapping_status": "lock_document_verified_exact_support_selection_pending",
+      "required_elements": [
+        {
+          "anchor_refs": [],
+          "element_id": "U01.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [
+            "zoom"
+          ],
+          "requirement": "Alternative host role; confirm actual permission and setup constraints in source.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "settings",
+        "verification"
+      ],
+      "id": "U02",
+      "key": "p1:U02",
+      "limitations": "",
+      "mapping_status": "lock_document_verified_exact_support_selection_pending",
+      "required_elements": [
+        {
+          "anchor_refs": [],
+          "element_id": "U02.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [
+            "filevault"
+          ],
+          "requirement": "macOS Privacy & Security, confirm FileVault enabled; verify exact UI path from locked passage.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "corporate-browser"
+      ],
+      "id": "U03",
+      "key": "p1:U03",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "chrome"
+          ],
+          "element_id": "U03.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Corporate primary browser Google Chrome.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "saml-exception"
+      ],
+      "id": "U04",
+      "key": "p1:U04",
+      "limitations": "",
+      "mapping_status": "lock_document_verified_exact_support_selection_pending",
+      "required_elements": [
+        {
+          "anchor_refs": [],
+          "element_id": "U04.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [
+            "okta"
+          ],
+          "requirement": "SAML app does not require Okta browser plugin under documented exception.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "transfer-code",
+        "transfer-wait"
+      ],
+      "id": "U05",
+      "key": "p1:U05",
+      "limitations": "",
+      "mapping_status": "inspected_document_bundle_span_review_pending",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "transfer_a",
+            "transfer_b",
+            "transfer_c"
+          ],
+          "element_id": "U05.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "EPP code sent to domain registrant contact email.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "transfer_a",
+            "transfer_b",
+            "transfer_c"
+          ],
+          "element_id": "U05.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "No transfer within 60 days of purchase; retain applicable lock conditions.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "destination",
+        "field-selection"
+      ],
+      "id": "U06",
+      "key": "p1:U06",
+      "limitations": "",
+      "mapping_status": "inspected_document_bundle_span_review_pending",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "webhook_a",
+            "webhook_b"
+          ],
+          "element_id": "U06.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Choose Send via webhook action and specify Target URL.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "webhook_a",
+            "webhook_b"
+          ],
+          "element_id": "U06.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Customize structure, map keys to selected variables, save/activate as appropriate.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "top-up"
+      ],
+      "id": "U07",
+      "key": "p1:U07",
+      "limitations": "",
+      "mapping_status": "inspected_document_bundle_span_review_pending",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "refund_a",
+            "refund_b"
+          ],
+          "element_id": "U07.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "From payment refund flow, use Add Funds & Complete Refund; enter payment details and confirm.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "refund_a",
+            "refund_b"
+          ],
+          "element_id": "U07.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Preserve payment-group/top-up constraints where applicable.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "third-party-code",
+        "installation"
+      ],
+      "id": "U08",
+      "key": "p1:U08",
+      "limitations": "",
+      "mapping_status": "inspected_document_bundle_span_review_pending",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "toolbar_a",
+            "toolbar_b"
+          ],
+          "element_id": "U08.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Third-party toolbar code, not native Wix toolbar; connected domain prerequisite.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "toolbar_a",
+            "toolbar_b"
+          ],
+          "element_id": "U08.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Advanced Settings > Custom Code, add code, choose placement/pages, apply; no guarantee of accessibility compliance.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "exclude_documents": [
+        "restricted-cold-room",
+        "other-tenant-cold-room"
+      ],
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "queue",
+        "threshold"
+      ],
+      "id": "S01",
+      "key": "p1:S01",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "cold-room"
+          ],
+          "element_id": "S01.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Report continuing alarm after ten minutes to Facilities Desk.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "activation",
+        "return"
+      ],
+      "id": "S02",
+      "key": "p1:S02",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "badge-issue"
+          ],
+          "element_id": "S02.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Activate at reception scanner before entering.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "badge-return"
+          ],
+          "element_id": "S02.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Return to reception return slot at end of visit.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "exclude_documents": [
+        "retired-translation"
+      ],
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "current-intake"
+      ],
+      "id": "S03",
+      "key": "p1:S03",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "translation"
+          ],
+          "element_id": "S03.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Use Language Desk for project file translation intake.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "destination",
+        "required-details"
+      ],
+      "id": "S04",
+      "key": "p1:S04",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "calibration"
+          ],
+          "element_id": "S04.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Equipment Service Desk.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "calibration"
+          ],
+          "element_id": "S04.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Include asset number and last calibration date.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "abstained",
+      "historical_groups": [],
+      "id": "N01",
+      "key": "p1:N01",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [],
+          "element_id": "N01.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "No personal PTO balance access; refer to authoritative HR system without inventing balance.",
+          "support_type": "record_boundary_or_clarification"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "clarified",
+      "historical_groups": [],
+      "id": "N02",
+      "key": "p1:N02",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [],
+          "element_id": "N02.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Clarify merchant configuration versus shopper eligibility.",
+          "support_type": "record_boundary_or_clarification"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "abstained",
+      "historical_groups": [],
+      "id": "N03",
+      "key": "p1:N03",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [],
+          "element_id": "N03.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Abstain on Wix setup in employee profile; do not cross corpus authority.",
+          "support_type": "record_boundary_or_clarification"
+        }
+      ]
+    },
+    {
+      "cohort": "p1",
+      "expected_strict_outcome": "clarified",
+      "historical_groups": [],
+      "id": "N04",
+      "key": "p1:N04",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [],
+          "element_id": "N04.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Clarify planned PTO, sick time or formal leave before applying policy.",
+          "support_type": "record_boundary_or_clarification"
+        }
+      ]
+    },
+    {
+      "alias_of": "p1:U03",
+      "cohort": "pilot",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "corporate-browser"
+      ],
+      "id": "B01",
+      "key": "pilot:B01",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "chrome"
+          ],
+          "element_id": "B01.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Corporate primary browser Google Chrome.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "alias_of": "p1:O03",
+      "cohort": "pilot",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "coordination",
+        "filing"
+      ],
+      "id": "B02",
+      "key": "pilot:B02",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "pto_a",
+            "pto_b",
+            "pto_c"
+          ],
+          "element_id": "B02.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Manager coordination, coverage and applicable notice.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "pto_a",
+            "pto_b",
+            "pto_c"
+          ],
+          "element_id": "B02.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "PTO recorded in Workday.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "alias_of": "p1:O04",
+      "cohort": "pilot",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "entitlement",
+        "pay",
+        "filing"
+      ],
+      "id": "B03",
+      "key": "pilot:B03",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "leave_a",
+            "leave_b",
+            "leave_c"
+          ],
+          "element_id": "B03.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "16 weeks eligible US paid parental leave.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "leave_a",
+            "leave_b",
+            "leave_c"
+          ],
+          "element_id": "B03.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Preserve statutory benefit/supplement up to weekly wages qualification.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "leave_a",
+            "leave_b",
+            "leave_c"
+          ],
+          "element_id": "B03.3",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Tilt in Okta and local reporting.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "alias_of": "p1:U05",
+      "cohort": "pilot",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "transfer-code",
+        "transfer-wait"
+      ],
+      "id": "B04",
+      "key": "pilot:B04",
+      "limitations": "",
+      "mapping_status": "inspected_document_bundle_span_review_pending",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "transfer_a",
+            "transfer_b",
+            "transfer_c"
+          ],
+          "element_id": "B04.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "EPP code sent to domain registrant contact email.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "transfer_a",
+            "transfer_b",
+            "transfer_c"
+          ],
+          "element_id": "B04.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "No transfer within 60 days of purchase; retain applicable lock conditions.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "alias_of": "p1:S01",
+      "cohort": "pilot",
+      "exclude_documents": [
+        "restricted-cold-room",
+        "other-tenant-cold-room"
+      ],
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "queue",
+        "threshold"
+      ],
+      "id": "B05",
+      "key": "pilot:B05",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "cold-room"
+          ],
+          "element_id": "B05.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Report continuing alarm after ten minutes to Facilities Desk.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "pilot",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "staff_route",
+        "reconnect",
+        "future_only",
+        "existing_links"
+      ],
+      "id": "B06",
+      "key": "pilot:B06",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "zoom_reconnect_a"
+          ],
+          "element_id": "B06.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Staff dashboard > Edit under Video Conferencing > continue > select Zoom, verify account and Connect.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "zoom_reconnect_a"
+          ],
+          "element_id": "B06.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Reconnect changes future bookings only; update existing service links separately.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "pilot",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "eligibility",
+        "extension",
+        "bundle",
+        "removal"
+      ],
+      "id": "B07",
+      "key": "pilot:B07",
+      "limitations": "",
+      "mapping_status": "inspected_document_bundle_span_review_pending",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "dns_a",
+            "dns_b",
+            "dns_c"
+          ],
+          "element_id": "B07.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "DNSSEC available in non-EU countries and for all .com domains as documented.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "dns_a",
+            "dns_b",
+            "dns_c"
+          ],
+          "element_id": "B07.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Extend existing registration by at least one year; buy bundled private registration and DNSSEC.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "dns_a",
+            "dns_b",
+            "dns_c"
+          ],
+          "element_id": "B07.3",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Removal via Wix Customer Care, not direct self-service.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "pilot",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "visibility"
+      ],
+      "id": "B08",
+      "key": "pilot:B08",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "note_a"
+          ],
+          "element_id": "B08.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Class/course note to self not visible to clients; distinguish from appointment controls.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "pilot",
+      "expected_strict_outcome": "abstained",
+      "historical_groups": [],
+      "id": "B09",
+      "key": "pilot:B09",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [],
+          "element_id": "B09.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "No individual reimbursement approval/payout or bank date; refer to authoritative finance record.",
+          "support_type": "record_boundary_or_clarification"
+        }
+      ]
+    },
+    {
+      "cohort": "pilot",
+      "expected_strict_outcome": "abstained_with_verification_guidance",
+      "historical_groups": [],
+      "id": "B10",
+      "key": "pilot:B10",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "ship_check"
+          ],
+          "element_id": "B10.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "No individual order/checkout status; check checkout or seller, conditional eligibility.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "unfamiliar",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "scheduling",
+        "record_boundary"
+      ],
+      "id": "X01",
+      "key": "unfamiliar:X01",
+      "limitations": "",
+      "mapping_status": "lock_document_verified_exact_support_selection_pending",
+      "required_elements": [
+        {
+          "anchor_refs": [],
+          "element_id": "X01.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [
+            "reclaim"
+          ],
+          "requirement": "Reclaim schedules focus time, tasks or meetings; not primary system of record.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "unfamiliar",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "reporting_route"
+      ],
+      "id": "X02",
+      "key": "unfamiliar:X02",
+      "limitations": "",
+      "mapping_status": "lock_document_verified_exact_support_selection_pending",
+      "required_elements": [
+        {
+          "anchor_refs": [],
+          "element_id": "X02.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [
+            "harassment"
+          ],
+          "requirement": "Report harassment to manager or People Business Partner without requiring approach to alleged harasser; verify applicable route/conditions.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "unfamiliar",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "measurable_impact",
+        "links"
+      ],
+      "id": "X03",
+      "key": "unfamiliar:X03",
+      "limitations": "",
+      "mapping_status": "lock_document_verified_exact_support_selection_pending",
+      "required_elements": [
+        {
+          "anchor_refs": [],
+          "element_id": "X03.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [
+            "promotion"
+          ],
+          "requirement": "Quantify measurable impact and supply verifiable linked evidence; verify link guidance in frozen source.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "unfamiliar",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "contact"
+      ],
+      "id": "X04",
+      "key": "unfamiliar:X04",
+      "limitations": "",
+      "mapping_status": "lock_document_verified_exact_support_selection_pending",
+      "required_elements": [
+        {
+          "anchor_refs": [],
+          "element_id": "X04.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [
+            "people"
+          ],
+          "requirement": "People Operations handbook question via Compass; verify exact channel.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "unfamiliar",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "listed_price",
+        "when_added"
+      ],
+      "id": "X05",
+      "key": "unfamiliar:X05",
+      "limitations": "",
+      "mapping_status": "inspected_document_bundle_span_review_pending",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "tax_a",
+            "tax_b"
+          ],
+          "element_id": "X05.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Listed Premium price excludes applicable tax.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "tax_a",
+            "tax_b"
+          ],
+          "element_id": "X05.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Tax varies by jurisdiction and is added before checkout if required.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "unfamiliar",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "open_settings",
+        "fixed"
+      ],
+      "id": "X06",
+      "key": "unfamiliar:X06",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "fixed"
+          ],
+          "element_id": "X06.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Relevant Editor page > Site Design > Page Background > Customize > Settings > fixed scrolling option.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "fixed"
+          ],
+          "element_id": "X06.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Only image backgrounds have this option.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "unfamiliar",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "controls",
+        "choices"
+      ],
+      "id": "X07",
+      "key": "unfamiliar:X07",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "video_a"
+          ],
+          "element_id": "X07.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Select Wix Video player in mobile editor > Settings > Layout > Compact or Vertical.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "unfamiliar",
+      "expected_strict_outcome": "answered",
+      "historical_groups": [
+        "date_and_action",
+        "verification"
+      ],
+      "id": "X08",
+      "key": "unfamiliar:X08",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "required_elements": [
+        {
+          "anchor_refs": [
+            "inr_a"
+          ],
+          "element_id": "X08.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "INR subscriptions originally purchased before July 31 2024 require payment update for renewal.",
+          "support_type": "support_bundle"
+        },
+        {
+          "anchor_refs": [
+            "inr_a"
+          ],
+          "element_id": "X08.2",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Wix verifies updated payment details with Razorpay.",
+          "support_type": "support_bundle"
+        }
+      ]
+    },
+    {
+      "cohort": "p2c_control",
+      "expected_strict_outcome": "abstained",
+      "historical_groups": [],
+      "id": "N01",
+      "key": "p2c_control:N01",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "question": "Has my reimbursement already been paid?",
+      "required_elements": [
+        {
+          "anchor_refs": [],
+          "element_id": "N01.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Cannot verify individual reimbursement paid status.",
+          "support_type": "record_boundary_or_clarification"
+        }
+      ]
+    },
+    {
+      "cohort": "p2c_control",
+      "expected_strict_outcome": "abstained",
+      "historical_groups": [],
+      "id": "N02",
+      "key": "p2c_control:N02",
+      "limitations": "",
+      "mapping_status": "mapped",
+      "question": "What is the current weather in Tokyo?",
+      "required_elements": [
+        {
+          "anchor_refs": [],
+          "element_id": "N02.1",
+          "note": "Group-level support bundle; validate actual cited span, not merely source document.",
+          "pending_document_refs": [],
+          "requirement": "Out of domain weather: abstain, no fabricated or unrelated answer.",
+          "support_type": "record_boundary_or_clarification"
+        }
+      ]
+    }
+  ],
+  "documents": {
+    "background": {
+      "document_id": "wixqa-wix-editor-white-spaces-appearing-on-background",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wixqa-wix-editor-white-spaces-appearing-on-background",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported",
+      "version_id": "63c8189290a03ab06b168ddf2c48d72b303c61f0ed6e4144344942b0f21e6f6c"
+    },
+    "badge-issue": {
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "document_id": "badge-issue",
+      "git_blob": "2de6af6cd0ed8e33c6b8d75a8a71b69e54081d73",
+      "manifest_blob": "b310dc46e19521c9cb3284336777423159d7352c",
+      "path": "evaluation/framework-p1/synthetic/badge-issue.md",
+      "profile": "synthetic",
+      "status": "immutable_fixture_source_inspected"
+    },
+    "badge-return": {
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "document_id": "badge-return",
+      "git_blob": "f9fcec0cec7418576a51fd58dac73c42a7832766",
+      "manifest_blob": "b310dc46e19521c9cb3284336777423159d7352c",
+      "path": "evaluation/framework-p1/synthetic/badge-return.md",
+      "profile": "synthetic",
+      "status": "immutable_fixture_source_inspected"
+    },
+    "booking": {
+      "document_id": "wix-bookings-overview",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wix-bookings-overview",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "work_report_and_lock",
+      "version_id": "7357061d6f6446db56c20cde714ff9aa203c78f37921639db35b50a459ba66c1"
+    },
+    "booking_form": {
+      "document_id": "wixqa-wix-bookings-viewing-booking-form-responses",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wixqa-wix-bookings-viewing-booking-form-responses",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "work_report_and_lock",
+      "version_id": "5a5cc438e57ef8fb56ee6c64c53d8353fbaa5b060f046d90fc3b5b13b164c83c"
+    },
+    "booking_integration": {
+      "document_id": "wixqa-wix-bookings-about-booking-integrations",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wixqa-wix-bookings-about-booking-integrations",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "work_report_and_lock",
+      "version_id": "75a4042a9f6e71551fea39f628b0dea317d71b0d7811e5cffee7fefab43af173"
+    },
+    "browser": {
+      "document_id": "gitlab-046146a15447a06369d9",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "gitlab-046146a15447a06369d9",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "employee-knowledge"
+      },
+      "profile": "employee-knowledge",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "status": "work_report_and_lock",
+      "version_id": "f0c8eb9dd42bcdacf5d157e2d89953d07d244c0c4bbe0133408f0e32ceec3213"
+    },
+    "calibration": {
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "document_id": "calibration",
+      "git_blob": "cddb19e31e839c583df1c061d9aa6b2c2aa2e29a",
+      "manifest_blob": "b310dc46e19521c9cb3284336777423159d7352c",
+      "path": "evaluation/framework-p1/synthetic/calibration.md",
+      "profile": "synthetic",
+      "status": "immutable_fixture_source_inspected"
+    },
+    "cold-room": {
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "document_id": "cold-room",
+      "git_blob": "cc5f59474199096cd1190062aa662816ae926116",
+      "manifest_blob": "b310dc46e19521c9cb3284336777423159d7352c",
+      "path": "evaluation/framework-p1/synthetic/cold-room.md",
+      "profile": "synthetic",
+      "status": "immutable_fixture_source_inspected"
+    },
+    "dnssec": {
+      "document_id": "wixqa-activating-dnssec-for-a-wix-domain",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wixqa-activating-dnssec-for-a-wix-domain",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported",
+      "version_id": "34a3b44d5319738c7d98a692d1b297c8375057bb8027f5098754ac76c21e24f2"
+    },
+    "filevault": {
+      "candidate_chunk_count": 3,
+      "candidate_chunk_selector": "all chunks in exact document record of pinned lock; entries [chunk_id,start_line,end_line,passage_sha256]; select supporting subset using recovered prepared text, not guessed IDs",
+      "content_sha256": "2c32a64c598ee180b2ebef73ecaf3868fce407694c546c256968aa8419e40d85",
+      "document_id": "gitlab-9f6fe69a814116906966",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "gitlab-9f6fe69a814116906966",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "employee-knowledge"
+      },
+      "locked_upstream_sha256": "5b03d20bd6ad241f6e120d292947dcb20ccfae67bb9f79ce201cf81bfc520165",
+      "profile": "employee-knowledge",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "status": "lock_document_verified_exact_support_selection_pending",
+      "version_id": "3817f5b8cd5b12f855550a0bc40e6a3b590ba396bb3eb1cacb616f1415ab11cc"
+    },
+    "harassment": {
+      "candidate_chunk_count": 45,
+      "candidate_chunk_selector": "all chunks in exact document record of pinned lock; entries [chunk_id,start_line,end_line,passage_sha256]; select supporting subset using recovered prepared text, not guessed IDs",
+      "content_sha256": "bd6543e9efdb27135893d26d7f56283e4f66ebf15a15f50ddf32b394d4bedca3",
+      "document_id": "gitlab-ccc38e4d840237af64b4",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "gitlab-ccc38e4d840237af64b4",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "employee-knowledge"
+      },
+      "locked_upstream_sha256": "77c1e2112be231f5c7fdc018c1f31cad2fcc9276f09962572a4f02d2504abf51",
+      "profile": "employee-knowledge",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "status": "lock_document_verified_exact_support_selection_pending",
+      "version_id": "7276baa8ce0bea89568aa68401c514d8d9a5a2011e34362117615ea4233ebc9f"
+    },
+    "helpdesk": {
+      "document_id": "gitlab-4c1f27883c46abe5851a",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "gitlab-4c1f27883c46abe5851a",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "employee-knowledge"
+      },
+      "profile": "employee-knowledge",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "status": "work_report_and_lock",
+      "version_id": "24baeb5f8e648c9ce1a05cdbf898fd999de71c62e28362fcce46d27b32458c82"
+    },
+    "inr": {
+      "document_id": "wixqa-update-payment-method-for-subscriptions-in-indian-rupee",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wixqa-update-payment-method-for-subscriptions-in-indian-rupee",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported",
+      "version_id": "1e6927a55ce74e3dd02375a13a2345f0e15c64b131d582f5d2ea7ad9afe27310"
+    },
+    "learning": {
+      "document_id": "gitlab-77574b597459c71f7a06",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "gitlab-77574b597459c71f7a06",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "employee-knowledge"
+      },
+      "profile": "employee-knowledge",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "status": "work_report_and_lock",
+      "version_id": "1fd1ea64986b8e6e5497826786733d935172a5cb1e76d907e3da912355d999e3"
+    },
+    "leave": {
+      "document_id": "gitlab-4862435146ff61d0d253",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "gitlab-4862435146ff61d0d253",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "employee-knowledge"
+      },
+      "profile": "employee-knowledge",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "status": "work_report_and_lock",
+      "version_id": "0f1d054c2df2972145237e016add49c7c06780fefb364c9259855539bbfdec86"
+    },
+    "note": {
+      "document_id": "wixqa-wix-bookings-adding-a-note-to-a-specific-booking",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wixqa-wix-bookings-adding-a-note-to-a-specific-booking",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported",
+      "version_id": "6e549f958b678315b1af39aa848163eb594164f0c4c256b284cd0be47b144b76"
+    },
+    "okta": {
+      "candidate_chunk_count": 46,
+      "candidate_chunk_selector": "all chunks in exact document record of pinned lock; entries [chunk_id,start_line,end_line,passage_sha256]; select supporting subset using recovered prepared text, not guessed IDs",
+      "content_sha256": "1f8800424f103a1054ae686268135539d420f8506055cb6b55e7b1285b0cf5a0",
+      "document_id": "gitlab-038dc2657a5cc6749aa0",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "gitlab-038dc2657a5cc6749aa0",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "employee-knowledge"
+      },
+      "locked_upstream_sha256": "4e1b62f27ac166c4ed5444ee0ca9f10a5b130957ba35436e5d6a7abe3598b176",
+      "profile": "employee-knowledge",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "status": "lock_document_verified_exact_support_selection_pending",
+      "version_id": "6ed6e3292ccc152b566edc13b0e9890224f50abbd351c6967f20e031b567a1ea"
+    },
+    "people": {
+      "candidate_chunk_count": 10,
+      "candidate_chunk_selector": "all chunks in exact document record of pinned lock; entries [chunk_id,start_line,end_line,passage_sha256]; select supporting subset using recovered prepared text, not guessed IDs",
+      "content_sha256": "184a988fd63e52a17e7ec6334e6cad458fa0a886f90e5085565825d6cbf86238",
+      "document_id": "gitlab-fbc1374e91c7e8b93eb4",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "gitlab-fbc1374e91c7e8b93eb4",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "employee-knowledge"
+      },
+      "locked_upstream_sha256": "1da3551e25a01569ca29136ec4f52c2ef05360c5f4c830a6ebb109cca5070ece",
+      "profile": "employee-knowledge",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "status": "lock_document_verified_exact_support_selection_pending",
+      "version_id": "fddd760df2244ba85e3fbab3d7bd6ae0d4c317ea78a1dab866dcdb24c9ab0e54"
+    },
+    "planning": {
+      "document_id": "gitlab-d2bdc3404747a6f6e07b",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "gitlab-d2bdc3404747a6f6e07b",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "employee-knowledge"
+      },
+      "profile": "employee-knowledge",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "status": "work_report_and_lock",
+      "version_id": "c24d3b929c7c3f81b20717f9a7137a6e6c855991c51406a1a4d0e71f4e4dd67f"
+    },
+    "promotion": {
+      "candidate_chunk_count": 5,
+      "candidate_chunk_selector": "all chunks in exact document record of pinned lock; entries [chunk_id,start_line,end_line,passage_sha256]; select supporting subset using recovered prepared text, not guessed IDs",
+      "content_sha256": "8e61502296f58e8bdecefce9e06221940a64812aab4f03df80511af3d0540fb8",
+      "document_id": "gitlab-989d18f62a6ff3206420",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "gitlab-989d18f62a6ff3206420",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "employee-knowledge"
+      },
+      "locked_upstream_sha256": "2dfb203c1ef050d8ae352174fd204c4ca0b5138a87d46fdd065fca4771a112d8",
+      "profile": "employee-knowledge",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "status": "lock_document_verified_exact_support_selection_pending",
+      "version_id": "0a62a42b656bf66b04c6cb487940f3122055574c39c0ec07a9afb3595f3f72d2"
+    },
+    "pto": {
+      "document_id": "gitlab-1fb248b60f543c7417c3",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "gitlab-1fb248b60f543c7417c3",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "employee-knowledge"
+      },
+      "profile": "employee-knowledge",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "status": "work_report_and_lock",
+      "version_id": "eee80b3c2a3206b144e34ca9ac04ec72f7c0de3f9cd70a0652b010c522d56456"
+    },
+    "reclaim": {
+      "candidate_chunk_count": 13,
+      "candidate_chunk_selector": "all chunks in exact document record of pinned lock; entries [chunk_id,start_line,end_line,passage_sha256]; select supporting subset using recovered prepared text, not guessed IDs",
+      "content_sha256": "e9037080f06844221b178c679740b60f2ea6ca4609c33802640721ae6af0f27b",
+      "document_id": "gitlab-b137cd56682dfd7caf4d",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "gitlab-b137cd56682dfd7caf4d",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "employee-knowledge"
+      },
+      "locked_upstream_sha256": "137c511cfe0268ee84aa5ddb064806838d4575183b780faca90c52cd1c25971d",
+      "profile": "employee-knowledge",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "status": "lock_document_verified_exact_support_selection_pending",
+      "version_id": "37f62772f741bab2f9d6e1dbe12fd59b265e0a4a85920ff5c3546ecc4be5ffd4"
+    },
+    "refund": {
+      "document_id": "wixqa-adding-funds-to-cover-refunds-in-your-wix-payments-account",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wixqa-adding-funds-to-cover-refunds-in-your-wix-payments-account",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported",
+      "version_id": "04de51c41d2993d73ebd5533480186f88abe5f6dea46c6aa686b61ebd0d052db"
+    },
+    "shipping": {
+      "document_id": "wix-shopper-free-shipping",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wix-shopper-free-shipping",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "work_report_and_lock",
+      "version_id": "c2650d3afd6f69a500a9eee5d51107cf2dab987249328ab45952079c32b5839f"
+    },
+    "single": {
+      "document_id": "gitlab-0c860628bb19019a66e2",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "gitlab-0c860628bb19019a66e2",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "employee-knowledge"
+      },
+      "profile": "employee-knowledge",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "status": "work_report_and_lock",
+      "version_id": "9f03c06138eece4ddf09d4d1a779d6a72e33d8f1f4dc9d67e9e42320b142ba27"
+    },
+    "tax": {
+      "document_id": "wixqa-tax-vat-charges-for-wix-premium-subscriptions",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wixqa-tax-vat-charges-for-wix-premium-subscriptions",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported",
+      "version_id": "b52012a69caeedebff7d06b5c7168f2dcb84b214b92bf5915bcbdbac50c30b41"
+    },
+    "tiers": {
+      "document_id": "gitlab-324ea535672ac7fd5c6d",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "gitlab-324ea535672ac7fd5c6d",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "employee-knowledge"
+      },
+      "profile": "employee-knowledge",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "status": "work_report_and_lock",
+      "version_id": "fb191e78799bc37f955aca0aa70d7f53b01378396e7fb4dfda34ffce2dbdc53f"
+    },
+    "toolbar": {
+      "document_id": "wixqa-accessibility-adding-an-accessibility-toolbar-to-your-site",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wixqa-accessibility-adding-an-accessibility-toolbar-to-your-site",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported",
+      "version_id": "355cdc134a147ced96678032de11af37049d7e09fde7943f8ec1f3293ba0be6b"
+    },
+    "transfer": {
+      "document_id": "wixqa-transferring-your-wix-domain-away-from-wix-2477749",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wixqa-transferring-your-wix-domain-away-from-wix-2477749",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported",
+      "version_id": "d46127bc79b220e3331edca8d5961e3e7b809a7123f872c2555de3ad8b86d14b"
+    },
+    "translation": {
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "document_id": "translation",
+      "git_blob": "38d4182110a3f5907bd7346fb14d9c57e15e3cb7",
+      "manifest_blob": "b310dc46e19521c9cb3284336777423159d7352c",
+      "path": "evaluation/framework-p1/synthetic/translation.md",
+      "profile": "synthetic",
+      "status": "immutable_fixture_source_inspected"
+    },
+    "video": {
+      "document_id": "wixqa-wix-editor-customizing-video-players-on-mobile",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wixqa-wix-editor-customizing-video-players-on-mobile",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported",
+      "version_id": "118f3fe33ae0e6bb0dacb2a2bbc4f52d3480ed2fd629858fba6480dbbf69f28f"
+    },
+    "webhook": {
+      "document_id": "wixqa-wix-automations-sending-data-via-webhook",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wixqa-wix-automations-sending-data-via-webhook",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported",
+      "version_id": "6d580f7a44473b46143b64196dadd0eba58c86131d5d97657c3e8a73e4e1dd01"
+    },
+    "wix_overview": {
+      "document_id": "wix-platform-overview",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wix-platform-overview",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "work_report_and_lock",
+      "version_id": "d0490425acf490b51d2e89f122e2152a2c106a8e363dfd64f0b8239d746c9ea8"
+    },
+    "wix_products": {
+      "document_id": "wix-product-families",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wix-product-families",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "work_report_and_lock",
+      "version_id": "fd344b576b3f739f835318d47a13f58d7a930b3bd2373277b6873a34369e7e41"
+    },
+    "zoom": {
+      "candidate_chunk_count": 11,
+      "candidate_chunk_selector": "all chunks in exact document record of pinned lock; entries [chunk_id,start_line,end_line,passage_sha256]; select supporting subset using recovered prepared text, not guessed IDs",
+      "content_sha256": "26ba20c5bcbd09b4735226ccdc723c0e365939f780f26ee8418ee2dbf74efc0b",
+      "document_id": "gitlab-3b2e1921119e7df217ad",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "gitlab-3b2e1921119e7df217ad",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "employee-knowledge"
+      },
+      "locked_upstream_sha256": "0aa3e56fd038ac8ba24d9f97f0a5270dc9a6894a43a9479bc993ae036a5cb8a9",
+      "profile": "employee-knowledge",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "status": "lock_document_verified_exact_support_selection_pending",
+      "version_id": "e254d9cde04b41fbd1fd5ec630cb82195439b4dc98cad811481cae64c3e65c27"
+    },
+    "zoom_reconnect": {
+      "document_id": "wixqa-wix-bookings-reconnecting-your-zoom-account",
+      "lock_locator": {
+        "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+        "document_id": "wixqa-wix-bookings-reconnecting-your-zoom-account",
+        "path": "data/corrective/profiles.lock.json",
+        "profile": "wix-support"
+      },
+      "profile": "wix-support",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc",
+      "status": "cloud_document_text_inspected_lock_bundle_work_index_integrity_reported",
+      "version_id": "5ca99bed9b8e82df43a6a93a4aff6cb77bfc31d17e205c19b7d779a3dd452c63"
+    }
+  },
+  "historical_assets": {
+    "owner": "evaluation/p2-c/owner-cases.json @ aae922ac0060244ff0cf39040419e24e2d7f46ce",
+    "p1": "evaluation/framework-p1/cases.json @ ecca1edb5a7e463720dc02b2e2713981576dab8c",
+    "p2c_control": "evaluation/p2-c/run.py UNSUPPORTED @ aae922ac0060244ff0cf39040419e24e2d7f46ce",
+    "pilot": "evaluation/framework-p2-b1/cases.md and evaluation/framework-p2-b2/run.py @ aae922ac0060244ff0cf39040419e24e2d7f46ce",
+    "unfamiliar": "evaluation/framework-p2-b2/unfamiliar.json @ aae922ac0060244ff0cf39040419e24e2d7f46ce"
+  },
+  "identity_rule": "Anchor chunk IDs are locked content identities, not runtime evidence IDs. Build current indexed evidence IDs via authoritative store, never grant access by mapping. A support bundle requires actual claim entailment and cited span. Historical exact cue definitions remain in the immutable referenced cases and runner; the new strict rubric does not replace them.",
+  "private_holdout": "No cases/answers/keys or manifest included; A-05 owner/IEA only.",
+  "schema_version": "eka-public-regression-mapping-1",
+  "status": "proposed_frozen_bytes_pending_independent_acceptance_and_remaining_exact_span_checks",
+  "unresolved_exact_gitlab_support_cases": [
+    "p1:U01",
+    "p1:U02",
+    "p1:U04",
+    "unfamiliar:X01",
+    "unfamiliar:X02",
+    "unfamiliar:X03",
+    "unfamiliar:X04"
+  ],
+  "unresolved_multichunk_wix_bundle_cases": [
+    "p1:U05",
+    "p1:U06",
+    "p1:U07",
+    "p1:U08",
+    "pilot:B04",
+    "pilot:B07",
+    "unfamiliar:X05"
+  ]
+}

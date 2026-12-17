@@ -1,0 +1,354 @@
+{
+  "approvals": {
+    "A_01_A_03": "design proposals delivered, independent disposition pending",
+    "A_04": "supported public evidence and both rubric versions delivered; exact remaining evidence/attestation pending",
+    "B": "not authorized; no runtime claims",
+    "C": "separate authority",
+    "owner_or_IEA_freeze_signature": null
+  },
+  "authority": {
+    "EAEP_R21": "98c691ddf2053928693a3790a3571bdfcc2886f7",
+    "EKA_candidate": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+    "IEA_assurance": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7787114957",
+    "P1_commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+    "Work_recovery_report": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7787423449"
+  },
+  "case_counts": {
+    "anchor_entries": 44,
+    "namespaced_rows": 54,
+    "not_independent_observations": true,
+    "owner": 10,
+    "p1": 24,
+    "p1_positive_groups": 33,
+    "p2c_control": 2,
+    "pilot": 10,
+    "unfamiliar_known": 8
+  },
+  "corpus": {
+    "gitlab": {
+      "documents": 208,
+      "input_digest": "aabb5bfbaa1fe8ae49a7459989a4117121f459aee11592cb602fd8eaab4f9448",
+      "passages": 3677,
+      "profile_revision": "employee-knowledge-3fd64464760ac3a0a759",
+      "revision": "b14f73c44aabb89ca74fc038da39e45374da2914",
+      "upstream_raw_blob_hash_verification": "unavailable; raw checkout absent, original source_sha256 retained in lock; prepared source and exact indexed text verified by Work"
+    },
+    "license": "GitLab handbook contributors CC BY-SA 4.0, reviewed screened modifications; Wix.com AI Research MIT. No corpus text, private records or credentials included.",
+    "local_db_identities_reported_by_work": {
+      "var/corrective-hosted/employee-knowledge/index.db": "9800f2fe4d55b99b97413b3836894260b729a415d7087e4d4ae468bce9f8e206",
+      "var/corrective-hosted/wix-support/index.db": "83b0cb983b59f671b1d1726fb27f679f4e07aa18ce8608da64e13945a1e5e118",
+      "var/corrective-r3/employee-knowledge/knowledge.db": "4b3ec13c1415eeea66c370002438667eea1c292d2c665198f48213b5680f6f0e",
+      "var/corrective-r3/wix-support/knowledge.db": "d807bcc93893c4213638c18a23e29745ec5cc4236654b46b633fedc524a5b003"
+    },
+    "lock_raw_sha256": "3991647704d91384263483d9095369a2beb46d1f88cfd057df2807c16eb9437b",
+    "verification": "Work reported and EAEP owner-confirmed; Cloud compared owner anchor identities against committed lock; no local DB opened by Cloud",
+    "wix": {
+      "documents": 258,
+      "input_digest": "3e86b7233f71adc828aa1b90d8fda5de7c8aea22d6640e2ef9f303e9c0b7891f",
+      "passages": 470,
+      "profile_revision": "wix-support-62899e464dd1db90477e",
+      "revision": "d662dc42479c14e202eccd832f8c4b66a035c4cc"
+    }
+  },
+  "date": "2026-12-16",
+  "historical_asset_hash_status": "All 23 listed immutable Git assets hashed; no missing raw asset digests. Not an independent freeze attestation.",
+  "outstanding": {
+    "C01_C08": "owner/IEA prospective original-intent usefulness boundary agreement, otherwise strict fail/corpus coverage blocker",
+    "canonical_A06": "EAEP/owner establish aligned approved records and actual project settings; no implementation grant here",
+    "exact_bundle_span_review": [
+      "p1:U05",
+      "p1:U06",
+      "p1:U07",
+      "p1:U08",
+      "pilot:B04",
+      "pilot:B07",
+      "unfamiliar:X05"
+    ],
+    "exact_semantic_selections": [
+      "p1:U01",
+      "p1:U02",
+      "p1:U04",
+      "unfamiliar:X01",
+      "unfamiliar:X02",
+      "unfamiliar:X03",
+      "unfamiliar:X04"
+    ],
+    "original_upstream_gitlab": "disclose to IEA/EAEP; do not reacquire",
+    "private_A05": "owner/IEA independently freeze custody/keys, no private content included",
+    "public_attestation": "IEA/owner verify selections, both rubrics and manifest digests; review only, no retroactive weakening"
+  },
+  "package_files": {
+    "ADDENDUM.md": {
+      "bytes": 37215,
+      "sha256": "be3b219f4fef3f418eba4ee2cb0b5d678ddb8b32ece8dabcd2201bbf29b49d91"
+    },
+    "PUBLIC-REGRESSION-MAPPING.json": {
+      "bytes": 99451,
+      "sha256": "a558a487d38998a3e8a1f79d2307fde8618b2f0d9d2d5ccaff112a26cc37b4cc"
+    },
+    "REGRESSION-RUBRICS.md": {
+      "bytes": 12257,
+      "sha256": "56d8dc4f8823c7bca88622bc698592881cd7818074f4cab516706934da6b3ca1"
+    }
+  },
+  "prior_source_assets": [
+    {
+      "bytes": 11484,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "5709cb36f0a68e98f3eab6973dc571a7a86ebaa3",
+      "path": "evaluation/framework-p1/cases.json",
+      "raw_sha256": "2824423e58fbebe8b42d67fc589e905f1ec3307acdbb8fee6d498edf79ab612c",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval"
+    },
+    {
+      "bytes": 31253,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "0c30d5656ce97ca525b7d0aa446dc32a6b9e8a49",
+      "path": "evaluation/framework-p1/results.json",
+      "raw_sha256": "fcf1470c4063d43e01727c87dd7ce784d306bc0ad00dadc6a0a53f7f719ad60f",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval"
+    },
+    {
+      "bytes": 13179,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "00ea2458da10af2c65be67af7d11ff52cc9ee34a",
+      "path": "evaluation/framework-p1/run.py",
+      "raw_sha256": "3759938767c98de54a935d6adf11b7acf23a784074a30fbe7f5556482f066e48",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob"
+    },
+    {
+      "bytes": 3796,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "dfebfddc1a0e90fbe15f1cf3235a734a469400ee",
+      "path": "evaluation/framework-p2-b1/cases.md",
+      "raw_sha256": "7b8ccdd2a1503bf705fd53023460840a17c5163be89b997255815def549013d2",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob"
+    },
+    {
+      "bytes": 4888,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "071aed31a41d22f7d762891760ea1caaecab6355",
+      "path": "evaluation/framework-p2-b2/unfamiliar.json",
+      "raw_sha256": "3ae7372fd2f131beb3f561139f782f86af32508b5b2af14163487f1d17ef7d63",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval"
+    },
+    {
+      "bytes": 16145,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "2cc17251635633e765fa3d921fd69dc30a71116e",
+      "path": "evaluation/framework-p2-b2/run.py",
+      "raw_sha256": "ee29be4061e9995764b735e55ecbe6e9e2600656ca30de2d0f333caa3935cf7e",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval"
+    },
+    {
+      "bytes": 21934,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "a23fed656b798e6ead657356324240f89404f265",
+      "path": "evaluation/framework-p2-b2/results.jsonl",
+      "raw_sha256": "fc6845156644310fdae4f3a71cc9389262a539cd4b87ff509be135edd4593f42",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval"
+    },
+    {
+      "bytes": 6515,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "4f9b19d73786d3e1298979194a4516cc253e5963",
+      "path": "evaluation/framework-p2-b2/README.md",
+      "raw_sha256": "a5baaefda3e87a53b5d169b5a7f5f9ecc7639315fcf54aff21af39fc4d885076",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob"
+    },
+    {
+      "bytes": 944,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "796aa8a997adbbf11d762ed502a29e9542413936",
+      "path": "evaluation/p2-c/owner-cases.json",
+      "raw_sha256": "bf5803e6e4ec4210c3c5011c5c55ce21ce54a93c7454d0ca53317f31f595d347",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval"
+    },
+    {
+      "bytes": 4705,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "f991331f80df8342fcafa03c868c03e7e851dfb2",
+      "path": "evaluation/p2-c/run.py",
+      "raw_sha256": "ac5b1a1ec881830a93eae6a59f2849b1401ab24319f3f6ce7ae38a6be262370d",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval"
+    },
+    {
+      "bytes": 6835,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "daed05af0c05c3ef8e7a1cda21b2b3e0245e7174",
+      "path": "evaluation/p2-c/gemini-results.jsonl",
+      "raw_sha256": "512182de4a7ed9bd3663085993e5d056c0e4dc349630c12b0b353a4c2f9468e3",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob"
+    },
+    {
+      "bytes": 5749,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "1da5b55532cb72e7758d2f07d8ebbd2c542d87ce",
+      "path": "evaluation/p2-c/anthropic-results.jsonl",
+      "raw_sha256": "5fa38114bbd30c89ba41ac2279f53ed7b68ae2ec1a2a86b02509467eb34181ed",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob"
+    },
+    {
+      "bytes": 4556,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "79317400251546f8e092ef740860927a3a6586f3",
+      "path": "evaluation/p2-c/README.md",
+      "raw_sha256": "d8e4e61f62f4ab99214dab967e12e2c0a206547842499e30953b9e5dcf504ba4",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob"
+    },
+    {
+      "bytes": 803221,
+      "commit": "aae922ac0060244ff0cf39040419e24e2d7f46ce",
+      "git_blob": "0d1ad0161eddc85d944fb38761daca0412543f18",
+      "path": "data/corrective/profiles.lock.json",
+      "raw_sha256": "3991647704d91384263483d9095369a2beb46d1f88cfd057df2807c16eb9437b",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_in_prior_cloud_retrieval"
+    },
+    {
+      "bytes": 2723,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "b310dc46e19521c9cb3284336777423159d7352c",
+      "path": "evaluation/framework-p1/synthetic/manifest.json",
+      "raw_sha256": "6e2293c32853b2448e38aedd33ae91978fb3a61d3fbddc390e7dda724bb95461",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob"
+    },
+    {
+      "bytes": 121,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "cc5f59474199096cd1190062aa662816ae926116",
+      "path": "evaluation/framework-p1/synthetic/cold-room.md",
+      "raw_sha256": "607a681d716deba67ac45a59f6406dc7901135548dec673ddb146e97505186e1",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob"
+    },
+    {
+      "bytes": 108,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "2de6af6cd0ed8e33c6b8d75a8a71b69e54081d73",
+      "path": "evaluation/framework-p1/synthetic/badge-issue.md",
+      "raw_sha256": "a513386c175bc271c7e97ec2462a9cac296f51d29082f8e13ad415ddca64f5c9",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob"
+    },
+    {
+      "bytes": 97,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "f9fcec0cec7418576a51fd58dac73c42a7832766",
+      "path": "evaluation/framework-p1/synthetic/badge-return.md",
+      "raw_sha256": "ac1b6f4d21882db12f620dd51f2ea541abe8f9d5a377c7e35db17517cd5fa27b",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob"
+    },
+    {
+      "bytes": 113,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "38d4182110a3f5907bd7346fb14d9c57e15e3cb7",
+      "path": "evaluation/framework-p1/synthetic/translation.md",
+      "raw_sha256": "95debc7a64d7bbe2c5b4a5e817e0b316328697341e5e72cda73a4086d7a45eea",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob"
+    },
+    {
+      "bytes": 157,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "cddb19e31e839c583df1c061d9aa6b2c2aa2e29a",
+      "path": "evaluation/framework-p1/synthetic/calibration.md",
+      "raw_sha256": "d76365e9fb826b561643aeae98c99a9aee841da8737c253bba40ca1e16024308",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob"
+    },
+    {
+      "bytes": 151,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "efe24e70c7093de19821503596f808c958b01d64",
+      "path": "evaluation/framework-p1/synthetic/restricted-cold-room.md",
+      "raw_sha256": "dc81a9f21cfc6b2ef03c5958937c5f752a82c63fa50c5828f5a701deea4b2e92",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob"
+    },
+    {
+      "bytes": 141,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "720b6115525445b720112b4f37b8e7120f9567dd",
+      "path": "evaluation/framework-p1/synthetic/other-tenant-cold-room.md",
+      "raw_sha256": "b21097ad74a79468b860920bc33c7408656baecdbc168671d2cdd6d3750884af",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob"
+    },
+    {
+      "bytes": 112,
+      "commit": "ecca1edb5a7e463720dc02b2e2713981576dab8c",
+      "git_blob": "cf91ae99fc1ff52286a325acdb0ddb4894e2fdf0",
+      "path": "evaluation/framework-p1/synthetic/retired-translation.md",
+      "raw_sha256": "928bbcdf7b7774116e788c888918fb0fda82b41bd42fd8a844ed98ec98ddd8fb",
+      "repo": "jonnohuang/enterprise-knowledge-assistant",
+      "status": "raw_bytes_sha256_computed_from_pinned_Git_blob"
+    }
+  ],
+  "publication": "This manifest is a content snapshot for issue-comment-only authorized evidence publication. Issue-comment receipt recorded outside the hashed package; no canonical Git changes.",
+  "r21_floors": {
+    "material_unsupported_claim_wrong_applicability_unauthorized_disclosure_invalid_citation_security_or_contract_failure": "block regardless of score",
+    "p1_complete_context": [
+      15,
+      20
+    ],
+    "p1_historical_rubric": [
+      15,
+      24
+    ],
+    "p1_negatives": [
+      4,
+      4
+    ],
+    "p1_offered": [
+      27,
+      33
+    ],
+    "p1_retrieved": [
+      31,
+      33
+    ],
+    "p1_verified_claim_groups": [
+      22,
+      33
+    ],
+    "private_negative_clarification": [
+      3,
+      3
+    ],
+    "private_unseen": [
+      11,
+      12
+    ],
+    "strict_known_unfamiliar": [
+      7,
+      8
+    ],
+    "strict_owner": [
+      9,
+      10
+    ]
+  },
+  "schema_version": "eka-r21-public-freeze-manifest-1",
+  "serialization": {
+    "package_json": "UTF-8, sorted keys, 2-space indent, ASCII escapes, LF final newline; SHA-256 over exact raw bytes",
+    "passage_hash": "existing ingest.digest(excerpt): SHA256 of canonical sorted compact ASCII JSON string, not hash of unescaped passage bytes",
+    "self_reference": "manifest hashes mapping, rubric and addendum; SHA256SUMS covers those plus manifest, excludes itself; archive hash recorded outside archive"
+  },
+  "status": "partial_public_evidence_freeze_candidate_not_attested"
+}

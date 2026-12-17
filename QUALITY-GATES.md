@@ -1,5 +1,13 @@
 # Quality gates
 
+## R21 recovery gates
+
+- **A:** Establish canonical architecture and governance, verify the public mapping and rubrics with the exact final overlay, record the approved pre-C A-05 amendment in aligned canonical authority and actual Project Instructions, and obtain sufficient focused IEA disposition. Obtain separate implementation and installation authorization before B. Native execution belongs to B.
+- **B:** Keep existing essential locked dependencies, Ruff, tests, deterministic regression, browser/container, applicable CI and redacted scan gates. In both normal surfaces prove real framework L2/L3/L4 execution and negative legacy invocation. Prove A-01 canonical identity, fusion and policy-only postprocessing. Prove A-02 actual rendered-frame/provider-wire round trip, structured schema, authorized span integrity and fail-closed overflow. Prove A-03 consent/grant/revocation races, reserved/admitted/wire/settlement semantics, quota, deadlines and counters with real controls under denied egress. Verify cold start, evidence reopening, tamper rejection, late-response suppression and historical ledger preservation. Record unavailable checks separately. Follow the [architecture and scope](ARCHITECTURE.md).
+- **C:** Verify restricted independent custody and freeze the exact private cohort and manifest under the [architecture safeguards](ARCHITECTURE.md#freeze-checkpoints-and-authorization) before semantic evaluation, release or promotion. Use the [historical and strict rubrics](docs/design/eka4-checkpoint-a-r21-closure/REGRESSION-RUBRICS.md) and [final overlay](docs/design/eka4-checkpoint-a-r21-closure/EKA-R21-PUBLIC-FREEZE-OVERLAY-v1.json), the frozen private rubric and all R21 floors. Score immutable first attempts. Any material unsupported claim, materially wrong applicability, unauthorized disclosure, invalid citation or security/contract violation blocks acceptance regardless of aggregate. Keep technical acceptance, independent assurance, owner acceptance and release/deployment separate. Require hosted authorization, reconciled rights, retention, ledger and headroom before any C dispatch.
+
+The setup commands below are reference procedures. Current [checkpoint authority](PROJECT-STATE.md) governs whether dependency installation or execution is permitted.
+
 ## Toolchain setup
 
 Run these commands from the repository root. EKA pins standard CPython 3.14.10

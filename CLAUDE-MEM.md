@@ -1,6 +1,6 @@
 # Optional EKA engineering memory
 
-Use Markdown and Git for continuity. Keep Claude-mem disabled by default outside approved EKA sessions. The P0.9 acceptance covers synthetic EKA data in the dedicated 17.2.5 instance. Review native agent memory independently.
+Use Markdown and Git for non-sensitive continuity. Claude-Mem capture, processing and MCP integration are retired. The P0.9 procedures below are retained as history and confer no authority to restore or use the integration. Keep private evaluation material outside shared memory, sources and Library. See [current project authority](PROJECT-STATE.md).
 
 ## P0.9 destination handoff
 
