@@ -1,5 +1,24 @@
 # EKA project state
 
+## EKA 4 Checkpoint B startup result
+
+The mediated authority handoff and all 12 payloads verified. Under the
+[EAEP route correction](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7791154662),
+Checkpoint B started from `65011f23492c5d50aa80b942ae526318b4d0b3aa` on
+`codex/eka-4-framework-recovery` and stopped at offline dependency resolution.
+The hash-verified `llama-index-core==0.14.26` wheel was present, but the
+approved offline materials lacked required transitives, including
+`aiohttp==3.14.5`. Recovery implementation, dependency installation and
+runtime validation remain pending. Counters are zero across recovery queries,
+recorded calls, reservations, retries and external inference. Preserve the
+original four-hour timebox and the original execution ceilings.
+
+The [engineering report](evaluation/framework-recovery/checkpoint-b-2026-12-16.md)
+(SHA-256 `2943d38a5c328e0846ae46899d3a1dd7db19d43ca223762add49bd3c06dd9d51`) and
+[offline wheel gaps](evaluation/framework-recovery/offline-wheel-gaps.txt)
+(SHA-256 `b3afd8c4ab328fcbea64ce3de9a3bdca981dc178425ba64dead01092dc7714b7`)
+are the EKA recovery-branch handoff for EKA Cloud to publish to EAEP Issue #1.
+
 ## Current authority — EKA 4 Checkpoint A
 
 **Implementation and hosted inference are suspended.** A-01–A-03 are satisfied at design level under the focused IEA assessment. A-04 exact public freeze is verified, EAEP accepted and IEA Cloud satisfied. A-05 practical owner/IEA custody and the private manifest remain open. A-06 canonical/settings publication and focused clearance remain pending. See [EAEP R21](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/blob/98c691ddf2053928693a3790a3571bdfcc2886f7/PROJECT_STATE.md), [focused IEA assessment](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7788757875), [verified freeze](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7789714499), [EAEP decision and sequencing proposal](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7789786116), and [IEA final A-04 disposition and sequencing conditions](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7789826536), and [EAEP owner-approved sequencing amendment](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7789887355) and [the recovery architecture](ARCHITECTURE.md).
