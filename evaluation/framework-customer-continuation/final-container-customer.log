@@ -1,0 +1,6 @@
+{"mode": "employee-knowledge", "profile": "employee-knowledge", "status": "answered", "claims": 3, "reopened": 3}
+{"mode": "wix-support", "profile": "wix-support", "status": "answered", "claims": 4, "reopened": 4}
+{"mode": "browser", "profile": "employee-knowledge", "status": "answered", "claims": 3, "reopened": 3}
+{"mode": "browser", "profile": "wix-support", "status": "answered", "claims": 4, "reopened": 4}
+{"mode": "browser", "profile": "wix-support", "check": "C09", "outcome": "partial", "reopened": 1}
+python -m src.eka.demo: error: No live Gemini grant is published for this framework build

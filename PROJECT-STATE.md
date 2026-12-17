@@ -1,5 +1,39 @@
 # EKA project state
 
+## EKA 4 customer integration continuation
+
+The [owner and EAEP continuation](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7816566185)
+authorized a new offline lease linked to the original integration ledger.
+The executable `691a4f0bc5b68cf23c3ae135464af1ea859e2462` and its exact
+ARM64 image passed final positive browser and bearer checks on both profiles
+with local citation reopens. The browser returned grounded checkout
+verification guidance and preserved the individual-order limitation.
+B04's supplementary comparison is closed by EAEP and was excluded.
+
+The GitLab overview anchors now pass the eligibility boundary. Coverage
+still misses both C06 and C10 anchors after removing the hard relevance
+filter. In B03 the mixed-location filing chunk remains ineligible, and
+the qualified-pay anchor reached synthesis without a verified claim.
+These public diagnostics establish neither strict usefulness nor C
+acceptance.
+
+The portable Gemini binding matched both locked 768-dimensional index
+identities and passed the controlled encoder, reservation, wire and
+synthesis path without network access. Live dispatch is disabled. The
+owner runbook describes the verified local route and proposes a separate
+live scope. Live activation, paid execution and cancellation evidence,
+A-05 custody and private freeze, C evaluation and owner acceptance
+remain open.
+
+Cumulative usage is 61 queries, 81 reservations and 80 recorded starts,
+with one retained never-admitted continuation reservation, zero unknown
+starts, retries, external inference and spend. Earlier confirmed B and
+provider ledgers remain preserved. See the [engineering report](evaluation/framework-customer-continuation/REPORT.md),
+[verification manifest](evaluation/framework-customer-continuation/verification.json),
+[artifact checksums](evaluation/framework-customer-continuation/SHA256SUMS)
+and [owner runbook](evaluation/framework-customer-continuation/OWNER-BROWSER.md)
+for EKA Cloud's mediated EAEP Issue #1 publication.
+
 ## EKA 4 offline customer-corpus framework integration
 
 EAEP accepted Checkpoint B after the IEA final PASS. Accepted evidence
