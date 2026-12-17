@@ -1,5 +1,35 @@
 # EKA project state
 
+## EKA 4 live-first activation correction
+
+The [activation authority](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7818311513)
+and [owner narrowing](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7818375787)
+limited the work to essential live boundaries and private owner access.
+Executable `d87d1e62e5f53052352445e14f9844a1cc3cdcf1` separates the live
+admission ledger from the closed recording state, binds Google Gemini
+consent to the authenticated profile and exact scope, and links each
+paid hold to the authorized local stage. Actual reserve, process creation
+and settlement code ran with isolated disposable ledgers and a controlled
+transport. External dispatch remains disabled at the build's grant pin.
+
+The diagnostic ceiling was reached at 12 application attempts, with 12
+simulated reservations and 10 starts. Two known no-start holds and two
+unknown started holds remain in the test evidence. The closed integration
+ledger and prior package are preserved. The B03 mixed-location chunk
+remains conservatively excluded under the full-chunk safety rule.
+
+The existing Wayland endpoint lacks window compositor interfaces and the
+owner listener was absent. Actual owner GUI access remains blocked. The
+verified ARM64 image also lacks curl. Native eka-dev has curl 8.14.1.
+Current provider tariffs, billed limits, headroom, independent live
+security and A-05 disposition, and separate hosted authorization remain
+required before any dispatch.
+
+EKA Cloud can retrieve the [engineering report](evaluation/framework-live-activation/REPORT.md),
+[verified counters and configuration](evaluation/framework-live-activation/verification.json)
+and [owner launch prerequisites and four exact questions](evaluation/framework-live-activation/OWNER-GUI.md)
+for the mediated EAEP Issue #1 update.
+
 ## EKA 4 customer integration continuation
 
 The [owner and EAEP continuation](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7816566185)

@@ -1,0 +1,4 @@
+LlamaIndex Core 0.14.26
+Runtime source SHA-256 a63c1dfd9915f86e474fa7fcb1054db8fc9f68afb64e4092183a466976836c66
+Image curl available False
+python -m src.eka.demo: error: No live Gemini grant is published for this framework build

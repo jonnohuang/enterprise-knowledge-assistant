@@ -1,0 +1,4 @@
+No-query checks passed: insufficient headroom, absolute expiry and altered scope
+Runtime source SHA-256 a63c1dfd9915f86e474fa7fcb1054db8fc9f68afb64e4092183a466976836c66
+Wayland globals ["wl_seat", "zwlr_data_control_manager_v1"]
+Window creation available: False

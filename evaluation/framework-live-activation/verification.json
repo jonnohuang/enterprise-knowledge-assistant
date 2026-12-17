@@ -1,0 +1,573 @@
+{
+  "base": "7907b7b71a675a761ae2226aaa0fccb9f278b6ae",
+  "executable": "d87d1e62e5f53052352445e14f9844a1cc3cdcf1",
+  "authority_bodies": [
+    {
+      "comment": "7818311513",
+      "utf8_length": 13083,
+      "sha256": "2488e3314ba576429296e8061d7fa9713a35a7f65ce4ecfaaaec69a4a3f54090"
+    },
+    {
+      "comment": "7818375787",
+      "utf8_length": 6195,
+      "sha256": "5cc663481f38d1bb6fad2acbd62704a3921a2300b4f01a014554bddba084e2d1"
+    }
+  ],
+  "conservative_engineering_started_utc": "2026-12-17T19:44:00Z",
+  "engineering_ceilings": {
+    "elapsed_seconds": 7200,
+    "queries": 12,
+    "local_stage_reservations": 24,
+    "local_stage_starts": 24,
+    "simulated_paid_reservations": 24,
+    "simulated_paid_starts": 24
+  },
+  "stats": {
+    "application_attempts_including_exhausted_restart": 12,
+    "application_recorded": 11,
+    "local_stage_reservations": 12,
+    "local_stage_starts": 10,
+    "paid_reservations": 12,
+    "paid_starts": 10,
+    "known_no_start_holds": 2,
+    "started_unknown_holds": 2,
+    "recorded_usage_synthetic_input": 248,
+    "recorded_usage_synthetic_output": 50,
+    "external_dispatches": 0,
+    "real_spend_usd": 0,
+    "retries": 0
+  },
+  "audit": {
+    "initial": {
+      "assertions": [],
+      "raw_artifact_sha256": "936cce019dfeea5a647be49431c1218a99e6561a719edccda3c123b216dd8f7b",
+      "scopes": {
+        "browser": {
+          "queries": 1,
+          "paid": [
+            {
+              "stage": "embedding",
+              "launch_state": "started",
+              "reserved": 127200,
+              "accounted": 2400,
+              "reported_input": 8,
+              "reported_output": 0,
+              "outcome": "ok",
+              "query_sequence": 1
+            }
+          ],
+          "local_stages": [
+            [
+              "embedding",
+              1,
+              1,
+              null
+            ]
+          ],
+          "observed_starts": [
+            {
+              "stage": "embedding",
+              "wire_sha256": "64ceaaddb974c727ee50d672f1ed4d23360a32aa535f8df3e5724e1027661406",
+              "bytes": 168,
+              "deadline_remaining_ms": 4992
+            }
+          ],
+          "kills": 0,
+          "query_rows": [
+            {
+              "sequence": 1,
+              "surface": "browser",
+              "http_status": 502
+            }
+          ]
+        }
+      }
+    },
+    "corrected": {
+      "assertions": [
+        "paid browser encode/reserve/start/finish, exact citation and separate local read",
+        "revocation after both commits prevents process start and retains paid hold",
+        "late reported usage settled, worker retained until exit, restart did not refill aggregate quota",
+        "initialization failure retained no-start hold, timeout reaped worker, unknown usage stopped dispatch"
+      ],
+      "raw_artifact_sha256": "37913aa0fa316acfba79bdda7709878f4fafed53aba52ed4778da4094fc05ed9",
+      "scopes": {
+        "browser": {
+          "queries": 4,
+          "paid": [
+            {
+              "stage": "embedding",
+              "launch_state": "started",
+              "reserved": 127200,
+              "accounted": 2400,
+              "reported_input": 8,
+              "reported_output": 0,
+              "outcome": "ok",
+              "query_sequence": 1
+            },
+            {
+              "stage": "generation",
+              "launch_state": "started",
+              "reserved": 20123000,
+              "accounted": 125000,
+              "reported_input": 100,
+              "reported_output": 25,
+              "outcome": "ok",
+              "query_sequence": 1
+            },
+            {
+              "stage": "embedding",
+              "launch_state": "reserved",
+              "reserved": 130200,
+              "accounted": 130200,
+              "reported_input": null,
+              "reported_output": null,
+              "outcome": "forbidden",
+              "query_sequence": 2
+            },
+            {
+              "stage": "embedding",
+              "launch_state": "started",
+              "reserved": 126300,
+              "accounted": 2400,
+              "reported_input": 8,
+              "reported_output": 0,
+              "outcome": "ok",
+              "query_sequence": 3
+            }
+          ],
+          "local_stages": [
+            [
+              "embedding",
+              1,
+              1,
+              8
+            ],
+            [
+              "generation",
+              1,
+              1,
+              100
+            ],
+            [
+              "embedding",
+              0,
+              0,
+              null
+            ],
+            [
+              "embedding",
+              1,
+              1,
+              8
+            ]
+          ],
+          "observed_starts": [
+            {
+              "stage": "embedding",
+              "wire_sha256": "64ceaaddb974c727ee50d672f1ed4d23360a32aa535f8df3e5724e1027661406",
+              "bytes": 168,
+              "deadline_remaining_ms": 4993
+            },
+            {
+              "stage": "generation",
+              "wire_sha256": "c09a99ed81287f8d2070db8baa32245987a256a0a9ec0d4241a678036d79c651",
+              "bytes": 10614,
+              "deadline_remaining_ms": 13695
+            },
+            {
+              "stage": "embedding",
+              "wire_sha256": "4365aba04b895b5adc57ba43e0c0639b1b99ff542caaa530890761c79c99b8b3",
+              "bytes": 165,
+              "deadline_remaining_ms": 1931
+            }
+          ],
+          "kills": 0,
+          "query_rows": [
+            {
+              "sequence": 1,
+              "surface": "browser",
+              "http_status": 200
+            },
+            {
+              "sequence": 2,
+              "surface": "browser",
+              "http_status": 403
+            },
+            {
+              "sequence": 3,
+              "surface": "browser",
+              "http_status": 504
+            },
+            {
+              "sequence": 4,
+              "surface": "browser",
+              "http_status": 429
+            }
+          ]
+        },
+        "failures": {
+          "queries": 3,
+          "paid": [
+            {
+              "stage": "embedding",
+              "launch_state": "no_start",
+              "reserved": 127500,
+              "accounted": 127500,
+              "reported_input": null,
+              "reported_output": null,
+              "outcome": "interrupted",
+              "query_sequence": 1
+            },
+            {
+              "stage": "embedding",
+              "launch_state": "started",
+              "reserved": 128400,
+              "accounted": 128400,
+              "reported_input": null,
+              "reported_output": null,
+              "outcome": "interrupted",
+              "query_sequence": 2
+            }
+          ],
+          "local_stages": [
+            [
+              "embedding",
+              1,
+              0,
+              null
+            ],
+            [
+              "embedding",
+              1,
+              1,
+              null
+            ]
+          ],
+          "observed_starts": [
+            {
+              "stage": "embedding",
+              "wire_sha256": "4cf836ec4582f8c086a0f81d8fa365b0dbe4bb3c9336d801de16af64c26559bf",
+              "bytes": 172,
+              "deadline_remaining_ms": 4994
+            }
+          ],
+          "kills": 1,
+          "query_rows": [
+            {
+              "sequence": 1,
+              "surface": "bearer",
+              "http_status": 503
+            },
+            {
+              "sequence": 2,
+              "surface": "bearer",
+              "http_status": 504
+            },
+            {
+              "sequence": 3,
+              "surface": "bearer",
+              "http_status": 429
+            }
+          ]
+        },
+        "invalid": {
+          "queries": 2,
+          "paid": [
+            {
+              "stage": "embedding",
+              "launch_state": "started",
+              "reserved": 127200,
+              "accounted": 2400,
+              "reported_input": 8,
+              "reported_output": 0,
+              "outcome": "ok",
+              "query_sequence": 1
+            },
+            {
+              "stage": "generation",
+              "launch_state": "started",
+              "reserved": 20123000,
+              "accounted": 125000,
+              "reported_input": 100,
+              "reported_output": 25,
+              "outcome": "ok",
+              "query_sequence": 1
+            },
+            {
+              "stage": "embedding",
+              "launch_state": "started",
+              "reserved": 130200,
+              "accounted": 2400,
+              "reported_input": 8,
+              "reported_output": 0,
+              "outcome": "ok",
+              "query_sequence": 2
+            }
+          ],
+          "local_stages": [
+            [
+              "embedding",
+              1,
+              1,
+              8
+            ],
+            [
+              "generation",
+              1,
+              1,
+              100
+            ],
+            [
+              "embedding",
+              1,
+              1,
+              8
+            ]
+          ],
+          "observed_starts": [
+            {
+              "stage": "embedding",
+              "wire_sha256": "64ceaaddb974c727ee50d672f1ed4d23360a32aa535f8df3e5724e1027661406",
+              "bytes": 168,
+              "deadline_remaining_ms": 4991
+            },
+            {
+              "stage": "generation",
+              "wire_sha256": "c09a99ed81287f8d2070db8baa32245987a256a0a9ec0d4241a678036d79c651",
+              "bytes": 10614,
+              "deadline_remaining_ms": 13670
+            },
+            {
+              "stage": "embedding",
+              "wire_sha256": "76821a8796e13697e964012f4e38d55eae837fb0043d9b2f664bf8eaa658f091",
+              "bytes": 178,
+              "deadline_remaining_ms": 4994
+            }
+          ],
+          "kills": 0,
+          "query_rows": [
+            {
+              "sequence": 1,
+              "surface": "bearer",
+              "http_status": 200
+            },
+            {
+              "sequence": 2,
+              "surface": "bearer",
+              "http_status": 200
+            }
+          ]
+        }
+      }
+    },
+    "missing_usage": {
+      "assertions": [
+        "malformed generation usage retains the paid hold and blocks further dispatch"
+      ],
+      "raw_artifact_sha256": "280f50c79cf956405364dfd52caf6767ab3d2f4c80ae33ee4e07bf25ae28cb16",
+      "scopes": {
+        "missing-usage": {
+          "queries": 1,
+          "paid": [
+            {
+              "stage": "embedding",
+              "launch_state": "started",
+              "reserved": 127200,
+              "accounted": 2400,
+              "reported_input": 8,
+              "reported_output": 0,
+              "outcome": "ok",
+              "query_sequence": 1
+            },
+            {
+              "stage": "generation",
+              "launch_state": "started",
+              "reserved": 20123000,
+              "accounted": 20123000,
+              "reported_input": null,
+              "reported_output": null,
+              "outcome": "protocol",
+              "query_sequence": 1
+            }
+          ],
+          "local_stages": [
+            [
+              "embedding",
+              1,
+              1,
+              8
+            ],
+            [
+              "generation",
+              1,
+              1,
+              null
+            ]
+          ],
+          "observed_starts": [
+            {
+              "stage": "embedding",
+              "wire_sha256": "64ceaaddb974c727ee50d672f1ed4d23360a32aa535f8df3e5724e1027661406",
+              "bytes": 168,
+              "deadline_remaining_ms": 4989
+            },
+            {
+              "stage": "generation",
+              "wire_sha256": "c09a99ed81287f8d2070db8baa32245987a256a0a9ec0d4241a678036d79c651",
+              "bytes": 10614,
+              "deadline_remaining_ms": 13593
+            }
+          ],
+          "kills": 0,
+          "query_rows": [
+            {
+              "sequence": 1,
+              "surface": "bearer",
+              "http_status": 502
+            }
+          ]
+        }
+      }
+    }
+  },
+  "image": "sha256:7f90cc047aeab122a69c169e75006468d8dd6f63811eb8d6167db455e1c2ecef",
+  "image_has_curl": false,
+  "runtime_source_sha256": "a63c1dfd9915f86e474fa7fcb1054db8fc9f68afb64e4092183a466976836c66",
+  "approved_live_scope_sha256": null,
+  "retained_profile_fingerprints": {
+    "employee-knowledge": {
+      "revision": "employee-knowledge-3fd64464760ac3a0a759",
+      "input_digest": "aabb5bfbaa1fe8ae49a7459989a4117121f459aee11592cb602fd8eaab4f9448",
+      "source_metadata_path": "var/corrective-r3/employee-knowledge/sources.json",
+      "source_metadata_sha256": "2fb4ae22523d1ab7c97a6a9423a7a97869246211fc5b1ef8cb1fb65597702af7",
+      "offline": {
+        "path": "var/corrective-r3/employee-knowledge/knowledge.db",
+        "sha256": "4b3ec13c1415eeea66c370002438667eea1c292d2c665198f48213b5680f6f0e",
+        "quick_check": "ok",
+        "publication": {
+          "id": 1,
+          "namespace": "f8a42917bf7670eff07b04624cfba6409f253479f22dc36fdab653e16ae2623d",
+          "generation": 1,
+          "attempt": 1,
+          "manifest_revision": "employee-knowledge-3fd64464760ac3a0a759"
+        },
+        "index": {
+          "id": 1,
+          "generation": 1,
+          "attempt": 1,
+          "corpus_generation": 1,
+          "profile": {
+            "dimension": 64,
+            "name": "eka-hashed-tokens",
+            "version": "1"
+          }
+        },
+        "documents": 208,
+        "chunks": 3677
+      },
+      "hosted_preserved": {
+        "path": "var/corrective-hosted/employee-knowledge/index.db",
+        "sha256": "9800f2fe4d55b99b97413b3836894260b729a415d7087e4d4ae468bce9f8e206",
+        "quick_check": "ok",
+        "publication": {
+          "id": 1,
+          "namespace": "0c8fb4494e2d100a2e2477e688da81917f9a79cafcead335a20354b14f666218",
+          "generation": 1,
+          "attempt": 1,
+          "manifest_revision": "employee-knowledge-3fd64464760ac3a0a759"
+        },
+        "index": {
+          "id": 1,
+          "generation": 1,
+          "attempt": 1,
+          "corpus_generation": 1,
+          "profile": {
+            "dimension": 768,
+            "name": "gemini-embedding-001",
+            "version": "customer-demo-r1"
+          }
+        },
+        "documents": 208,
+        "chunks": 3677
+      }
+    },
+    "wix-support": {
+      "revision": "wix-support-62899e464dd1db90477e",
+      "input_digest": "3e86b7233f71adc828aa1b90d8fda5de7c8aea22d6640e2ef9f303e9c0b7891f",
+      "source_metadata_path": "var/corrective-r3/wix-support/sources.json",
+      "source_metadata_sha256": "8aba6a6f01a77fc0740fd4c54cd52eefcc2882b9d339540703dea16d101e9899",
+      "offline": {
+        "path": "var/corrective-r3/wix-support/knowledge.db",
+        "sha256": "d807bcc93893c4213638c18a23e29745ec5cc4236654b46b633fedc524a5b003",
+        "quick_check": "ok",
+        "publication": {
+          "id": 1,
+          "namespace": "6ec68210d9ad61946d56fc65017c04aa916b1dfbd03e12fc0b4e43596a7267da",
+          "generation": 1,
+          "attempt": 1,
+          "manifest_revision": "wix-support-62899e464dd1db90477e"
+        },
+        "index": {
+          "id": 1,
+          "generation": 1,
+          "attempt": 1,
+          "corpus_generation": 1,
+          "profile": {
+            "dimension": 64,
+            "name": "eka-hashed-tokens",
+            "version": "1"
+          }
+        },
+        "documents": 258,
+        "chunks": 470
+      },
+      "hosted_preserved": {
+        "path": "var/corrective-hosted/wix-support/index.db",
+        "sha256": "83b0cb983b59f671b1d1726fb27f679f4e07aa18ce8608da64e13945a1e5e118",
+        "quick_check": "ok",
+        "publication": {
+          "id": 1,
+          "namespace": "3b45111bb4f630acf849f75cfcb8da7895317579c88c5cc1b5bb86eb2ed3201a",
+          "generation": 1,
+          "attempt": 1,
+          "manifest_revision": "wix-support-62899e464dd1db90477e"
+        },
+        "index": {
+          "id": 1,
+          "generation": 1,
+          "attempt": 1,
+          "corpus_generation": 1,
+          "profile": {
+            "dimension": 768,
+            "name": "gemini-embedding-001",
+            "version": "customer-demo-r1"
+          }
+        },
+        "documents": 258,
+        "chunks": 470
+      }
+    }
+  },
+  "retained_frozen_lock_sha256": "920492a9b5b1f67e37a5d67569323bd37c0c3809cea7741a64cbc63136f57d07",
+  "retained_public_overlay_sha256": "25d1b50496aea865e2f435c2cc166a2d4f3f94e146c94dd891f0352adff3b804",
+  "closed_recording_ledger_sha256": "674977ccbe0b28e6bf4a129a8983749698731e958bfe595bfdaddc0b5b1ab5a7",
+  "closed_recording_rows": {
+    "queries": 61,
+    "reservations": 81,
+    "wire_starts": 80
+  },
+  "gui": {
+    "namespace": "loopback-only",
+    "wayland_interfaces": [
+      "wl_seat",
+      "zwlr_data_control_manager_v1"
+    ],
+    "headful_chromium": "no usable window",
+    "documented_owner_listener_18805": false,
+    "no_network_changes": true,
+    "local_browser_http_auth": "passed during paid fixture checks"
+  },
+  "prior_package_sha256": "7040d1894e6124b1b91e4ec6d3d247541390a6e782c80f87d89eaae0b7b6fbe4",
+  "raw_ci_inputs_note": "Final runtime source fingerprint excludes only the independent authorization pin module. Both native and image fingerprints matched. The pin is unset."
+}
