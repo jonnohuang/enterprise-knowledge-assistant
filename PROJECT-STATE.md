@@ -1,5 +1,22 @@
 # EKA project state
 
+## EKA 4 Checkpoint B implementation result
+
+The [mediated provisioning authorization](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7791581914)
+resolved the earlier missing-wheel blocker. Executable `b77e39db429d9383c5d5f32500b248c5f2f5b9fa` runs the
+approved synthetic badge workflow through LlamaIndex L2–L4 in both normal
+recording configurations. Native locked installation, all 603 local tests,
+six deterministic evaluations, and Chromium checks passed. The offline
+container smoke requires the absent pinned base images. Independent
+Checkpoint B assurance and owner product acceptance remain open.
+
+The [engineering report](evaluation/framework-recovery/checkpoint-b-implementation-2026-12-16.md)
+(SHA-256 `fa89d7d243efeb563a7ed0b5eee35389ae9cf2b8eb16d040ebac782ef773e443`) and
+[redacted recording evidence](evaluation/framework-recovery/recording-evidence.json)
+(SHA-256 `9410558b4e9b3c8874e6f611547af0169d27d7daa298693669528a8117a4e596`) are the EKA Cloud handoff for EAEP Issue #1.
+Cumulative counters are 39 queries, 42 reservations, 40 recorded wire calls,
+zero retries and zero external inference.
+
 ## EKA 4 Checkpoint B startup result
 
 The mediated authority handoff and all 12 payloads verified. Under the

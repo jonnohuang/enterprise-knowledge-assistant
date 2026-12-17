@@ -1,0 +1,1154 @@
+{
+  "actual_stage_calls": [
+    {
+      "actual_methods": [
+        "llama_index.core.query_engine.retriever_query_engine.RetrieverQueryEngine._query",
+        "src.eka.framework_pipeline.IndexArm._retrieve",
+        "src.eka.framework_pipeline.IndexArm._retrieve",
+        "llama_index.core.retrievers.fusion_retriever.QueryFusionRetriever._reciprocal_rerank_fusion",
+        "src.eka.framework_pipeline.ApplicabilityFilter._postprocess_nodes",
+        "llama_index.core.response_synthesizers.simple_summarize.SimpleSummarize.get_response",
+        "src.eka.framework_pipeline.StructuredBridge.complete"
+      ],
+      "surface": "bearer"
+    },
+    {
+      "actual_methods": [
+        "llama_index.core.query_engine.retriever_query_engine.RetrieverQueryEngine._query",
+        "src.eka.framework_pipeline.IndexArm._retrieve",
+        "src.eka.framework_pipeline.IndexArm._retrieve",
+        "llama_index.core.retrievers.fusion_retriever.QueryFusionRetriever._reciprocal_rerank_fusion",
+        "src.eka.framework_pipeline.ApplicabilityFilter._postprocess_nodes",
+        "llama_index.core.response_synthesizers.simple_summarize.SimpleSummarize.get_response",
+        "src.eka.framework_pipeline.StructuredBridge.complete"
+      ],
+      "surface": "browser"
+    }
+  ],
+  "approved_limits": {
+    "queries": 48,
+    "recorded_calls": 96
+  },
+  "counts": {
+    "embedding_recordings": 22,
+    "external_inference": 0,
+    "generation_recordings": 18,
+    "queries": 39,
+    "reservations": 42,
+    "retries": 0,
+    "states": {
+      "outstanding_unknown": 1,
+      "reserved_not_admitted": 2,
+      "settled": 39
+    },
+    "synthetic_reported_input_tokens": 2008,
+    "synthetic_reported_output_tokens": 680
+  },
+  "frame_sha256": "f3e58644877a98c71a66a867ca4278bcd3f1c19d91926bb4ca01248ff9138193",
+  "requests": [
+    {
+      "case": "initial CLI HTTP v1",
+      "http_status": 200,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "bfb7a0c5b75f132fe4e1edb4100f90b61786e23b4086310db247e649d9b788a6",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "9caee54f5913fe95da272d0d9682af2c28d7668adec03eb38003dd483c45a3f0",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "bfb7a0c5b75f132fe4e1edb4100f90b61786e23b4086310db247e649d9b788a6",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 1,
+      "surface": "bearer",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "9caee54f5913fe95da272d0d9682af2c28d7668adec03eb38003dd483c45a3f0",
+        "offered": 2,
+        "render_sha256": "9c8b6d34d8b8f2a62d43a220e1ad27df842910acafd88d92bdaaafa3af77ce84",
+        "sparse": 2,
+        "verified": 2
+      }
+    },
+    {
+      "case": "initial Chromium consent query 1",
+      "http_status": 200,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 2,
+      "surface": "browser",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2,
+        "verified": 2
+      }
+    },
+    {
+      "case": "initial Chromium consent query 2",
+      "http_status": 200,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 3,
+      "surface": "browser",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2,
+        "verified": 2
+      }
+    },
+    {
+      "case": "bearer-legacy-traps",
+      "http_status": 200,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 4,
+      "surface": "bearer",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2,
+        "verified": 2
+      }
+    },
+    {
+      "case": "browser-legacy-traps",
+      "http_status": 200,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 5,
+      "surface": "browser",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2,
+        "verified": 2
+      }
+    },
+    {
+      "case": "missing-session",
+      "http_status": 401,
+      "reservations": [],
+      "sequence": 6,
+      "surface": "browser",
+      "trace": null
+    },
+    {
+      "case": "missing-consent",
+      "http_status": 403,
+      "reservations": [],
+      "sequence": 7,
+      "surface": "browser",
+      "trace": null
+    },
+    {
+      "case": "private-bearer-denied",
+      "http_status": 403,
+      "reservations": [],
+      "sequence": 8,
+      "surface": "browser",
+      "trace": null
+    },
+    {
+      "case": "cross-origin",
+      "http_status": 403,
+      "reservations": [],
+      "sequence": 9,
+      "surface": "browser",
+      "trace": null
+    },
+    {
+      "case": "out-of-scope",
+      "http_status": 403,
+      "reservations": [],
+      "sequence": 10,
+      "surface": "browser",
+      "trace": null
+    },
+    {
+      "case": "expired-consent",
+      "http_status": 403,
+      "reservations": [],
+      "sequence": 11,
+      "surface": "browser",
+      "trace": null
+    },
+    {
+      "case": "revoked-consent",
+      "http_status": 403,
+      "reservations": [],
+      "sequence": 12,
+      "surface": "browser",
+      "trace": null
+    },
+    {
+      "case": "replacement-session",
+      "http_status": 403,
+      "reservations": [],
+      "sequence": 13,
+      "surface": "browser",
+      "trace": null
+    },
+    {
+      "case": "revocation-before-reservation",
+      "http_status": 403,
+      "reservations": [],
+      "sequence": 14,
+      "surface": "browser",
+      "trace": {}
+    },
+    {
+      "case": "revocation-reserved-not-admitted",
+      "http_status": 403,
+      "reservations": [
+        {
+          "admitted": 0,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "forbidden",
+          "output_hold": 0,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": null,
+          "reported_output": null,
+          "stage": "embedding",
+          "started": 0,
+          "state": "reserved_not_admitted"
+        }
+      ],
+      "sequence": 15,
+      "surface": "browser",
+      "trace": {}
+    },
+    {
+      "case": "revocation-embedContent",
+      "http_status": 403,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 16,
+      "surface": "browser",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "offered": 2,
+        "sparse": 2
+      }
+    },
+    {
+      "case": "revocation-generateContent",
+      "http_status": 403,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 17,
+      "surface": "browser",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2
+      }
+    },
+    {
+      "case": "revocation-before-publication",
+      "http_status": 403,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 18,
+      "surface": "browser",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2,
+        "verified": 2
+      }
+    },
+    {
+      "case": "quota-0",
+      "http_status": 429,
+      "reservations": [],
+      "sequence": 19,
+      "surface": "bearer",
+      "trace": null
+    },
+    {
+      "case": "quota-1",
+      "http_status": 429,
+      "reservations": [],
+      "sequence": 20,
+      "surface": "bearer",
+      "trace": null
+    },
+    {
+      "case": "missing-final-validator",
+      "http_status": 403,
+      "reservations": [],
+      "sequence": 21,
+      "surface": "bearer",
+      "trace": {}
+    },
+    {
+      "case": "deadline-before-dispatch",
+      "http_status": 504,
+      "reservations": [],
+      "sequence": 22,
+      "surface": "bearer",
+      "trace": null
+    },
+    {
+      "case": "forged-generation-citation",
+      "http_status": 200,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 23,
+      "surface": "bearer",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2,
+        "verified": 0
+      }
+    },
+    {
+      "case": "invalid-generation-schema",
+      "http_status": 502,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 24,
+      "surface": "bearer",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2
+      }
+    },
+    {
+      "case": "late-recorded-response",
+      "http_status": 504,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "timeout",
+          "output_hold": 65536,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 25,
+      "surface": "bearer",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2
+      }
+    },
+    {
+      "case": "clipped-render-no-generation",
+      "http_status": 502,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 26,
+      "surface": "bearer",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "offered": 2,
+        "sparse": 2
+      }
+    },
+    {
+      "case": "extra-generation-attempt-denied",
+      "http_status": 403,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 27,
+      "surface": "bearer",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2
+      }
+    },
+    {
+      "case": "concurrent-last-reservation",
+      "http_status": 429,
+      "reservations": [],
+      "sequence": 28,
+      "surface": "bearer",
+      "trace": {}
+    },
+    {
+      "case": "concurrent-last-reservation",
+      "http_status": 429,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "02e845020c67865061fe14590a27dcd97c719bb70ba9e1ab34d8c336d974dd10",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 29,
+      "surface": "bearer",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2
+      }
+    },
+    {
+      "case": "bearer-legacy-traps",
+      "http_status": 200,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "348590c770bf63a0335eb662ce45b8e752b41be5f96dfd1e01e3886481635b58",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "01c50fc5a7b8a8c54545b69f791b8f437093bd3d62d5fa01f7eeb3265187967e",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 30,
+      "surface": "bearer",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2,
+        "verified": 2
+      }
+    },
+    {
+      "case": "browser-legacy-traps",
+      "http_status": 200,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "c3d5682bac52b64e322ff979890fb99aab93dff1bb79ad7cdc218367358f7eac",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "194cea1e0c9c54613e05781a8fa64745a0501685d4303deb0ea82a7a4354f595",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 31,
+      "surface": "browser",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2,
+        "verified": 2
+      }
+    },
+    {
+      "case": "revocation-before-reservation",
+      "http_status": 403,
+      "reservations": [],
+      "sequence": 32,
+      "surface": "browser",
+      "trace": {}
+    },
+    {
+      "case": "revocation-reserved-not-admitted",
+      "http_status": 403,
+      "reservations": [
+        {
+          "admitted": 0,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "forbidden",
+          "output_hold": 0,
+          "permit_binding_sha256": "a99e8ae74a79834d9c7044cf9aa669bde8c298f5fd039197c6adaefbc07c2498",
+          "reported_input": null,
+          "reported_output": null,
+          "stage": "embedding",
+          "started": 0,
+          "state": "reserved_not_admitted"
+        }
+      ],
+      "sequence": 33,
+      "surface": "browser",
+      "trace": {}
+    },
+    {
+      "case": "revocation-embedContent",
+      "http_status": 403,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "842357670630ad1b55ea07d99acbb59a2392bd5c735a95e4a48e9dd333a0a751",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 34,
+      "surface": "browser",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "offered": 2,
+        "sparse": 2
+      }
+    },
+    {
+      "case": "revocation-generateContent",
+      "http_status": 403,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "1b2b87c2ccf8dddbf339a584bf18efa728fff8936ea41a340ff73cdc9cf92074",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "8f77f517a068fb480416dcce120d444a6e08f6905ad47fafff686ac60503f501",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 35,
+      "surface": "browser",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2
+      }
+    },
+    {
+      "case": "revocation-before-publication",
+      "http_status": 403,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "d88cf9031f985ff8e276c755416fd1e228e51ba6341cd8d9492872d5e27fbc2d",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "87916b756c1f1fe66c2db4baae9e2fe0d5b5d9cf2bb1f42d1cef75b53c0c9108",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 36,
+      "surface": "browser",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2,
+        "verified": 2
+      }
+    },
+    {
+      "case": "missing-usage-retains-reservation",
+      "http_status": 502,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "dd156b098e17e156b55d68a5ebf590d2696a4a00456b3e854e05e9752f30adb0",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "protocol",
+          "output_hold": 65536,
+          "permit_binding_sha256": "15fe6d50c1dda61ccbac5126c9f17650eaa1ef65877762ac3305022e0264030b",
+          "reported_input": null,
+          "reported_output": null,
+          "stage": "generation",
+          "started": 1,
+          "state": "outstanding_unknown"
+        }
+      ],
+      "sequence": 37,
+      "surface": "bearer",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2
+      }
+    },
+    {
+      "case": "final Chromium consent query 1",
+      "http_status": 200,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "7f05e5681a46040586bd10cc6fed46a0ada9abd3d4547f7314d25764ceb8e853",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "cb2fc138ec67fb6e84594144e4af49ab229a93242f1324494fa2d9bd7ce3dab5",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 38,
+      "surface": "browser",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2,
+        "verified": 2
+      }
+    },
+    {
+      "case": "final Chromium consent query 2",
+      "http_status": 200,
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "b68984357d2764747790220ef384f875e5a765b7d916aa750ad082b9c6b67cb0",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "e83959286dd6c03eb9a3e8c8c33dfbaffaf7af454e13dcccfce487b9b588d48e",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 39,
+      "surface": "browser",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2,
+        "verified": 2
+      }
+    }
+  ],
+  "snapshot_sha256": "980b154a26e7e86167ea46ece0110dff477746dc3baad190b4345acc4e97b5d9"
+}
