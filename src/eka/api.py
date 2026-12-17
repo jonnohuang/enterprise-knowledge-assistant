@@ -40,7 +40,7 @@ from .development import DevelopmentRuntime
 from .egress import CampaignFailure
 from .embeddings import EmbeddingError, OfflineEmbedding
 from .generation import OfflineGeneration
-from .ingest import unique_keys
+from .ingest import digest, unique_keys
 from .knowledge import EMPLOYEE, KnowledgeEngine
 from .local_rag import LOCAL_QUERY_SECONDS
 from .portfolio_demo import (
@@ -273,7 +273,16 @@ async def read_query(request: Request) -> QueryBody:
 
 
 class LocalHTTPBoundary:
-    def __init__(self, app, *, hosted=False, forward_peer=None, cloud_host=None, local_rag=False):
+    def __init__(
+        self,
+        app,
+        *,
+        hosted=False,
+        forward_peer=None,
+        cloud_host=None,
+        local_rag=False,
+        recovery=None,
+    ):
         self.app = app
         self.hosted = hosted
         self.forward_peer = forward_peer
@@ -281,6 +290,7 @@ class LocalHTTPBoundary:
         self.active = 0
         self.local_rag = local_rag
         self.local_query_active = False
+        self.recovery = recovery
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -310,15 +320,26 @@ class LocalHTTPBoundary:
         bounded = route != "other"
         status = None
         expired = False
+        withheld = None
 
         async def send_response(message):
-            nonlocal status, expired
-            if expired:
+            nonlocal status, expired, withheld
+            if expired or withheld is not None:
                 return
             if message["type"] == "http.response.start":
                 if bounded and message["status"] < 400 and monotonic() >= request.state.deadline:
                     expired = True
                     return
+                publish = getattr(request.state, "recovery_publish", None)
+                if publish is not None and message["status"] < 400:
+                    try:
+                        publish()
+                    except CampaignFailure as exc:
+                        withheld = 504 if exc.reason == "timeout" else 403
+                        return
+                    except IndexUnavailable:
+                        withheld = 503
+                        return
                 status = message["status"]
                 headers = MutableHeaders(scope=message)
                 headers["Cache-Control"] = "no-store"
@@ -332,6 +353,7 @@ class LocalHTTPBoundary:
         token = request_id.set(request.state.request_id)
         event("request", route=route)
         admitted = False
+        recorded = False
         try:
             allowed_peer = (
                 request.headers.getlist("host") == [self.cloud_host]
@@ -341,6 +363,13 @@ class LocalHTTPBoundary:
             if not allowed_peer:
                 await error_response(request, 403)(scope, receive, send_response)
                 return
+            if route == "query" and self.recovery is not None:
+                try:
+                    self.recovery.control.begin(request.state.request_id)
+                except CampaignFailure:
+                    await error_response(request, 429)(scope, receive, send_response)
+                    return
+                recorded = True
             if bounded:
                 if self.active >= (1 if self.hosted else MAX_ACTIVE) or (
                     local_query and self.local_query_active
@@ -357,6 +386,9 @@ class LocalHTTPBoundary:
                 if expired:
                     expired = False
                     await error_response(request, 504)(scope, receive, send_response)
+                if withheld is not None:
+                    rejection, withheld = withheld, None
+                    await error_response(request, rejection)(scope, receive, send_response)
             except TimeoutError:
                 if status is not None:
                     raise
@@ -372,6 +404,8 @@ class LocalHTTPBoundary:
                 self.active -= 1
                 if local_query:
                     self.local_query_active = False
+            if recorded:
+                self.recovery.control.finish(request.state.request_id, status=status)
             event(
                 "outcome",
                 route=route,
@@ -388,8 +422,25 @@ def create_app(
     forward_peer: str | None = None,
     cloud_host: str | None = None,
     knowledge: KnowledgeEngine | None = None,
+    recovery=None,
 ):
     config = config if config is not None else DemoConfig.from_env()
+    recovery_browser = recovery is not None and recovery.surface == "browser"
+    if recovery is not None:
+        from .framework_recovery import FrameworkRecovery
+
+        if (
+            type(recovery) is not FrameworkRecovery
+            or config.browser_sessions
+            or config.portfolio
+            or config.provider != "offline"
+            or config.principal_id != "aster-operator"
+            or config.database != recovery.database
+            or any(value is not None for value in (hosted, knowledge, forward_peer, cloud_host))
+        ):
+            raise ValueError(
+                "Framework recovery requires its explicit local recording configuration"
+            )
     corrective_hosted = knowledge is not None and knowledge.hosted is not None
     local_rag = knowledge is not None and knowledge.local_rag is not None
     public_generation = knowledge.public_generation if knowledge is not None else None
@@ -485,6 +536,7 @@ def create_app(
         forward_peer=forward_peer,
         cloud_host=cloud_host,
         local_rag=local_rag or public_generation is not None,
+        recovery=recovery,
     )
     app.state.r2 = r2
     bearer = HTTPBearer(auto_error=False)
@@ -518,6 +570,10 @@ def create_app(
 
     @app.get("/readyz", response_model=Readiness, responses=responses(503))
     def ready():
+        if recovery is not None:
+            with service_errors():
+                recovery.ready()
+            return {"status": "ready"}
         if knowledge is not None:
             with service_errors():
                 knowledge.ready()
@@ -544,6 +600,8 @@ def create_app(
         account: Annotated[str, Depends(principal)],
         body: Annotated[QueryBody, Depends(read_query)],
     ):
+        if recovery_browser:
+            return error_response(request, 403, message="Use the private browser for recording.")
         if r2:
             return error_response(
                 request, 403, message="Use the private browser to consent to live AI processing."
@@ -571,6 +629,28 @@ def create_app(
                 ),
                 code="unsafe_input" if r2 else None,
             )
+        if recovery is not None:
+            session = recovery_session(request)[0] if recovery_browser else None
+            with service_errors():
+                answer = recovery.query(
+                    account,
+                    body.question,
+                    body.firmware,
+                    request.state.request_id,
+                    request.state.deadline,
+                    session=session,
+                )
+            request.state.recovery_publish = answer.publish
+            if recovery_browser:
+                return JSONResponse(
+                    {
+                        **jsonable_encoder(answer.result),
+                        "outcome": answer.result.status,
+                        "message": None,
+                        "answer_details": answer.details,
+                    }
+                )
+            return answer.result
         if knowledge is not None:
             name = selected_profile(request)
             with service_errors():
@@ -719,9 +799,23 @@ def create_app(
         responses=responses(401, 403, 404, 422, 503, 504),
     )
     def evidence(request: Request, evidence_id: str, account: Annotated[str, Depends(principal)]):
+        if recovery is not None:
+            if recovery_browser:
+                raise HTTPException(403)
+            return recording_evidence(account, evidence_id)
         if knowledge is not None:
             return knowledge_evidence(request, account, evidence_id)
         return read_evidence(account, evidence_id)
+
+    def recording_evidence(account, evidence_id):
+        with service_errors():
+            try:
+                item = recovery.evidence(account, evidence_id)
+            except IndexUnavailable:
+                item = None
+        if item is None:
+            raise HTTPException(404)
+        return item
 
     def knowledge_evidence(request, account, evidence_id):
         name = selected_profile(request)
@@ -823,10 +917,19 @@ def create_app(
                 return knowledge_evidence(request, account, evidence_id)
             return read_evidence(account, evidence_id, browser=True)
 
-    if cloud_host is not None or r2 or private_knowledge:
+    def recovery_session(request):
+        signed = request.cookies.get(COOKIE, "")
+        if not signed:
+            raise HTTPException(401)
+        _, expiry, _, _ = signed.split(".", maxsplit=3)
+        return digest(signed), int(expiry)
+
+    if cloud_host is not None or r2 or private_knowledge or recovery_browser:
         private_runtime = public_generation or (knowledge.hosted if corrective_hosted else hosted)
         private_sessions = (
-            DemoSessions(config.principal_id, offline=False) if r2 or private_knowledge else None
+            DemoSessions(config.principal_id, offline=False)
+            if r2 or private_knowledge or recovery_browser
+            else None
         )
 
         def browser_bearer(request: Request):
@@ -842,8 +945,11 @@ def create_app(
                 require_browser(request)
                 account = private_sessions.identity(request)
                 if account is not None and config.allow_read:
+                    if recovery_browser:
+                        with service_errors():
+                            recovery.control.check_session(recovery_session(request)[0])
                     return account
-                if public_generation is not None:
+                if public_generation is not None or recovery_browser:
                     raise HTTPException(401)
             return browser_bearer(request)
 
@@ -853,11 +959,17 @@ def create_app(
             def sign_in(request: Request):
                 require_browser(request)
                 account = browser_bearer(request)
+                signed = private_sessions.issue(account)
                 with service_errors():
-                    response = JSONResponse(private_runtime.usage_summary())
+                    if recovery_browser:
+                        session = digest(signed)
+                        recovery.control.sign_in(session)
+                        response = JSONResponse(recovery.control.summary(session))
+                    else:
+                        response = JSONResponse(private_runtime.usage_summary())
                 response.set_cookie(
                     COOKIE,
-                    private_sessions.issue(account),
+                    signed,
                     max_age=LIFETIME,
                     httponly=True,
                     samesite="strict",
@@ -867,9 +979,26 @@ def create_app(
                 return response
 
             @app.get("/demo/usage", include_in_schema=False)
-            def live_usage(account: Annotated[str, Depends(cloud_browser_principal)]):
+            def live_usage(
+                request: Request, account: Annotated[str, Depends(cloud_browser_principal)]
+            ):
                 with service_errors():
+                    if recovery_browser:
+                        return recovery.control.summary(recovery_session(request)[0])
                     return private_runtime.usage_summary()
+
+            if recovery_browser:
+                # The usage route is also the browser's server-owned consent status endpoint.
+                @app.post("/demo/consent", include_in_schema=False)
+                def recovery_consent(
+                    request: Request,
+                    grant: bool,
+                    account: Annotated[str, Depends(cloud_browser_principal)],
+                ):
+                    session, expiry = recovery_session(request)
+                    with service_errors():
+                        recovery.control.consent(session, expiry, grant)
+                        return recovery.control.summary(session)
 
         @app.post("/demo/query", include_in_schema=False)
         def cloud_browser_query(
@@ -885,6 +1014,8 @@ def create_app(
             evidence_id: str,
             account: Annotated[str, Depends(cloud_browser_principal)],
         ):
+            if recovery_browser:
+                return recording_evidence(account, evidence_id)
             if private_knowledge:
                 return knowledge_evidence(request, account, evidence_id)
             return read_evidence(account, evidence_id, browser=True)
@@ -895,6 +1026,8 @@ def create_app(
 
     @app.get("/demo/samples", include_in_schema=False)
     def samples():
+        if recovery is not None:
+            return recovery.samples()
         if knowledge is not None:
             from .knowledge_profiles import SCENARIOS
 
@@ -1009,6 +1142,15 @@ def create_app(
 
     @app.get("/demo/profile", include_in_schema=False)
     def profile():
+        if recovery is not None:
+            from .framework_recording import FixtureEmbedding
+
+            details = execution_profile(FixtureEmbedding())
+            details.update(
+                generation="LlamaIndex SimpleSummarize",
+                generation_provider="Gemini-shaped recording",
+            )
+            return details
         if knowledge is not None:
             details = execution_profile(knowledge.embedding)
             if local_rag:
@@ -1020,12 +1162,15 @@ def create_app(
 
     if (
         knowledge is not None
+        or recovery is not None
         or guide is not None
         or isinstance(hosted, (PortfolioRuntime, PortfolioR2Runtime))
     ):
 
         @app.get("/data-notices.txt", include_in_schema=False)
         def data_notices():
+            if recovery is not None:
+                return PlainTextResponse("Synthetic badge issuance and return fixture (P1 S02).\n")
             if knowledge is not None:
                 from .knowledge_profiles import NOTICES, public_notices
 

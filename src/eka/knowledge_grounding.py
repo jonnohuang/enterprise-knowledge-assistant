@@ -187,7 +187,14 @@ class ResolvedClaim:
 
 
 def resolve_answer(
-    draft, evidence, part_count, *, offered_ids, relevant, allow_verified_quote=False
+    draft,
+    evidence,
+    part_count,
+    *,
+    offered_ids,
+    relevant,
+    allow_verified_quote=False,
+    whole_chunks=False,
 ):
     """Release concise checked statements or their authorized source wording."""
     if (
@@ -200,7 +207,12 @@ def resolve_answer(
         return (), True
     segments = {}
     for row in evidence:
-        for segment in source_segments(row["evidence_id"], row["excerpt"]):
+        spans = (
+            ({"id": row["evidence_id"], "text": row["excerpt"]},)
+            if whole_chunks
+            else (source_segments(row["evidence_id"], row["excerpt"]))
+        )
+        for segment in spans:
             if segment["id"] not in offered_ids:
                 continue
             if segment["id"] in segments:

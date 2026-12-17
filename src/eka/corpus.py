@@ -165,9 +165,13 @@ def _prepare(root_fd, entry):
 class CorpusStore:
     """Use one instance per connection. Only trusted operator code may write."""
 
-    def __init__(self, path: Path, *, read_only=False):
+    def __init__(self, path: Path, *, read_only=False, snapshot=None):
+        if snapshot is not None and (not read_only or type(snapshot) is not bytes):
+            raise ValueError("An in-memory snapshot requires immutable bytes and read-only access")
         target = path.resolve().as_uri() + "?mode=ro" if read_only else path
-        self._db = sqlite3.connect(target, uri=read_only, autocommit=True)
+        self._db = sqlite3.connect(
+            ":memory:" if snapshot is not None else target, uri=read_only, autocommit=True
+        )
         self._db.row_factory = sqlite3.Row
         self._db.create_function(
             "evidence_key",
@@ -176,6 +180,9 @@ class CorpusStore:
             deterministic=True,
         )
         try:
+            if snapshot is not None:
+                self._db.deserialize(snapshot)
+                self._db.execute("PRAGMA query_only = ON")
             self._db.execute("PRAGMA foreign_keys = ON")
             if not read_only:
                 self._db.executescript(_SCHEMA)

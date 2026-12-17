@@ -13,5 +13,8 @@
 !src/eka/portfolio_data/*.md
 !src/eka/portfolio_data/*.txt
 !src/eka/portfolio_data/*.json
+!src/eka/framework_badge/
+!src/eka/framework_badge/*.md
+!src/eka/framework_badge/manifest.json
 !wheels/
 !wheels/*.whl

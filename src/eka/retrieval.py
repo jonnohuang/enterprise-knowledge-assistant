@@ -236,8 +236,8 @@ def _reuse_key(row):
 class VectorStore(CorpusStore):
     """Operator index builds and trusted server-side searches on a corpus file."""
 
-    def __init__(self, path, *, read_only=False):
-        super().__init__(path, read_only=read_only)
+    def __init__(self, path, *, read_only=False, snapshot=None):
+        super().__init__(path, read_only=read_only, snapshot=snapshot)
         try:
             self._db.create_function(
                 "indexed_key",

@@ -1,0 +1,25 @@
+{
+  "revision": "framework-p1",
+  "documents": [
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "badge-issue",
+      "title": "Visitor badge activation",
+      "state": "active",
+      "path": "badge-issue.md",
+      "source_label": "Synthetic evaluation fixture",
+      "firmware": [],
+      "visibility": {"scope": "tenant"}
+    },
+    {
+      "tenant_id": "harbor-lab",
+      "document_id": "badge-return",
+      "title": "Visitor badge return",
+      "state": "active",
+      "path": "badge-return.md",
+      "source_label": "Synthetic evaluation fixture",
+      "firmware": [],
+      "visibility": {"scope": "tenant"}
+    }
+  ]
+}

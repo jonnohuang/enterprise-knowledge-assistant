@@ -39,6 +39,8 @@ def main():
     serve.add_argument("--host", type=IPv4Address, default="127.0.0.1")
     serve.add_argument("--forward-peer", type=IPv4Address)
     serve.add_argument("--listener-fd", type=int, help=argparse.SUPPRESS)
+    serve.add_argument("--framework-recording-state", type=Path)
+    serve.add_argument("--framework-surface", choices=("browser", "bearer"))
     serve.add_argument("--knowledge-profiles", type=Path, help="Local corrective knowledge release")
     serve.add_argument("--local-rag", type=Path, help="Pinned local inference artifact manifest")
     providers = serve.add_mutually_exclusive_group()
@@ -123,8 +125,31 @@ def main():
         return
 
     local_model = None
+    recovery = None
     public_scope = args.gemini_scope or args.anthropic_scope
     try:
+        if (args.framework_recording_state is None) != (args.framework_surface is None):
+            parser.error("Framework recording requires its state directory and explicit surface")
+        if args.framework_recording_state is not None:
+            if (
+                not args.host.is_loopback
+                or any(
+                    value is not None
+                    for value in (
+                        args.forward_peer,
+                        args.listener_fd,
+                        args.knowledge_profiles,
+                        args.local_rag,
+                        public_scope,
+                        args.gemini_indexes,
+                        args.knowledge_hosted_indexes,
+                    )
+                )
+                or os.getenv("EKA_PROVIDER", "offline") != "offline"
+            ):
+                parser.error("Framework recording requires its isolated loopback configuration")
+            if not os.environ.get("EKA_DEMO_TOKEN"):
+                parser.error("Framework recording requires a local access token")
         if args.local_rag is not None and (
             args.knowledge_profiles is None
             or args.knowledge_hosted_indexes is not None
@@ -149,7 +174,17 @@ def main():
         if args.knowledge_hosted_indexes is not None and args.knowledge_profiles is None:
             parser.error("Hosted corrective execution requires the pinned local profiles")
         forward_peer = str(args.forward_peer) if args.forward_peer else None
-        if args.knowledge_profiles is not None:
+        if args.framework_recording_state is not None:
+            from .framework_recovery import FrameworkRecovery
+
+            recovery = FrameworkRecovery(
+                args.framework_recording_state, surface=args.framework_surface
+            )
+            config = DemoConfig(
+                "demo", recovery.database, "aster-operator", os.environ["EKA_DEMO_TOKEN"]
+            )
+            app = create_app(config, recovery=recovery)
+        elif args.knowledge_profiles is not None:
             from .knowledge import EMPLOYEE
             from .knowledge_profiles import load_engine
 
@@ -205,6 +240,8 @@ def main():
     except (CampaignFailure, ValueError) as exc:
         if local_model is not None:
             local_model.close()
+        if recovery is not None:
+            recovery.close()
         parser.error(str(exc))
     except sqlite3.Error:
         if local_model is not None:
@@ -229,6 +266,8 @@ def main():
     finally:
         if local_model is not None:
             local_model.close()
+        if recovery is not None:
+            recovery.close()
 
 
 if __name__ == "__main__":

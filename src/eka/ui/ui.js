@@ -24,6 +24,7 @@ const modes = {
   "knowledge-local-rag": ["Local AI knowledge assistant", "The local model checks authorized sources. An answer can take a few minutes."],
   "knowledge-offline": ["Offline knowledge assistant", "Local search and deterministic excerpts. No external inference."],
   "knowledge-simulated": ["Simulated knowledge assistant", "Local search with simulated generation. No external inference."],
+  "knowledge-framework-recording": ["Framework recording", "Try the synthetic visitor badge procedure with local recordings."],
   "knowledge-gemini": ["Private knowledge assistant", "Choose a knowledge profile. Enable Gemini to generate a cited answer from reviewed public sources."],
   "knowledge-anthropic": ["Private knowledge assistant", "Choose a knowledge profile. Enable Anthropic to generate a cited answer from reviewed public sources."],
   "knowledge-live": ["Private live Gemini", "Gemini processes your question and authorized passages with your consent."],
@@ -49,6 +50,7 @@ let lastSuccessful;
 let knowledgeProfile;
 let providerProcessing = true;
 let optionalConsent = false;
+let recordingConsent = false;
 
 function node(tag, text, parent) {
   const element = document.createElement(tag);
@@ -58,6 +60,10 @@ function node(tag, text, parent) {
 }
 
 function updateAsk() {
+  if (recordingConsent) {
+    button.disabled = busy || !liveAccess?.consent || liveAccess.remaining < liveAccess.typical_attempts;
+    return;
+  }
   button.disabled = busy || Boolean(externalDisclosure && (
     !liveAccess || (providerProcessing && (
       (!optionalConsent || consent.checked) && (
@@ -151,6 +157,10 @@ function showUsage(data) {
   liveAccess = data;
   access.hidden = Boolean(data);
   usage.hidden = !data;
+  if (recordingConsent) {
+    consent.checked = Boolean(data?.consent);
+    consent.disabled = !data;
+  }
   if (data) {
     const pacific = new Intl.DateTimeFormat("en-US", {
       timeZone: "America/Los_Angeles", month: "short", day: "numeric",
@@ -273,6 +283,11 @@ async function initialize() {
     bearerBrowser = portfolio && data.bearer_browser;
     externalDisclosure = portfolio && data.external_consent;
     optionalConsent = Boolean(data.consent_optional);
+    recordingConsent = Boolean(data.recording_consent);
+    if (recordingConsent) {
+      document.querySelector("#consent-text").textContent =
+        "Allow this session to use local recordings for synthetic badge questions.";
+    }
     if (optionalConsent) {
       document.querySelector("#consent-text").textContent =
         "Use " + data.provider_name + " for this question. This sends the question and relevant reviewed public excerpts.";
@@ -512,7 +527,20 @@ role.addEventListener("change", async () => {
   }
 });
 
-consent.addEventListener("change", updateAsk);
+consent.addEventListener("change", async () => {
+  if (!recordingConsent) {
+    updateAsk();
+    return;
+  }
+  consent.disabled = true;
+  button.disabled = true;
+  try {
+    showUsage(await request("/demo/consent?grant=" + consent.checked, { method: "POST" }));
+  } catch (error) {
+    await refreshUsage();
+    status.textContent = error.message;
+  }
+});
 
 question.addEventListener("input", () => {
   highlight(null);
@@ -559,13 +587,13 @@ form.addEventListener("submit", async event => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(externalDisclosure && providerProcessing && consent.checked
+        ...(externalDisclosure && !recordingConsent && providerProcessing && consent.checked
           ? { "X-EKA-Inference-Consent": externalDisclosure } : {}),
       },
       body: JSON.stringify(body),
     });
     renderAnswer(answer);
-    if (externalDisclosure && (!optionalConsent || consent.checked)) {
+    if (externalDisclosure && !recordingConsent && (!optionalConsent || consent.checked)) {
       lastSuccessful = body.question.replace(/\s+/g, " ").toLowerCase();
     }
     if (optionalConsent) consent.checked = false;

@@ -17,9 +17,10 @@ const r3 = mode === "portfolio-r3-mock";
 const scale = mode === "portfolio-scale";
 const corrective = mode === "corrective";
 const localRag = mode === "local-rag";
+const recovery = mode === "framework-recovery";
 const geminiP2C = mode === "gemini-p2c";
 const p2c = mode === "anthropic" || geminiP2C;
-const live = !r3 && !scale && !corrective && !localRag && !p2c && process.env.EKA_PROVIDER === "gemini-development";
+const live = !r3 && !scale && !corrective && !localRag && !p2c && !recovery && process.env.EKA_PROVIDER === "gemini-development";
 const standalone = mode === "portfolio-standalone";
 const preview = ["preview", "portfolio-preview"].includes(mode) || standalone;
 const portfolio = ["portfolio", "portfolio-preview"].includes(mode) || standalone;
@@ -31,17 +32,25 @@ const caseData = offline ? { question: "What does E42 mean?", firmware: "2.3" }
   : live ? developmentCases.find(row => row.id === "reed-handoff") : manifest.browser_demo;
 const directory = await mkdtemp(join(tmpdir(), "eka-hosted-browser-"));
 const token = randomBytes(32).toString("hex");
-const port = live || localRag || p2c ? Number(process.env.EKA_BROWSER_PORT || 8765) : null;
+const port = live || localRag || p2c || recovery ? Number(process.env.EKA_BROWSER_PORT || 8765) : null;
+if (recovery && !process.env.EKA_FRAMEWORK_RECORDING_STATE) {
+  throw new Error("Framework browser check requires the shared recording-suite state directory");
+}
 const app = standalone || p2c ? null : spawn(process.env.EKA_PYTHON || "python", localRag
   ? ["-m", "src.eka.demo", "serve", "--port", String(port),
     "--knowledge-profiles", process.env.EKA_BROWSER_KNOWLEDGE,
     "--local-rag", process.env.EKA_BROWSER_LOCAL_RAG]
+  : recovery
+  ? ["-m", "src.eka.demo", "serve", "--port", String(port),
+    "--framework-recording-state", process.env.EKA_FRAMEWORK_RECORDING_STATE,
+    "--framework-surface", "browser"]
   : live
   ? ["-m", "src.eka.demo", "serve", "--port", String(port)]
   : r3 ? ["tests/browser_r3.py"] : ["-m", "scripts.hosted_browser"], {
   env: { ...process.env, EKA_BROWSER_WORKDIR: directory, EKA_BROWSER_TOKEN: token,
     ...(live ? { EKA_MODE: "demo", EKA_DEMO_PRINCIPAL: caseData.principal,
       EKA_DEMO_TOKEN: token, EKA_BROWSER_SESSIONS: "1" } : {}),
+    ...(recovery ? { EKA_DEMO_TOKEN: token } : {}),
     ...(r3 ? { GEMINI_API_KEY: "", EKA_PROVIDER: "", PYTHONPATH: [resolve("src"), process.env.PYTHONPATH].filter(Boolean).join(delimiter) } : {}) },
   stdio: "inherit",
 });
@@ -152,6 +161,7 @@ try {
   else if (scale) await checkScale({ call, evaluate, until });
   else if (corrective) await checkCorrective();
   else if (localRag) await checkLocalRag();
+  else if (recovery) await checkRecovery();
   else if (p2c) await checkP2C();
   else if (portfolio) await checkPortfolio({ call, evaluate, until, replay: preview });
   else await checkLegacy();
@@ -193,6 +203,36 @@ try {
     await until(() => evaluate('document.querySelector("#status").textContent.includes("session expired")'));
     assert.equal(await evaluate('document.querySelector("#source").hidden'), true);
     console.log("P2-C Chromium flow passed with consent, citation reopening and expired-session denial");
+  }
+
+  async function checkRecovery() {
+    await until(() => evaluate('document.querySelector("#mode").textContent === "Framework recording"'));
+    assert.match(await evaluate('document.querySelector("#model-description").textContent'), /LlamaIndex SimpleSummarize/);
+    assert.equal(await evaluate('document.querySelector("#ask").disabled'), true);
+    await until(() => evaluate('!document.querySelector("#sign-in").disabled'));
+    await evaluate(`document.querySelector("#credential").value = ${JSON.stringify(token)};
+      document.querySelector("#sign-in").click(); true;`);
+    await until(() => evaluate('!document.querySelector("#external-consent").disabled'));
+    assert.equal(await evaluate('document.querySelector("#ask").disabled'), true);
+    await evaluate('document.querySelector("#guided-questions button").click(); document.querySelector("#external-consent").click()');
+    await until(() => evaluate('!document.querySelector("#ask").disabled'));
+    const usageCount = () => evaluate('Number(document.querySelector("#live-usage").textContent.match(/(\\d+) provider attempts remaining/)[1])');
+    const start = await usageCount();
+    for (let n = 1; n <= 2; n++) {
+      await evaluate('document.querySelector("#query").requestSubmit()');
+      await until(() => evaluate('document.querySelector("#result").dataset.state === "answered" && !document.querySelector("#ask").disabled'));
+      assert.equal(await usageCount(), start - 2 * n);
+      assert.equal(await evaluate('document.querySelector("#external-consent").checked'), true);
+      assert.match(await evaluate('document.querySelector("#result").textContent'), /reception scanner/);
+      assert.match(await evaluate('document.querySelector("#result").textContent'), /reception return slot/);
+    }
+    await evaluate('document.querySelector("#result a").click()');
+    await until(() => evaluate('document.activeElement.id === "source"'));
+    assert.match(await evaluate('document.querySelector("#source blockquote").textContent'), /badge/);
+    await evaluate('document.querySelector("#external-consent").click()');
+    await until(() => evaluate('!document.querySelector("#external-consent").checked && !document.querySelector("#external-consent").disabled'));
+    assert.equal(await evaluate('document.querySelector("#ask").disabled'), true);
+    console.log("Framework recovery Chromium flow passed: one grant, two answers, citation, recorded usage and revocation");
   }
 
   async function checkLocalRag() {
