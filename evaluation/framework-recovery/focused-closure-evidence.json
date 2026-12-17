@@ -1,0 +1,190 @@
+{
+  "absolute_deadline": {
+    "absolute_deadline_seconds": 15,
+    "active_request_slots": {
+      "after_competing_denial": 1,
+      "after_deadline": 1,
+      "after_exit": 0,
+      "before_deadline": 1
+    },
+    "reservation_settlement": {
+      "embedding_starts": 1,
+      "generation_starts": 0,
+      "query_sequence": 41,
+      "recorded_input_tokens": 14,
+      "recorded_output_tokens": 0,
+      "settled_attempt_rows": 1,
+      "transport_outcome": "timeout"
+    },
+    "seconds_relative_to_deadline": {
+      "contention_result": 0.112899,
+      "crossed": 0.076185,
+      "entered": -14.988777,
+      "released": 0.113343,
+      "response": 0.122681,
+      "worker_exit": 0.11871
+    },
+    "statuses": {
+      "competing_request": 429,
+      "deadline_request": 504
+    }
+  },
+  "authority_sha256": "ebd22144385ea0a4f83d201df3038924a6d7051c612ecebc6f8226aa26abadb5",
+  "cumulative": {
+    "by_stage": {
+      "embedding": 24,
+      "generation": 19
+    },
+    "by_state": {
+      "outstanding_unknown": 1,
+      "reserved_not_admitted": 2,
+      "settled": 42
+    },
+    "external_inference": 0,
+    "queries": 42,
+    "reservations": 45,
+    "retries": 0,
+    "synthetic_reported_tokens": {
+      "input": 2136,
+      "output": 720
+    },
+    "wire_starts": 43
+  },
+  "exit_codes": {
+    "build": 0,
+    "deadline": 0,
+    "recovery-smoke": 0,
+    "smoke-cloud-image": 0,
+    "smoke-image": 0
+  },
+  "frozen_executable": "b77e39db429d9383c5d5f32500b248c5f2f5b9fa",
+  "image": {
+    "base_archive_sha256": "d9d8bd2000783982bc03bc7da2e897023f59974542a756996a604f7b3307feac",
+    "export_sha256": "82bfeae094367d4b2212c54907bafa90b307b7f998833bfe8a40301e3697e333",
+    "id": "sha256:0e836d360154d9d49666e10ecbdf10df18f601c3363119ad923efd02db9f703c",
+    "lock_sha256": "920492a9b5b1f67e37a5d67569323bd37c0c3809cea7741a64cbc63136f57d07",
+    "platform": "linux/arm64",
+    "pull_events": 0,
+    "python_arm64_child": "4106fd2b23bc61f5822ee27318c96fd6f1c0696c79ef0f5e2bcc9034bf159e59",
+    "python_index": "f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604",
+    "runtime_wheels": 67,
+    "uv_arm64_child": "985fdfe77044010e96d447babc59c74fe28481e753d83300cd834a0737aec522",
+    "uv_index": "b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af"
+  },
+  "local_artifact_sha256": {
+    "build-pulls.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build.log": "a3437a33542ed482cc204bf038f35d33c8e4899f77b64ee149b63f71a706482e",
+    "deadline.json": "a29646dcd05a184ca7a134a52b61edd40cbbbe3b8ac4fb42e1e09bbb7fad2127",
+    "deadline.log": "a225e7761746cbbf549d08efe3d4da724259e5b4d6d379b3f99e6eebcbb46a1a",
+    "framework_deadline_check.py": "966152dc40bb83a4814135f79b1b2ab1d59295d50a2d51557987fa9a263ca483",
+    "image.id": "1465b7d3a89681992f686cc05a520f5d118261e1c9c254ca179fcf9aa9a32b30",
+    "recovery-smoke-container.txt": "cd89e2737a21408057fedd5b722ee89f8f4d622679a89a723c6b5013ad02babe",
+    "recovery-smoke.json": "0ffa507dbe96513e207cd2ebbfc3087091352daa64e416cf6a109da12308b0c0",
+    "smoke-cloud-image.log": "38d1dced60c37bec6ad93c50a8c8a46e1b7b2b1bc42629b6b0d08dd44fa22eea",
+    "smoke-image.log": "a68f72a9cc72ee7098ee00088291b90a941cb333136415439295b4286c2df6ae"
+  },
+  "new_requests": [
+    {
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "ok",
+          "output_hold": 0,
+          "permit_binding_sha256": "51acd058f640506fff4c5c9001555e439fdc0e5555abc02e78445b92829f7de4",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        },
+        {
+          "admitted": 1,
+          "digest": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+          "input_tokens": 3099,
+          "outcome": "ok",
+          "output_hold": 65536,
+          "permit_binding_sha256": "232edc651e4569d8f129fa5d5ee27467af857bd315e533517ef1bb585ecf74b3",
+          "reported_input": 100,
+          "reported_output": 40,
+          "stage": "generation",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 40,
+      "status": 200,
+      "surface": "bearer",
+      "trace": {
+        "dense": 2,
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+        "fused": 2,
+        "generation_wire_bytes": 2843,
+        "generation_wire_sha256": "39a5717bde90085757798b2bbbb455b170abee62dd02e509011a4956032f6af3",
+        "offered": 2,
+        "render_sha256": "11be92f8bb2669151f5bed1b3791be2aacd909a45c1b118a5f44e5e9f86aafe4",
+        "sparse": 2,
+        "verified": 2
+      }
+    },
+    {
+      "reservations": [
+        {
+          "admitted": 1,
+          "digest": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6",
+          "input_tokens": 452,
+          "outcome": "timeout",
+          "output_hold": 0,
+          "permit_binding_sha256": "c079bf1275a5dd7badc2d8550d65cc41e1486c635ad29d282e0900856644fd3b",
+          "reported_input": 14,
+          "reported_output": 0,
+          "stage": "embedding",
+          "started": 1,
+          "state": "settled"
+        }
+      ],
+      "sequence": 41,
+      "status": 504,
+      "surface": "bearer",
+      "trace": {
+        "embedding_wire_bytes": 196,
+        "embedding_wire_sha256": "2ee8bf4575547c0e97ef3b436c4bbd2877caeb26a6481e647926837a8acc2ae6"
+      }
+    },
+    {
+      "reservations": [],
+      "sequence": 42,
+      "status": 429,
+      "surface": "bearer",
+      "trace": {}
+    }
+  ],
+  "prior_rows_match": true,
+  "recorded_at": "2026-12-16T19:03:23.405631-08:00",
+  "recovery_container": {
+    "citations_reopened": [
+      "badge-issue",
+      "badge-return"
+    ],
+    "claims": 2,
+    "external_route": "ENETUNREACH",
+    "fixture_sha256": {
+      "badge-issue.md": "a513386c175bc271c7e97ec2462a9cac296f51d29082f8e13ad415ddca64f5c9",
+      "badge-return.md": "ac1b6f4d21882db12f620dd51f2ea541abe8f9d5a377c7e35db17517cd5fa27b",
+      "manifest.json": "18fa8efc2ca185c2b42490cb1e3e8486533c5cd753597bebe7a9dc940a8b6eb3"
+    },
+    "methods_present": [
+      "llama_index.core.query_engine.retriever_query_engine",
+      "llama_index.core.response_synthesizers.simple_summarize"
+    ],
+    "query_status": "answered",
+    "ready_and_healthy": true,
+    "uid": 1000,
+    "version": "0.14.26"
+  },
+  "starting_evidence_head": "2b01424da858cb96430025105f929fbd98debfe0",
+  "timebox_conservative_elapsed_seconds": 9453,
+  "timebox_conservative_remaining_seconds": 4947
+}

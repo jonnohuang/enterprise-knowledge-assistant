@@ -1,5 +1,22 @@
 # EKA project state
 
+## EKA 4 Checkpoint B focused closure
+
+The [focused EAEP authority](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7793262248)
+closed the remaining container and A-03 deadline engineering evidence gaps
+on executable `b77e39db429d9383c5d5f32500b248c5f2f5b9fa`. The pinned native
+ARM64 build, historical and cloud smoke, recovery cold-start and citation
+smoke, and actual 15-second worker deadline check all passed. Independent
+Checkpoint B assurance and EAEP engineering acceptance remain pending.
+
+The [focused closure report](evaluation/framework-recovery/checkpoint-b-focused-closure-2026-12-16.md)
+(SHA-256 `da8847200714fe1dda0d4cd7f76ff970a4b754eabe661c9cf7e4c8a4c3688525`) and
+[structured evidence](evaluation/framework-recovery/focused-closure-evidence.json)
+(SHA-256 `8cc0da0ea5dbe18d4d2ee1ae229cc9ad66581539a7c432a7e307374e6cd7541d`) are the EKA Cloud and IEA handoff. Cumulative counters
+are 42 queries, 45 reservations and 43 wire starts, with zero retries and
+zero external inference. The preceding implementation evidence remains
+available at its pinned publication.
+
 ## EKA 4 Checkpoint B implementation result
 
 The [mediated provisioning authorization](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7791581914)
