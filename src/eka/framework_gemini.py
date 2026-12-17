@@ -1,44 +1,118 @@
-"""Checked Gemini index binding and separately authorized paid wire."""
+"""Separately scoped paid Gemini binding for the framework path."""
 
 import os
 import re
+import sqlite3
 from contextlib import closing
 from hashlib import sha256
+from pathlib import Path
 from time import monotonic, time
 
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import development_spend as spend
 from .anthropic_runtime import _sandbox_only
-from .development_quota import token_reserve
+from .development import DevelopmentUsage
+from .development_quota import REQUEST_BYTES, token_reserve
 from .egress import CampaignFailure
-from .framework_pipeline import strict_json
-from .hosted import EmbeddingRequest
+from .framework_live_authorization import APPROVED_LIVE_SCOPE_SHA256
+from .framework_pipeline import frame_json, strict_json
+from .framework_profiles import HOSTED_SHA256, LOCK_SHA256
+from .gemini_http import _ENDPOINT, _sandbox_proxy, _start_paid_request, check_curl
+from .hosted import EmbeddingRequest, HostedFailure
 from .ingest import digest
 from .knowledge import ROUTINE
 from .knowledge_anthropic import open_scope
-from .knowledge_gemini import GeminiScope, GeminiStructuredTransport
+from .knowledge_gemini import MAX_OUTPUT, GeminiScope
 from .portfolio_hosted import PROFILE
 
 LIVE_DISCLOSURE = "eka-customer-framework-gemini-paid"
-# This offline build has no approved live grant. A separately reviewed build
-# and owner-supplied scope are required before the paid ledger or wire is opened.
-APPROVED_LIVE_SCOPE_SHA256 = None
+PAID_LINK_SCHEMA = """
+CREATE TABLE framework_paid_lease (
+    reference TEXT PRIMARY KEY REFERENCES development_spend_approval(reference),
+    scope_sha256 TEXT NOT NULL UNIQUE
+);
+CREATE TABLE framework_paid_link (
+    attempt_id INTEGER PRIMARY KEY REFERENCES development_attempt(id),
+    reference TEXT NOT NULL REFERENCES framework_paid_lease(reference),
+    local_attempt INTEGER NOT NULL,
+    request_id TEXT NOT NULL,
+    stage TEXT NOT NULL CHECK (stage IN ('embedding','generation')),
+    digest TEXT NOT NULL,
+    binding TEXT NOT NULL,
+    launch_state TEXT NOT NULL DEFAULT 'reserved'
+        CHECK (launch_state IN ('reserved','launching','started','no_start')),
+    UNIQUE (reference, local_attempt),
+    UNIQUE (reference, request_id, stage)
+);
+"""
+
+
+class PublicPrompt(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    surface: str = Field(pattern="^(browser|bearer)$")
+    profile: str
+    question: str = Field(min_length=1, max_length=500)
 
 
 class FrameworkGeminiScope(GeminiScope):
+    reference: str = Field(pattern=r"^customer-framework-[a-z0-9-]{8,64}$")
+    runtime_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    executable: str = Field(pattern=r"^[a-f0-9]{40}$")
+    index_checksums: dict[str, str]
+    profile_lock: str
     model: str
+    model_version: str
     embedding_revision: str
-    spend_nano_usd: int = Field(gt=0)
+    embedding_model_version: str = PROFILE.name
+    project: str
+    local_state: str
+    paid_state: str
+    principal: str
+    starts_at: int
+    max_queries: int = Field(ge=1, le=4)
+    max_wire_starts: int = Field(ge=1, le=8)
+    incremental_nano_usd: int = Field(gt=0, le=1_000_000_000)
+    cumulative_nano_usd: int = Field(gt=0, le=spend.CAP_NANO_USD)
+    embedding_input_rate: int
+    generation_input_rate: int
+    generation_output_rate: int
     tariff_record: str
+    billed_output_limit: int = Field(ge=1, le=spend.MAX_MODEL_OUTPUT)
+    prompts: list[PublicPrompt]
+
+
+class FrameworkPaidUsage(DevelopmentUsage):
+    def _wait_seconds(self, db, model, input_tokens, now):
+        if super()._wait_seconds(db, model, input_tokens, now) > 0:
+            raise CampaignFailure("quota")
+        return 0
+
+
+class FrameworkGeminiBudget(spend.CampaignBudget):
+    def output_reservation(self, model, billed_limit):
+        return billed_limit + MAX_OUTPUT
 
 
 class GeminiIndexEmbedding:
     profile = PROFILE
 
 
+def runtime_sha256():
+    """Bind application source and UI. The separately pinned grant is checked independently."""
+    root = Path(__file__).parent
+    paths = sorted((*root.glob("*.py"), *(root / "ui").glob("*.*")))
+    hashes = [
+        (str(path.relative_to(root)), sha256(path.read_bytes()).hexdigest())
+        for path in paths
+        if path.name != "framework_live_authorization.py"
+    ]
+    return sha256(frame_json(hashes).encode()).hexdigest()
+
+
 class PaidGeminiWire:
-    def __init__(self, path):
+    @classmethod
+    def open(cls, path):
         if APPROVED_LIVE_SCOPE_SHA256 is None or path is None:
             raise ValueError("No live Gemini grant is published for this framework build")
         _sandbox_only()
@@ -50,72 +124,192 @@ class PaidGeminiWire:
             schema=FrameworkGeminiScope,
             expected_sha256=APPROVED_LIVE_SCOPE_SHA256,
         )
+        shared = Path.home() / ".local/share/eka/eka23-development"
         credential = os.getenv("GEMINI_API_KEY", "")
         if (
-            scope.model != ROUTINE
-            or scope.embedding_revision != PROFILE.version
+            Path(scope.paid_state) != shared.resolve()
+            or scope.project != "eka-development-original"
+            or len({(item.surface, item.profile) for item in scope.prompts}) != len(scope.prompts)
             or not re.fullmatch(r"sbx-cs-[A-Za-z0-9_-]{1,121}", credential)
             or digest(credential) != scope.credential_binding
         ):
-            raise ValueError("Live Gemini model, embedding or credential binding changed")
+            raise ValueError("Live Gemini project ledger or credential binding changed")
+        _sandbox_proxy()
+        check_curl()
+
+        def start(url, encoded, deadline, dispatch):
+            return _start_paid_request(url, credential, encoded, deadline, dispatch)
+
+        return cls(
+            scope,
+            path,
+            APPROVED_LIVE_SCOPE_SHA256,
+            FrameworkPaidUsage(shared, require_existing=True),
+            start,
+        )
+
+    def __init__(self, scope, path, scope_digest, usage, start):
         self.scope = scope
         self.path = path
-        self.budget = spend.CampaignBudget(
-            reference="customer-framework-" + APPROVED_LIVE_SCOPE_SHA256[:24],
-            starts_at=max(spend.START, scope.expires_at - 7 * 86_400),
+        self.scope_digest = scope_digest
+        self.usage = usage
+        self.start = start
+        self.processing = LIVE_DISCLOSURE + ":" + scope_digest[:24]
+        self.prompts = {(item.surface, item.profile, item.question) for item in scope.prompts}
+        if (
+            scope.runtime_sha256 != runtime_sha256()
+            or scope.model != ROUTINE
+            or not re.fullmatch(
+                re.escape(ROUTINE) + r"(?:-[a-z0-9.:-]{1,48})?", scope.model_version
+            )
+            or scope.embedding_revision != PROFILE.version
+            or not re.fullmatch(
+                re.escape(PROFILE.name) + r"(?:-[a-z0-9.:-]{1,48})?", scope.embedding_model_version
+            )
+            or scope.index_checksums != {name: HOSTED_SHA256.get(name) for name in scope.profiles}
+            or scope.profile_lock != LOCK_SHA256
+            or not 0 < scope.expires_at - scope.starts_at <= 3600
+            or not 1 <= scope.max_attempts <= 8
+            or scope.max_wire_starts > scope.max_attempts
+            or len(self.prompts) != len(scope.prompts)
+            or len(self.prompts) > scope.max_queries
+            or not self.prompts
+            or any(item.profile not in scope.profiles for item in scope.prompts)
+        ):
+            raise ValueError("Live Gemini executable, model, index or lease binding changed")
+        self.budget = FrameworkGeminiBudget(
+            reference=scope.reference,
+            starts_at=scope.starts_at,
             expires_at=scope.expires_at,
-            cap=scope.spend_nano_usd,
-            embedding_input_rate=300,
-            generation_input_rate=500,
-            generation_output_rate=3000,
+            cap=scope.cumulative_nano_usd,
+            embedding_input_rate=scope.embedding_input_rate,
+            generation_input_rate=scope.generation_input_rate,
+            generation_output_rate=scope.generation_output_rate,
             tariff_record=scope.tariff_record,
         )
-        self.transport = GeminiStructuredTransport.from_env(
-            model=ROUTINE,
-            expected_version=ROUTINE,
-            require_paid=True,
-            authorized_end=scope.expires_at,
-            budget=self.budget,
-            embedding_profile=PROFILE,
-        )
-        # Explicit paid scope registration is part of future live provisioning.
-        # Opening a frontend cannot register itself as an approved campaign.
-        with closing(self.transport.usage.connect()) as db:
+        self.active()
+        with closing(self.usage.connect()) as db:
             self.budget.confirm(db)
-            if not spend.active(db):
+            if db.execute(
+                "SELECT scope_sha256 FROM framework_paid_lease WHERE reference=?",
+                (self.budget.reference,),
+            ).fetchone() != (scope_digest,) or not spend.active(db):
                 raise CampaignFailure("spend_policy")
 
-    def check(self, flight):
-        if (
-            time() >= self.scope.expires_at
-            or flight.admission.profile not in self.scope.profiles
-            or sha256(self.path.read_bytes()).hexdigest() != APPROVED_LIVE_SCOPE_SHA256
-        ):
+    def active(self):
+        try:
+            unchanged = sha256(self.path.read_bytes()).hexdigest() == self.scope_digest
+        except OSError:
+            unchanged = False
+        if not (unchanged and self.scope.starts_at <= time() < self.scope.expires_at):
             raise CampaignFailure("forbidden")
 
-    def reserve(self, encoded, deadline, flight):
-        self.check(flight)
-        embedding = isinstance(flight.provider_request, EmbeddingRequest)
-        model = PROFILE.name if embedding else ROUTINE
-        method = "embedContent" if embedding else "generateContent"
+    def allow(self, surface, profile, principal, question):
+        self.active()
+        if (surface, profile, question) not in self.prompts or principal != self.scope.principal:
+            raise CampaignFailure("forbidden")
+
+    def _billed_model_limit(self, db):
+        row = db.execute(
+            "SELECT token_limit FROM development_billed_output_limit WHERE model=?",
+            (ROUTINE,),
+        ).fetchone()
+        return row[0] if row is not None else None
+
+    def remaining(self, db=None, *, preflight=False, pending=0):
+        self.active()
+        if db is None:
+            with closing(self.usage.connect()) as current:
+                return self.remaining(current, preflight=preflight)
+        if not spend.active(db) or self._billed_model_limit(db) != self.scope.billed_output_limit:
+            raise CampaignFailure("spend_model_unverified")
+        used, starts, accounted, unknown = db.execute(
+            """SELECT count(*), coalesce(sum(l.launch_state IN ('launching','started')),0),
+                      coalesce(sum(s.accounted),0),
+                      coalesce(sum(l.launch_state IN ('launching','started') AND s.reported_input IS NULL),0)
+               FROM framework_paid_link l JOIN development_spend s USING(attempt_id)
+               WHERE l.reference=?""",
+            (self.budget.reference,),
+        ).fetchone()
+        total = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
+        available = min(
+            self.scope.incremental_nano_usd - accounted, self.budget.cap - total + pending
+        )
+        if unknown or available <= 0:
+            return 0
+        if preflight:
+            inputs = token_reserve(" " * REQUEST_BYTES)
+            pair = (
+                inputs * (self.budget.embedding_input_rate + self.budget.generation_input_rate)
+                + self.budget.output_reservation(ROUTINE, self.scope.billed_output_limit)
+                * self.budget.generation_output_rate
+            )
+            if available < pair:
+                return 0
+        return max(0, min(self.scope.max_attempts - used, self.scope.max_wire_starts - starts))
+
+    def _bound_request(self, flight, url, encoded):
+        is_embedding = isinstance(flight.provider_request, EmbeddingRequest)
+        model, method = (
+            (PROFILE.name, "embedContent") if is_embedding else (ROUTINE, "generateContent")
+        )
+        if (
+            url != f"{_ENDPOINT}/models/{model}:{method}"
+            or flight.provider_request.model != model
+            or flight.stage != ("embedding" if is_embedding else "generation")
+            or flight.digest != sha256(encoded.encode()).hexdigest()
+            or len(encoded.encode()) > REQUEST_BYTES
+            or (not is_embedding and flight.provider_request.max_output_tokens > MAX_OUTPUT)
+        ):
+            raise CampaignFailure("forbidden")
+        return model, method
+
+    def _link(self, flight):
+        return (
+            self.budget.reference,
+            flight.attempt,
+            flight.request_id,
+            flight.stage,
+            flight.digest,
+            flight.binding,
+        )
+
+    def reserve(self, url, encoded, deadline, flight, guard):
+        model, method = self._bound_request(flight, url, encoded)
+        guard()
+        if not self.remaining():
+            raise CampaignFailure("exhausted")
 
         def record(db, attempt, _day):
-            used = db.execute(
-                "SELECT count(*) FROM portfolio_scale_attempt WHERE reference=?",
+            # reserve() creates the billed hold in this same IMMEDIATE transaction.
+            self.active()
+            hold = db.execute(
+                "SELECT accounted FROM development_spend WHERE attempt_id=?", (attempt,)
+            ).fetchone()
+            if hold is None or not self.remaining(db, pending=hold[0]):
+                raise CampaignFailure("exhausted")
+            spent = db.execute(
+                """SELECT coalesce(sum(s.accounted),0) FROM framework_paid_link l
+                   JOIN development_spend s USING(attempt_id) WHERE l.reference=?""",
                 (self.budget.reference,),
             ).fetchone()[0]
-            if used >= self.scope.max_attempts:
-                raise CampaignFailure("exhausted")
-            db.execute(
-                "INSERT INTO portfolio_scale_attempt VALUES (?, ?, 'engineering')",
-                (attempt, self.budget.reference),
-            )
+            if spent + hold[0] > self.scope.incremental_nano_usd:
+                raise CampaignFailure("spend_limit")
+            try:
+                db.execute(
+                    """INSERT INTO framework_paid_link
+                        (attempt_id, reference, local_attempt, request_id, stage, digest, binding)
+                        VALUES (?,?,?,?,?,?,?)""",
+                    (attempt, *self._link(flight)),
+                )
+            except sqlite3.IntegrityError:
+                raise CampaignFailure("forbidden") from None
 
-        return self.transport.usage.reserve(
+        return self.usage.reserve(
             model,
             method,
             deadline,
-            lambda: self.check(flight),
+            guard,
             input_tokens=token_reserve(encoded),
             require_paid=True,
             authorized_end=self.scope.expires_at,
@@ -123,25 +317,56 @@ class PaidGeminiWire:
             budget=self.budget,
         )
 
-    def send(self, attempt, url, encoded, deadline, flight, admit_wire_start):
+    def transition(self, attempt, flight, previous, current):
+        with closing(self.usage.connect()) as db, db:
+            changed = db.execute(
+                """UPDATE framework_paid_link SET launch_state=? WHERE attempt_id=?
+                   AND reference=? AND local_attempt=? AND request_id=? AND stage=?
+                   AND digest=? AND binding=? AND launch_state=?
+                   AND EXISTS (SELECT 1 FROM development_spend WHERE attempt_id=? AND reported_input IS NULL)""",
+                (current, attempt, *self._link(flight), previous, attempt),
+            ).rowcount
+            if changed != 1:
+                raise CampaignFailure("forbidden")
+
+    def _check_reply_version(self, data, stage):
+        if type(data) is not dict:
+            raise CampaignFailure("protocol")
+        expected = (
+            self.scope.embedding_model_version if stage == "embedding" else self.scope.model_version
+        )
+        # embedContent may omit a version. The exact endpoint, model, dimension
+        # and index revision are still bound at startup and before dispatch.
+        version = data.get("modelVersion", expected if stage == "embedding" else None)
+        if version != expected:
+            raise CampaignFailure("protocol")
+
+    def send(self, attempt, url, encoded, deadline, flight, dispatch):
         started = monotonic()
         status = reported = None
         outcome = "interrupted"
         try:
-            self.check(flight)
-            deadline = min(deadline, started + self.scope.expires_at - time())
-            if monotonic() >= deadline:
-                raise CampaignFailure("timeout")
-            admit_wire_start(deadline)
-            status, body = self.transport.wire(url, encoded, deadline)
+            self._bound_request(flight, url, encoded)
+            self.active()
+            deadline = min(deadline, monotonic() + self.scope.expires_at - time())
+            with self.usage.exclusive():
+                pending = self.start(url, encoded, deadline, dispatch)
+                status, body = pending.finish()
             if status == 200:
                 try:
-                    reported = spend.read_usage(strict_json(body), flight.stage == "embedding")
+                    data = strict_json(body)
+                    reported = spend.read_usage(data, flight.stage == "embedding")
                 except ValueError, TypeError, RecursionError:
                     pass
+                if reported is None:
+                    raise CampaignFailure("protocol")
+                self._check_reply_version(data, flight.stage)
             outcome = "ok" if reported is not None else "unknown_usage"
-            return status, body
+        except (CampaignFailure, HostedFailure) as exc:
+            outcome = exc.reason
+            raise
         finally:
-            self.transport.usage.finish(
-                attempt, started, status, outcome, {}, (None, None), None, reported
-            )
+            self.usage.finish(attempt, started, status, outcome, {}, (None, None), None, reported)
+        with closing(self.usage.connect()) as db:
+            spend.active(db)
+        return status, body

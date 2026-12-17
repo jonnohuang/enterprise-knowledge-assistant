@@ -548,7 +548,9 @@ consent.addEventListener("change", async () => {
   consent.disabled = true;
   button.disabled = true;
   try {
-    showUsage(await request("/demo/consent?grant=" + consent.checked, { method: "POST" }));
+    showUsage(await request("/demo/consent?grant=" + consent.checked, {
+      method: "POST", headers: { "X-EKA-Processing-Scope": externalDisclosure },
+    }));
   } catch (error) {
     await refreshUsage();
     status.textContent = error.message;

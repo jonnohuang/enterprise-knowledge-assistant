@@ -21,7 +21,7 @@ from .egress import CampaignFailure
 from .embeddings import EmbeddingProfile, OfflineEmbedding
 from .framework_pipeline import ContextOverflow, frame_json, strict_json
 from .framework_profiles import question_policy, shipping_verification
-from .hosted import EMBEDDING_PROFILE, EmbeddingRequest, GeminiEmbedding
+from .hosted import EMBEDDING_PROFILE, EmbeddingRequest, GeminiEmbedding, HostedFailure
 from .knowledge import EMPLOYEE, ROUTINE, WIX
 from .knowledge_gemini import (
     MAX_OUTPUT,
@@ -78,6 +78,17 @@ CONTINUATION_SCOPE = RecordingScope(
 CONTINUATION_EXPIRY = datetime.fromisoformat("2026-12-17T22:34:00+00:00").timestamp()
 PRIOR_LEDGER_SHA256 = "b4ecf1dc15908a0fd3c35078a7b9e5bf606d12d9d284418bc6559446d986730f"
 CONTINUATION_BINDING = ("7816566185", PRIOR_LEDGER_SHA256, 28, 26, 26)
+LIVE_ADMISSION_SCHEMA = """
+CREATE TABLE framework_live_lease (
+    singleton INTEGER PRIMARY KEY CHECK (singleton=1), scope_sha256 TEXT NOT NULL,
+    starts REAL NOT NULL, expires REAL NOT NULL
+);
+CREATE TABLE framework_live_query (
+    request_id TEXT PRIMARY KEY REFERENCES framework_query(request_id),
+    surface TEXT NOT NULL, profile TEXT NOT NULL, question_sha256 TEXT NOT NULL,
+    UNIQUE(surface, profile, question_sha256)
+);
+"""
 
 
 def continuation_lease(directory):
@@ -183,10 +194,13 @@ _request = ContextVar("framework_recording_request")
 
 
 class RecordingUsage(DevelopmentUsage):
-    def __init__(self, directory, attempt_limit, scope=BADGE_SCOPE):
+    def __init__(self, directory, attempt_limit, scope=BADGE_SCOPE, *, live=None):
         if type(attempt_limit) is not int or not 0 <= attempt_limit <= scope.attempt_limit:
             raise ValueError("Invalid recording allowance")
         path = directory / "development-usage.sqlite3"
+        if live is not None:
+            self._open_live(path, attempt_limit, scope, live)
+            return
         if path.exists():
             if (
                 path.is_symlink()
@@ -253,6 +267,33 @@ class RecordingUsage(DevelopmentUsage):
             ):
                 raise ValueError("Invalid or mixed recording ledger")
 
+    def _open_live(self, path, attempt_limit, scope, live):
+        info = path.lstat()
+        if (
+            not path.is_file()
+            or path.is_symlink()
+            or info.st_uid != os.getuid()
+            or S_IMODE(info.st_mode) != 0o600
+            or info.st_nlink != 1
+        ):
+            raise ValueError("Live admission ledger must be an existing owner-only file")
+        with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+            binding = db.execute(
+                "SELECT scope_sha256, starts, expires FROM framework_live_lease WHERE singleton=1"
+            ).fetchone()
+            limits = db.execute(
+                "SELECT disclosure, attempt_limit FROM framework_recording WHERE singleton=1"
+            ).fetchone()
+            window = db.execute("SELECT expires FROM framework_window WHERE singleton=1").fetchone()
+        if (
+            binding != (live.scope_digest, live.scope.starts_at, live.scope.expires_at)
+            or limits != (scope.disclosure, attempt_limit)
+            or window != (live.scope.expires_at,)
+        ):
+            raise ValueError("Existing live admission ledger does not match the published scope")
+        self.path = path
+        self.attempt_limit = attempt_limit
+
     def connect(self):
         db = super().connect()
         db.execute("PRAGMA foreign_keys = ON")
@@ -318,6 +359,7 @@ class RecordingControl:
         scope=BADGE_SCOPE,
         principal="aster-operator",
         processing=None,
+        live=None,
     ):
         if surface not in {"browser", "bearer"} or directory.name != scope.directory:
             raise ValueError(f"Use a dedicated {scope.directory} state directory")
@@ -327,8 +369,23 @@ class RecordingControl:
             raise ValueError("Invalid server-selected recording principal")
         if directory.is_symlink():
             raise ValueError("Recording state must be a private directory")
+        self.live = live
+        if live is not None:
+            live.active()
+            if (
+                directory != Path(live.scope.local_state)
+                or directory.resolve() != directory
+                or directory.parent == CONTINUATION_ROOT
+                or directory == Path(live.scope.paid_state)
+                or principal != live.scope.principal
+                or surface not in {item.surface for item in live.scope.prompts}
+                or not directory.is_dir()
+            ):
+                raise ValueError(
+                    "Live admission requires its separately provisioned canonical state"
+                )
         if scope == CONTINUATION_SCOPE:
-            continuation_lease(directory)
+            raise ValueError("The customer recording window is closed")
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         if directory.stat().st_uid != os.getuid() or S_IMODE(directory.stat().st_mode) != 0o700:
             raise ValueError("Recording state requires a private directory")
@@ -336,7 +393,7 @@ class RecordingControl:
         self.worker = os.fdopen(fd, "rb")
         try:
             flock(self.worker, LOCK_EX | LOCK_NB)
-            self.usage = RecordingUsage(directory, attempt_limit, scope)
+            self.usage = RecordingUsage(directory, attempt_limit, scope, live=live)
         except BaseException:
             self.worker.close()
             raise
@@ -358,8 +415,8 @@ class RecordingControl:
     def begin(self, request_id):
         with closing(self.usage.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            if self.scope == CONTINUATION_SCOPE and time() >= self.expires_at:
-                raise CampaignFailure("forbidden")
+            if self.live is not None:
+                self.live.active()
             if (
                 db.execute("SELECT COUNT(*) FROM framework_query").fetchone()[0]
                 >= self.scope.query_limit
@@ -369,6 +426,27 @@ class RecordingControl:
                 "INSERT INTO framework_query(request_id, surface) VALUES (?, ?)",
                 (request_id, self.surface),
             )
+
+    def bind_prompt(self, request_id, admission, question, firmware):
+        if self.live is None:
+            return
+        if firmware is not None:
+            raise CampaignFailure("forbidden")
+        with self.gate, closing(self.usage.connect()) as db, db:
+            self.check(admission, float("inf"))
+            self.live.allow(self.surface, admission.profile, admission.principal, question)
+            try:
+                db.execute(
+                    "INSERT INTO framework_live_query VALUES (?, ?, ?, ?)",
+                    (
+                        request_id,
+                        self.surface,
+                        admission.profile,
+                        sha256(question.encode()).hexdigest(),
+                    ),
+                )
+            except sqlite3.IntegrityError:
+                raise CampaignFailure("forbidden") from None
 
     def finish(self, request_id, *, status=None, trace=None):
         with closing(self.usage.connect()) as db, db:
@@ -398,8 +476,12 @@ class RecordingControl:
             self.profile = profile
             self.consent_until = 0
 
-    def consent(self, session, expires_at, grant, profile=EMPLOYEE):
+    def consent(self, session, expires_at, grant, profile=EMPLOYEE, *, processing=None):
         with self.gate:
+            if self.live is not None:
+                self.live.active()
+                if processing != self.processing:
+                    raise CampaignFailure("forbidden")
             if session != self.session or not time() < min(expires_at, self.expires_at):
                 raise CampaignFailure("forbidden")
             self._select(session, profile)
@@ -440,13 +522,25 @@ class RecordingControl:
         with self.gate, closing(self.usage.connect()) as db:
             self._select(session, profile)
             return {
-                "execution": "simulated",
-                "remaining": self.usage.remaining(db),
+                "execution": "gemini" if self.live is not None else "simulated",
+                "remaining": (
+                    0
+                    if self.live is not None
+                    and db.execute("SELECT count(*) FROM framework_query").fetchone()[0]
+                    >= self.scope.query_limit
+                    else self._remaining(db)
+                ),
                 "typical_attempts": 2,
                 "expires_at": datetime.fromtimestamp(self.expires_at, timezone.utc).isoformat(),
                 "consent": session == self.session and self.consent_until > time(),
                 "profile": profile,
             }
+
+    def _remaining(self, db):
+        remaining = self.usage.remaining(db)
+        if self.live is None:
+            return remaining
+        return min(remaining, self.live.remaining(preflight=True))
 
     def admission(self, principal, session=None, profile=EMPLOYEE):
         with self.gate, closing(self.usage.connect()) as db:
@@ -460,7 +554,7 @@ class RecordingControl:
                 self.processing,
             )
             self.check(admission, float("inf"))
-            if self.usage.remaining(db) < 2:
+            if self._remaining(db) < 2:
                 raise CampaignFailure("exhausted")
             return admission
 
@@ -469,6 +563,8 @@ class RecordingControl:
         # Final admission and publication repeat these checks under the gate.
         if monotonic() >= deadline:
             raise CampaignFailure("timeout")
+        if self.live is not None:
+            self.live.active()
         if (
             self.worker.closed
             or time() >= self.expires_at
@@ -500,7 +596,7 @@ class RecordingTransport(GeminiStructuredTransport):
             control.usage,
             self._record,
             ROUTINE,
-            expected_version=ROUTINE,
+            expected_version=ROUTINE if paid_wire is None else paid_wire.scope.model_version,
             require_free=True,
             embedding_profile=self.index_embedding.profile,
             validate_dispatch=self._validate,
@@ -600,59 +696,75 @@ class RecordingTransport(GeminiStructuredTransport):
     def _record(self, url, encoded, deadline):
         flight = _request.get()
         digest = sha256(encoded.encode("utf-8")).hexdigest()
-        paid_attempt = (
-            None if self.paid_wire is None else self.paid_wire.reserve(encoded, deadline, flight)
+        fields = (
+            flight.attempt,
+            flight.request_id,
+            flight.stage,
+            digest,
+            flight.binding,
+            flight.admission.epoch,
         )
-        with self.control.gate, closing(self.usage.connect()) as db, db:
-            self.control.check(flight.admission, min(flight.deadline, deadline))
-            self._validate(flight.provider_request, url, encoded)
-            if self.paid_wire is not None:
-                self.paid_wire.check(flight)
-            fields = (
-                flight.attempt,
-                flight.request_id,
-                flight.stage,
-                digest,
-                flight.binding,
-                flight.admission.epoch,
-            )
-            # One atomic permit consumption is also the start of the non-network recording.
-            # The encoded bytes are captured here; decoding and producing the result follow outside the gate.
-            self.control.check(flight.admission, min(flight.deadline, deadline))
-            if (
-                db.execute(
+
+        def guard():
+            self.control.check(flight.admission, deadline)
+
+        def admit(*, recording):
+            with closing(self.usage.connect()) as db, db:
+                changed = db.execute(
                     """UPDATE framework_attempt SET admitted=1, started=?
-                WHERE attempt=? AND request_id=? AND stage=? AND digest=? AND build=? AND epoch IS ?
-                  AND admitted=0 AND started=0""",
-                    (int(paid_attempt is None), *fields),
+                       WHERE attempt=? AND request_id=? AND stage=? AND digest=? AND build=? AND epoch IS ?
+                         AND admitted=0 AND started=0""",
+                    (int(recording), *fields),
                 ).rowcount
-                != 1
-            ):
-                raise CampaignFailure("forbidden")
-        if paid_attempt is None:
+                if changed != 1:
+                    raise CampaignFailure("forbidden")
+
+        if self.paid_wire is None:
+            with self.control.gate:
+                guard()
+                self._validate(flight.provider_request, url, encoded)
+                guard()
+                admit(recording=True)
             self._trace_wire_start(flight, digest, encoded)
             status, body = self._response(url, encoded, deadline, flight)
         else:
+            paid = self.paid_wire
+            attempt = paid.reserve(url, encoded, deadline, flight, guard)
 
-            def admit_wire_start(wire_deadline):
-                with self.control.gate, closing(self.usage.connect()) as db, db:
-                    self.control.check(flight.admission, wire_deadline)
-                    self.paid_wire.check(flight)
-                    if (
-                        db.execute(
-                            """UPDATE framework_attempt SET started=1
-                           WHERE attempt=? AND request_id=? AND stage=? AND digest=?
-                             AND build=? AND epoch IS ? AND admitted=1 AND started=0""",
-                            fields,
-                        ).rowcount
-                        != 1
-                    ):
-                        raise CampaignFailure("forbidden")
-                self._trace_wire_start(flight, digest, encoded)
+            def dispatch(start):
+                with self.control.gate:
+                    guard()
+                    self._validate(flight.provider_request, url, encoded)
+                    admit(recording=False)
+                    paid.transition(attempt, flight, "reserved", "launching")
+                    try:
+                        guard()
+                    except CampaignFailure:
+                        paid.transition(attempt, flight, "launching", "no_start")
+                        raise
+                    try:
+                        pending = start()
+                    except HostedFailure, OSError:
+                        paid.transition(attempt, flight, "launching", "no_start")
+                        raise
+                    try:
+                        paid.transition(attempt, flight, "launching", "started")
+                        with closing(self.usage.connect()) as db, db:
+                            changed = db.execute(
+                                """UPDATE framework_attempt SET started=1
+                                    WHERE attempt=? AND request_id=? AND stage=? AND digest=?
+                                      AND build=? AND epoch IS ? AND admitted=1 AND started=0""",
+                                fields,
+                            ).rowcount
+                            if changed != 1:
+                                raise CampaignFailure("forbidden")
+                        self._trace_wire_start(flight, digest, encoded)
+                    except BaseException:
+                        pending.cancel()
+                        raise
+                    return pending
 
-            status, body = self.paid_wire.send(
-                paid_attempt, url, encoded, deadline, flight, admit_wire_start
-            )
+            status, body = paid.send(attempt, url, encoded, deadline, flight, dispatch)
         if status == 200:
             try:
                 reported = spend.read_usage(strict_json(body), flight.stage == "embedding")

@@ -290,6 +290,7 @@ class LocalHTTPBoundary:
         self.active = 0
         self.local_rag = local_rag
         self.local_query_active = False
+        self.live_recovery_active = False
         self.recovery = recovery
 
     async def __call__(self, scope, receive, send):
@@ -309,6 +310,7 @@ class LocalHTTPBoundary:
         )
         hosted_query = self.hosted and route == "query"
         local_query = self.local_rag and scope["path"] == "/demo/query"
+        live_recovery = route == "query" and self.recovery is not None and self.recovery.live
         duration = (
             HOSTED_QUERY_SECONDS
             if hosted_query
@@ -375,14 +377,18 @@ class LocalHTTPBoundary:
                     return
                 recorded = True
             if bounded:
-                if self.active >= (1 if self.hosted else MAX_ACTIVE) or (
-                    local_query and self.local_query_active
+                if (
+                    self.active >= (1 if self.hosted else MAX_ACTIVE)
+                    or (local_query and self.local_query_active)
+                    or (live_recovery and self.live_recovery_active)
                 ):
                     await error_response(request, 429)(scope, receive, send_response)
                     return
                 self.active += 1
                 if local_query:
                     self.local_query_active = True
+                if live_recovery:
+                    self.live_recovery_active = True
                 admitted = True
             try:
                 async with timeout(duration if hosted_query or local_query else None):
@@ -408,6 +414,8 @@ class LocalHTTPBoundary:
                 self.active -= 1
                 if local_query:
                     self.local_query_active = False
+                if live_recovery:
+                    self.live_recovery_active = False
             if recorded:
                 self.recovery.control.finish(request.state.request_id, status=status)
             event(
@@ -630,7 +638,7 @@ def create_app(
             return recovery.bearer_profile
         if optional and not requested:
             return EMPLOYEE
-        if len(requested) != 1 or requested[0] not in recovery.profiles:
+        if len(requested) != 1 or requested[0] not in recovery.control.scope.profiles:
             raise HTTPException(404 if request.method == "GET" else 422)
         return requested[0]
 
@@ -1055,7 +1063,14 @@ def create_app(
                     session, expiry = recovery_session(request)
                     name = recovery_profile(request)
                     with service_errors():
-                        recovery.control.consent(session, expiry, grant, name)
+                        revisions = request.headers.getlist("x-eka-processing-scope")
+                        recovery.control.consent(
+                            session,
+                            expiry,
+                            grant,
+                            name,
+                            processing=revisions[0] if len(revisions) == 1 else None,
+                        )
                         return recovery.control.summary(session, name)
 
         @app.post("/demo/query", include_in_schema=False)

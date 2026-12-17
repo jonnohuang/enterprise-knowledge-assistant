@@ -26,6 +26,7 @@ from .framework_recording import (
     FixtureEmbedding,
     RecordingBinding,
     RecordingControl,
+    RecordingScope,
     RecordingTransport,
     WireRequest,
     _request,
@@ -130,20 +131,31 @@ class FrameworkRecovery:
         gemini_indexes=None,
         gemini_scope=None,
         gemini_fixture=None,
+        paid_fixture=None,
     ):
         self.hosted_index = gemini_indexes is not None
+        selected = sum(item is not None for item in (gemini_scope, gemini_fixture, paid_fixture))
         if (
-            (self.hosted_index and release is None)
-            or (self.hosted_index != (gemini_scope is not None or gemini_fixture is not None))
-            or (gemini_scope is not None and gemini_fixture is not None)
+            self.hosted_index != (selected == 1)
+            or selected > 1
+            or (self.hosted_index and release is None)
         ):
             raise ValueError("Select a locked Gemini index and exactly one processing binding")
-        paid_wire = PaidGeminiWire(gemini_scope) if gemini_scope is not None else None
-        if paid_wire is None:
+        if gemini_scope is None:
             _require_isolation()
+        paid_wire = PaidGeminiWire.open(gemini_scope) if gemini_scope is not None else paid_fixture
+        if paid_fixture is not None and (
+            not isinstance(paid_fixture, PaidGeminiWire)
+            or Path(paid_fixture.scope.paid_state).parent != state.parent
+            or Path(paid_fixture.scope.paid_state).name != "simulated-paid"
+            or paid_fixture.usage.path.parent != Path(paid_fixture.scope.paid_state)
+        ):
+            raise ValueError("Paid fixture requires its isolated disposable ledger")
         self.live = paid_wire is not None
         self.execution = (
-            "framework-gemini-live"
+            "framework-gemini-paid-test"
+            if paid_fixture is not None
+            else "framework-gemini-live"
             if self.live
             else "framework-gemini-fixture"
             if self.hosted_index
@@ -152,12 +164,30 @@ class FrameworkRecovery:
         self.surface = surface
         self.customer = release is not None
         scope = CONTINUATION_SCOPE if self.customer else BADGE_SCOPE
+        if self.live:
+            grant = paid_wire.scope
+            scope = RecordingScope(
+                Path(grant.local_state).name,
+                paid_wire.processing,
+                grant.max_queries,
+                grant.max_attempts,
+                tuple(grant.profiles),
+            )
         if self.customer and (state.name != scope.directory or attempt_limit is not None):
-            raise ValueError("Customer recording requires the one-time continuation ledger")
+            raise ValueError("Customer mode requires its separately authorized ledger and limits")
         if bearer_profile not in scope.profiles or (
             surface == "browser" and bearer_profile != EMPLOYEE
         ):
             raise ValueError("Invalid server-selected bearer profile")
+        if (
+            self.live
+            and surface == "bearer"
+            and not any(
+                item.surface == surface and item.profile == bearer_profile
+                for item in paid_wire.scope.prompts
+            )
+        ):
+            raise ValueError("Bearer profile is outside the published live scope")
         self.bearer_profile = bearer_profile
         self.control = RecordingControl(
             state,
@@ -165,6 +195,8 @@ class FrameworkRecovery:
             surface,
             scope=scope,
             principal=principal,
+            processing=scope.disclosure,
+            live=paid_wire,
         )
         try:
             self.transport = RecordingTransport(
@@ -295,6 +327,7 @@ class FrameworkRecovery:
             raise CampaignFailure("forbidden")
         admission = self.control.admission(principal, session, name)
         self.control.check(admission, deadline)
+        self.control.bind_prompt(request_id, admission, question, firmware)
         if not self.customer and (question != QUESTION or firmware is not None):
             raise CampaignFailure("forbidden")
         policy = (
@@ -440,7 +473,11 @@ class FrameworkRecovery:
                 "provider_name": "Google Gemini" if self.live else "Offline recording",
                 "recording_consent": not self.live,
                 "framework_consent": True,
-                "scenarios": SCENARIOS,
+                "scenarios": [
+                    scenario
+                    for scenario in SCENARIOS
+                    if scenario["id"] in self.control.scope.profiles
+                ],
             }
         return {
             "mode": "knowledge-framework-recording",

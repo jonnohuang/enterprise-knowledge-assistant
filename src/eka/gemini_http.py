@@ -6,6 +6,7 @@ import subprocess
 from base64 import b64decode
 from dataclasses import asdict, dataclass, field
 from os import getenv
+from tempfile import TemporaryFile
 from threading import Lock
 from time import monotonic
 from urllib.parse import urlsplit
@@ -229,7 +230,7 @@ def _sandbox_proxy() -> str:
     raise ValueError("Docker sandbox HTTPS proxy is unavailable")
 
 
-def _request(url, key, payload, deadline):
+def _curl_request(url, key, payload):
     proxy_args = []
     if key.startswith(SANDBOX_PLACEHOLDER_PREFIX):
         if not url.startswith(f"{_ENDPOINT}/models/"):
@@ -242,37 +243,42 @@ def _request(url, key, payload, deadline):
     )
     if payload is not None:
         config += f"data-binary = {_curl_value(payload)}\n"
+    return proxy_args, config.encode("ascii")
+
+
+def _curl_args(proxy_args, deadline):
     remaining = deadline - monotonic()
     if remaining <= 0:
         raise HostedFailure("timeout")
-    with subprocess.Popen(
-        [
-            "curl",
-            "--disable",
-            "--config",
-            "-",
-            "--proto",
-            "=https",
-            *proxy_args,
-            "--max-time",
-            f"{max(0.001, remaining):.3f}",
-            "--max-filesize",
-            str(_MAX_RESPONSE_BYTES),
-            "--silent",
-            "--write-out",
-            r"\n%{http_code}",
-        ],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-    ) as process:
+    return [
+        "curl",
+        "--disable",
+        "--config",
+        "-",
+        "--proto",
+        "=https",
+        *proxy_args,
+        "--max-time",
+        f"{max(0.001, remaining):.3f}",
+        "--max-filesize",
+        str(_MAX_RESPONSE_BYTES),
+        "--silent",
+        "--write-out",
+        r"\n%{http_code}",
+    ]
+
+
+def _curl_result(process, deadline, config=None):
+    with process:
         try:
-            output, _ = process.communicate(config.encode("ascii"), timeout=deadline - monotonic())
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                raise HostedFailure("timeout")
+            output, _ = process.communicate(config, timeout=remaining)
         finally:
-            # Also runs on Ctrl-C and other BaseExceptions before the context reaps curl.
             if process.poll() is None:
                 process.kill()
-        if process.returncode == 28 or monotonic() >= deadline:
+        if process.returncode == 28:
             raise HostedFailure("timeout")
         if process.returncode:
             raise HostedFailure("unavailable")
@@ -280,6 +286,54 @@ def _request(url, key, payload, deadline):
     if len(body) > _MAX_RESPONSE_BYTES or len(status) != 3 or not status.isdigit():
         raise HostedFailure("unavailable")
     return int(status), body
+
+
+def _request(url, key, payload, deadline):
+    proxy_args, config = _curl_request(url, key, payload)
+    process = subprocess.Popen(
+        _curl_args(proxy_args, deadline),
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    result = _curl_result(process, deadline, config)
+    if monotonic() >= deadline:
+        raise HostedFailure("timeout")
+    return result
+
+
+class PendingGeminiRequest:
+    def __init__(self, process, deadline):
+        self.process = process
+        self.deadline = deadline
+
+    def finish(self):
+        # A complete returned body remains available for paid settlement.
+        # The calling adapter independently suppresses late output.
+        return _curl_result(self.process, self.deadline)
+
+    def cancel(self):
+        with self.process:
+            if self.process.poll() is None:
+                self.process.kill()
+
+
+def _start_paid_request(url, key, payload, deadline, dispatch):
+    proxy_args, config = _curl_request(url, key, payload)
+    with TemporaryFile() as source:
+        source.write(config)
+        source.seek(0)
+
+        def start():
+            process = subprocess.Popen(
+                _curl_args(proxy_args, deadline),
+                stdin=source,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            )
+            return PendingGeminiRequest(process, deadline)
+
+        return dispatch(start)
 
 
 def generation_candidate(body, expected_version, diagnostics):

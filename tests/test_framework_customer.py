@@ -102,7 +102,7 @@ def test_live_gemini_requires_published_scope_before_reading_credential(monkeypa
 
     monkeypatch.setattr("src.eka.framework_gemini.os.getenv", forbidden)
     with pytest.raises(ValueError, match="No live Gemini grant"):
-        PaidGeminiWire(tmp_path / "scope.json")
+        PaidGeminiWire.open(tmp_path / "scope.json")
 
 
 def test_citation_publication_rejects_scope_round_trip(tmp_path):
@@ -119,3 +119,35 @@ def test_citation_publication_rejects_scope_round_trip(tmp_path):
             control.authorize_evidence("aster-operator", EMPLOYEE, session, epoch=epoch)
     finally:
         control.close()
+
+
+def test_mixed_location_parental_filing_chunk_remains_excluded():
+    from src.eka.knowledge_applicability import PARENTAL_FILING, segment_applicable
+
+    question = "How do I submit a parental leave request as a US employee?"
+    row = {"title": "Leave", "section": ["Parental Leave", "How to initiate"]}
+    us = "**USA and Canada:** Please submit your Parental Leave request to the benefits portal."
+    mixed = (
+        "Notify your manager when comfortable.\n\n"
+        + us
+        + ("\n\n**Other locations:** Enter leave in a different system.")
+    )
+    assert segment_applicable(PARENTAL_FILING, question, row, us)
+    assert not segment_applicable(PARENTAL_FILING, question, row, mixed)
+
+
+def test_paid_gemini_reply_version_binding():
+    from types import SimpleNamespace
+
+    from src.eka.framework_gemini import PaidGeminiWire
+    from src.eka.knowledge import ROUTINE
+    from src.eka.portfolio_hosted import PROFILE
+
+    wire = object.__new__(PaidGeminiWire)
+    wire.scope = SimpleNamespace(embedding_model_version=PROFILE.name, model_version=ROUTINE)
+    wire._check_reply_version({}, "embedding")
+    wire._check_reply_version({"modelVersion": ROUTINE}, "generation")
+    with pytest.raises(CampaignFailure, match="protocol"):
+        wire._check_reply_version({"modelVersion": ROUTINE}, "embedding")
+    with pytest.raises(CampaignFailure, match="protocol"):
+        wire._check_reply_version({}, "generation")

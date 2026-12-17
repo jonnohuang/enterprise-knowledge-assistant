@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EKA | Evidence Desk</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-KhAL42OQUXSffv+7+Bwhsj1brE3Lhjnn6xe2QEVq3ng='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-FJevcdC0jxSlYAdN4kjsvMEevDEaoH7EA1myxHVzuhM='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-KhAL42OQUXSffv+7+Bwhsj1brE3Lhjnn6xe2QEVq3ng='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-iMpVNTp5BYX/Pu8UazEP0FqBoGg02QUpGeqykVnS+VA='">
   <style>:root {
   color-scheme: light;
   font: 1rem/1.55 "Inter", system-ui, sans-serif;
@@ -1526,7 +1526,9 @@ consent.addEventListener("change", async () => {
   consent.disabled = true;
   button.disabled = true;
   try {
-    showUsage(await request("/demo/consent?grant=" + consent.checked, { method: "POST" }));
+    showUsage(await request("/demo/consent?grant=" + consent.checked, {
+      method: "POST", headers: { "X-EKA-Processing-Scope": externalDisclosure },
+    }));
   } catch (error) {
     await refreshUsage();
     status.textContent = error.message;
