@@ -24,7 +24,8 @@ const modes = {
   "knowledge-local-rag": ["Local AI knowledge assistant", "The local model checks authorized sources. An answer can take a few minutes."],
   "knowledge-offline": ["Offline knowledge assistant", "Local search and deterministic excerpts. No external inference."],
   "knowledge-simulated": ["Simulated knowledge assistant", "Local search with simulated generation. No external inference."],
-  "knowledge-framework-recording": ["Framework recording", "Try the synthetic visitor badge procedure with local recordings."],
+  "knowledge-framework-recording": ["Framework recording", "Ask a question from the selected profile using offline recordings."],
+  "knowledge-framework-gemini": ["Private framework assistant", "Choose a knowledge profile and grant Gemini processing for that profile."],
   "knowledge-gemini": ["Private knowledge assistant", "Choose a knowledge profile. Enable Gemini to generate a cited answer from reviewed public sources."],
   "knowledge-anthropic": ["Private knowledge assistant", "Choose a knowledge profile. Enable Anthropic to generate a cited answer from reviewed public sources."],
   "knowledge-live": ["Private live Gemini", "Gemini processes your question and authorized passages with your consent."],
@@ -50,7 +51,7 @@ let lastSuccessful;
 let knowledgeProfile;
 let providerProcessing = true;
 let optionalConsent = false;
-let recordingConsent = false;
+let scopedConsent = false;
 
 function node(tag, text, parent) {
   const element = document.createElement(tag);
@@ -60,7 +61,7 @@ function node(tag, text, parent) {
 }
 
 function updateAsk() {
-  if (recordingConsent) {
+  if (scopedConsent) {
     button.disabled = busy || !liveAccess?.consent || liveAccess.remaining < liveAccess.typical_attempts;
     return;
   }
@@ -154,11 +155,11 @@ async function request(path, options = {}) {
 }
 
 function showUsage(data) {
-  if (recordingConsent && data?.profile && data.profile !== knowledgeProfile) return;
+  if (scopedConsent && data?.profile && data.profile !== knowledgeProfile) return;
   liveAccess = data;
   access.hidden = Boolean(data);
   usage.hidden = !data;
-  if (recordingConsent) {
+  if (scopedConsent) {
     consent.checked = Boolean(data?.consent);
     consent.disabled = !data;
   }
@@ -197,7 +198,7 @@ function highlight(example) {
 function renderGuide(data) {
   if (!data.scenarios.length) return;
   function selectScenario(scenario, selected) {
-    const changeRecordingScope = recordingConsent && liveAccess && scenario.id !== knowledgeProfile;
+    const changeProcessingScope = scopedConsent && liveAccess && scenario.id !== knowledgeProfile;
     if (mode.startsWith("knowledge-")) {
       knowledgeProfile = scenario.id;
       question.placeholder = scenario.placeholder;
@@ -241,7 +242,7 @@ function renderGuide(data) {
         }
       });
     }
-    if (changeRecordingScope) {
+    if (changeProcessingScope) {
       consent.checked = false;
       consent.disabled = true;
       setBusy(true);
@@ -291,13 +292,16 @@ async function initialize() {
     bearerBrowser = portfolio && data.bearer_browser;
     externalDisclosure = portfolio && data.external_consent;
     optionalConsent = Boolean(data.consent_optional);
-    recordingConsent = Boolean(data.recording_consent);
-    if (recordingConsent) {
+    scopedConsent = Boolean(data.recording_consent || data.framework_consent);
+    if (data.recording_consent) {
       document.querySelector("#consent-text").textContent =
         data.scenarios.length === 1 ? "Allow this session to use local recordings for synthetic badge questions."
           : "Allow this session to use offline recordings for the selected knowledge profile.";
     }
-    if (optionalConsent) {
+    if (data.framework_consent && !data.recording_consent) {
+      document.querySelector("#consent-text").textContent =
+        "Allow " + data.provider_name + " to process questions and authorized public excerpts for the selected profile.";
+    } else if (optionalConsent) {
       document.querySelector("#consent-text").textContent =
         "Use " + data.provider_name + " for this question. This sends the question and relevant reviewed public excerpts.";
     }
@@ -537,7 +541,7 @@ role.addEventListener("change", async () => {
 });
 
 consent.addEventListener("change", async () => {
-  if (!recordingConsent) {
+  if (!scopedConsent) {
     updateAsk();
     return;
   }
@@ -596,13 +600,13 @@ form.addEventListener("submit", async event => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(externalDisclosure && !recordingConsent && providerProcessing && consent.checked
+        ...(externalDisclosure && !scopedConsent && providerProcessing && consent.checked
           ? { "X-EKA-Inference-Consent": externalDisclosure } : {}),
       },
       body: JSON.stringify(body),
     });
     renderAnswer(answer);
-    if (externalDisclosure && !recordingConsent && (!optionalConsent || consent.checked)) {
+    if (externalDisclosure && !scopedConsent && (!optionalConsent || consent.checked)) {
       lastSuccessful = body.question.replace(/\s+/g, " ").toLowerCase();
     }
     if (optionalConsent) consent.checked = false;

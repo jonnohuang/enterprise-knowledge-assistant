@@ -7,7 +7,6 @@ from hashlib import sha256
 from .knowledge import (
     _MERCHANT,
     _NON_US,
-    _OVERVIEW,
     _SHIPPING,
     _SHOPPER,
     _SYSTEM_RECORD,
@@ -16,30 +15,47 @@ from .knowledge import (
     index_input_digest,
 )
 from .knowledge_applicability import BENEFITS, plan_year, policy_intent, segment_applicable
+from .knowledge_grounding import _source_units
 from .knowledge_profiles import INVENTORY, load_profiles
 from .local_rag import _ACCOUNT_MESSAGE, _RECORD_STATE
+from .portfolio_hosted import PROFILE as GEMINI_EMBEDDING_PROFILE
 from .retrieval import VectorStore
 
 RELEASE_SHA256 = {
     EMPLOYEE: "4b3ec13c1415eeea66c370002438667eea1c292d2c665198f48213b5680f6f0e",
     WIX: "d807bcc93893c4213638c18a23e29745ec5cc4236654b46b633fedc524a5b003",
 }
+HOSTED_SHA256 = {
+    EMPLOYEE: "9800f2fe4d55b99b97413b3836894260b729a415d7087e4d4ae468bce9f8e206",
+    WIX: "83b0cb983b59f671b1d1726fb27f679f4e07aa18ce8608da64e13945a1e5e118",
+}
 LOCK_SHA256 = "3991647704d91384263483d9095369a2beb46d1f88cfd057df2807c16eb9437b"
 
 
-def load_customer_release(path, embedding):
+def load_customer_release(path, embedding, *, gemini_indexes=None):
     if sha256((INVENTORY / "profiles.lock.json").read_bytes()).hexdigest() != LOCK_SHA256:
         raise ValueError("The reviewed customer profile lock changed")
     profiles = load_profiles(path)
+    if gemini_indexes is not None and embedding.profile != GEMINI_EMBEDDING_PROFILE:
+        raise ValueError("The prepared Gemini index requires the exact reviewed embedding profile")
     snapshots = {}
     for name, profile in profiles.items():
-        content = profile.database.read_bytes()
-        if sha256(content).hexdigest() != RELEASE_SHA256[name]:
+        offline = profile.database.read_bytes()
+        if sha256(offline).hexdigest() != RELEASE_SHA256[name]:
             raise ValueError("The offline database bytes differ from the approved release")
-        with VectorStore(profile.database, read_only=True, snapshot=content) as store:
+        index = profile.database
+        content = offline
+        if gemini_indexes is not None:
+            index = gemini_indexes / name / "index.db"
+            if index.resolve() != index:
+                raise ValueError("The prepared Gemini index must be a canonical path")
+            content = index.read_bytes()
+            if sha256(content).hexdigest() != HOSTED_SHA256[name]:
+                raise ValueError("The Gemini index bytes differ from the approved release")
+        with VectorStore(index, read_only=True, snapshot=content) as store:
             store.current_build(embedding)
             if index_input_digest(store.index_document_inputs()) != profile.input_digest:
-                raise ValueError("The offline index inputs differ from the reviewed release")
+                raise ValueError("The index inputs differ from the reviewed release")
         snapshots[name] = content
     return profiles, snapshots
 
@@ -50,6 +66,7 @@ class QuestionPolicy:
     intent: str = ""
     outcome: str = ""
     message: str | None = None
+    guidance: bool = False
 
     def permits(self, profile, question, row):
         return profile.eligible(row, self.applicability, self.intent) and segment_applicable(
@@ -57,13 +74,20 @@ class QuestionPolicy:
         )
 
 
-def question_policy(name, question):
+def question_policy(name, question, *, guidance=False):
     """Narrow server-selected authority using the existing support and policy predicates."""
     applicability = "us-employee" if name == EMPLOYEE else "public"
     other_product = "wix" if name == EMPLOYEE else "gitlab"
     if re.search(rf"\b{other_product}\b", question, re.I):
         return QuestionPolicy(applicability, outcome="abstained")
     if (name == EMPLOYEE and _SYSTEM_RECORD.search(question)) or _RECORD_STATE.search(question):
+        if (
+            guidance
+            and name == WIX
+            and _SHIPPING.search(question)
+            and not _MERCHANT.search(question)
+        ):
+            return QuestionPolicy("public", "shopper", message=_ACCOUNT_MESSAGE, guidance=True)
         return QuestionPolicy(applicability, outcome="abstained", message=_ACCOUNT_MESSAGE)
     if name == EMPLOYEE:
         if _NON_US.search(question) or re.search(r"\bcontractors?\b", question, re.I):
@@ -109,6 +133,18 @@ def question_policy(name, question):
                 "Are you setting shipping rules for a Wix store or checking shipping as a shopper?"
             ),
         )
-    return QuestionPolicy(
-        applicability, "company-overview" if _OVERVIEW.fullmatch(question) else ""
+    # The legacy overview source list is a relevance shortcut. Framework
+    # retrieval can rank every currently authorized source in the profile.
+    return QuestionPolicy(applicability)
+
+
+def shipping_verification(text):
+    """Accept an evidence-backed verification action, never a store or order status."""
+    return any(
+        re.match(
+            r"(?i)^(?:check|review|contact|ask|confirm|verify)\b.{0,300}"
+            r"\b(?:checkout|seller|merchant|shipping (?:policy|options))\b",
+            unit,
+        )
+        for unit in _source_units(text)
     )

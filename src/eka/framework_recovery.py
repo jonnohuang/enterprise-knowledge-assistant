@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .corpus import _evidence_payload, _prepare, _principal_params
 from .egress import CampaignFailure
+from .framework_gemini import GeminiIndexEmbedding, PaidGeminiWire
 from .framework_pipeline import (
     ContextOverflow,
     RequestEvidence,
@@ -18,10 +19,10 @@ from .framework_pipeline import (
     query_engine,
     strict_json,
 )
-from .framework_profiles import load_customer_release, question_policy
+from .framework_profiles import load_customer_release, question_policy, shipping_verification
 from .framework_recording import (
     BADGE_SCOPE,
-    CUSTOMER_SCOPE,
+    CONTINUATION_SCOPE,
     FixtureEmbedding,
     RecordingBinding,
     RecordingControl,
@@ -32,7 +33,8 @@ from .framework_recording import (
 from .ingest import open_manifest
 from .knowledge import EMPLOYEE
 from .knowledge_anthropic import MAX_QUESTION as CUSTOMER_QUESTION_LIMIT
-from .knowledge_grounding import _checked_wording, resolve_answer
+from .knowledge_anthropic import eligible as provider_eligible
+from .knowledge_grounding import CUSTOMER_CLAIM_LENGTH, customer_wording, resolve_answer
 from .knowledge_profiles import SCENARIOS
 from .query import Claim, InvalidGeneration, QueryResult, evidence_payload
 from .retrieval import EvidenceUnavailable, VectorStore, query_inputs
@@ -98,8 +100,8 @@ class CustomerClaim(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     segment_id: str = Field(pattern=r"^[0-9a-f]{64}$")
-    text: str = Field(min_length=16, max_length=330)
-    quote: str = Field(min_length=16, max_length=330)
+    text: str = Field(min_length=16, max_length=CUSTOMER_CLAIM_LENGTH)
+    quote: str = Field(min_length=16, max_length=CUSTOMER_CLAIM_LENGTH)
 
 
 class CustomerDraft(Draft):
@@ -125,11 +127,33 @@ class FrameworkRecovery:
         release=None,
         bearer_profile=EMPLOYEE,
         principal="aster-operator",
+        gemini_indexes=None,
+        gemini_scope=None,
+        gemini_fixture=None,
     ):
-        _require_isolation()
+        self.hosted_index = gemini_indexes is not None
+        if (
+            (self.hosted_index and release is None)
+            or (self.hosted_index != (gemini_scope is not None or gemini_fixture is not None))
+            or (gemini_scope is not None and gemini_fixture is not None)
+        ):
+            raise ValueError("Select a locked Gemini index and exactly one processing binding")
+        paid_wire = PaidGeminiWire(gemini_scope) if gemini_scope is not None else None
+        if paid_wire is None:
+            _require_isolation()
+        self.live = paid_wire is not None
+        self.execution = (
+            "framework-gemini-live"
+            if self.live
+            else "framework-gemini-fixture"
+            if self.hosted_index
+            else "framework-recording"
+        )
         self.surface = surface
         self.customer = release is not None
-        scope = CUSTOMER_SCOPE if self.customer else BADGE_SCOPE
+        scope = CONTINUATION_SCOPE if self.customer else BADGE_SCOPE
+        if self.customer and (state.name != scope.directory or attempt_limit is not None):
+            raise ValueError("Customer recording requires the one-time continuation ledger")
         if bearer_profile not in scope.profiles or (
             surface == "browser" and bearer_profile != EMPLOYEE
         ):
@@ -143,10 +167,15 @@ class FrameworkRecovery:
             principal=principal,
         )
         try:
-            self.transport = RecordingTransport(self.control)
+            self.transport = RecordingTransport(
+                self.control,
+                response_wire=gemini_fixture,
+                index_embedding=GeminiIndexEmbedding() if self.hosted_index else None,
+                paid_wire=paid_wire,
+            )
             if self.customer:
                 self.profiles, self.snapshots = load_customer_release(
-                    release, self.transport.offline_embedding
+                    release, self.transport.index_embedding, gemini_indexes=gemini_indexes
                 )
             else:
                 if any(
@@ -232,7 +261,7 @@ class FrameworkRecovery:
         self.transport.check_config()
         for name in self.snapshots:
             with self._store(name) as store:
-                store.current_build(self.transport.offline_embedding)
+                store.current_build(self.transport.index_embedding)
 
     def evidence(self, principal, evidence_id, *, name=EMPLOYEE, session=None):
         if self.customer:
@@ -242,7 +271,7 @@ class FrameworkRecovery:
         ):
             return None
         with self._store(name) as store:
-            build = store.current_build(self.transport.offline_embedding)
+            build = store.current_build(self.transport.index_embedding)
             item = store.indexed_evidence(principal, evidence_id)
             if item is None or not evidence_is_safe(item):
                 return None
@@ -268,7 +297,11 @@ class FrameworkRecovery:
         self.control.check(admission, deadline)
         if not self.customer and (question != QUESTION or firmware is not None):
             raise CampaignFailure("forbidden")
-        policy = question_policy(name, question) if self.customer else None
+        policy = (
+            question_policy(name, question, guidance=self.surface == "browser")
+            if self.customer
+            else None
+        )
         flight = WireRequest(request_id, deadline, admission)
 
         def guard():
@@ -297,7 +330,10 @@ class FrameworkRecovery:
             )
 
         def eligible(row):
-            return policy.permits(self.profiles[name], question, row)
+            profile = self.profiles[name]
+            return policy.permits(profile, question, row) and (
+                not self.hosted_index or provider_eligible(profile, row)
+            )
 
         token = _request.set(flight)
         try:
@@ -313,7 +349,7 @@ class FrameworkRecovery:
                 )
                 flight.evidence = evidence
                 if self.customer:
-                    evidence.trace["profile"] = name
+                    evidence.trace.update(profile=name, execution=self.execution)
 
                 def generate(prompt):
                     guard()
@@ -329,7 +365,9 @@ class FrameworkRecovery:
                         rows = evidence.current_rows(evidence.offered)
                         raw = strict_json(str(response))
                         if self.customer:
-                            claims, outcome, reason, message = _customer_result(raw, rows, question)
+                            claims, outcome, reason, message = _customer_result(
+                                raw, rows, question, guidance=policy.guidance
+                            )
                         else:
                             claims, reason = _badge_result(raw, rows, evidence.offered)
                             outcome = "answered" if claims else "abstained"
@@ -337,6 +375,9 @@ class FrameworkRecovery:
                     evidence.trace["context_overflow"] = True
                 except ValueError as exc:
                     raise InvalidGeneration("Invalid framework prompt or model output") from exc
+                if policy is not None and policy.guidance:
+                    message = policy.message
+                    outcome = "partial" if claims else "abstained"
                 guard()
                 build = evidence.build
                 used = {key for claim in claims for key in claim.evidence_ids}
@@ -354,14 +395,16 @@ class FrameworkRecovery:
                 if self.customer:
                     evidence.trace.update(
                         verified_ids=[row.evidence_id for row in verified],
+                        verified_claim_ids=[list(claim.evidence_ids) for claim in claims],
                         outcome=outcome,
+                        policy_guidance=policy.guidance,
                         elapsed_ms=round((monotonic() - started) * 1000),
                     )
                 details = {
-                    "execution": "framework-recording",
+                    "execution": self.execution,
                     "citation_integrity": bool(claims),
                     "passages_used": len(evidence.offered),
-                    "accounting": "Synthetic recording",
+                    "accounting": "Provider accounting" if self.live else "Synthetic recording",
                 }
 
             def publish():
@@ -388,12 +431,15 @@ class FrameworkRecovery:
     def samples(self):
         if self.customer:
             return {
-                "mode": "knowledge-framework-recording",
+                "mode": "knowledge-framework-gemini"
+                if self.live
+                else "knowledge-framework-recording",
                 "bearer_browser": True,
-                "external_consent": self.control.scope.disclosure,
+                "external_consent": self.control.processing,
                 "max_question": CUSTOMER_QUESTION_LIMIT,
-                "provider_name": "Offline recording",
-                "recording_consent": True,
+                "provider_name": "Google Gemini" if self.live else "Offline recording",
+                "recording_consent": not self.live,
+                "framework_consent": True,
                 "scenarios": SCENARIOS,
             }
         return {
@@ -445,7 +491,7 @@ def _badge_result(raw, rows, offered):
     return (), "unverified_grounding"
 
 
-def _customer_result(raw, rows, question):
+def _customer_result(raw, rows, question, *, guidance=False):
     draft = CustomerDraft.model_validate(raw)
     failure = (), "abstained", "unverified_grounding", None
     if not draft.claims:
@@ -470,13 +516,13 @@ def _customer_result(raw, rows, question):
         source = by_id.get(item.segment_id)
         if (
             source is None
-            or item.quote not in source["excerpt"]
-            or _checked_wording(item.text, source["excerpt"]) != item.quote
-            or not question_terms & terms(item.quote)
+            or not customer_wording(item.text, item.quote, source["excerpt"])
+            or not (guidance or question_terms & terms(item.quote))
         ):
             return failure
-        claims.append(Claim(item.text.strip(), (item.segment_id,)))
-    if len(set(claims)) != len(claims):
+        if not guidance or shipping_verification(item.quote):
+            claims.append(Claim(item.text.strip(), (item.segment_id,)))
+    if not claims or len(set(claims)) != len(claims):
         return failure
     message = (
         "Only part of the question was supported by the verified passages."

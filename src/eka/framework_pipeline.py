@@ -99,6 +99,15 @@ class RequestEvidence:
             rows.append(row)
         self.rows = tuple(rows)
         self.trace["authorized_candidates"] = len(rows)
+        if self.eligible is not None:
+            self.trace["eligible_chunk_ids"] = sorted(self.by_chunk)
+            self.trace["arm_ids"] = {"dense": [], "sparse": []}
+            self.trace["recalled_ids"] = []
+            self.trace["fused_ids"] = []
+            self.trace["intended_ids"] = []
+            self.trace["rendered_ids"] = []
+            self.trace["offered_ids"] = []
+            self.trace["chunk_ids"] = {}
 
     def authorize_embedding(self):
         # Customer mode uses an immutable, preverified snapshot and filters the entire
@@ -144,7 +153,9 @@ class RequestEvidence:
             )
             ranking = _dense_rank(self.rows, vector, DEPTH)
         else:
-            ranking = _sparse_rank(self.rows, self.question, DEPTH)
+            ranking = _sparse_rank(
+                self.rows, self.question, DEPTH, include_headings=self.eligible is not None
+            )
         nodes = []
         for score, chunk in ranking:
             evidence_id = self.by_chunk[chunk]
@@ -153,7 +164,15 @@ class RequestEvidence:
             if node.hash != record.node_hash:
                 raise EvidenceUnavailable("Indexed hash changed before fusion")
             nodes.append(NodeWithScore(node=node, score=score))
-        self.trace["dense" if dense else "sparse"] = len(nodes)
+        arm = "dense" if dense else "sparse"
+        self.trace[arm] = len(nodes)
+        if self.eligible is not None:
+            self.trace["arm_ids"][arm] = [node.node.node_id for node in nodes]
+            recalled = list(
+                dict.fromkeys(self.trace["arm_ids"]["dense"] + self.trace["arm_ids"]["sparse"])
+            )
+            self.trace["recalled_ids"] = recalled
+            self.trace["chunk_ids"] = {key: self.chunk_ids[key] for key in recalled}
         return nodes
 
     def current_rows(self, ids):
@@ -197,13 +216,13 @@ class RequestEvidence:
             if segment_applicable(intent, self.question, row, row["excerpt"]):
                 accepted.append(item)
         self.offered = tuple(item.node.node_id for item in accepted)
-        self.trace.update(fused=len(nodes), offered=len(accepted))
-        if self.eligible is not None:
-            self.trace.update(
-                retrieved_ids=list(ids),
-                offered_ids=list(self.offered),
-                chunk_ids={key: self.chunk_ids[key] for key in ids},
-            )
+        self.trace["fused"] = len(nodes)
+        if self.eligible is None:
+            self.trace["offered"] = len(accepted)
+        else:
+            if not set(ids) <= set(self.trace["recalled_ids"]):
+                raise EvidenceUnavailable("Fused identity was absent from both authorized arms")
+            self.trace.update(fused_ids=list(ids), intended_ids=list(self.offered))
         return accepted
 
     def decode_render(self, prompt):
@@ -224,6 +243,8 @@ class RequestEvidence:
         for row in rows:
             row["text"].encode("utf-8")
         self.trace["render_sha256"] = sha256(prompt.encode("ascii")).hexdigest()
+        if self.eligible is not None:
+            self.trace["rendered_ids"] = [row["id"] for row in rows]
         return question, rows
 
 

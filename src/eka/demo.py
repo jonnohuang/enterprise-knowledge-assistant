@@ -45,6 +45,8 @@ def main():
         "--framework-profiles", type=Path, help="Verified offline customer profile release"
     )
     serve.add_argument("--framework-bearer-profile", choices=("employee-knowledge", "wix-support"))
+    serve.add_argument("--framework-gemini-indexes", type=Path)
+    serve.add_argument("--framework-gemini-scope", type=Path)
     serve.add_argument("--framework-principal", choices=("aster-operator", "aster-escalation"))
     serve.add_argument("--knowledge-profiles", type=Path, help="Local corrective knowledge release")
     serve.add_argument("--local-rag", type=Path, help="Pinned local inference artifact manifest")
@@ -141,6 +143,8 @@ def main():
                 args.framework_profiles,
                 args.framework_bearer_profile,
                 args.framework_principal,
+                args.framework_gemini_indexes,
+                args.framework_gemini_scope,
             )
         ):
             parser.error("Framework profile options require the explicit recording mode")
@@ -198,6 +202,8 @@ def main():
                 release=args.framework_profiles,
                 bearer_profile=args.framework_bearer_profile or "employee-knowledge",
                 principal=principal,
+                gemini_indexes=args.framework_gemini_indexes,
+                gemini_scope=args.framework_gemini_scope,
             )
             config = DemoConfig("demo", recovery.database, principal, os.environ["EKA_DEMO_TOKEN"])
             app = create_app(config, recovery=recovery)

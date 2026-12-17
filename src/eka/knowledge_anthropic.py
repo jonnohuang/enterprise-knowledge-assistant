@@ -4,6 +4,7 @@ import os
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from hashlib import sha256
 from pathlib import Path
 from stat import S_IMODE, S_ISREG
 from time import monotonic, time
@@ -77,7 +78,7 @@ def eligible(profile, row):
     return all(_safe(text) for text in (row["title"], *row["section"], row["excerpt"]))
 
 
-def open_scope(path, *, disclosure, workspace, terms, schema=Scope):
+def open_scope(path, *, disclosure, workspace, terms, schema=Scope, expected_sha256=None):
     details = path.lstat()
     if (
         path.resolve() != path
@@ -88,7 +89,10 @@ def open_scope(path, *, disclosure, workspace, terms, schema=Scope):
         or details.st_size > 4096
     ):
         raise ValueError("Provider approval file must be private and canonical")
-    scope = schema.model_validate_json(path.read_bytes())
+    content = path.read_bytes()
+    if expected_sha256 is not None and sha256(content).hexdigest() != expected_sha256:
+        raise ValueError("Provider approval bytes differ from the published scope")
+    scope = schema.model_validate_json(content)
     if (
         scope.approval != disclosure
         or scope.workspace != workspace

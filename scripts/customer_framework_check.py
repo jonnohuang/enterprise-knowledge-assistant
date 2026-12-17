@@ -336,7 +336,8 @@ class Checks:
                 "provider-neutral-fixture", client, path, auth, question, status=200, stages=()
             )
             assert result["abstention_reason"] == "insufficient_evidence"
-        assert observed == self.evidence[-1]["trace"]["offered_ids"]
+        assert observed == self.evidence[-1]["trace"]["rendered_ids"]
+        assert self.evidence[-1]["trace"]["offered_ids"] == []
 
 
 def main():

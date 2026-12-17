@@ -368,8 +368,10 @@ class LocalHTTPBoundary:
             if route == "query" and self.recovery is not None:
                 try:
                     self.recovery.control.begin(request.state.request_id)
-                except CampaignFailure:
-                    await error_response(request, 429)(scope, receive, send_response)
+                except CampaignFailure as exc:
+                    await error_response(request, 403 if exc.reason == "forbidden" else 429)(
+                        scope, receive, send_response
+                    )
                     return
                 recorded = True
             if bounded:
@@ -835,6 +837,11 @@ def create_app(
         session = recovery_session(request)[0] if recovery_browser and recovery.customer else None
         with service_errors():
             try:
+                epoch = (
+                    recovery.control.authorize_evidence(account, name, session)
+                    if recovery.customer
+                    else None
+                )
                 item = recovery.evidence(account, evidence_id, name=name, session=session)
             except CampaignFailure, IndexUnavailable:
                 item = None
@@ -843,7 +850,7 @@ def create_app(
         if recovery.customer:
 
             def publish():
-                recovery.control.authorize_evidence(account, name, session)
+                recovery.control.authorize_evidence(account, name, session, epoch=epoch)
 
             request.state.recovery_publish = publish
         if recovery_browser and recovery.customer:
@@ -1194,10 +1201,12 @@ def create_app(
     @app.get("/demo/profile", include_in_schema=False)
     def profile():
         if recovery is not None:
-            details = execution_profile(recovery.transport.offline_embedding)
+            details = execution_profile(recovery.transport.index_embedding)
             details.update(
                 generation="LlamaIndex SimpleSummarize",
-                generation_provider="Gemini-shaped recording",
+                generation_provider=(
+                    "Google Gemini" if recovery.live else "Gemini-shaped recording"
+                ),
             )
             return details
         if knowledge is not None:
