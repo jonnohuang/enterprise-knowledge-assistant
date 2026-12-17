@@ -1,5 +1,35 @@
 # EKA project state
 
+## EKA 4 offline customer-corpus framework integration
+
+EAEP accepted Checkpoint B after the IEA final PASS. Accepted evidence
+`5c62aa726a931de9eefa8366bfd25ce1403fd5ba` and frozen executable
+`b77e39db429d9383c5d5f32500b248c5f2f5b9fa` are preserved. B is closed.
+[EAEP acceptance](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7796065588)
+· [IEA disposition](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7793718110)
+
+The separate pre-C customer branch `codex/eka-4-customer-framework` freezes
+`7ee69f8cdf29622e1e2828d79e8dc57393b44871` for offline recording. The shared
+LlamaIndex path uses the locked GitLab and Wix releases through the normal
+factory, authenticated browser and separately bound bearer HTTP v1. The
+native lock, 606 pytest tests, six deterministic checks, eight historical
+Chromium modes and native ARM64 container smokes passed locally. Customer
+first-pass recording exercised both profiles before the final evidence
+authorization refinement. The expired recording grant was preserved, so
+the final container passed startup and expired citation denial without a
+fresh positive customer recording query.
+
+The integration ledger remains at 28 queries, 26 reservations and 26
+recorded starts, with zero retries and zero external inference. Gaps remain
+in exact public anchor coverage, the supplementary B04 comparison and
+fresh positive recording on the final candidate. EKA Cloud can retrieve the
+[engineering report](evaluation/framework-customer-pre-c/REPORT.md),
+[verification and freeze data](evaluation/framework-customer-pre-c/verification.json)
+and [artifact checksums](evaluation/framework-customer-pre-c/SHA256SUMS) for
+EAEP Issue #1. A-05 custody and private freeze, actual C model/configuration
+freeze, hosted authority, independent assurance and owner product
+acceptance remain open.
+
 ## EKA 4 Checkpoint B focused closure
 
 The [focused EAEP authority](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7793262248)

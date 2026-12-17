@@ -1,0 +1,54 @@
+INFO:     Started server process [78406]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:18967 (Press CTRL+C to quit)
+{"event": "request", "request_id": "de1cf360-cbda-4bec-8098-f1cf3c98c428", "route": "other"}
+{"event": "outcome", "request_id": "de1cf360-cbda-4bec-8098-f1cf3c98c428", "route": "other", "status": 200, "elapsed_ms": 8}
+{"event": "request", "request_id": "e99d2e43-2162-4a7b-9c89-8d1bde4e2cd9", "route": "other"}
+{"event": "outcome", "request_id": "e99d2e43-2162-4a7b-9c89-8d1bde4e2cd9", "route": "other", "status": 200, "elapsed_ms": 6}
+{"event": "request", "request_id": "a691b3ce-abf7-4e6c-aff2-7b6bb1c5ed8b", "route": "other"}
+{"event": "request", "request_id": "4639723b-e927-4230-8f93-e4e5f0f71893", "route": "other"}
+{"event": "outcome", "request_id": "a691b3ce-abf7-4e6c-aff2-7b6bb1c5ed8b", "route": "other", "status": 200, "elapsed_ms": 2}
+{"event": "outcome", "request_id": "4639723b-e927-4230-8f93-e4e5f0f71893", "route": "other", "status": 200, "elapsed_ms": 3}
+{"event": "request", "request_id": "5a972780-a4cf-45bb-a55e-89489293ac3e", "route": "other"}
+{"event": "outcome", "request_id": "5a972780-a4cf-45bb-a55e-89489293ac3e", "route": "other", "status": 404, "elapsed_ms": 0}
+{"event": "request", "request_id": "42697df3-0bda-4676-ba67-0e48a51db030", "route": "other"}
+{"event": "request", "request_id": "0f9cb327-261b-444b-bda0-2b5ce59646a5", "route": "other"}
+{"event": "outcome", "request_id": "42697df3-0bda-4676-ba67-0e48a51db030", "route": "other", "status": 200, "elapsed_ms": 2}
+{"event": "outcome", "request_id": "0f9cb327-261b-444b-bda0-2b5ce59646a5", "route": "other", "status": 200, "elapsed_ms": 1}
+{"event": "request", "request_id": "a48375e7-5d90-4128-bb87-b9c50d043b5c", "route": "other"}
+{"event": "outcome", "request_id": "a48375e7-5d90-4128-bb87-b9c50d043b5c", "route": "other", "status": 401, "elapsed_ms": 1}
+{"event": "request", "request_id": "3f2cad1c-da4c-4565-8fc7-6a7d8a2719e1", "route": "other"}
+{"event": "authorization", "request_id": "3f2cad1c-da4c-4565-8fc7-6a7d8a2719e1", "outcome": "allowed"}
+{"event": "outcome", "request_id": "3f2cad1c-da4c-4565-8fc7-6a7d8a2719e1", "route": "other", "status": 200, "elapsed_ms": 2}
+{"event": "request", "request_id": "7f1aaba3-680c-40ba-b5df-f4008628e177", "route": "other"}
+{"event": "outcome", "request_id": "7f1aaba3-680c-40ba-b5df-f4008628e177", "route": "other", "status": 200, "elapsed_ms": 2}
+{"event": "request", "request_id": "8914a2a0-8349-43d4-b6ef-0d42f94c409d", "route": "query"}
+{"event": "outcome", "request_id": "8914a2a0-8349-43d4-b6ef-0d42f94c409d", "route": "query", "status": 200, "elapsed_ms": 4270}
+{"event": "request", "request_id": "bb9ba752-386a-4e3c-90ca-18ebaac32b11", "route": "other"}
+{"event": "outcome", "request_id": "bb9ba752-386a-4e3c-90ca-18ebaac32b11", "route": "other", "status": 200, "elapsed_ms": 1}
+{"event": "request", "request_id": "2357ca97-5e24-4594-9e80-ceeb3a5876ba", "route": "evidence"}
+{"event": "outcome", "request_id": "2357ca97-5e24-4594-9e80-ceeb3a5876ba", "route": "evidence", "status": 200, "elapsed_ms": 27}
+{"event": "request", "request_id": "2f0d6338-14f3-4a47-a86f-b719ca204636", "route": "other"}
+{"event": "outcome", "request_id": "2f0d6338-14f3-4a47-a86f-b719ca204636", "route": "other", "status": 200, "elapsed_ms": 1}
+{"event": "request", "request_id": "b54fa5b9-64fe-4c85-87a7-1acdd786cc45", "route": "other"}
+{"event": "outcome", "request_id": "b54fa5b9-64fe-4c85-87a7-1acdd786cc45", "route": "other", "status": 200, "elapsed_ms": 2}
+{"event": "request", "request_id": "5e5059d1-ace8-4946-8cc1-2c1d24d46f54", "route": "query"}
+{"event": "outcome", "request_id": "5e5059d1-ace8-4946-8cc1-2c1d24d46f54", "route": "query", "status": 200, "elapsed_ms": 774}
+{"event": "request", "request_id": "47a47d20-db1f-4f88-bfad-27ebdcc3304a", "route": "other"}
+{"event": "outcome", "request_id": "47a47d20-db1f-4f88-bfad-27ebdcc3304a", "route": "other", "status": 200, "elapsed_ms": 1}
+{"event": "request", "request_id": "37bed26c-6d9a-40bc-82df-3c6ce542c408", "route": "evidence"}
+{"event": "outcome", "request_id": "37bed26c-6d9a-40bc-82df-3c6ce542c408", "route": "evidence", "status": 200, "elapsed_ms": 6}
+{"event": "request", "request_id": "913bf67c-0a10-4579-806a-37c44f46feaa", "route": "query"}
+{"event": "outcome", "request_id": "913bf67c-0a10-4579-806a-37c44f46feaa", "route": "query", "status": 200, "elapsed_ms": 753}
+{"event": "request", "request_id": "f1a0faa0-92f7-4a68-a21a-c2a2cb5582a1", "route": "other"}
+{"event": "outcome", "request_id": "f1a0faa0-92f7-4a68-a21a-c2a2cb5582a1", "route": "other", "status": 200, "elapsed_ms": 1}
+{"event": "request", "request_id": "4fad3728-ff58-45ef-ab4a-b1f413a667e1", "route": "evidence"}
+{"event": "outcome", "request_id": "4fad3728-ff58-45ef-ab4a-b1f413a667e1", "route": "evidence", "status": 200, "elapsed_ms": 6}
+{"event": "request", "request_id": "a358c7f2-e185-4dd0-ae70-02be53ab2b49", "route": "other"}
+{"event": "outcome", "request_id": "a358c7f2-e185-4dd0-ae70-02be53ab2b49", "route": "other", "status": 200, "elapsed_ms": 2}
+Customer framework Chromium passed profile switch, distinct grants, repeated consent, citations and revocation
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [78406]
