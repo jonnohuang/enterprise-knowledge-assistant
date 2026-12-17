@@ -153,9 +153,7 @@ class RequestEvidence:
             )
             ranking = _dense_rank(self.rows, vector, DEPTH)
         else:
-            ranking = _sparse_rank(
-                self.rows, self.question, DEPTH, include_headings=self.eligible is not None
-            )
+            ranking = _sparse_rank(self.rows, self.question, DEPTH)
         nodes = []
         for score, chunk in ranking:
             evidence_id = self.by_chunk[chunk]
