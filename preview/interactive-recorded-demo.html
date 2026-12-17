@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EKA | Evidence Desk</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-KhAL42OQUXSffv+7+Bwhsj1brE3Lhjnn6xe2QEVq3ng='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-hB8Bf8VnGMc4VqMS8ZZ55ZsLuw3bI29wo7sgryrEQgc='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-KhAL42OQUXSffv+7+Bwhsj1brE3Lhjnn6xe2QEVq3ng='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-o/4v+GZD29FMWUg6oEeEs+XceHhy5HXlssXKAegzfEA='">
   <style>:root {
   color-scheme: light;
   font: 1rem/1.55 "Inter", system-ui, sans-serif;
@@ -1132,6 +1132,7 @@ async function request(path, options = {}) {
 }
 
 function showUsage(data) {
+  if (recordingConsent && data?.profile && data.profile !== knowledgeProfile) return;
   liveAccess = data;
   access.hidden = Boolean(data);
   usage.hidden = !data;
@@ -1174,6 +1175,7 @@ function highlight(example) {
 function renderGuide(data) {
   if (!data.scenarios.length) return;
   function selectScenario(scenario, selected) {
+    const changeRecordingScope = recordingConsent && liveAccess && scenario.id !== knowledgeProfile;
     if (mode.startsWith("knowledge-")) {
       knowledgeProfile = scenario.id;
       question.placeholder = scenario.placeholder;
@@ -1216,6 +1218,12 @@ function renderGuide(data) {
           question.focus();
         }
       });
+    }
+    if (changeRecordingScope) {
+      consent.checked = false;
+      consent.disabled = true;
+      setBusy(true);
+      refreshUsage().finally(() => setBusy(false));
     }
   }
 
@@ -1264,7 +1272,8 @@ async function initialize() {
     recordingConsent = Boolean(data.recording_consent);
     if (recordingConsent) {
       document.querySelector("#consent-text").textContent =
-        "Allow this session to use local recordings for synthetic badge questions.";
+        data.scenarios.length === 1 ? "Allow this session to use local recordings for synthetic badge questions."
+          : "Allow this session to use offline recordings for the selected knowledge profile.";
     }
     if (optionalConsent) {
       document.querySelector("#consent-text").textContent =

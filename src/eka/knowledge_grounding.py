@@ -75,6 +75,33 @@ ANSWER_SCHEMA = {
         },
     },
 }
+CUSTOMER_ANSWER_INSTRUCTION = ANSWER_INSTRUCTION.replace(
+    "up to five atomic claims in useful order, each with its one-based question "
+    "part, a supporting segment ID, and one short natural-language statement.",
+    "up to five atomic claims in useful order. For each return the supporting segment ID, "
+    "a verbatim quote of one complete sentence or step, and one short natural-language statement.",
+)
+CUSTOMER_ANSWER_SCHEMA = {
+    **ANSWER_SCHEMA,
+    "additionalProperties": False,
+    "properties": {
+        **ANSWER_SCHEMA["properties"],
+        "claims": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["segment_id", "text", "quote"],
+                "properties": {
+                    "segment_id": {"type": "string"},
+                    "text": {"type": "string"},
+                    "quote": {"type": "string"},
+                },
+            },
+        },
+    },
+}
 _PARTIAL = "Only part of the question could be verified from the available sources."
 _PARAGRAPH_BREAK = re.compile(r"\n[ \t]*\n+")
 _LIST_ITEM = re.compile(r"[ \t]*(?:[-*+]|\d+[.)])[ \t]+")

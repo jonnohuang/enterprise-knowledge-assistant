@@ -1,10 +1,11 @@
-"""Single-workflow recording configuration for the EKA framework recovery."""
+"""Shared isolated framework recovery for the customer release and badge fixture."""
 
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
+from time import monotonic
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -17,28 +18,26 @@ from .framework_pipeline import (
     query_engine,
     strict_json,
 )
+from .framework_profiles import load_customer_release, question_policy
 from .framework_recording import (
-    MAX_WIRE_CALLS,
+    BADGE_SCOPE,
+    CUSTOMER_SCOPE,
     FixtureEmbedding,
+    RecordingBinding,
     RecordingControl,
     RecordingTransport,
     WireRequest,
     _request,
-    decode_payload,
 )
-from .hosted import GeminiEmbedding
 from .ingest import open_manifest
 from .knowledge import EMPLOYEE
-from .knowledge_gemini import (
-    MAX_OUTPUT,
-    ExactEmbeddingQuestion,
-    GeminiStructuredGenerator,
-    _query_call,
-)
-from .knowledge_grounding import ANSWER_INSTRUCTION, ANSWER_SCHEMA, resolve_answer
-from .query import InvalidGeneration, QueryResult, evidence_payload
+from .knowledge_anthropic import MAX_QUESTION as CUSTOMER_QUESTION_LIMIT
+from .knowledge_grounding import _checked_wording, resolve_answer
+from .knowledge_profiles import SCENARIOS
+from .query import Claim, InvalidGeneration, QueryResult, evidence_payload
 from .retrieval import EvidenceUnavailable, VectorStore, query_inputs
-from .safety import evidence_is_safe
+from .safety import evidence_is_safe, screen
+from .sufficiency import terms
 
 QUESTION = "How do I activate a visitor badge and return it when the visit ends?"
 FIXTURE = Path(__file__).with_name("framework_badge")
@@ -95,29 +94,72 @@ class Draft(BaseModel):
     claims: list[DraftClaim] = Field(max_length=5)
 
 
+class CustomerClaim(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    segment_id: str = Field(pattern=r"^[0-9a-f]{64}$")
+    text: str = Field(min_length=16, max_length=330)
+    quote: str = Field(min_length=16, max_length=330)
+
+
+class CustomerDraft(Draft):
+    claims: list[CustomerClaim] = Field(max_length=5)
+
+
 @dataclass(frozen=True)
 class RecoveryAnswer:
     result: QueryResult
     details: dict
     publish: Callable[[], None]
+    outcome: str
+    message: str | None = None
 
 
 class FrameworkRecovery:
-    def __init__(self, state, *, surface, attempt_limit=MAX_WIRE_CALLS):
+    def __init__(
+        self,
+        state,
+        *,
+        surface,
+        attempt_limit=None,
+        release=None,
+        bearer_profile=EMPLOYEE,
+        principal="aster-operator",
+    ):
         _require_isolation()
         self.surface = surface
-        self.control = RecordingControl(state, attempt_limit, surface)
+        self.customer = release is not None
+        scope = CUSTOMER_SCOPE if self.customer else BADGE_SCOPE
+        if bearer_profile not in scope.profiles or (
+            surface == "browser" and bearer_profile != EMPLOYEE
+        ):
+            raise ValueError("Invalid server-selected bearer profile")
+        self.bearer_profile = bearer_profile
+        self.control = RecordingControl(
+            state,
+            scope.attempt_limit if attempt_limit is None else attempt_limit,
+            surface,
+            scope=scope,
+            principal=principal,
+        )
         try:
-            if any(
-                sha256((FIXTURE / name).read_bytes()).hexdigest() != expected
-                for name, expected in _FIXTURE_HASHES.items()
-            ):
-                raise ValueError("The approved recording fixture changed")
             self.transport = RecordingTransport(self.control)
-            self._snapshot = self.control.usage.snapshot(
-                frame_json(_FIXTURE_HASHES), self._fixture_snapshot
-            )
-            self._evidence_ids = self._verify_fixture_snapshot()
+            if self.customer:
+                self.profiles, self.snapshots = load_customer_release(
+                    release, self.transport.offline_embedding
+                )
+            else:
+                if any(
+                    sha256((FIXTURE / name).read_bytes()).hexdigest() != expected
+                    for name, expected in _FIXTURE_HASHES.items()
+                ):
+                    raise ValueError("The approved recording fixture changed")
+                snapshot = self.control.usage.snapshot(
+                    frame_json(_FIXTURE_HASHES), self._fixture_snapshot
+                )
+                self.profiles = {}
+                self.snapshots = {EMPLOYEE: snapshot}
+                self._evidence_ids = self._verify_fixture_snapshot()
             self.ready()
         except BaseException:
             self.control.close()
@@ -181,135 +223,126 @@ class FrameworkRecovery:
     def database(self):
         return Path(":memory:")
 
-    def _store(self):
-        return VectorStore(self.database, read_only=True, snapshot=self._snapshot)
+    def _store(self, name=EMPLOYEE):
+        return VectorStore(self.database, read_only=True, snapshot=self.snapshots[name])
 
     def ready(self):
         if self.control.worker.closed or type(self.transport) is not RecordingTransport:
             raise CampaignFailure("forbidden")
         self.transport.check_config()
-        with self._store() as store:
-            store.current_build(FixtureEmbedding())
+        for name in self.snapshots:
+            with self._store(name) as store:
+                store.current_build(self.transport.offline_embedding)
 
-    def evidence(self, principal, evidence_id):
-        if evidence_id not in self._evidence_ids:
+    def evidence(self, principal, evidence_id, *, name=EMPLOYEE, session=None):
+        if self.customer:
+            self.control.authorize_evidence(principal, name, session)
+        if principal != self.control.principal or (
+            not self.customer and evidence_id not in self._evidence_ids
+        ):
             return None
-        with self._store() as store:
-            build = store.current_build(FixtureEmbedding())
+        with self._store(name) as store:
+            build = store.current_build(self.transport.offline_embedding)
             item = store.indexed_evidence(principal, evidence_id)
             if item is None or not evidence_is_safe(item):
+                return None
+            if self.customer and not self.profiles[name].eligible(
+                item, "us-employee" if name == EMPLOYEE else "public", ""
+            ):
                 return None
             if store.revalidate(principal, build, (evidence_id,), check_firmware=False) != [item]:
                 return None
             return evidence_payload(item)
 
-    def query(self, principal, question, firmware, request_id, deadline, *, session=None):
+    def _binding(self, flight, guard):
+        return RecordingBinding(self.transport, flight, guard)
+
+    def query(
+        self, principal, question, firmware, request_id, deadline, *, session=None, name=EMPLOYEE
+    ):
+        started = monotonic()
         question = query_inputs(question, firmware)
-        admission = self.control.admission(principal, session)
-        self.control.check(admission, deadline)
-        if question != QUESTION or firmware is not None:
+        if self.customer and len(question) > CUSTOMER_QUESTION_LIMIT:
             raise CampaignFailure("forbidden")
+        admission = self.control.admission(principal, session, name)
+        self.control.check(admission, deadline)
+        if not self.customer and (question != QUESTION or firmware is not None):
+            raise CampaignFailure("forbidden")
+        policy = question_policy(name, question) if self.customer else None
         flight = WireRequest(request_id, deadline, admission)
-        token = _request.set(flight)
 
         def guard():
             self.control.check(admission, deadline)
 
-        def embedding_call(request, *, timeout_seconds):
-            return _query_call(self.transport, request, guard, None, deadline, timeout_seconds)
+        def release_policy():
+            with self.control.gate:
+                guard()
 
-        embedding = GeminiEmbedding(
-            embedding_call, ExactEmbeddingQuestion(question), FixtureEmbedding.profile
-        )
-        generator = GeminiStructuredGenerator(self.transport, guard, None)
+        if policy is not None and policy.outcome:
+            self.control.finish(
+                request_id,
+                trace={
+                    "profile": name,
+                    "outcome": policy.outcome,
+                    "policy_gate": True,
+                    "verified_ids": [],
+                },
+            )
+            return RecoveryAnswer(
+                QueryResult(request_id, "abstained", (), (), "insufficient_evidence"),
+                {"execution": "framework-recording"},
+                release_policy,
+                policy.outcome,
+                policy.message,
+            )
+
+        def eligible(row):
+            return policy.permits(self.profiles[name], question, row)
+
+        token = _request.set(flight)
         try:
-            with self._store() as store:
-                evidence = RequestEvidence(store, embedding, principal, question, firmware)
+            binding = self._binding(flight, guard)
+            with self._store(name) as store:
+                evidence = RequestEvidence(
+                    store,
+                    binding.embedding(question),
+                    principal,
+                    question,
+                    firmware,
+                    eligible=eligible if self.customer else None,
+                )
                 flight.evidence = evidence
+                if self.customer:
+                    evidence.trace["profile"] = name
 
                 def generate(prompt):
                     guard()
                     rendered_question, rows = evidence.decode_render(prompt)
-                    payload = {
-                        "profile": EMPLOYEE,
-                        "question": rendered_question,
-                        "parts": [{"part": 1, "search": rendered_question, "procedure": True}],
-                        "evidence": [
-                            {
-                                "source": row["id"],
-                                "text": row["text"],
-                                "title": "",
-                                "section": [],
-                                "parts": [1],
-                            }
-                            for row in rows
-                        ],
-                    }
-                    # The reviewed structure is bijective: the labels already are authoritative IDs.
-                    if decode_payload(payload) != (question, rows):
-                        raise CampaignFailure("forbidden")
-                    flight.rendered = (question, rows)
-                    flight.payload = payload
-                    return frame_json(
-                        generator.generate(
-                            ANSWER_INSTRUCTION,
-                            payload,
-                            ANSWER_SCHEMA,
-                            max_tokens=MAX_OUTPUT,
-                            deadline=deadline,
-                        )
-                    )
+                    return binding.complete(rendered_question, rows)
 
                 engine = query_engine(evidence, generate)
-                reason = "insufficient_evidence"
                 claims = rows = ()
+                outcome, reason, message = "abstained", "insufficient_evidence", None
                 try:
                     response = engine.query(question)
                     if evidence.offered:
-                        draft = Draft.model_validate(strict_json(str(response))).model_dump()
                         rows = evidence.current_rows(evidence.offered)
-                        claim_ids = tuple(item["segment_id"] for item in draft["claims"])
-                        if (
-                            draft["outcome"] == "conflict"
-                            and not claim_ids
-                            and not draft["message"]
-                        ):
-                            reason = "conflicting_evidence"
-                        elif (
-                            draft["outcome"] == "answered"
-                            and not draft["message"]
-                            and (
-                                len(set(claim_ids)) == len(claim_ids)
-                                and set(claim_ids) == set(evidence.offered)
-                            )
-                        ):
-                            resolved, missing = resolve_answer(
-                                draft,
-                                rows,
-                                1,
-                                offered_ids=evidence.offered,
-                                relevant=lambda _, row, text: (
-                                    row["document_id"] in {"badge-issue", "badge-return"}
-                                ),
-                                whole_chunks=True,
-                            )
-                            if (
-                                not missing
-                                and len(resolved) == 2
-                                and all(item.synthesized for item in resolved)
-                            ):
-                                claims = tuple(item.claim for item in resolved)
-                            else:
-                                reason = "unverified_grounding"
-                        elif draft["outcome"] != "insufficient" or claim_ids or draft["message"]:
-                            reason = "unverified_grounding"
+                        raw = strict_json(str(response))
+                        if self.customer:
+                            claims, outcome, reason, message = _customer_result(raw, rows, question)
+                        else:
+                            claims, reason = _badge_result(raw, rows, evidence.offered)
+                            outcome = "answered" if claims else "abstained"
                 except ContextOverflow:
-                    pass
+                    evidence.trace["context_overflow"] = True
                 except ValueError as exc:
                     raise InvalidGeneration("Invalid framework prompt or model output") from exc
                 guard()
                 build = evidence.build
-                verified = tuple(evidence_payload(row) for row in rows) if claims else ()
+                used = {key for claim in claims for key in claim.evidence_ids}
+                verified = tuple(
+                    evidence_payload(row) for row in rows if row["evidence_id"] in used
+                )
                 result = QueryResult(
                     request_id,
                     "answered" if claims else "abstained",
@@ -318,6 +351,12 @@ class FrameworkRecovery:
                     None if claims else reason,
                 )
                 evidence.trace["verified"] = len(verified)
+                if self.customer:
+                    evidence.trace.update(
+                        verified_ids=[row.evidence_id for row in verified],
+                        outcome=outcome,
+                        elapsed_ms=round((monotonic() - started) * 1000),
+                    )
                 details = {
                     "execution": "framework-recording",
                     "citation_integrity": bool(claims),
@@ -326,22 +365,37 @@ class FrameworkRecovery:
                 }
 
             def publish():
-                with self.control.gate, self._store() as current:
+                with self.control.gate, self._store(name) as current:
                     guard()
-                    rows = current.revalidate(
-                        principal, build, tuple(item.evidence_id for item in verified)
+                    actual = current.revalidate(
+                        principal,
+                        build,
+                        tuple(item.evidence_id for item in verified),
+                        firmware=firmware,
                     )
-                    if tuple(evidence_payload(row) for row in rows) != verified:
+                    if tuple(evidence_payload(row) for row in actual) != verified or (
+                        self.customer and any(not eligible(row) for row in actual)
+                    ):
                         raise EvidenceUnavailable("Evidence changed before response admission")
                     guard()
 
-            return RecoveryAnswer(result, details, publish)
+            return RecoveryAnswer(result, details, publish, outcome, message)
         finally:
             if flight.evidence is not None:
                 self.control.finish(request_id, trace=flight.evidence.trace)
             _request.reset(token)
 
     def samples(self):
+        if self.customer:
+            return {
+                "mode": "knowledge-framework-recording",
+                "bearer_browser": True,
+                "external_consent": self.control.scope.disclosure,
+                "max_question": CUSTOMER_QUESTION_LIMIT,
+                "provider_name": "Offline recording",
+                "recording_consent": True,
+                "scenarios": SCENARIOS,
+            }
         return {
             "mode": "knowledge-framework-recording",
             "bearer_browser": True,
@@ -363,3 +417,70 @@ class FrameworkRecovery:
                 }
             ],
         }
+
+
+def _badge_result(raw, rows, offered):
+    draft = Draft.model_validate(raw).model_dump()
+    claimed = tuple(item["segment_id"] for item in draft["claims"])
+    if not claimed and not draft["message"]:
+        if draft["outcome"] == "conflict":
+            return (), "conflicting_evidence"
+        if draft["outcome"] == "insufficient":
+            return (), "insufficient_evidence"
+    if (
+        draft["outcome"] == "answered"
+        and not draft["message"]
+        and (len(set(claimed)) == len(claimed) and set(claimed) == set(offered))
+    ):
+        resolved, missing = resolve_answer(
+            draft,
+            rows,
+            1,
+            offered_ids=offered,
+            relevant=lambda _, row, text: row["document_id"] in {"badge-issue", "badge-return"},
+            whole_chunks=True,
+        )
+        if not missing and len(resolved) == 2 and all(item.synthesized for item in resolved):
+            return tuple(item.claim for item in resolved), None
+    return (), "unverified_grounding"
+
+
+def _customer_result(raw, rows, question):
+    draft = CustomerDraft.model_validate(raw)
+    failure = (), "abstained", "unverified_grounding", None
+    if not draft.claims:
+        if (
+            draft.outcome == "clarified"
+            and draft.message.endswith("?")
+            and not screen(draft.message)
+        ):
+            return (), "clarified", "insufficient_evidence", draft.message
+        if not draft.message and draft.outcome in {"insufficient", "conflict"}:
+            reason = (
+                "conflicting_evidence" if draft.outcome == "conflict" else "insufficient_evidence"
+            )
+            return (), "abstained", reason, None
+        return failure
+    if draft.message or draft.outcome not in {"answered", "partial"}:
+        return failure
+    by_id = {row["evidence_id"]: row for row in rows}
+    claims = []
+    question_terms = terms(question)
+    for item in draft.claims:
+        source = by_id.get(item.segment_id)
+        if (
+            source is None
+            or item.quote not in source["excerpt"]
+            or _checked_wording(item.text, source["excerpt"]) != item.quote
+            or not question_terms & terms(item.quote)
+        ):
+            return failure
+        claims.append(Claim(item.text.strip(), (item.segment_id,)))
+    if len(set(claims)) != len(claims):
+        return failure
+    message = (
+        "Only part of the question was supported by the verified passages."
+        if draft.outcome == "partial"
+        else None
+    )
+    return tuple(claims), draft.outcome, None, message

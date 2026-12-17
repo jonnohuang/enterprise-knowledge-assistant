@@ -335,10 +335,12 @@ class LocalHTTPBoundary:
                     try:
                         publish()
                     except CampaignFailure as exc:
-                        withheld = 504 if exc.reason == "timeout" else 403
+                        withheld = (
+                            504 if exc.reason == "timeout" else 404 if route == "evidence" else 403
+                        )
                         return
                     except IndexUnavailable:
-                        withheld = 503
+                        withheld = 404 if route == "evidence" else 503
                         return
                 status = message["status"]
                 headers = MutableHeaders(scope=message)
@@ -434,7 +436,7 @@ def create_app(
             or config.browser_sessions
             or config.portfolio
             or config.provider != "offline"
-            or config.principal_id != "aster-operator"
+            or config.principal_id != recovery.control.principal
             or config.database != recovery.database
             or any(value is not None for value in (hosted, knowledge, forward_peer, cloud_host))
         ):
@@ -616,6 +618,20 @@ def create_app(
             return requested[0]
         raise HTTPException(404 if request.method == "GET" else 422)
 
+    def recovery_profile(request, *, optional=False):
+        if not recovery.customer:
+            return EMPLOYEE
+        requested = request.headers.getlist("x-eka-profile")
+        if not request.url.path.startswith("/demo/"):
+            if requested and requested != [recovery.bearer_profile]:
+                raise HTTPException(404 if request.method == "GET" else 403)
+            return recovery.bearer_profile
+        if optional and not requested:
+            return EMPLOYEE
+        if len(requested) != 1 or requested[0] not in recovery.profiles:
+            raise HTTPException(404 if request.method == "GET" else 422)
+        return requested[0]
+
     def run_query(request, account, body):
         if screen(body.question) or (body.firmware and screen(body.firmware)):
             event("input_safety", outcome="blocked")
@@ -630,7 +646,13 @@ def create_app(
                 code="unsafe_input" if r2 else None,
             )
         if recovery is not None:
+            if recovery.customer:
+                from .framework_recovery import CUSTOMER_QUESTION_LIMIT
+
+                if len(body.question) > CUSTOMER_QUESTION_LIMIT:
+                    raise HTTPException(422)
             session = recovery_session(request)[0] if recovery_browser else None
+            name = recovery_profile(request)
             with service_errors():
                 answer = recovery.query(
                     account,
@@ -639,14 +661,15 @@ def create_app(
                     request.state.request_id,
                     request.state.deadline,
                     session=session,
+                    name=name,
                 )
             request.state.recovery_publish = answer.publish
             if recovery_browser:
                 return JSONResponse(
                     {
                         **jsonable_encoder(answer.result),
-                        "outcome": answer.result.status,
-                        "message": None,
+                        "outcome": answer.outcome,
+                        "message": answer.message,
                         "answer_details": answer.details,
                     }
                 )
@@ -802,19 +825,40 @@ def create_app(
         if recovery is not None:
             if recovery_browser:
                 raise HTTPException(403)
-            return recording_evidence(account, evidence_id)
+            return recording_evidence(request, account, evidence_id)
         if knowledge is not None:
             return knowledge_evidence(request, account, evidence_id)
         return read_evidence(account, evidence_id)
 
-    def recording_evidence(account, evidence_id):
+    def recording_evidence(request, account, evidence_id):
+        name = recovery_profile(request)
+        session = recovery_session(request)[0] if recovery_browser and recovery.customer else None
         with service_errors():
             try:
-                item = recovery.evidence(account, evidence_id)
-            except IndexUnavailable:
+                item = recovery.evidence(account, evidence_id, name=name, session=session)
+            except CampaignFailure, IndexUnavailable:
                 item = None
         if item is None:
             raise HTTPException(404)
+        if recovery.customer:
+
+            def publish():
+                recovery.control.authorize_evidence(account, name, session)
+
+            request.state.recovery_publish = publish
+        if recovery_browser and recovery.customer:
+            source = recovery.profiles[name].sources[item.document_id]
+            return JSONResponse(
+                {
+                    **jsonable_encoder(item),
+                    "original_source": source["url"],
+                    "source_license": source["license"],
+                    "source_attribution": source.get("attribution"),
+                    "source_revision": source.get("revision"),
+                    "source_scope": source.get("scope"),
+                    "source_modifications": source.get("modifications"),
+                }
+            )
         return item
 
     def knowledge_evidence(request, account, evidence_id):
@@ -964,7 +1008,11 @@ def create_app(
                     if recovery_browser:
                         session = digest(signed)
                         recovery.control.sign_in(session)
-                        response = JSONResponse(recovery.control.summary(session))
+                        response = JSONResponse(
+                            recovery.control.summary(
+                                session, recovery_profile(request, optional=True)
+                            )
+                        )
                     else:
                         response = JSONResponse(private_runtime.usage_summary())
                 response.set_cookie(
@@ -984,7 +1032,9 @@ def create_app(
             ):
                 with service_errors():
                     if recovery_browser:
-                        return recovery.control.summary(recovery_session(request)[0])
+                        return recovery.control.summary(
+                            recovery_session(request)[0], recovery_profile(request, optional=True)
+                        )
                     return private_runtime.usage_summary()
 
             if recovery_browser:
@@ -996,9 +1046,10 @@ def create_app(
                     account: Annotated[str, Depends(cloud_browser_principal)],
                 ):
                     session, expiry = recovery_session(request)
+                    name = recovery_profile(request)
                     with service_errors():
-                        recovery.control.consent(session, expiry, grant)
-                        return recovery.control.summary(session)
+                        recovery.control.consent(session, expiry, grant, name)
+                        return recovery.control.summary(session, name)
 
         @app.post("/demo/query", include_in_schema=False)
         def cloud_browser_query(
@@ -1015,7 +1066,7 @@ def create_app(
             account: Annotated[str, Depends(cloud_browser_principal)],
         ):
             if recovery_browser:
-                return recording_evidence(account, evidence_id)
+                return recording_evidence(request, account, evidence_id)
             if private_knowledge:
                 return knowledge_evidence(request, account, evidence_id)
             return read_evidence(account, evidence_id, browser=True)
@@ -1143,9 +1194,7 @@ def create_app(
     @app.get("/demo/profile", include_in_schema=False)
     def profile():
         if recovery is not None:
-            from .framework_recording import FixtureEmbedding
-
-            details = execution_profile(FixtureEmbedding())
+            details = execution_profile(recovery.transport.offline_embedding)
             details.update(
                 generation="LlamaIndex SimpleSummarize",
                 generation_provider="Gemini-shaped recording",
@@ -1170,6 +1219,10 @@ def create_app(
         @app.get("/data-notices.txt", include_in_schema=False)
         def data_notices():
             if recovery is not None:
+                if recovery.customer:
+                    from .knowledge_profiles import NOTICES
+
+                    return PlainTextResponse(NOTICES)
                 return PlainTextResponse("Synthetic badge issuance and return fixture (P1 S02).\n")
             if knowledge is not None:
                 from .knowledge_profiles import NOTICES, public_notices

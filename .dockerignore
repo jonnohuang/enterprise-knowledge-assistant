@@ -2,6 +2,9 @@
 !Dockerfile
 !pyproject.toml
 !uv.lock
+!data/
+!data/corrective/
+!data/corrective/profiles.lock.json
 !src/
 !src/eka/
 !src/eka/*.py

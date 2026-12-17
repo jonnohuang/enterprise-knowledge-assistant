@@ -15,7 +15,8 @@ python3.14 -m pip download --disable-pip-version-check --only-binary=:all: --req
     --implementation cp --python-version 3.14 --abi cp314 \
     --dest "$context/wheels" --requirement "$context/requirements.txt"
 cp Dockerfile .dockerignore pyproject.toml uv.lock "$context/"
-mkdir -p "$context/src/eka"
+mkdir -p "$context/src/eka" "$context/data/corrective"
+cp data/corrective/profiles.lock.json "$context/data/corrective/"
 cp src/eka/*.py "$context/src/eka/"
 cp -R src/eka/ui src/eka/portfolio_data src/eka/framework_badge "$context/src/eka/"
 docker build --platform "linux/$docker_arch" --network none --tag "${1:-eka:offline}" "$context"

@@ -13,6 +13,7 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 EKA_DATABASE=/var/lib/eka/corpu
 WORKDIR /app
 COPY --from=dependencies /opt/eka /opt/eka
 COPY src/eka/ src/eka/
+COPY data/corrective/profiles.lock.json data/corrective/profiles.lock.json
 RUN chmod -R a+rX /app/src && install -d -m 0700 -o 10001 -g 10001 /var/lib/eka && mkdir /corpus && \
     mkdir /opt/eka-data && \
     /opt/eka/bin/python -m src.eka.demo build-portfolio-snapshot /opt/eka-data/portfolio.db && \

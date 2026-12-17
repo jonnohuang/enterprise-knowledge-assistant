@@ -17,7 +17,8 @@ const r3 = mode === "portfolio-r3-mock";
 const scale = mode === "portfolio-scale";
 const corrective = mode === "corrective";
 const localRag = mode === "local-rag";
-const recovery = mode === "framework-recovery";
+const customer = mode === "framework-customer";
+const recovery = mode === "framework-recovery" || customer;
 const geminiP2C = mode === "gemini-p2c";
 const p2c = mode === "anthropic" || geminiP2C;
 const live = !r3 && !scale && !corrective && !localRag && !p2c && !recovery && process.env.EKA_PROVIDER === "gemini-development";
@@ -36,6 +37,9 @@ const port = live || localRag || p2c || recovery ? Number(process.env.EKA_BROWSE
 if (recovery && !process.env.EKA_FRAMEWORK_RECORDING_STATE) {
   throw new Error("Framework browser check requires the shared recording-suite state directory");
 }
+if (customer && !process.env.EKA_FRAMEWORK_PROFILES) {
+  throw new Error("Customer framework check requires the existing verified release");
+}
 const app = standalone || p2c ? null : spawn(process.env.EKA_PYTHON || "python", localRag
   ? ["-m", "src.eka.demo", "serve", "--port", String(port),
     "--knowledge-profiles", process.env.EKA_BROWSER_KNOWLEDGE,
@@ -43,7 +47,8 @@ const app = standalone || p2c ? null : spawn(process.env.EKA_PYTHON || "python",
   : recovery
   ? ["-m", "src.eka.demo", "serve", "--port", String(port),
     "--framework-recording-state", process.env.EKA_FRAMEWORK_RECORDING_STATE,
-    "--framework-surface", "browser"]
+    "--framework-surface", "browser",
+    ...(customer ? ["--framework-profiles", process.env.EKA_FRAMEWORK_PROFILES] : [])]
   : live
   ? ["-m", "src.eka.demo", "serve", "--port", String(port)]
   : r3 ? ["tests/browser_r3.py"] : ["-m", "scripts.hosted_browser"], {
@@ -161,6 +166,7 @@ try {
   else if (scale) await checkScale({ call, evaluate, until });
   else if (corrective) await checkCorrective();
   else if (localRag) await checkLocalRag();
+  else if (customer) await checkCustomer();
   else if (recovery) await checkRecovery();
   else if (p2c) await checkP2C();
   else if (portfolio) await checkPortfolio({ call, evaluate, until, replay: preview });
@@ -233,6 +239,41 @@ try {
     await until(() => evaluate('!document.querySelector("#external-consent").checked && !document.querySelector("#external-consent").disabled'));
     assert.equal(await evaluate('document.querySelector("#ask").disabled'), true);
     console.log("Framework recovery Chromium flow passed: one grant, two answers, citation, recorded usage and revocation");
+  }
+
+  async function checkCustomer() {
+    await until(() => evaluate('document.querySelectorAll("#scenarios button").length === 2'));
+    assert.match(await evaluate('document.querySelector("#model-description").textContent'), /LlamaIndex SimpleSummarize/);
+    await until(() => evaluate('!document.querySelector("#sign-in").disabled'));
+    await evaluate(`document.querySelector("#credential").value = ${JSON.stringify(token)};
+      document.querySelector("#sign-in").click(); true;`);
+    await until(() => evaluate('!document.querySelector("#external-consent").disabled && document.querySelector("#manual-access").hidden'));
+    const grant = async () => {
+      assert.equal(await evaluate('document.querySelector("#ask").disabled'), true);
+      await evaluate('document.querySelector("#external-consent").click(); true;');
+      await until(() => evaluate('!document.querySelector("#ask").disabled'));
+    };
+    const submit = async () => {
+      await evaluate('document.querySelector("#guided-questions button").click(); document.querySelector("#query").requestSubmit(); true;');
+      await until(() => evaluate('document.querySelector("#result").dataset.state === "answered" && !document.querySelector("#ask").disabled'));
+      assert.match(await evaluate('document.querySelector("#result h2").textContent'), /Partial answer/);
+      await evaluate('document.querySelector("#result a").click()');
+      await until(() => evaluate('document.activeElement.id === "source"'));
+      assert.ok(await evaluate('document.querySelector("#source blockquote").textContent.length'));
+    };
+    await grant();
+    await submit();
+    assert.match(await evaluate('document.querySelector("#source a").href'), /gitlab\.com/);
+    await evaluate('document.querySelector("#scenarios button:last-child").click(); true;');
+    await until(() => evaluate('!document.querySelector("#external-consent").disabled && !document.querySelector("#external-consent").checked'));
+    await grant();
+    await submit();
+    await submit();
+    assert.match(await evaluate('document.querySelector("#source a").href'), /wix\.com/);
+    await evaluate('document.querySelector("#external-consent").click(); true;');
+    await until(() => evaluate('!document.querySelector("#external-consent").disabled && !document.querySelector("#external-consent").checked'));
+    assert.equal(await evaluate('document.querySelector("#ask").disabled'), true);
+    console.log("Customer framework Chromium passed profile switch, distinct grants, repeated consent, citations and revocation");
   }
 
   async function checkLocalRag() {

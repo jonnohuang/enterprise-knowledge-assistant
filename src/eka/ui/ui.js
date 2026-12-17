@@ -154,6 +154,7 @@ async function request(path, options = {}) {
 }
 
 function showUsage(data) {
+  if (recordingConsent && data?.profile && data.profile !== knowledgeProfile) return;
   liveAccess = data;
   access.hidden = Boolean(data);
   usage.hidden = !data;
@@ -196,6 +197,7 @@ function highlight(example) {
 function renderGuide(data) {
   if (!data.scenarios.length) return;
   function selectScenario(scenario, selected) {
+    const changeRecordingScope = recordingConsent && liveAccess && scenario.id !== knowledgeProfile;
     if (mode.startsWith("knowledge-")) {
       knowledgeProfile = scenario.id;
       question.placeholder = scenario.placeholder;
@@ -238,6 +240,12 @@ function renderGuide(data) {
           question.focus();
         }
       });
+    }
+    if (changeRecordingScope) {
+      consent.checked = false;
+      consent.disabled = true;
+      setBusy(true);
+      refreshUsage().finally(() => setBusy(false));
     }
   }
 
@@ -286,7 +294,8 @@ async function initialize() {
     recordingConsent = Boolean(data.recording_consent);
     if (recordingConsent) {
       document.querySelector("#consent-text").textContent =
-        "Allow this session to use local recordings for synthetic badge questions.";
+        data.scenarios.length === 1 ? "Allow this session to use local recordings for synthetic badge questions."
+          : "Allow this session to use offline recordings for the selected knowledge profile.";
     }
     if (optionalConsent) {
       document.querySelector("#consent-text").textContent =

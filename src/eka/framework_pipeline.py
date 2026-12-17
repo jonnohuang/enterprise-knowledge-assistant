@@ -23,13 +23,13 @@ from .egress import CampaignFailure
 from .embeddings import embed_normalized
 from .ingest import digest, unique_keys
 from .knowledge_applicability import policy_intent, segment_applicable
-from .knowledge_gemini import MAX_OUTPUT
 from .retrieval import EvidenceUnavailable, _dense_rank, _sparse_rank, indexed_evidence_id
 from .safety import evidence_is_safe
 
 FRAME = "EKA_RENDER_V1\nQUESTION {query_str}\nEVIDENCE_BEGIN\n{context_str}\nEVIDENCE_END\n"
 IDENTITY = "eka_identity_v1"
 DEPTH = 8
+MAX_OUTPUT = 800
 
 
 class ContextOverflow(ValueError):
@@ -64,12 +64,13 @@ class IndexedSegment:
 
 
 class RequestEvidence:
-    def __init__(self, store, embedding, principal, question, firmware):
+    def __init__(self, store, embedding, principal, question, firmware, *, eligible=None):
         self.store = store
         self.embedding = embedding
         self.principal = principal
         self.question = question
         self.firmware = firmware
+        self.eligible = eligible
         self.build = store.current_build(embedding)
         params = _principal_params(principal)
         if params is None:
@@ -78,11 +79,12 @@ class RequestEvidence:
         self.by_chunk = {}
         self.offered = ()
         self.trace = {}
+        self.chunk_ids = {}
         hashes = {}
         rows = []
         for row in store._candidate_rows(self.build, params, firmware):
             evidence = _evidence_payload(row)
-            if not evidence_is_safe(evidence):
+            if not evidence_is_safe(evidence) or (eligible is not None and not eligible(evidence)):
                 continue
             node = self._node(row["chunk_id"], evidence)
             record = IndexedSegment(node.metadata[IDENTITY], node.text, node.hash)
@@ -92,9 +94,20 @@ class RequestEvidence:
                 raise EvidenceUnavailable("Inconsistent indexed evidence identity")
             self.records[node.node_id] = record
             self.by_chunk[row["chunk_id"]] = node.node_id
+            self.chunk_ids[node.node_id] = row["chunk_id"]
             hashes[node.hash] = node.node_id
             rows.append(row)
         self.rows = tuple(rows)
+        self.trace["authorized_candidates"] = len(rows)
+
+    def authorize_embedding(self):
+        # Customer mode uses an immutable, preverified snapshot and filters the entire
+        # shared candidate set before either arm can run. The build must still match.
+        if self.eligible is not None:
+            if self.store.current_build(self.embedding) != self.build:
+                raise EvidenceUnavailable("Index changed before embedding")
+        else:
+            self.current_rows(self.records)
 
     def _node(self, chunk_id, evidence):
         build = self.build
@@ -149,7 +162,11 @@ class RequestEvidence:
         )
         for row in current:
             record = self.records.get(row["evidence_id"])
-            if record is None or not evidence_is_safe(row):
+            if (
+                record is None
+                or not evidence_is_safe(row)
+                or (self.eligible is not None and not self.eligible(row))
+            ):
                 raise EvidenceUnavailable("Indexed identity no longer authorized")
             chunk_id = strict_json(record.identity)[6]
             node = self._node(chunk_id, row)
@@ -181,6 +198,12 @@ class RequestEvidence:
                 accepted.append(item)
         self.offered = tuple(item.node.node_id for item in accepted)
         self.trace.update(fused=len(nodes), offered=len(accepted))
+        if self.eligible is not None:
+            self.trace.update(
+                retrieved_ids=list(ids),
+                offered_ids=list(self.offered),
+                chunk_ids={key: self.chunk_ids[key] for key in ids},
+            )
         return accepted
 
     def decode_render(self, prompt):
