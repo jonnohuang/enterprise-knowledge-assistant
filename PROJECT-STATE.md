@@ -1,10 +1,13 @@
 # EKA project state
 
-## Current recovery checkpoint · Live follow-up and Wix guidance
+## Current recovery checkpoint · Final installed runtime verification
 
 The saved-file Mac launch and private relay succeeded on candidate `5e8a1eb7c7d01fe4d847dc51df775bbee5c3ac7f`. In real Chromium, GitLab B03 returned three citations and one reopened successfully. The GitLab and Wix HTTP v1 cases C06 and C10 each returned three citations and all reopened. Wix C09 returned HTTP 200 with a safe abstention despite one verified support option. It did not disclose order status. Its remaining gap is selecting and presenting checkout verification guidance. Both engineering tranches settled all 16 starts without a new unresolved hold. The follow-up worker was stopped and both owner sessions remain preserved. The original engineering clock still applies.
 
 The corrected Wix protocol distinguishes checkout-verification guidance from an order-status claim. It constrains Vertex to an empty message and a partial outcome with an offered support choice when checked guidance exists. It leaves general browser and API response schemas intact. The focused offline Wix browser case returned partial guidance and reopened its citation. Guidance candidate runtime SHA-256 `cfc90afce31a463d22fa909a9b6ceed3780dd4f88bf9a947d1e4d143a4f9bd29`. The next candidate is installed separately at `/tmp/eka-vertex-integration-guidance`. Use the saved Mac launcher in `engineering-guidance` mode for the one authorized C09 browser retest under EAEP 7849175743, capped at two starts and $0.229571200. The launcher verifies both earlier engineering tranches settled and preserves the original clock. No customer semantic acceptance.
+
+The targeted Wix guidance candidate `133583dbf9daf2a1c7041a2c53cf1692547d3915` returned partial checkout guidance through real Chromium and reopened its citation. The engineering guidance pair settled and its worker stopped. Reconstructing the other three successful live requests confirmed their provider envelopes are byte-for-byte unchanged on this runtime. To verify the exact final runtime through HTTP v1 as requested, the separate `engineering-api` mode admits only C06 and C10, capped at four starts and $0.459142400. It reconciles the two earlier eight-start tranches plus the two-start guidance tranche, and preserves the original four-hour clock. The API confirmation checkout is `/tmp/eka-vertex-integration-api-confirmation`. Runtime fingerprint remains `cfc90afce31a463d22fa909a9b6ceed3780dd4f88bf9a947d1e4d143a4f9bd29`. Owner acceptance and A-05 remain separate.
+
 
 ## Prior recovery checkpoint · Vertex engineering QA
 

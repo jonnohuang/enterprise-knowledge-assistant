@@ -42,13 +42,13 @@ PY
 }
 
 case "${1:-browser}" in
-    browser|engineering|engineering-followup|engineering-guidance)
+    browser|engineering|engineering-followup|engineering-guidance|engineering-api)
         [ "$#" -le 1 ]
         mode=${1:-browser}
         if [ "$mode" != browser ]; then
             engineering=yes
             case "$mode:$activation" in
-                engineering:/tmp/eka-vertex-integration-recovery|engineering-followup:/tmp/eka-vertex-integration-followup|engineering-guidance:/tmp/eka-vertex-integration-guidance) ;;
+                engineering:/tmp/eka-vertex-integration-recovery|engineering-followup:/tmp/eka-vertex-integration-followup|engineering-guidance:/tmp/eka-vertex-integration-guidance|engineering-api:/tmp/eka-vertex-integration-api-confirmation) ;;
                 *) fail "Use the installed checkout for the requested engineering tranche." ;;
             esac
             guest sh -ec 'test -z "$(ss -H -ltn "sport = :18971")"' ||
@@ -112,9 +112,13 @@ PY
         profile=$3
         case "$profile" in employee-knowledge|wix-support) ;; *) exit 2 ;; esac
         ;;
-    *) printf '%s\n' 'Use browser, engineering, engineering-followup, engineering-guidance, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
+    *) printf '%s\n' 'Use browser, engineering, engineering-followup, engineering-guidance, engineering-api, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
 esac
 
+if [ "${mode:-}" = engineering-api ]; then
+    bound_guest sh scripts/vertex_engineering_guest.sh "$session" "$session/admission" "$scope" "$indexes" "$((start + 3600))" employee-knowledge
+    exit
+fi
 if [ -n "$profile" ]; then
     bound_guest sh scripts/vertex_owner_guest.sh "$session" "$session/admission" "$scope" "$indexes" "$profile"
     exit

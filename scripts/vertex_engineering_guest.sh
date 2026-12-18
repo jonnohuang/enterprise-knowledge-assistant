@@ -1,13 +1,14 @@
 #!/bin/sh
 # Supervise the three approved surfaces under one bound engineering grant.
 set -eu
-[ "$#" -eq 5 ]
+[ "$#" -eq 5 ] || [ "$#" -eq 6 ]
 session=$1
 admission=$2
 scope=$3
 indexes=$4
 expires=$5
-profile=
+profile=${6:-}
+case "$profile" in ""|employee-knowledge) ;; *) exit 2 ;; esac
 worker=
 stop_worker() {
     if [ -n "$worker" ]; then
