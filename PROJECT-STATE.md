@@ -1,6 +1,12 @@
 # EKA project state
 
-## Current recovery checkpoint · Final installed runtime verification
+## Current recovery checkpoint · Live engineering QA complete
+
+The final application runtime `cfc90afce31a463d22fa909a9b6ceed3780dd4f88bf9a947d1e4d143a4f9bd29` is installed in `/tmp/eka-vertex-integration-api-confirmation` at candidate `58657655c1c0ed722f0080edb803a5cb2de651c9`. The same runtime returned partial Wix checkout guidance in Chromium and reopened its citation. The two final-runtime HTTP v1 cases each returned a live answer and reopened all three citations. GitLab browser B03 passed earlier with the same outbound request as the final runtime. The private Mac relay and authenticated application paths were exercised.
+
+Stopped after live engineering readiness under [EAEP 7849175743](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7849175743). All 22 engineering starts settled, with no new unresolved hold. Preserve both historical owner failures and all engineering records. The final engineering worker has been stopped. No owner lease was opened. Product usefulness, independent A-05 and formal release remain separate. [Live evidence summary](evaluation/framework-vertex-migration/PRIVATE-ACTIVATION.md#verified-live-engineering-outcome)
+
+## Prior checkpoint · Final installed runtime verification
 
 The saved-file Mac launch and private relay succeeded on candidate `5e8a1eb7c7d01fe4d847dc51df775bbee5c3ac7f`. In real Chromium, GitLab B03 returned three citations and one reopened successfully. The GitLab and Wix HTTP v1 cases C06 and C10 each returned three citations and all reopened. Wix C09 returned HTTP 200 with a safe abstention despite one verified support option. It did not disclose order status. Its remaining gap is selecting and presenting checkout verification guidance. Both engineering tranches settled all 16 starts without a new unresolved hold. The follow-up worker was stopped and both owner sessions remain preserved. The original engineering clock still applies.
 

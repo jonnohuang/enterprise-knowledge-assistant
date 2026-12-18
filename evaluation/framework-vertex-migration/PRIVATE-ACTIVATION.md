@@ -1,5 +1,18 @@
 # Private Vertex activation handoff
 
+## Verified live engineering outcome
+
+| Case | Surface | Live outcome | Citation verification |
+| --- | --- | --- | --- |
+| B03 | GitLab browser | Answer with three citations on the earlier corrective build | Opened one in Chromium. Its outbound request is byte-identical on the final runtime. |
+| C09 | Wix browser | Partial read-only checkout guidance with one citation on the final runtime | Opened the citation in Chromium. The browser did not claim to verify the customer's order. |
+| C06 | GitLab HTTP v1 | Answer with three citations on the final runtime | Reopened all three through HTTP v1. |
+| C10 | Wix HTTP v1 | Answer with three citations on the final runtime | Reopened all three through HTTP v1. |
+
+The affected Wix browser case ran from candidate `133583dbf9daf2a1c7041a2c53cf1692547d3915`. The API verification ran from `58657655c1c0ed722f0080edb803a5cb2de651c9`. Both used the same application runtime digest `cfc90afce31a463d22fa909a9b6ceed3780dd4f88bf9a947d1e4d143a4f9bd29`. Startup used the existing renewable binding, private Mac relay for the browser and guest loopback for the API. This is successful live engineering QA. Owner product acceptance and formal A-05 remain open.
+
+All 22 engineering starts settled without new unresolved holds. QA stopped after the two final API citation checks. No owner session was created or reopened.
+
 ## Wix browser guidance follow-up
 
 Live candidate `5e8a1eb7c7d01fe4d847dc51df775bbee5c3ac7f` answered B03 in Chromium and C06 and C10 through HTTP v1. A B03 citation and all six API citations reopened. C09 safely abstained with one vetted checkout-verification option. The targeted correction directs Vertex to select vetted verification guidance and constrains the output to a partial answer with an empty provider message. The existing server supplies the order-status notice. The focused offline browser check passed with the migrated Wix index and reopened its citation. The actual private browser then returned partial guidance and reopened the citation. The other three successful requests reconstruct byte-for-byte on the final runtime. General browser and API response schemas remain unchanged.
