@@ -1,6 +1,10 @@
 # EKA project state
 
-## Current recovery checkpoint · Vertex decoder correction
+## Current recovery checkpoint · Registered Vertex launcher repair
+
+The fresh lease is registered and retains its original fixed expiry. It had zero queries and zero attempts when inspected. Preserve the activated `cb912ca3f0f0e108b04acd575baa0fd3643e36e5` source and runtime pins. The launcher-only overlay makes guest startup foreground, confirms the guest listener and HTTP readiness before booting the Mac relay, surfaces startup failures and retains private logs. The real offline application and relay returned HTTP 200. Resume the existing session through the [Mac command](evaluation/framework-vertex-migration/PRIVATE-ACTIVATION.md#resume-the-registered-owner-session). The existing Mac renewable binding is required for the live hop.
+
+## Previous recovery checkpoint · Vertex decoder correction
 
 [EAEP Issue #1 comment 7848030405](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7848030405) authorizes the corrected candidate and eight fresh owner starts. B03 request `285f7db6-80e1-41cb-a7e6-baf4c5a5706e` remains recorded with two starts, both settled for $0.004033700. Both provider responses were HTTP 200. The application rejected the generation in its structured decoder because the null scope value remained in use after the wire had bound `gemini-3.1-flash-lite`.
 

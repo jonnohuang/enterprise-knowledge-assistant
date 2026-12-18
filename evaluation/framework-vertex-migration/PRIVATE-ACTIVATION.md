@@ -1,5 +1,18 @@
 # Private Vertex activation handoff
 
+## Resume the registered owner session
+
+Resume the existing registered session with the installed launcher overlay. The existing grant pins executable `cb912ca3f0f0e108b04acd575baa0fd3643e36e5` and runtime `cca9f9ee10201005eb80acedc08ea9d3da1f12e052cf1444dd2d8e9c9fadd840`. Resume preserves both, and does not register a grant or reset the window.
+
+```sh
+sbx exec -w /tmp/eka-vertex-fresh-7848030405 eka-dev \
+  cat scripts/launch_fresh_vertex_owner.sh | sh -s -- resume "$EKA_REGISTERED_SESSION"
+```
+
+Both previous Mac invocations exited before the Chrome call. Their exit branch discarded the readiness error and left no guest or relay logs, so the triggering historical error is unavailable. The previous guest guard also gave the application only five seconds to bind, and the Mac launched both workers concurrently. The corrected launcher keeps the guest command in the foreground, keeps stdin independent of the piped script, waits for the guest's own PID and application readiness before starting its Unix socket and the Mac relay, and retains private stage logs and exit statuses on failure. Chrome opens only after the Mac relay returns the live application's readiness response.
+
+The real EKA offline process and private Unix/TCP relay returned HTTP 200 for readiness and the UI in isolated loopbacks. The Mac credential binding and Chrome invocation remain host-side. The registered lease had zero local queries and zero attempts when inspected. No grant, provider call, index or historical row was changed.
+
 ## Fresh owner session after the B03 decoder correction
 
 [EAEP decision 7848030405](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7848030405) authorizes the corrected candidate and a fresh eight-attempt owner session. The original B03 request and two HTTP 200 provider starts remain immutable. The original $0.004033700 settlement and proposed $0.918284800 reservation total $0.922318500, leaving $0.077681500 under the original $1 owner cap. The new reference is separate and capped at $0.995966300. Combined owner starts are limited to the original two plus the eight fresh starts. The new scope pins the version observed on B03, `gemini-3.1-flash-lite`.

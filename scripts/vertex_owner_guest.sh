@@ -2,7 +2,10 @@
 # Run from the pinned activation checkout in eka-dev after the owner lease is registered.
 set -eu
 
-[ "${SANDBOX_NAME:-}" = eka-dev ]
+if [ "${SANDBOX_NAME:-}" != eka-dev ]; then
+    printf '%s\n' "Run the owner guest inside eka-dev." >&2
+    exit 1
+fi
 : "${EKA_VERTEX_ACCESS_TOKEN:?Missing the existing renewable sandbox binding}"
 [ "$#" -ge 4 ] && [ "$#" -le 5 ]
 session_dir=$1
@@ -32,7 +35,11 @@ if (
 ):
     raise SystemExit("Use a fresh private owner session directory")
 PY
-if ss -H -ltn 'sport = :18971' | grep -q .; then
+listeners=$(ss -H -ltn 'sport = :18971') || {
+    printf '%s\n' "Could not inspect the guest owner port." >&2
+    exit 1
+}
+if [ -n "$listeners" ]; then
     printf '%s\n' "The owner port is already in use" >&2
     exit 1
 fi
@@ -70,16 +77,28 @@ fi
 "$@" &
 app_pid=$!
 unset EKA_VERTEX_ACCESS_TOKEN EKA_DEMO_TOKEN
+if ! "$python" -P -B scripts/wait_vertex_owner_ready.py "$app_pid"; then
+    if ! kill -0 "$app_pid" 2>/dev/null; then
+        app_status=0
+        wait "$app_pid" || app_status=$?
+        printf 'Guest application exited with status %s.\n' "$app_status" >&2
+        app_pid=
+    fi
+    exit 1
+fi
 if [ -z "$profile" ]; then
-    # Expose the socket only when this child owns the intended IPv4 loopback listener.
-    attempts=0
-    until ss -H -ltnp 'sport = :18971' | grep "127.0.0.1:18971" | grep -q "pid=$app_pid,"; do
-        kill -0 "$app_pid" 2>/dev/null && [ "$attempts" -lt 50 ] || exit 1
-        attempts=$((attempts + 1))
-        sleep 0.1
-    done
     env -i PATH=/usr/bin:/bin /usr/bin/socat \
         "UNIX-LISTEN:$session_dir/ui.sock,mode=0600,fork" TCP4:127.0.0.1:18971 &
     socket_pid=$!
+    attempts=0
+    until [ -S "$session_dir/ui.sock" ]; do
+        if ! kill -0 "$socket_pid" 2>/dev/null || [ "$attempts" -ge 40 ]; then
+            printf '%s\n' "Guest Unix-socket relay did not start." >&2
+            exit 1
+        fi
+        attempts=$((attempts + 1))
+        sleep 0.25
+    done
 fi
+printf '%s\n' "EKA guest loopback ready."
 wait "$app_pid"
