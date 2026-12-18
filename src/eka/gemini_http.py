@@ -320,6 +320,10 @@ class PendingGeminiRequest:
 
 def _start_paid_request(url, key, payload, deadline, dispatch):
     proxy_args, config = _curl_request(url, key, payload)
+    return _start_bounded_request(proxy_args, config, deadline, dispatch)
+
+
+def _start_bounded_request(proxy_args, config, deadline, dispatch):
     with TemporaryFile() as source:
         source.write(config)
         source.seek(0)

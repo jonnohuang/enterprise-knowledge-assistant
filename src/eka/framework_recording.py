@@ -522,7 +522,7 @@ class RecordingControl:
         with self.gate, closing(self.usage.connect()) as db:
             self._select(session, profile)
             return {
-                "execution": "gemini" if self.live is not None else "simulated",
+                "execution": self.live.usage_provider if self.live is not None else "simulated",
                 "remaining": (
                     0
                     if self.live is not None
@@ -621,8 +621,15 @@ class RecordingTransport(GeminiStructuredTransport):
             return CUSTOMER_ANSWER_INSTRUCTION, CUSTOMER_ANSWER_SCHEMA
         return ANSWER_INSTRUCTION, ANSWER_SCHEMA
 
+    def request_url(self, model, method):
+        if self.paid_wire is not None:
+            return self.paid_wire.request_url(model, method)
+        return super().request_url(model, method)
+
     def encode(self, request):
         method, data = super().encode(request)
+        if isinstance(request, EmbeddingRequest) and self.paid_wire is not None:
+            data = self.paid_wire.embedding_payload(data)
         if (
             self.customer
             and isinstance(request, StructuredRequest)
@@ -633,7 +640,8 @@ class RecordingTransport(GeminiStructuredTransport):
 
     def check_config(self):
         if (
-            self.wire != self._record
+            self.paid_wire is not self.control.live
+            or self.wire != self._record
             or self.validate_dispatch != self._validate
             or self.record_attempt != self.control.usage.record_attempt
             or self.usage is not self.control.usage
@@ -659,9 +667,19 @@ class RecordingTransport(GeminiStructuredTransport):
         self.control.check(flight.admission, flight.deadline)
         data = strict_json(encoded)
         if type(request) is EmbeddingRequest:
-            if request.texts != (flight.evidence.question,) or data["content"]["parts"] != [
-                {"text": flight.evidence.question}
-            ]:
+            if "instances" in data:
+                matches = data == {
+                    "instances": [
+                        {"content": flight.evidence.question, "task_type": "RETRIEVAL_QUERY"}
+                    ],
+                    "parameters": {
+                        "autoTruncate": False,
+                        "outputDimensionality": self.embedding_profile.dimension,
+                    },
+                }
+            else:
+                matches = data["content"]["parts"] == [{"text": flight.evidence.question}]
+            if request.texts != (flight.evidence.question,) or not matches:
                 raise CampaignFailure("forbidden")
             flight.evidence.authorize_embedding()
         elif type(request) is StructuredRequest:

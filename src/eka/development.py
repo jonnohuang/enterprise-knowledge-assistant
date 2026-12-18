@@ -433,9 +433,12 @@ class DevelopmentTransport:
     def observe(self, attempt, request, outcome, diagnostics, version):
         pass
 
-    def _attempt(self, model, method, stage, encoded, deadline, guard, request=None, *, backoff=0):
+    def request_url(self, model, method):
         suffix = f":{method}" if method else ""
-        url = f"{_ENDPOINT}/models/{model}{suffix}"
+        return f"{_ENDPOINT}/models/{model}{suffix}"
+
+    def _attempt(self, model, method, stage, encoded, deadline, guard, request=None, *, backoff=0):
+        url = self.request_url(model, method)
         if self.validate_dispatch is not None:
             self.validate_dispatch(request, url, encoded)
         try:

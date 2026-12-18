@@ -1,5 +1,17 @@
 # EKA project state
 
+## Vertex AI provider selection
+
+[Owner direction](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7826492905)
+adds mutually exclusive `--framework-vertex-scope` for browser and bearer.
+Runtime SHA-256 `4d9b828f531bf1ac5da4073ce502cd90864b7623084e07a42ebc3252c3ccf205`.
+The Vertex grant and cross-backend parity pins are unset. Activation needs
+the approved project/location, scoped sandbox OAuth binding, both verified
+index identities, reconciled shared spend and holds, terms, retention,
+outbound scope, [restricted freeze](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7826643959)
+and explicit hosted authority. The existing sign-in-only route excludes
+live queries. Preserve the combined four-question owner session.
+
 ## EKA 4 live-first activation correction
 
 The [activation authority](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7818311513)

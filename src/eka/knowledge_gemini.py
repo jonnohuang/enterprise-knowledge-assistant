@@ -15,7 +15,7 @@ from . import development_spend as spend
 from .anthropic_runtime import Denied, _sandbox_only
 from .development import DevelopmentTransport
 from .egress import CampaignFailure, dispatch_guard
-from .gemini_http import _ENDPOINT, _request_payload, generation_candidate
+from .gemini_http import _request_payload, generation_candidate
 from .generation import GenerationInput
 from .hosted import EmbeddingRequest, GeminiEmbedding, GenerationRequest, provider_deadline
 from .ingest import digest, unique_keys
@@ -99,7 +99,7 @@ class GeminiStructuredTransport(DevelopmentTransport):
 
     def verify_dispatch(self, request, url, encoded):
         method, payload = self.encode(request)
-        if url != f"{_ENDPOINT}/models/{request.model}:{method}" or encoded != json.dumps(
+        if url != self.request_url(request.model, method) or encoded != json.dumps(
             payload, separators=(",", ":")
         ):
             raise CampaignFailure("forbidden")

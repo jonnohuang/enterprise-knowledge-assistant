@@ -1,0 +1,191 @@
+"""Standard paid Vertex AI using the existing guarded framework dispatch path."""
+
+import os
+import re
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field
+
+from .anthropic_runtime import _sandbox_only
+from .egress import CampaignFailure
+from .embeddings import EmbeddingError, normalize
+from .framework_gemini import FrameworkGeminiScope, FrameworkPaidUsage, PaidGeminiWire
+from .framework_live_authorization import (
+    APPROVED_LIVE_SCOPE_SHA256,
+    APPROVED_VERTEX_PARITY_SHA256,
+    APPROVED_VERTEX_SCOPE_SHA256,
+)
+from .framework_pipeline import frame_json, strict_json
+from .framework_profiles import HOSTED_SHA256
+from .gemini_http import _curl_value, _sandbox_proxy, _start_bounded_request, check_curl
+from .ingest import digest
+from .knowledge import ROUTINE
+from .knowledge_anthropic import open_scope
+from .portfolio_hosted import PROFILE
+
+
+class VertexScope(FrameworkGeminiScope):
+    provider: Literal["vertex-ai"]
+    project: str = Field(pattern=r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$")
+    location: str = Field(pattern=r"^(global|us|eu|[a-z]{2,12}-[a-z]+[0-9])$")
+    embedding_version_id: str | None = Field(default=None, min_length=1, max_length=128)
+    parity_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+    def endpoint(self, model, method):
+        # Keep the shared ledger's logical embedContent operation.
+        if (model, method) == (PROFILE.name, "embedContent"):
+            method = "predict"
+        elif (model, method) != (ROUTINE, "generateContent"):
+            raise CampaignFailure("forbidden")
+        prefix = "" if self.location == "global" else self.location + "-"
+        return (
+            f"https://{prefix}aiplatform.googleapis.com/v1/projects/{self.project}"
+            f"/locations/{self.location}/publishers/google/models/{model}:{method}"
+        )
+
+
+def prediction(data):
+    if type(data) is not dict or type(data.get("predictions")) is not list:
+        raise CampaignFailure("protocol")
+    try:
+        (item,) = data["predictions"]
+        result = item["embeddings"]
+        stats = result["statistics"]
+        count = stats["token_count"]
+        if type(count) not in (float, int) or not 0 < count <= 2048 or int(count) != count:
+            raise ValueError
+        return result, int(count)
+    except KeyError, TypeError, ValueError:
+        raise CampaignFailure("protocol") from None
+
+
+class PaidVertexWire(PaidGeminiWire):
+    disclosure = "eka-customer-framework-vertex-paid"
+    provider_name = "Google Cloud Vertex AI (Gemini)"
+    execution = "framework-vertex-live"
+    usage_provider = "vertex-ai"
+
+    @classmethod
+    def open(cls, path):
+        if APPROVED_VERTEX_SCOPE_SHA256 is None or APPROVED_LIVE_SCOPE_SHA256 is not None:
+            raise ValueError("No exclusive Vertex AI grant is published")
+        _sandbox_only()
+        scope = open_scope(
+            path,
+            disclosure=cls.disclosure,
+            workspace="eka-development-original",
+            terms="vertex-standard-cloud-reviewed-public",
+            schema=VertexScope,
+            expected_sha256=APPROVED_VERTEX_SCOPE_SHA256,
+        )
+        shared = Path.home() / ".local/share/eka/eka23-development"
+        if (
+            scope.parity_sha256 != APPROVED_VERTEX_PARITY_SHA256
+            or scope.index_checksums != HOSTED_SHA256
+            or set(scope.profiles) != set(HOSTED_SHA256)
+            or Path(scope.paid_state) != shared.resolve()
+            or len({(p.surface, p.profile) for p in scope.prompts}) != len(scope.prompts)
+        ):
+            raise ValueError("Vertex compatibility evidence, profiles or shared ledger mismatch")
+        _sandbox_proxy()
+        check_curl()
+
+        def start(url, encoded, deadline, dispatch):
+            # Resolve only the scoped sandbox substitution handle, never ambient ADC.
+            handle = credential_handle(scope)
+            config = (
+                f"url = {_curl_value(url)}\n"
+                'header = "Content-Type: application/json"\n'
+                f'header = "Authorization: Bearer {handle}"\n'
+                f"data-binary = {_curl_value(encoded)}\n"
+            )
+            return _start_bounded_request(
+                ["--proxy", _sandbox_proxy(), "--noproxy", ""],
+                config.encode("ascii"),
+                deadline,
+                dispatch,
+            )
+
+        return cls(
+            scope,
+            path,
+            APPROVED_VERTEX_SCOPE_SHA256,
+            FrameworkPaidUsage(shared, require_existing=True),
+            start,
+        )
+
+    def active(self):
+        super().active()
+        credential_handle(self.scope)
+
+    def request_url(self, model, method):
+        return self.scope.endpoint(model, method)
+
+    def embedding_payload(self, data):
+        return {
+            "instances": [
+                {"content": data["content"]["parts"][0]["text"], "task_type": data["taskType"]}
+            ],
+            "parameters": {
+                "outputDimensionality": data["outputDimensionality"],
+                "autoTruncate": False,
+            },
+        }
+
+    def _check_reply_version(self, data, stage):
+        super()._check_reply_version(data, stage)
+        if stage == "embedding":
+            expected = (
+                self.scope.endpoint(PROFILE.name, "embedContent")
+                .split("/v1/")[1]
+                .removesuffix(":predict")
+            )
+            if data.get("model", expected) != expected:
+                raise CampaignFailure("protocol")
+            if data.get("modelVersionId") != self.scope.embedding_version_id:
+                raise CampaignFailure("protocol")
+
+    def read_usage(self, data, embedding):
+        if not embedding:
+            return super().read_usage(data, embedding)
+        _, count = prediction(data)
+        return count, 0
+
+    def send(self, attempt, url, encoded, deadline, flight, dispatch):
+        status, body = super().send(attempt, url, encoded, deadline, flight, dispatch)
+        if status != 200 or flight.stage != "embedding":
+            return status, body
+        # Settle reported usage before rejecting unusable vectors.
+        data = strict_json(body)
+        result, count = prediction(data)
+        if (
+            result["statistics"].get("truncated") is not False
+            or type(result.get("values")) is not list
+        ):
+            raise CampaignFailure("protocol")
+        try:
+            values = result["values"]
+            normalize(values, PROFILE.dimension)
+        except KeyError, TypeError, EmbeddingError:
+            raise CampaignFailure("protocol") from None
+        return status, frame_json(
+            {
+                "embedding": {"values": values},
+                "usageMetadata": {"promptTokenCount": count},
+            }
+        )
+
+
+def credential_handle(scope):
+    if any(
+        os.getenv(k) for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS")
+    ):
+        raise CampaignFailure("forbidden")
+    handle = os.getenv("EKA_VERTEX_ACCESS_TOKEN", "")
+    if (
+        not re.fullmatch(r"sbx-cs-[A-Za-z0-9_-]{1,121}", handle)
+        or digest(handle) != scope.credential_binding
+    ):
+        raise CampaignFailure("forbidden")
+    return handle

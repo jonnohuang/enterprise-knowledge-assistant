@@ -130,20 +130,29 @@ class FrameworkRecovery:
         principal="aster-operator",
         gemini_indexes=None,
         gemini_scope=None,
+        vertex_scope=None,
         gemini_fixture=None,
         paid_fixture=None,
     ):
         self.hosted_index = gemini_indexes is not None
-        selected = sum(item is not None for item in (gemini_scope, gemini_fixture, paid_fixture))
+        selected = sum(
+            item is not None for item in (gemini_scope, vertex_scope, gemini_fixture, paid_fixture)
+        )
         if (
             self.hosted_index != (selected == 1)
             or selected > 1
             or (self.hosted_index and release is None)
         ):
             raise ValueError("Select a locked Gemini index and exactly one processing binding")
-        if gemini_scope is None:
+        if vertex_scope is not None:
+            from .framework_vertex import PaidVertexWire
+
+            paid_wire = PaidVertexWire.open(vertex_scope)
+        elif gemini_scope is not None:
+            paid_wire = PaidGeminiWire.open(gemini_scope)
+        else:
             _require_isolation()
-        paid_wire = PaidGeminiWire.open(gemini_scope) if gemini_scope is not None else paid_fixture
+            paid_wire = paid_fixture
         if paid_fixture is not None and (
             not isinstance(paid_fixture, PaidGeminiWire)
             or Path(paid_fixture.scope.paid_state).parent != state.parent
@@ -155,7 +164,7 @@ class FrameworkRecovery:
         self.execution = (
             "framework-gemini-paid-test"
             if paid_fixture is not None
-            else "framework-gemini-live"
+            else paid_wire.execution
             if self.live
             else "framework-gemini-fixture"
             if self.hosted_index
@@ -356,7 +365,7 @@ class FrameworkRecovery:
             )
             return RecoveryAnswer(
                 QueryResult(request_id, "abstained", (), (), "insufficient_evidence"),
-                {"execution": "framework-recording"},
+                {"execution": self.execution},
                 release_policy,
                 policy.outcome,
                 policy.message,
@@ -470,7 +479,9 @@ class FrameworkRecovery:
                 "bearer_browser": True,
                 "external_consent": self.control.processing,
                 "max_question": CUSTOMER_QUESTION_LIMIT,
-                "provider_name": "Google Gemini" if self.live else "Offline recording",
+                "provider_name": self.control.live.provider_name
+                if self.live
+                else "Offline recording",
                 "recording_consent": not self.live,
                 "framework_consent": True,
                 "scenarios": [

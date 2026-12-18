@@ -1220,7 +1220,9 @@ def create_app(
             details.update(
                 generation="LlamaIndex SimpleSummarize",
                 generation_provider=(
-                    "Google Gemini" if recovery.live else "Gemini-shaped recording"
+                    recovery.control.live.provider_name
+                    if recovery.live
+                    else "Gemini-shaped recording"
                 ),
             )
             return details

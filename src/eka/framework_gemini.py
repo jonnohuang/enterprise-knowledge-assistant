@@ -15,7 +15,7 @@ from .anthropic_runtime import _sandbox_only
 from .development import DevelopmentUsage
 from .development_quota import REQUEST_BYTES, token_reserve
 from .egress import CampaignFailure
-from .framework_live_authorization import APPROVED_LIVE_SCOPE_SHA256
+from .framework_live_authorization import APPROVED_LIVE_SCOPE_SHA256, APPROVED_VERTEX_SCOPE_SHA256
 from .framework_pipeline import frame_json, strict_json
 from .framework_profiles import HOSTED_SHA256, LOCK_SHA256
 from .gemini_http import _ENDPOINT, _sandbox_proxy, _start_paid_request, check_curl
@@ -111,9 +111,27 @@ def runtime_sha256():
 
 
 class PaidGeminiWire:
+    disclosure = LIVE_DISCLOSURE
+    provider_name = "Google Gemini"
+    execution = "framework-gemini-live"
+    usage_provider = "gemini"
+
+    def request_url(self, model, method):
+        return f"{_ENDPOINT}/models/{model}:{method}"
+
+    def embedding_payload(self, data):
+        return data
+
+    def read_usage(self, data, embedding):
+        return spend.read_usage(data, embedding)
+
     @classmethod
     def open(cls, path):
-        if APPROVED_LIVE_SCOPE_SHA256 is None or path is None:
+        if (
+            APPROVED_VERTEX_SCOPE_SHA256 is not None
+            or APPROVED_LIVE_SCOPE_SHA256 is None
+            or path is None
+        ):
             raise ValueError("No live Gemini grant is published for this framework build")
         _sandbox_only()
         scope = open_scope(
@@ -154,7 +172,7 @@ class PaidGeminiWire:
         self.scope_digest = scope_digest
         self.usage = usage
         self.start = start
-        self.processing = LIVE_DISCLOSURE + ":" + scope_digest[:24]
+        self.processing = self.disclosure + ":" + scope_digest[:24]
         self.prompts = {(item.surface, item.profile, item.question) for item in scope.prompts}
         if (
             scope.runtime_sha256 != runtime_sha256()
@@ -254,7 +272,7 @@ class PaidGeminiWire:
             (PROFILE.name, "embedContent") if is_embedding else (ROUTINE, "generateContent")
         )
         if (
-            url != f"{_ENDPOINT}/models/{model}:{method}"
+            url != self.request_url(model, method)
             or flight.provider_request.model != model
             or flight.stage != ("embedding" if is_embedding else "generation")
             or flight.digest != sha256(encoded.encode()).hexdigest()
@@ -355,7 +373,7 @@ class PaidGeminiWire:
             if status == 200:
                 try:
                     data = strict_json(body)
-                    reported = spend.read_usage(data, flight.stage == "embedding")
+                    reported = self.read_usage(data, flight.stage == "embedding")
                 except ValueError, TypeError, RecursionError:
                     pass
                 if reported is None:
