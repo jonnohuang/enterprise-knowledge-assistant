@@ -2,6 +2,7 @@
 
 import os
 import re
+from contextlib import closing
 from pathlib import Path
 from typing import Literal
 
@@ -10,7 +11,12 @@ from pydantic import Field
 from .anthropic_runtime import _sandbox_only
 from .egress import CampaignFailure
 from .embeddings import EmbeddingError, normalize
-from .framework_gemini import FrameworkGeminiScope, FrameworkPaidUsage, PaidGeminiWire
+from .framework_gemini import (
+    FrameworkGeminiScope,
+    FrameworkPaidUsage,
+    PaidGeminiWire,
+    valid_generation_version,
+)
 from .framework_live_authorization import (
     APPROVED_LIVE_SCOPE_SHA256,
     APPROVED_VERTEX_PROVENANCE_SHA256,
@@ -29,6 +35,8 @@ from .portfolio_hosted import PROFILE
 
 class VertexScope(FrameworkGeminiScope):
     provider: Literal["vertex-ai"]
+    # An exact pinned Vertex grant may select first-authorized-response binding.
+    model_version: str | None
     project: str = Field(pattern=r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$")
     generation_location: Literal["us"]
     embedding_location: Literal["us-central1"]
@@ -153,9 +161,33 @@ class PaidVertexWire(PaidGeminiWire):
             },
         }
 
-    def _check_reply_version(self, data, stage):
-        super()._check_reply_version(data, stage)
+    def _valid_generation_scope(self):
+        return self.scope.model_version is None or super()._valid_generation_scope()
+
+    def _prior_generations(self, db, *, before=None):
+        rows = db.execute(
+            """SELECT a.version, a.outcome FROM framework_paid_link l
+               JOIN development_attempt a ON l.attempt_id=a.id
+               WHERE l.reference=? AND l.stage='generation' AND (? IS NULL OR a.id<?)
+               ORDER BY a.id""",
+            (self.scope.reference, before, before),
+        ).fetchall()
+        if not rows:
+            return None
+        version = rows[0][0]
+        if not valid_generation_version(version) or any(row != (version, "ok") for row in rows):
+            raise CampaignFailure("protocol")
+        return version
+
+    def _check_generation_admission(self, db):
+        if self.scope.model_version is None:
+            # The reservation transaction sees an unfinished generation as a linked row
+            # with no successful version. This also fences worker restarts and other surfaces.
+            self._prior_generations(db)
+
+    def _check_reply_version(self, data, stage, attempt):
         if stage == "embedding":
+            super()._check_reply_version(data, stage, attempt)
             expected = (
                 self.scope.endpoint(PROFILE.name, "embedContent")
                 .split("/v1/")[1]
@@ -165,6 +197,27 @@ class PaidVertexWire(PaidGeminiWire):
                 raise CampaignFailure("protocol")
             if data.get("modelVersionId") != self.scope.embedding_version_id:
                 raise CampaignFailure("protocol")
+            return None
+
+        version = data.get("modelVersion")
+        if self.scope.model_version is not None:
+            super()._check_reply_version(data, stage, attempt)
+            return version
+        if not valid_generation_version(version):
+            raise CampaignFailure("protocol")
+        with closing(self.usage.connect()) as db:
+            if db.execute(
+                """SELECT launch_state FROM framework_paid_link
+                   WHERE attempt_id=? AND reference=? AND stage='generation'""",
+                (attempt, self.scope.reference),
+            ).fetchone() != ("started",):
+                raise CampaignFailure("protocol")
+            prior = self._prior_generations(db, before=attempt)
+        if prior is not None and version != prior:
+            raise CampaignFailure("protocol")
+        # PaidGeminiWire commits version, outcome and spend together in finish()
+        # before returning the response, so the first row is the durable binding.
+        return version
 
     def read_usage(self, data, embedding):
         if not embedding:

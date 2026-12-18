@@ -89,6 +89,12 @@ class FrameworkPaidUsage(DevelopmentUsage):
         return 0
 
 
+def valid_generation_version(value):
+    return isinstance(value, str) and bool(
+        re.fullmatch(re.escape(ROUTINE) + r"(?:-[a-z0-9.:-]{1,48})?", value)
+    )
+
+
 class FrameworkGeminiBudget(spend.CampaignBudget):
     def output_reservation(self, model, billed_limit):
         return billed_limit + MAX_OUTPUT
@@ -181,9 +187,7 @@ class PaidGeminiWire:
         if (
             scope.runtime_sha256 != runtime_sha256()
             or scope.model != ROUTINE
-            or not re.fullmatch(
-                re.escape(ROUTINE) + r"(?:-[a-z0-9.:-]{1,48})?", scope.model_version
-            )
+            or not self._valid_generation_scope()
             or scope.embedding_revision != embedding_revision
             or not re.fullmatch(
                 re.escape(PROFILE.name) + r"(?:-[a-z0-9.:-]{1,48})?", scope.embedding_model_version
@@ -217,6 +221,9 @@ class PaidGeminiWire:
                 (self.budget.reference,),
             ).fetchone() != (scope_digest,) or not spend.active(db):
                 raise CampaignFailure("spend_policy")
+
+    def _valid_generation_scope(self):
+        return valid_generation_version(self.scope.model_version)
 
     def active(self):
         try:
@@ -317,6 +324,8 @@ class PaidGeminiWire:
             ).fetchone()[0]
             if spent + hold[0] > self.scope.incremental_nano_usd:
                 raise CampaignFailure("spend_limit")
+            if flight.stage == "generation":
+                self._check_generation_admission(db)
             try:
                 db.execute(
                     """INSERT INTO framework_paid_link
@@ -351,7 +360,11 @@ class PaidGeminiWire:
             if changed != 1:
                 raise CampaignFailure("forbidden")
 
-    def _check_reply_version(self, data, stage):
+    def _check_generation_admission(self, db):
+        # Fixed-version grants need no learned-version admission gate.
+        pass
+
+    def _check_reply_version(self, data, stage, attempt):
         if type(data) is not dict:
             raise CampaignFailure("protocol")
         expected = (
@@ -365,7 +378,7 @@ class PaidGeminiWire:
 
     def send(self, attempt, url, encoded, deadline, flight, dispatch):
         started = monotonic()
-        status = reported = None
+        status = reported = version = None
         outcome = "interrupted"
         try:
             self._bound_request(flight, url, encoded)
@@ -382,13 +395,15 @@ class PaidGeminiWire:
                     pass
                 if reported is None:
                     raise CampaignFailure("protocol")
-                self._check_reply_version(data, flight.stage)
+                version = self._check_reply_version(data, flight.stage, attempt)
             outcome = "ok" if reported is not None else "unknown_usage"
         except (CampaignFailure, HostedFailure) as exc:
             outcome = exc.reason
             raise
         finally:
-            self.usage.finish(attempt, started, status, outcome, {}, (None, None), None, reported)
+            self.usage.finish(
+                attempt, started, status, outcome, {}, (None, None), version, reported
+            )
         with closing(self.usage.connect()) as db:
             spend.active(db)
         return status, body

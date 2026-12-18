@@ -162,9 +162,9 @@ def test_license_completion_preserves_worker_bytes(tmp_path, monkeypatch, capsys
         licensing.main()
 
 
-def test_owner_reservation_at_public_rates_and_enforced_floors():
+def test_owner_reservation_at_public_and_approved_rates():
     assert worst_case(PUBLIC_RATES, 65_536) == 466_668_800
-    assert worst_case(RATES, 65_536) == 836_172_800
+    assert worst_case(RATES, 65_536) == 918_284_800
 
 
 def test_register_only_completed_migration_and_preserve_historical_hold(tmp_path):

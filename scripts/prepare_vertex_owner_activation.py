@@ -2,7 +2,6 @@
 
 import argparse
 import os
-import re
 import sqlite3
 import subprocess
 from contextlib import closing
@@ -15,7 +14,12 @@ from scripts.complete_vertex_license import checked_indexes
 from src.eka import development_spend as spend
 from src.eka.anthropic_runtime import _sandbox_only
 from src.eka.development_quota import REQUEST_BYTES, token_reserve
-from src.eka.framework_gemini import PAID_LINK_SCHEMA, FrameworkGeminiBudget, runtime_sha256
+from src.eka.framework_gemini import (
+    PAID_LINK_SCHEMA,
+    FrameworkGeminiBudget,
+    runtime_sha256,
+    valid_generation_version,
+)
 from src.eka.framework_live_authorization import (
     APPROVED_LIVE_SCOPE_SHA256,
     APPROVED_VERTEX_PROVENANCE_SHA256,
@@ -33,7 +37,7 @@ from src.eka.knowledge_gemini import MAX_OUTPUT
 
 TARIFF = "https://cloud.google.com/model-garden/pricing"
 PUBLIC_RATES = (300, 275, 1650)
-RATES = tuple(map(max, zip(PUBLIC_RATES, spend.CAMPAIGN_RATE_FLOORS, strict=True)))
+RATES = (300, 550, 3300)
 OWNER_CAP = 1_000_000_000
 MIGRATION_CAP = 3_000_000_000
 CUMULATIVE_CAP = 10_000_000_000
@@ -177,8 +181,10 @@ def main():
     actions = parser.add_subparsers(dest="action", required=True)
     draft = actions.add_parser("draft")
     draft.add_argument("local_state", type=Path)
-    draft.add_argument("model_version")
     draft.add_argument("starts_at", type=int)
+    draft.add_argument(
+        "--model-version", help="Exact approved version, when available before dispatch"
+    )
     actions.add_parser("register")
     args = parser.parse_args()
     _sandbox_only()
@@ -190,7 +196,7 @@ def main():
     if args.action == "draft":
         if not time() < args.starts_at < time() + 3600:
             parser.error("Choose a near-future owner start when the owner is ready")
-        if not re.fullmatch(re.escape(ROUTINE) + r"(?:-[a-z0-9.:-]{1,48})?", args.model_version):
+        if args.model_version is not None and not valid_generation_version(args.model_version):
             parser.error("Use the exact independently established Vertex response version")
         scope = VertexScope(
             approval=PaidVertexWire.disclosure,
@@ -267,6 +273,7 @@ def main():
         or scope.embedding_version_id != manifest["model_version_id"]
         or (scope.embedding_input_rate, scope.generation_input_rate, scope.generation_output_rate)
         != RATES
+        or (scope.model_version is not None and not valid_generation_version(scope.model_version))
         or scope.billed_output_limit != spend.MAX_MODEL_OUTPUT
         or scope.incremental_nano_usd != OWNER_CAP
         or scope.cumulative_nano_usd != CUMULATIVE_CAP

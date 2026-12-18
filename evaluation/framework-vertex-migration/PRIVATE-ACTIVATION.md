@@ -2,22 +2,21 @@
 
 The owner authorized this relay correction and local licensing completion as an increment on `9f8d397b9c043ef764cbe3ae9a75adbfe520beff`. The detached staging checkout leaves the migration's worktree and loaded executable intact. The previously verified Mac bridge used an owner-only guest Unix socket and a Mac loopback proxy. The new relay admits the exact browser routes for sign-in, consent, queries, citations and licensing. It forwards the session cookie, profile, processing scope and bounded JSON to the existing app. It leaves provider credentials with the application. There is no sandbox port publish, network-policy update, new dependency, fallback or retry. The framework keeps its existing loopback, authorization and deadline guards.
 
-Activation awaits the completed migration and its final worker digest, a verified post-migration ledger, and the governing decision on the exact Vertex generation response `modelVersion`. The generation decision must bind the literal value for `gemini-3.1-flash-lite` on `aiplatform.us.rep.googleapis.com` at `us`. A-05 is deferred for this exploratory session and is required before formal semantic acceptance or release.
+Activation awaits the completed migration and its final worker digest, final index verification and the reconciled ledger. [EAEP’s final activation contract](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7834448862) permits the first authorized response from the pinned `gemini-3.1-flash-lite` endpoint on `aiplatform.us.rep.googleapis.com` at `us` to bind the literal `modelVersion`. A null version in the exact pinned Vertex scope enables this path. The first linked generation must commit its valid version and settlement before exposing the reply or admitting another generation. Every later generation uses that exact version across browser and bearer workers. A missing, malformed, unrelated or changed version rejects the reply and fences subsequent generation. A-05 is deferred for this exploratory session and is required before formal semantic acceptance or release.
 
 ## Reservation and identity
 
-The Cloud-reported [Standard PayGo rates](https://cloud.google.com/model-garden/pricing) are 300 nano-USD per embedding input token, 275 per generation input token and 1,650 per generation output token including reasoning. Each stage reserves at most 12,288 wire bytes plus 256 tokens. Generation reserves 65,536 billed output tokens plus 800 visible tokens. Four complete pairs at those rates reserve `4 × (12,544 × (300 + 275) + 66,336 × 1,650) = 466,668,800 nano-USD`, or **$0.466668800**. The unchanged shared policy enforces conservative floors of 300, 500 and 3,000. The grant uses those floors and reserves **$0.836172800**, with $0.163827200 remaining against $1. The register command requires all 4,147 migration attempts started, completed and settled within the $3 migration cap. It adds the full owner reserve to shared accounted spend, including retained holds, when checking the $10 cumulative cap. It does not reset the migration lease or charge or reserve a provider attempt.
+The Cloud-reported [Standard PayGo rates](https://cloud.google.com/model-garden/pricing) are 300 nano-USD per embedding input token, 275 per generation input token and 1,650 per generation output token including reasoning. Each stage reserves at most 12,288 wire bytes plus 256 tokens. Generation reserves 65,536 billed output tokens plus 800 visible tokens. Four complete pairs at those rates reserve `4 × (12,544 × (300 + 275) + 66,336 × 1,650) = 466,668,800 nano-USD`, or **$0.466668800**. The EAEP-approved grant uses 300, 550 and 3,300 nano-USD per token, including the two-times margin on generation. This reserves **$0.918284800**, with $0.081715200 remaining against $1. The register command requires all 4,147 migration attempts started, completed and settled within the $3 migration cap. It adds the full owner reserve to shared accounted spend, including retained holds, when checking the $10 cumulative cap. It does not reset the migration lease or charge or reserve a provider attempt.
 
-The application runtime digest remains `f617caaa1fe93b28076a4c2105facb159afc5cb8e02d73f19231b282c80d49a4`. The profile lock is `3991647704d91384263483d9095369a2beb46d1f88cfd057df2807c16eb9437b`. The profile revision is `vertex-us-central1-7832543330`, with `gemini-embedding-001` in `us-central1`, 768 dimensions, in project `gen-lang-client-0921835702`. Both provider requests remain Vertex-only. The exact embedding version is copied from the completed worker manifest, including JSON `null` if omitted by the publisher.
+The application runtime digest is `3ed707db6ce27ec4000bcae4a55ed46a904a0c74fd0bd76e893d30c5b3da6092`. The profile lock is `3991647704d91384263483d9095369a2beb46d1f88cfd057df2807c16eb9437b`. The profile revision is `vertex-us-central1-7832543330`, with `gemini-embedding-001` in `us-central1`, 768 dimensions, in project `gen-lang-client-0921835702`. Both provider requests remain Vertex-only. The exact embedding version is copied from the completed worker manifest, including JSON `null` if omitted by the publisher.
 
-## After the completed migration and generation decision
+## After the completed migration
 
-Run from Mac Terminal. Set `CANDIDATE` to the published candidate SHA, `WORKER_PROVENANCE_SHA256` to the digest printed with the worker's final `vertex_release`, and `VERTEX_MODEL_VERSION` to the value from the governing decision. Use an owner-present window. The app checks the lease at startup, so schedule the start only after the browser relay and terminal are ready. The app comes up at the scheduled UTC epoch and registration never opens the application listener.
+Run from Mac Terminal. Set `CANDIDATE` to the published candidate SHA and `WORKER_PROVENANCE_SHA256` to the digest printed with the worker's final `vertex_release`. Use an owner-present window. The app checks the lease at startup, so schedule the start only after the browser relay and terminal are ready. The app comes up at the scheduled UTC epoch and registration never opens the application listener.
 
 ```sh
 : "${CANDIDATE:?Set the published candidate SHA}"
 : "${WORKER_PROVENANCE_SHA256:?Set the final completed worker digest}"
-: "${VERTEX_MODEL_VERSION:?Set the exact approved generation response version}"
 STAGE=/tmp/eka-vertex-activation-stage-9f8d397
 ACTIVATION="$(sbx exec eka-dev mktemp -d /tmp/eka-vertex-activation.XXXXXXXX)"
 sbx exec -w "$STAGE" eka-dev git worktree add --detach "$ACTIVATION" "$CANDIDATE"
@@ -48,7 +47,7 @@ VERTEX_HANDLE="$(sbx secret ls --sandbox eka-dev --env-name EKA_VERTEX_ACCESS_TO
 test -n "$VERTEX_HANDLE"
 sbx exec -w "$ACTIVATION" --env "EKA_VERTEX_ACCESS_TOKEN=$VERTEX_HANDLE" eka-dev \
   env "PYTHONPATH=$ACTIVATION" "$PY" -P -B scripts/prepare_vertex_owner_activation.py \
-  "$INDEXES" "$PROVENANCE" "$SCOPE" draft "$ADMISSION" "$VERTEX_MODEL_VERSION" "$START_AT"
+  "$INDEXES" "$PROVENANCE" "$SCOPE" draft "$ADMISSION" "$START_AT"
 unset VERTEX_HANDLE
 sbx exec -i -w "$ACTIVATION" eka-dev "$PY" -P -B - "$SCOPE" "$PROVENANCE" <<'PY'
 import sys
@@ -73,7 +72,7 @@ guest env "PYTHONPATH=$ACTIVATION" "$PY" -P -B scripts/prepare_vertex_owner_acti
   "$INDEXES" "$PROVENANCE" "$SCOPE" register
 ```
 
-Registration checks the historical accounting, records the exact `CampaignBudget.binding` and scope hash in the existing shared ledger, and prepares a separate owner-only admission database with the same digest and timestamps. The provider grant remains exclusive. If preparation fails, preserve all records and stop. A registered lease is fixed at its prepared start and expires after 3,600 seconds. Keep the same state and timestamps across all surfaces.
+The draft uses first-authorized-response binding. If authoritative evidence already establishes an exact version, set it at draft time with `--model-version`. Registration checks the historical accounting, records the exact `CampaignBudget.binding` and scope hash in the existing shared ledger, and prepares a separate owner-only admission database with the same digest and timestamps. The provider grant remains exclusive. If preparation fails, preserve all records and stop. A registered lease is fixed at its prepared start and expires after 3,600 seconds. Keep the same state and timestamps across all surfaces.
 
 ## Launch, access and stop
 
@@ -158,6 +157,6 @@ Stop on lease expiry, unknown charge, timeout, quota, model or version mismatch,
 
 ## Focused offline evidence
 
-Eleven focused synthetic checks passed. They exercised browser bootstrap, access constraints, consent and query forwarding, header and body handling, both licensing paths, provenance mismatch, registration with a completed disposable ledger and historical hold preservation, and reservation arithmetic. Ruff lint and formatting, shell syntax and Git whitespace checks passed. No live listener, official migration output, admission lease, paid ledger write or provider call ran during preparation.
+The eleven prior focused synthetic checks remain recorded. Six additional focused checks passed for the new contract, covering exact version persistence with spend settlement before answer return, later worker consistency, unfinished first generation fencing, missing/malformed/unacceptable versions, mismatch rejection, exact pre-pinning and revised rate arithmetic. They exercised browser bootstrap, access constraints, consent and query forwarding, header and body handling, both licensing paths, provenance mismatch, registration with a completed disposable ledger and historical hold preservation, and reservation arithmetic. Ruff lint and formatting, shell syntax and Git whitespace checks passed. No live listener, official migration output, admission lease, paid ledger write or provider call ran during preparation.
 
 A read-only ledger snapshot during preparation showed 703 migration reservations, 703 starts and 703 completed vectors, with $0.023193000 accounted for migration. Shared accounted spend was $2.904908550 including $2.361423925 in retained holds. All eight owner attempts were unused. Use final ledger values during registration.
