@@ -39,6 +39,7 @@ from .knowledge_grounding import (
     ANSWER_MESSAGE_LENGTH,
     CUSTOMER_CLAIM_LENGTH,
     CUSTOMER_CLAIM_MIN_LENGTH,
+    VERTEX_SUPPORT_LIMIT,
     customer_wording,
     resolve_answer,
 )
@@ -114,6 +115,15 @@ class CustomerClaim(BaseModel):
 
 class CustomerDraft(Draft):
     claims: list[CustomerClaim] = Field(max_length=5)
+
+
+class SupportSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    support: int = Field(ge=1, le=VERTEX_SUPPORT_LIMIT)
+
+
+class VertexCustomerDraft(Draft):
+    claims: list[SupportSelection] = Field(max_length=5)
 
 
 @dataclass(frozen=True)
@@ -359,7 +369,9 @@ class FrameworkRecovery:
             if self.customer
             else None
         )
-        flight = WireRequest(request_id, deadline, admission)
+        flight = WireRequest(
+            request_id, deadline, admission, guidance=bool(policy and policy.guidance)
+        )
 
         def guard():
             self.control.check(admission, deadline)
@@ -431,6 +443,8 @@ class FrameworkRecovery:
                         raw = strict_json(str(response))
                         phase = "draft_validation"
                         if self.customer:
+                            if flight.support_options is not None:
+                                raw = _selected_vertex_claims(raw, flight.support_options)
                             claims, outcome, reason, message = _customer_result(
                                 raw, rows, question, guidance=policy.guidance
                             )
@@ -597,6 +611,20 @@ def _schema_violations(error):
             for item in error.errors(include_input=False, include_context=False, include_url=False)
         }
     )
+
+
+def _selected_vertex_claims(raw, supports):
+    draft = VertexCustomerDraft.model_validate(raw)
+    selections = [item.support for item in draft.claims]
+    if len(set(selections)) != len(selections) or any(
+        index > len(supports) for index in selections
+    ):
+        raise ValueError("Structured draft selected an unavailable or duplicate source unit")
+    claims = [
+        {"segment_id": item.segment_id, "quote": item.quote, "text": item.text}
+        for item in (supports[index - 1] for index in selections)
+    ]
+    return {"outcome": draft.outcome, "message": draft.message, "claims": claims}
 
 
 def _customer_result(raw, rows, question, *, guidance=False):

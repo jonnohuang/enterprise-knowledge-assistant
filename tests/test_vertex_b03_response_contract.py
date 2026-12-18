@@ -47,7 +47,7 @@ def supported_units(excerpt, question):
             yield text, quote
 
 
-@pytest.mark.parametrize("reply_kind", ["usable", "unsupported", "oversized_quote", "max_tokens"])
+@pytest.mark.parametrize("reply_kind", ["usable", "unknown_support", "wrong_type", "max_tokens"])
 def test_b03_live_shaped_reply_through_browser(tmp_path, monkeypatch, reply_kind):
     if not (INDEXES / "vertex-provenance.json").is_file():
         pytest.skip("The completed Vertex release is absent")
@@ -108,29 +108,21 @@ def test_b03_live_shaped_reply_through_browser(tmp_path, monkeypatch, reply_kind
                 ]
             }
         else:
-            _, rows = flight.rendered
-            fields = request["generationConfig"]["responseJsonSchema"]["properties"]["claims"][
-                "items"
-            ]["properties"]
-            assert fields["segment_id"]["enum"] == [row["id"] for row in rows]
-            assert "640" in fields["quote"]["description"]
-            if reply_kind == "unsupported":
-                claims = [
-                    {
-                        "segment_id": rows[0]["id"],
-                        "text": "Unrelated unsupported information.",
-                        "quote": "Unrelated unsupported information.",
-                    }
-                ]
-            else:
-                claims = [
-                    {"segment_id": row["id"], "text": text, "quote": quote}
-                    for row in rows
-                    for text, quote in supported_units(row["text"], question)
-                ][:1]
-                assert claims, "The real migrated retrieval must offer valid B03 evidence"
-                if reply_kind == "oversized_quote":
-                    claims[0]["quote"] += " " * CUSTOMER_CLAIM_LENGTH
+            fields = request["generationConfig"]["responseJsonSchema"]["properties"]["claims"]
+            supports = flight.support_options
+            assert supports, "The real migrated retrieval must offer valid B03 evidence"
+            assert fields["items"]["properties"]["support"]["maximum"] == len(supports)
+            envelope = strict_json(request["contents"][0]["parts"][0]["text"])
+            assert envelope["support_options"] == flight.support_previews()
+            position = next(
+                (i for i, item in enumerate(supports, 1) if "parental" in item.quote.casefold()), 1
+            )
+            choice = {"support": position}
+            if reply_kind == "unknown_support":
+                choice = {"support": len(supports) + 1}
+            elif reply_kind == "wrong_type":
+                choice = {"support": str(position)}
+            claims = [choice]
             body = {
                 "responseId": "offline-provider-shaped-fixture",
                 "modelVersion": EXPECTED_MODEL,
@@ -193,7 +185,7 @@ def test_b03_live_shaped_reply_through_browser(tmp_path, monkeypatch, reply_kind
             )
             assert client.post("/demo/consent?grant=true", headers=headers).status_code == 200
             reply = client.post("/demo/query", headers=headers, json={"question": question})
-            assert reply.status_code == (200 if reply_kind in {"usable", "unsupported"} else 502)
+            assert reply.status_code == (200 if reply_kind == "usable" else 502)
             if reply_kind == "usable":
                 assert reply.json()["status"] == "answered"
                 citation = reply.json()["evidence"][0]
@@ -202,22 +194,16 @@ def test_b03_live_shaped_reply_through_browser(tmp_path, monkeypatch, reply_kind
                     reopened.status_code == 200
                     and reopened.json()["excerpt"] == citation["excerpt"]
                 )
-            elif reply_kind == "unsupported":
-                assert reply.json()["abstention_reason"] == "unverified_grounding"
-                assert reply.json()["evidence"] == []
     finally:
         engine.close()
 
     with closing(scenario.local_usage.connect()) as db:
         (raw,) = db.execute("SELECT trace FROM framework_query").fetchone()
         trace = json.loads(raw)
-        if reply_kind == "oversized_quote":
+        if reply_kind in {"wrong_type", "unknown_support"}:
             assert trace["failure_stage"] == "draft_validation"
-            assert trace["schema_violations"] == ["string_too_long"]
         elif reply_kind == "max_tokens":
             assert trace["failure_stage"] == "provider_generation"
             assert db.execute(
                 "SELECT check_stage FROM development_attempt WHERE method='generateContent'"
             ).fetchone() == ("finish_reason",)
-        elif reply_kind == "unsupported":
-            assert trace["withheld_reason"] == "unverified_grounding"

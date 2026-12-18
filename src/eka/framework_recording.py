@@ -38,10 +38,11 @@ from .knowledge_grounding import (
     ANSWER_SCHEMA,
     CUSTOMER_ANSWER_INSTRUCTION,
     CUSTOMER_ANSWER_SCHEMA,
-    CUSTOMER_CLAIM_LENGTH,
-    CUSTOMER_CLAIM_MIN_LENGTH,
+    VERTEX_SELECTION_INSTRUCTION,
+    CustomerSupport,
     _plain,
     _source_units,
+    customer_support_options,
     customer_wording,
 )
 from .portfolio_r2 import SAFETY_SETTINGS
@@ -177,6 +178,11 @@ class WireRequest:
     digest: str | None = None
     attempt: int | None = None
     provider_request: object = None
+    guidance: bool = False
+    support_options: tuple[CustomerSupport, ...] | None = None
+
+    def support_previews(self):
+        return [[item.passage, item.text[:56]] for item in self.support_options]
 
     @property
     def binding(self):
@@ -634,19 +640,24 @@ class RecordingTransport(GeminiStructuredTransport):
             return ANSWER_INSTRUCTION, ANSWER_SCHEMA
         if self.paid_wire is None or self.paid_wire.usage_provider != "vertex-ai":
             return CUSTOMER_ANSWER_INSTRUCTION, CUSTOMER_ANSWER_SCHEMA
-        # Vertex's structured output supports string enums and descriptions.
-        # Keep exact local length and grounding validation at response admission.
+        # The model selects checked spans from LlamaIndex's exact rendered
+        # passages. Only the server resolves these selections to display text.
+        options = _request.get().support_options
         schema = strict_json(frame_json(CUSTOMER_ANSWER_SCHEMA))
         fields = schema["properties"]
         fields["message"]["description"] = (
             f"Empty unless asking one clarifying question of at most {ANSWER_MESSAGE_LENGTH} characters."
         )
-        claim = fields["claims"]["items"]["properties"]
-        claim["segment_id"]["enum"] = [row["id"] for row in _request.get().rendered[1]]
-        bounds = f"{CUSTOMER_CLAIM_MIN_LENGTH} to {CUSTOMER_CLAIM_LENGTH} characters."
-        claim["text"]["description"] = "One plain-text supported claim, " + bounds
-        claim["quote"]["description"] = "Quote only a complete supporting unit, " + bounds
-        return CUSTOMER_ANSWER_INSTRUCTION, schema
+        fields["claims"]["maxItems"] = min(5, len(options))
+        fields["claims"]["items"] = {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["support"],
+            "properties": {
+                "support": {"type": "integer", "minimum": 1, "maximum": max(1, len(options))}
+            },
+        }
+        return VERTEX_SELECTION_INSTRUCTION, schema
 
     def request_url(self, model, method):
         if self.paid_wire is not None:
@@ -712,10 +723,14 @@ class RecordingTransport(GeminiStructuredTransport):
         elif type(request) is StructuredRequest:
             verified = strict_json(data["contents"][0]["parts"][0]["text"])
             instruction, schema = self.protocol
+            base = verified.copy()
+            if flight.support_options is not None:
+                if base.pop("support_options", None) != flight.support_previews():
+                    raise CampaignFailure("forbidden")
             if (
                 verified != flight.payload
                 or request.payload != flight.payload
-                or decode_payload(verified, flight.admission.profile, customer=self.customer)
+                or decode_payload(base, flight.admission.profile, customer=self.customer)
                 != flight.rendered
                 or data["systemInstruction"] != {"parts": [{"text": instruction}]}
                 or data["generationConfig"]
@@ -955,6 +970,17 @@ class GeminiFrameworkBinding:
         if decode_payload(payload, profile, customer=customer) != (question, rows):
             raise CampaignFailure("forbidden")
         self.flight.rendered = (question, rows)
+        paid_wire = self.transport.paid_wire
+        if customer and paid_wire is not None and paid_wire.usage_provider == "vertex-ai":
+            question_terms = terms(question)
+            relevant = (
+                shipping_verification
+                if self.flight.guidance
+                else lambda quote: question_terms & terms(quote)
+            )
+            self.flight.support_options = customer_support_options(rows, relevant)
+            payload["support_options"] = self.flight.support_previews()
+            self.flight.evidence.trace["support_options"] = len(self.flight.support_options)
         self.flight.payload = payload
         instruction, schema = self.transport.protocol
         generator = GeminiStructuredGenerator(self.transport, self.guard, None)

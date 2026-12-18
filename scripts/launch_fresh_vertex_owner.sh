@@ -42,12 +42,15 @@ PY
 }
 
 case "${1:-browser}" in
-    browser|engineering)
+    browser|engineering|engineering-followup)
         [ "$#" -le 1 ]
-        if [ "${1:-browser}" = engineering ]; then
+        mode=${1:-browser}
+        if [ "$mode" != browser ]; then
             engineering=yes
-            [ "$activation" = /tmp/eka-vertex-integration-recovery ] ||
-                fail "Use the installed engineering activation checkout."
+            case "$mode:$activation" in
+                engineering:/tmp/eka-vertex-integration-recovery|engineering-followup:/tmp/eka-vertex-integration-followup) ;;
+                *) fail "Use the installed checkout for the requested engineering tranche." ;;
+            esac
             guest sh -ec 'test -z "$(ss -H -ltn "sport = :18971")"' ||
                 fail "The previous guest application must be stopped before engineering QA."
         fi
@@ -60,7 +63,7 @@ case "${1:-browser}" in
         scope=$session/scope.json
         start=$(( $(guest date +%s) + 25 ))
         if [ "$engineering" = yes ]; then
-            tranche=--engineering
+            tranche=--"$mode"
         else
             tranche=--fresh
         fi
@@ -109,7 +112,7 @@ PY
         profile=$3
         case "$profile" in employee-knowledge|wix-support) ;; *) exit 2 ;; esac
         ;;
-    *) printf '%s\n' 'Use browser, engineering, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
+    *) printf '%s\n' 'Use browser, engineering, engineering-followup, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
 esac
 
 if [ -n "$profile" ]; then

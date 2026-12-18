@@ -27,6 +27,14 @@ The owner reported that the saved-file path launched while the piped form did no
 
 Keep the two historical owner grants and attempts intact. The corrected integration build is installed separately at `/tmp/eka-vertex-integration-recovery`. An earlier runtime's grant cannot start this build. The existing renewable credential binding is available through the Mac injection route.
 
+### Live engineering outcome and corrective tranche
+
+The first engineering tranche verified operational startup through the real Mac relay and exercised both live surfaces. B03, C09, C06 and C10 all returned HTTP 200 and safe abstentions at grounding. All eight provider starts settled and the worker was shut down. No successful live answer or customer semantic acceptance was established.
+
+The next Vertex path provides the model with numbered support options drawn from the exact LlamaIndex passages. The server prechecks source wording, scope and relevance and validates the selected numbers before running the existing grounding and citation publication checks. This removes the need for the provider to reproduce or paraphrase quote text while retaining LlamaIndex-owned synthesis and local response integrity. Seven focused offline checks passed. All four reconstructed live frames fit under the existing byte cap.
+
+Use the saved Mac file procedure below with checkout `/tmp/eka-vertex-integration-followup` and launch mode `engineering-followup` when QA resumes. The launcher binds a new reference under the same consolidated authority and checks the first engineering grant's original clock and settlements. This corrective tranche has eight starts and at most $0.918284800. It does not reopen the owner leases.
+
 ### Authorized engineering QA
 
 [EAEP amendment 7849175743](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7849175743) authorizes up to $10, 200 engineering starts and four hours, with a $20 shared ceiling. The initial tranche keeps the current $10 runtime aggregate guard. It admits the four approved question and surface pairs, at most eight starts and $0.918284800. Read-only reconciliation included the settled migration, both failed B03 pairs and retained holds. The new reference preserves old owner and migration records and pins the known generation version. The grant remains active for a maximum of one hour. Stop on the first material failure and preserve the evidence. No per-question authorization, retries, provider fallback or new transmission scope.

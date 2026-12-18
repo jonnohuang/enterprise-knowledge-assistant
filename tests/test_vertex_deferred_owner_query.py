@@ -66,7 +66,8 @@ def test_vertex_reply_reaches_browser_and_bearer(tmp_path, monkeypatch, pinned, 
                 ]
             }
         else:
-            draft = scenario.draft(*flight.rendered)
+            assert flight.support_options
+            draft = {"outcome": "partial", "message": "", "claims": [{"support": 1}]}
             body = {
                 "modelVersion": observed,
                 "usageMetadata": {

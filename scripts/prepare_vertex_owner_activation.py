@@ -47,7 +47,9 @@ OWNER_CAP = 1_000_000_000
 ORIGINAL_OWNER = "customer-framework-vertex-owner-7832543330"
 FRESH_OWNER = "customer-framework-vertex-owner-7848030405"
 ENGINEERING_OWNER = "customer-framework-vertex-engineering-7849175743"
+ENGINEERING_FOLLOWUP = ENGINEERING_OWNER + "-followup"
 ENGINEERING_RESERVE = 918_284_800
+ENGINEERING_TIMEBOX = 4 * 3600
 FIRST_SCOPE = "f89f3dfd4080d6a49abec941b15040fc9c869f80d1b264641ff62ec9607800f4"
 FIRST_REQUEST = "285f7db6-80e1-41cb-a7e6-baf4c5a5706e"
 FIRST_EXPIRY = 1797608118
@@ -141,6 +143,32 @@ def verify_first_owner_attempt(db):
         raise ValueError("The immutable first owner attempt or historical lease differs")
 
 
+def engineering_ends(db):
+    checkout = Path("/tmp/eka-vertex-integration-recovery")
+    state = Path((checkout / ".engineering-session").read_text().strip())
+    raw = (state / "scope.json").read_bytes()
+    first = strict_json(raw)
+    if first["reference"] != ENGINEERING_OWNER or db.execute(
+        "SELECT scope_sha256 FROM framework_paid_lease WHERE reference=?", (ENGINEERING_OWNER,)
+    ).fetchone() != (sha256(raw).hexdigest(),):
+        raise ValueError("The initial engineering grant is unavailable")
+    starts, settled = db.execute(
+        """SELECT count(*), count(s.reported_input) FROM framework_paid_link l
+           JOIN development_spend s USING(attempt_id) WHERE l.reference=?""",
+        (ENGINEERING_OWNER,),
+    ).fetchone()
+    if (starts, settled) != (8, 8):
+        raise ValueError("Reconcile all eight first-tranche reservations before a follow-up")
+    attempts, accounted = db.execute(
+        """SELECT count(*), coalesce(sum(s.accounted),0) FROM framework_paid_link l
+           JOIN development_spend s USING(attempt_id) WHERE l.reference IN (?,?)""",
+        (ENGINEERING_OWNER, ENGINEERING_FOLLOWUP),
+    ).fetchone()
+    if attempts + 8 > 200 or accounted + ENGINEERING_RESERVE > 10_000_000_000:
+        raise ValueError("The supplemental engineering starts or spend are exhausted")
+    return first["starts_at"] + ENGINEERING_TIMEBOX
+
+
 def register(scope, scope_hash):
     path = Path(scope.paid_state) / "development-usage.sqlite3"
     if (
@@ -187,8 +215,10 @@ def register(scope, scope_hash):
             (spend.START,),
         ).fetchone():
             raise ValueError("The paid ledger contains unreconciled attempts")
-        if scope.reference in {FRESH_OWNER, ENGINEERING_OWNER}:
+        if scope.reference in {FRESH_OWNER, ENGINEERING_OWNER, ENGINEERING_FOLLOWUP}:
             verify_first_owner_attempt(db)
+        if scope.reference == ENGINEERING_FOLLOWUP and scope.expires_at > engineering_ends(db):
+            raise ValueError("The follow-up grant exceeds the original engineering timebox")
         total = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
         needed = worst_case(RATES, scope.billed_output_limit)
         if needed > scope.incremental_nano_usd or total + needed > scope.cumulative_nano_usd:
@@ -238,6 +268,11 @@ def main():
         action="store_true",
         help="Use the bounded four-question engineering tranche under 7849175743",
     )
+    session_type.add_argument(
+        "--engineering-followup",
+        action="store_true",
+        help="Use the reconciled engineering correction tranche",
+    )
     draft.add_argument("local_state", type=Path)
     draft.add_argument("starts_at", type=int)
     draft.add_argument(
@@ -256,16 +291,22 @@ def main():
             parser.error("Choose a near-future owner start when the owner is ready")
         if args.model_version is not None and not valid_generation_version(args.model_version):
             parser.error("Use the exact independently established Vertex response version")
-        if (args.fresh or args.engineering) and args.model_version != ROUTINE:
+        if (
+            args.fresh or args.engineering or args.engineering_followup
+        ) and args.model_version != ROUTINE:
             parser.error("The follow-up grant must pin the observed Gemini 3.1 Flash-Lite version")
-        if args.fresh or args.engineering:
+        if args.fresh or args.engineering or args.engineering_followup:
             with closing(
                 sqlite3.connect(
                     (shared / "development-usage.sqlite3").as_uri() + "?mode=ro", uri=True
                 )
             ) as db:
                 verify_first_owner_attempt(db)
-        if args.engineering:
+                if args.engineering_followup and args.starts_at + 3600 > engineering_ends(db):
+                    parser.error("The fixed follow-up window would exceed the engineering timebox")
+        if args.engineering_followup:
+            owner_reference, incremental_cap = ENGINEERING_FOLLOWUP, ENGINEERING_RESERVE
+        elif args.engineering:
             owner_reference, incremental_cap = ENGINEERING_OWNER, ENGINEERING_RESERVE
         elif args.fresh:
             owner_reference, incremental_cap = FRESH_OWNER, OWNER_CAP - FIRST_COST
@@ -348,13 +389,18 @@ def main():
         != RATES
         or (scope.model_version is not None and not valid_generation_version(scope.model_version))
         or scope.billed_output_limit != spend.MAX_MODEL_OUTPUT
-        or scope.reference not in {ORIGINAL_OWNER, FRESH_OWNER, ENGINEERING_OWNER}
-        or (scope.reference in {FRESH_OWNER, ENGINEERING_OWNER} and scope.model_version != ROUTINE)
+        or scope.reference
+        not in {ORIGINAL_OWNER, FRESH_OWNER, ENGINEERING_OWNER, ENGINEERING_FOLLOWUP}
+        or (
+            scope.reference in {FRESH_OWNER, ENGINEERING_OWNER, ENGINEERING_FOLLOWUP}
+            and scope.model_version != ROUTINE
+        )
         or scope.incremental_nano_usd
         != {
             ORIGINAL_OWNER: OWNER_CAP,
             FRESH_OWNER: OWNER_CAP - FIRST_COST,
             ENGINEERING_OWNER: ENGINEERING_RESERVE,
+            ENGINEERING_FOLLOWUP: ENGINEERING_RESERVE,
         }.get(scope.reference)
         or scope.cumulative_nano_usd != CUMULATIVE_CAP
         or (scope.max_queries, scope.max_attempts, scope.max_wire_starts) != (4, 8, 8)
