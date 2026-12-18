@@ -28,7 +28,8 @@ from .portfolio_hosted import PROFILE
 class VertexScope(FrameworkGeminiScope):
     provider: Literal["vertex-ai"]
     project: str = Field(pattern=r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$")
-    location: str = Field(pattern=r"^(global|us|eu|[a-z]{2,12}-[a-z]+[0-9])$")
+    generation_location: Literal["us"]
+    embedding_location: Literal["us-central1"]
     embedding_version_id: str | None = Field(default=None, min_length=1, max_length=128)
     parity_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
 
@@ -36,12 +37,16 @@ class VertexScope(FrameworkGeminiScope):
         # Keep the shared ledger's logical embedContent operation.
         if (model, method) == (PROFILE.name, "embedContent"):
             method = "predict"
-        elif (model, method) != (ROUTINE, "generateContent"):
+            host = "us-central1-aiplatform.googleapis.com"
+            location = self.embedding_location
+        elif (model, method) == (ROUTINE, "generateContent"):
+            host = "aiplatform.us.rep.googleapis.com"
+            location = self.generation_location
+        else:
             raise CampaignFailure("forbidden")
-        prefix = "" if self.location == "global" else self.location + "-"
         return (
-            f"https://{prefix}aiplatform.googleapis.com/v1/projects/{self.project}"
-            f"/locations/{self.location}/publishers/google/models/{model}:{method}"
+            f"https://{host}/v1/projects/{self.project}"
+            f"/locations/{location}/publishers/google/models/{model}:{method}"
         )
 
 

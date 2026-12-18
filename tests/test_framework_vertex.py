@@ -43,7 +43,10 @@ def test_unpublished_or_ambiguous_vertex_scope_fails_before_credentials(tmp_path
 def test_vertex_wire_contract(monkeypatch):
     wire = object.__new__(PaidVertexWire)
     wire.scope = VertexScope.model_construct(
-        project="example-project", location="us-central1", model_version=ROUTINE
+        project="example-project",
+        embedding_location="us-central1",
+        generation_location="us",
+        model_version=ROUTINE,
     )
     control = SimpleNamespace(scope=CUSTOMER_SCOPE, usage=SimpleNamespace(record_attempt=None))
     transport = RecordingTransport(control, paid_wire=wire, index_embedding=GeminiIndexEmbedding())
@@ -54,7 +57,13 @@ def test_vertex_wire_contract(monkeypatch):
         "parameters": {"autoTruncate": False, "outputDimensionality": 768},
     }
     base = "https://us-central1-aiplatform.googleapis.com/v1/projects/example-project/locations/us-central1/publishers/google/models/"
-    assert transport.request_url(ROUTINE, "generateContent") == base + ROUTINE + ":generateContent"
+    generation = (
+        "https://aiplatform.us.rep.googleapis.com/v1/projects/example-project/"
+        "locations/us/publishers/google/models/gemini-3.1-flash-lite:generateContent"
+    )
+    assert transport.request_url(ROUTINE, "generateContent") == generation
+    with pytest.raises(CampaignFailure):
+        transport.request_url(ROUTINE, "embedContent")
     url = base + PROFILE.name + ":predict"
     encoded = json.dumps(data, separators=(",", ":"))
     transport.verify_dispatch(request, url, encoded)

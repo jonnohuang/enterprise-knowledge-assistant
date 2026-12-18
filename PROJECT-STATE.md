@@ -1,5 +1,17 @@
 # EKA project state
 
+## Vertex owner activation
+
+[Activation decision](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7827898642)
+binds generation to the US regional endpoint and embeddings to us-central1.
+Runtime SHA-256 `b2d63434ce1b796cdc879c9d1b7e255012e4ecd96ea6ed5b7c024af9b3eff4f2`.
+Both outbound manifests and index hashes matched. The renewable Docker
+placeholder passed process-local validation. No paid attempts or new grants.
+Project coverage, terms, retention and embedding parity remain unresolved.
+Four question pairs consume all eight attempts. Paid parity needs revised
+capacity for a complete session. A-05 is deferred for exploratory public
+testing only and remains required before formal evaluation and release.
+
 ## Vertex AI provider selection
 
 [Owner direction](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7826492905)
