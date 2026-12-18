@@ -1,5 +1,25 @@
 # Private Vertex activation handoff
 
+## Exploratory owner product testing
+
+Run this once from a fresh Mac Terminal when ready. Registration and startup use the existing renewable Vertex binding. The launcher prints the fixed UTC expiry and opens the private browser after the relay is ready.
+
+```sh
+(
+  set -eu
+  umask 077
+  export EKA_ACTIVATION_CHECKOUT=/tmp/eka-vertex-owner-product-7851875327
+  launcher=$(mktemp /private/tmp/eka-owner-product.XXXXXXXX)
+  trap 'rm -f "$launcher"' EXIT
+  sbx exec -w "$EKA_ACTIVATION_CHECKOUT" eka-dev cat scripts/launch_fresh_vertex_owner.sh > "$launcher"
+  /bin/sh "$launcher" owner-product
+)
+```
+
+Open [the private browser](http://127.0.0.1:18971/) if it does not open automatically. Paste the access token from the Mac clipboard and sign in. Select **Employee Knowledge Assistant** for the GitLab public handbook or **Wix Customer Support** for the Wix help corpus. Grant processing consent for the selected corpus. Ask natural questions or repeat a question deliberately. The lease allows up to 20 query admissions and 40 provider starts over 120 minutes. Revoke consent in the browser and press Ctrl+C in the launcher Terminal to stop. If startup fails after registration, preserve the printed guest session path. The same checkout can resume that session with `/bin/sh "$launcher" resume "$session"` after saving the launcher again and setting `session` to that printed path. Its original expiry still applies.
+
+The owner-only grant pins the exact Vertex generation version, the reviewed corpus provenance, the executable revision and runtime SHA-256 `a5cff52b9b3eeb43fb95bade6b1b93e22c04f6d307568f0a0010ac48ab7f17f7`. The launch reservation is $4.591424 against a $5 session cap, with $6 aggregate owner, $19 combined incremental and $25 cumulative ceilings. The $3 migration and $10 engineering caps remain enforced. [EAEP authorization](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7851875327)
+
 ## Verified live engineering outcome
 
 | Case | Surface | Live outcome | Citation verification |

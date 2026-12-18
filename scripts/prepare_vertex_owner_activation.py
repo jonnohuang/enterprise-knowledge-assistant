@@ -16,7 +16,6 @@ from src.eka.anthropic_runtime import _sandbox_only
 from src.eka.development_quota import REQUEST_BYTES, token_reserve
 from src.eka.framework_gemini import (
     PAID_LINK_SCHEMA,
-    FrameworkGeminiBudget,
     runtime_sha256,
     valid_generation_version,
 )
@@ -27,9 +26,21 @@ from src.eka.framework_live_authorization import (
 )
 from src.eka.framework_pipeline import strict_json
 from src.eka.framework_profiles import LOCK_SHA256
-from src.eka.framework_recording import LIVE_ADMISSION_SCHEMA, RecordingScope, RecordingUsage
+from src.eka.framework_recording import (
+    LIVE_ADMISSION_SCHEMA,
+    LIVE_OWNER_ADMISSION_SCHEMA,
+    RecordingScope,
+    RecordingUsage,
+)
 from src.eka.framework_vertex import (
+    OWNER_PRODUCT_CUMULATIVE,
+    OWNER_PRODUCT_INCREMENT,
+    OWNER_PRODUCT_QUESTIONS,
+    OWNER_PRODUCT_REFERENCE,
+    OWNER_PRODUCT_SECONDS,
+    OWNER_PRODUCT_STARTS,
     VERTEX_RESERVATION_FLOORS,
+    OwnerProductLimits,
     PaidVertexWire,
     VertexScope,
     credential_handle,
@@ -44,6 +55,12 @@ TARIFF = "https://cloud.google.com/model-garden/pricing"
 PUBLIC_RATES = (300, 275, 1650)
 RATES = VERTEX_RESERVATION_FLOORS
 OWNER_CAP = 1_000_000_000
+OWNER_PRODUCT_LIMITS = OwnerProductLimits(
+    migration_nano_usd=3_000_000_000,
+    engineering_nano_usd=10_000_000_000,
+    owner_nano_usd=6_000_000_000,
+    combined_nano_usd=19_000_000_000,
+)
 ORIGINAL_OWNER = "customer-framework-vertex-owner-7832543330"
 FRESH_OWNER = "customer-framework-vertex-owner-7848030405"
 ENGINEERING_OWNER = "customer-framework-vertex-engineering-7849175743"
@@ -63,6 +80,7 @@ ENGINEERING_TIMEBOX = 4 * 3600
 FIRST_SCOPE = "f89f3dfd4080d6a49abec941b15040fc9c869f80d1b264641ff62ec9607800f4"
 FIRST_REQUEST = "285f7db6-80e1-41cb-a7e6-baf4c5a5706e"
 FIRST_EXPIRY = 1797608118
+FRESH_EXPIRY = 1797619176
 FIRST_COST = 4_033_700
 MIGRATION_CAP = 3_000_000_000
 CUMULATIVE_CAP = 10_000_000_000
@@ -79,6 +97,8 @@ PROMPTS = (
 
 
 def prompts_for(reference):
+    if reference == OWNER_PRODUCT_REFERENCE:
+        return ()
     if reference == ENGINEERING_GUIDANCE:
         return (PROMPTS[1],)
     if reference == ENGINEERING_API:
@@ -115,7 +135,9 @@ def local_ledger(scope, scope_hash):
     usage = RecordingUsage(directory, scope.max_attempts, limits)
     with closing(usage.connect()) as db, db:
         if not existing:
-            db.executescript(LIVE_ADMISSION_SCHEMA)
+            db.executescript(
+                LIVE_OWNER_ADMISSION_SCHEMA if scope.allow_repeats else LIVE_ADMISSION_SCHEMA
+            )
             db.execute("UPDATE framework_window SET expires=?", (scope.expires_at,))
             db.execute(
                 "INSERT INTO framework_live_lease VALUES (1, ?, ?, ?)",
@@ -195,6 +217,27 @@ def engineering_ends(db, reference=ENGINEERING_FOLLOWUP):
     return first["starts_at"] + ENGINEERING_TIMEBOX
 
 
+def verify_owner_product_history(db):
+    verify_first_owner_attempt(db)
+    rows = db.execute(
+        """SELECT l.reference, count(*), count(s.reported_input),
+                  sum(l.launch_state = 'started')
+           FROM framework_paid_link l JOIN development_spend s USING(attempt_id)
+           WHERE l.reference LIKE 'customer-framework-vertex-owner-%'
+             AND l.reference != ?
+           GROUP BY l.reference ORDER BY l.reference""",
+        (OWNER_PRODUCT_REFERENCE,),
+    ).fetchall()
+    if time() < FRESH_EXPIRY or rows != [(ORIGINAL_OWNER, 2, 2, 2), (FRESH_OWNER, 2, 2, 2)]:
+        raise ValueError("Previous owner leases must be expired and fully reconciled")
+    if db.execute(
+        """SELECT 1 FROM framework_paid_link l JOIN development_spend s USING(attempt_id)
+           WHERE l.reference LIKE 'customer-framework-vertex-engineering-%'
+             AND s.reported_input IS NULL LIMIT 1"""
+    ).fetchone():
+        raise ValueError("The previous engineering holds must be reconciled")
+
+
 def register(scope, scope_hash):
     path = Path(scope.paid_state) / "development-usage.sqlite3"
     if (
@@ -205,7 +248,7 @@ def register(scope, scope_hash):
         raise ValueError("Use the existing owner-only paid ledger")
     # Use the existing reservation lock, SQLite transaction, and budget identity.
     # The paid ledger is changed only in this explicit registration operation.
-    budget = FrameworkGeminiBudget(
+    budget = scope.budget_type()(
         scope.reference,
         scope.starts_at,
         scope.expires_at,
@@ -250,11 +293,11 @@ def register(scope, scope_hash):
         } and scope.expires_at > engineering_ends(db, scope.reference):
             raise ValueError("The follow-up grant exceeds the original engineering timebox")
         total = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
-        needed = worst_case(
-            RATES,
-            scope.billed_output_limit,
-            len(prompts_for(scope.reference)),
-        )
+        needed = worst_case(RATES, scope.billed_output_limit, scope.max_queries)
+        if scope.owner_product is not None:
+            verify_owner_product_history(db)
+            if needed > scope.owner_product.remaining(db):
+                raise ValueError("The owner reservation exceeds an approved aggregate ceiling")
         if needed > scope.incremental_nano_usd or total + needed > scope.cumulative_nano_usd:
             raise ValueError("The owner reservation including historical holds exceeds a ceiling")
 
@@ -317,6 +360,9 @@ def main():
         action="store_true",
         help="Confirm both approved bearer cases on the final runtime",
     )
+    session_type.add_argument(
+        "--owner-product", action="store_true", help="Use owner product authority 7851875327"
+    )
     draft.add_argument("local_state", type=Path)
     draft.add_argument("starts_at", type=int)
     draft.add_argument(
@@ -335,7 +381,9 @@ def main():
             parser.error("Choose a near-future owner start when the owner is ready")
         if args.model_version is not None and not valid_generation_version(args.model_version):
             parser.error("Use the exact independently established Vertex response version")
-        if args.engineering_api:
+        if args.owner_product:
+            owner_reference, incremental_cap = OWNER_PRODUCT_REFERENCE, OWNER_PRODUCT_INCREMENT
+        elif args.engineering_api:
             owner_reference, incremental_cap = ENGINEERING_API, API_RESERVE
         elif args.engineering_guidance:
             owner_reference, incremental_cap = ENGINEERING_GUIDANCE, GUIDANCE_RESERVE
@@ -357,13 +405,25 @@ def main():
                     (shared / "development-usage.sqlite3").as_uri() + "?mode=ro", uri=True
                 )
             ) as db:
-                verify_first_owner_attempt(db)
+                if args.owner_product:
+                    verify_owner_product_history(db)
+                    if db.execute(
+                        "SELECT 1 FROM framework_paid_lease WHERE reference=?", (owner_reference,)
+                    ).fetchone():
+                        raise ValueError("Owner product testing has already been registered")
+                else:
+                    verify_first_owner_attempt(db)
                 if owner_reference in {ENGINEERING_FOLLOWUP, ENGINEERING_GUIDANCE, ENGINEERING_API}:
                     if args.starts_at + 3600 > engineering_ends(db, owner_reference):
                         parser.error(
                             "The fixed follow-up window would exceed the engineering timebox"
                         )
         prompts = prompts_for(owner_reference)
+        seconds, queries = (
+            (OWNER_PRODUCT_SECONDS, OWNER_PRODUCT_QUESTIONS)
+            if args.owner_product
+            else (3600, len(prompts))
+        )
         scope = VertexScope(
             approval=PaidVertexWire.disclosure,
             workspace="eka-development-original",
@@ -372,12 +432,13 @@ def main():
             reference=owner_reference,
             provider="vertex-ai",
             starts_at=args.starts_at,
-            expires_at=args.starts_at + 3600,
-            max_queries=len(prompts),
-            max_attempts=2 * len(prompts),
-            max_wire_starts=2 * len(prompts),
+            expires_at=args.starts_at + seconds,
+            max_queries=queries,
+            max_attempts=2 * queries,
+            max_wire_starts=2 * queries,
             incremental_nano_usd=incremental_cap,
-            cumulative_nano_usd=CUMULATIVE_CAP,
+            cumulative_nano_usd=OWNER_PRODUCT_CUMULATIVE if args.owner_product else CUMULATIVE_CAP,
+            owner_product=OWNER_PRODUCT_LIMITS if args.owner_product else None,
             embedding_input_rate=RATES[0],
             generation_input_rate=RATES[1],
             generation_output_rate=RATES[2],
@@ -431,6 +492,12 @@ def main():
         expected_sha256=APPROVED_VERTEX_SCOPE_SHA256,
     )
     prompts = prompts_for(scope.reference)
+    product = scope.reference == OWNER_PRODUCT_REFERENCE
+    queries, starts, seconds = (
+        (OWNER_PRODUCT_QUESTIONS, OWNER_PRODUCT_STARTS, OWNER_PRODUCT_SECONDS)
+        if product
+        else (len(prompts), 2 * len(prompts), 3600)
+    )
     if (
         scope.executable != executable
         or scope.runtime_sha256 != runtime_sha256()
@@ -442,7 +509,8 @@ def main():
         != RATES
         or (scope.model_version is not None and not valid_generation_version(scope.model_version))
         or scope.billed_output_limit != spend.MAX_MODEL_OUTPUT
-        or scope.reference not in ({ORIGINAL_OWNER, FRESH_OWNER} | ENGINEERING_REFERENCES)
+        or scope.reference
+        not in ({ORIGINAL_OWNER, FRESH_OWNER, OWNER_PRODUCT_REFERENCE} | ENGINEERING_REFERENCES)
         or (
             scope.reference in ({FRESH_OWNER} | ENGINEERING_REFERENCES)
             and scope.model_version != ROUTINE
@@ -455,12 +523,14 @@ def main():
             ENGINEERING_FOLLOWUP: ENGINEERING_RESERVE,
             ENGINEERING_GUIDANCE: GUIDANCE_RESERVE,
             ENGINEERING_API: API_RESERVE,
+            OWNER_PRODUCT_REFERENCE: OWNER_PRODUCT_INCREMENT,
         }.get(scope.reference)
-        or scope.cumulative_nano_usd != CUMULATIVE_CAP
+        or scope.cumulative_nano_usd != (OWNER_PRODUCT_CUMULATIVE if product else CUMULATIVE_CAP)
+        or scope.owner_product != (OWNER_PRODUCT_LIMITS if product else None)
         or (scope.max_queries, scope.max_attempts, scope.max_wire_starts)
-        != (len(prompts), 2 * len(prompts), 2 * len(prompts))
+        != (queries, starts, starts)
         or tuple((p.surface, p.profile, p.question) for p in scope.prompts) != prompts
-        or scope.expires_at - scope.starts_at != 3600
+        or scope.expires_at - scope.starts_at != seconds
         or time() >= scope.starts_at
     ):
         raise ValueError("The exact staged owner grant or future start does not match")

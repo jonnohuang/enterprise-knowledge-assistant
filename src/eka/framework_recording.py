@@ -82,17 +82,23 @@ CONTINUATION_SCOPE = RecordingScope(
 CONTINUATION_EXPIRY = datetime.fromisoformat("2026-12-17T22:34:00+00:00").timestamp()
 PRIOR_LEDGER_SHA256 = "b4ecf1dc15908a0fd3c35078a7b9e5bf606d12d9d284418bc6559446d986730f"
 CONTINUATION_BINDING = ("7816566185", PRIOR_LEDGER_SHA256, 28, 26, 26)
-LIVE_ADMISSION_SCHEMA = """
+LIVE_OWNER_ADMISSION_SCHEMA = """
 CREATE TABLE framework_live_lease (
     singleton INTEGER PRIMARY KEY CHECK (singleton=1), scope_sha256 TEXT NOT NULL,
     starts REAL NOT NULL, expires REAL NOT NULL
 );
 CREATE TABLE framework_live_query (
     request_id TEXT PRIMARY KEY REFERENCES framework_query(request_id),
-    surface TEXT NOT NULL, profile TEXT NOT NULL, question_sha256 TEXT NOT NULL,
-    UNIQUE(surface, profile, question_sha256)
+    surface TEXT NOT NULL, profile TEXT NOT NULL, question_sha256 TEXT NOT NULL
 );
 """
+LIVE_ADMISSION_SCHEMA = (
+    LIVE_OWNER_ADMISSION_SCHEMA
+    + """
+CREATE UNIQUE INDEX framework_live_distinct_prompts
+ON framework_live_query(surface, profile, question_sha256);
+"""
+)
 
 
 def continuation_lease(directory):
@@ -387,7 +393,7 @@ class RecordingControl:
                 or directory.parent == CONTINUATION_ROOT
                 or directory == Path(live.scope.paid_state)
                 or principal != live.scope.principal
-                or surface not in {item.surface for item in live.scope.prompts}
+                or not live.scope.allows_surface(surface)
                 or not directory.is_dir()
             ):
                 raise ValueError(

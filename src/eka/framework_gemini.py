@@ -81,6 +81,24 @@ class FrameworkGeminiScope(GeminiScope):
     billed_output_limit: int = Field(ge=1, le=spend.MAX_MODEL_OUTPUT)
     prompts: list[PublicPrompt]
 
+    @property
+    def allow_repeats(self):
+        return False
+
+    def budget_type(self):
+        return FrameworkGeminiBudget
+
+    def allows_surface(self, surface):
+        return any(item.surface == surface for item in self.prompts)
+
+    def valid_admission(self):
+        return (
+            0 < self.expires_at - self.starts_at <= 3600
+            and 1 <= self.max_attempts <= 8
+            and self.max_wire_starts <= self.max_attempts
+            and 0 < len(self.prompts) <= self.max_queries
+        )
+
 
 class FrameworkPaidUsage(DevelopmentUsage):
     def _wait_seconds(self, db, model, input_tokens, now):
@@ -194,16 +212,12 @@ class PaidGeminiWire:
             )
             or scope.index_checksums != index_checksums
             or scope.profile_lock != LOCK_SHA256
-            or not 0 < scope.expires_at - scope.starts_at <= 3600
-            or not 1 <= scope.max_attempts <= 8
-            or scope.max_wire_starts > scope.max_attempts
+            or not scope.valid_admission()
             or len(self.prompts) != len(scope.prompts)
-            or len(self.prompts) > scope.max_queries
-            or not self.prompts
             or any(item.profile not in scope.profiles for item in scope.prompts)
         ):
             raise ValueError("Live Gemini executable, model, index or lease binding changed")
-        self.budget = FrameworkGeminiBudget(
+        self.budget = scope.budget_type()(
             reference=scope.reference,
             starts_at=scope.starts_at,
             expires_at=scope.expires_at,
@@ -260,10 +274,7 @@ class PaidGeminiWire:
                WHERE l.reference=?""",
             (self.budget.reference,),
         ).fetchone()
-        total = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
-        available = min(
-            self.scope.incremental_nano_usd - accounted, self.budget.cap - total + pending
-        )
+        available = self._available_spend(db, accounted, pending)
         if unknown or available <= 0:
             return 0
         if preflight:
@@ -276,6 +287,10 @@ class PaidGeminiWire:
             if available < pair:
                 return 0
         return max(0, min(self.scope.max_attempts - used, self.scope.max_wire_starts - starts))
+
+    def _available_spend(self, db, accounted, pending):
+        total = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
+        return min(self.scope.incremental_nano_usd - accounted, self.budget.cap - total + pending)
 
     def _bound_request(self, flight, url, encoded):
         is_embedding = isinstance(flight.provider_request, EmbeddingRequest)
@@ -322,7 +337,7 @@ class PaidGeminiWire:
                    JOIN development_spend s USING(attempt_id) WHERE l.reference=?""",
                 (self.budget.reference,),
             ).fetchone()[0]
-            if spent + hold[0] > self.scope.incremental_nano_usd:
+            if hold[0] > self._available_spend(db, spent, hold[0]):
                 raise CampaignFailure("spend_limit")
             if flight.stage == "generation":
                 self._check_generation_admission(db)

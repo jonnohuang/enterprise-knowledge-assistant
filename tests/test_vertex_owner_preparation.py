@@ -171,6 +171,7 @@ def test_register_only_completed_migration_and_preserve_historical_hold(tmp_path
     from scripts.prepare_vertex_owner_activation import register
     from src.eka import development_spend as spend
     from src.eka.development import DevelopmentUsage
+    from src.eka.framework_gemini import FrameworkGeminiBudget
     from src.eka.knowledge import ROUTINE
     from src.eka.vertex_index_migration import _SCHEMA
 
@@ -200,6 +201,9 @@ def test_register_only_completed_migration_and_preserve_historical_hold(tmp_path
         )
     scope = SimpleNamespace(
         paid_state=str(paid.path.parent),
+        budget_type=lambda: FrameworkGeminiBudget,
+        owner_product=None,
+        allow_repeats=False,
         local_state=str(tmp_path / "owner"),
         reference="customer-framework-vertex-owner-fixture",
         starts_at=int(spend.START) + 100,
@@ -229,3 +233,39 @@ def test_register_only_completed_migration_and_preserve_historical_hold(tmp_path
         ).fetchone() == (400, None)
         assert db.execute("SELECT count(*) FROM framework_paid_link").fetchone() == (0,)
         assert db.execute("SELECT scope_sha256 FROM framework_paid_lease").fetchone() == ("a" * 64,)
+
+
+@pytest.mark.parametrize(
+    ("migration", "engineering", "owner", "expected"),
+    [
+        (3_000_000_000, 10_000_000_000, 5_999_999_999, 1),
+        (3_000_000_001, 0, 0, 0),
+        (0, 10_000_000_001, 0, 0),
+        (0, 0, 6_000_000_000, 0),
+    ],
+)
+def test_owner_product_limits_include_prior_accounted_holds(
+    migration, engineering, owner, expected
+):
+    from scripts.prepare_vertex_owner_activation import (
+        ENGINEERING_OWNER,
+        ORIGINAL_OWNER,
+        OWNER_PRODUCT_LIMITS,
+    )
+
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.executescript(
+            """CREATE TABLE development_spend (attempt_id, accounted, reported_input);
+               CREATE TABLE eka_vertex_migration_result (attempt_id, reference);
+               CREATE TABLE framework_paid_link (attempt_id, reference);"""
+        )
+        db.executemany(
+            "INSERT INTO development_spend VALUES (?, ?, NULL)",
+            [(1, migration), (2, engineering), (3, owner)],
+        )
+        db.execute("INSERT INTO eka_vertex_migration_result VALUES (1, ?)", (REFERENCE,))
+        db.executemany(
+            "INSERT INTO framework_paid_link VALUES (?, ?)",
+            [(2, ENGINEERING_OWNER), (3, ORIGINAL_OWNER)],
+        )
+        assert OWNER_PRODUCT_LIMITS.remaining(db) == expected

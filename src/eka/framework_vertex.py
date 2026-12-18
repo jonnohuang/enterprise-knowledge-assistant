@@ -6,12 +6,13 @@ from contextlib import closing
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .anthropic_runtime import _sandbox_only
 from .egress import CampaignFailure
 from .embeddings import EmbeddingError, normalize
 from .framework_gemini import (
+    FrameworkGeminiBudget,
     FrameworkGeminiScope,
     FrameworkPaidUsage,
     PaidGeminiWire,
@@ -25,14 +26,55 @@ from .framework_live_authorization import (
 from .framework_pipeline import frame_json, strict_json
 from .framework_profiles import HOSTED_SHA256
 from .framework_vertex_index import PROFILE as VERTEX_PROFILE
-from .framework_vertex_index import PROJECT, verified_provenance
+from .framework_vertex_index import PROJECT, REFERENCE, verified_provenance
 from .gemini_http import _curl_value, _sandbox_proxy, _start_bounded_request, check_curl
 from .ingest import digest
-from .knowledge import ROUTINE
+from .knowledge import EMPLOYEE, ROUTINE, WIX
 from .knowledge_anthropic import open_scope
 from .portfolio_hosted import PROFILE
 
 VERTEX_RESERVATION_FLOORS = (300, 550, 3300)
+OWNER_PRODUCT_REFERENCE = "customer-framework-vertex-owner-7851875327"
+OWNER_PRODUCT_SECONDS = 7200
+OWNER_PRODUCT_QUESTIONS = 20
+OWNER_PRODUCT_STARTS = 40
+OWNER_PRODUCT_INCREMENT = 5_000_000_000
+OWNER_PRODUCT_CUMULATIVE = 25_000_000_000
+
+
+class OwnerProductBudget(FrameworkGeminiBudget):
+    maximum_cap = OWNER_PRODUCT_CUMULATIVE
+
+
+class OwnerProductLimits(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    migration_nano_usd: int = Field(gt=0, le=3_000_000_000)
+    engineering_nano_usd: int = Field(gt=0, le=10_000_000_000)
+    owner_nano_usd: int = Field(gt=0, le=6_000_000_000)
+    combined_nano_usd: int = Field(gt=0, le=19_000_000_000)
+
+    def remaining(self, db):
+        migration = db.execute(
+            """SELECT coalesce(sum(s.accounted),0)
+               FROM eka_vertex_migration_result m JOIN development_spend s USING(attempt_id)
+               WHERE m.reference=?""",
+            (REFERENCE,),
+        ).fetchone()[0]
+        engineering, owner = db.execute(
+            """SELECT
+                   coalesce(sum(CASE WHEN l.reference LIKE 'customer-framework-vertex-engineering-%'
+                                     THEN s.accounted END),0),
+                   coalesce(sum(CASE WHEN l.reference LIKE 'customer-framework-vertex-owner-%'
+                                     THEN s.accounted END),0)
+               FROM framework_paid_link l JOIN development_spend s USING(attempt_id)"""
+        ).fetchone()
+        if migration > self.migration_nano_usd or engineering > self.engineering_nano_usd:
+            return 0
+        return min(
+            self.owner_nano_usd - owner,
+            self.combined_nano_usd - migration - engineering - owner,
+        )
 
 
 class VertexScope(FrameworkGeminiScope):
@@ -47,7 +89,56 @@ class VertexScope(FrameworkGeminiScope):
     embedding_location: Literal["us-central1"]
     embedding_version_id: str | None = Field(default=None, min_length=1, max_length=128)
     provenance_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
-    cumulative_nano_usd: int = Field(gt=0, le=10_000_000_000)
+    max_queries: int = Field(ge=1, le=OWNER_PRODUCT_QUESTIONS)
+    max_wire_starts: int = Field(ge=1, le=OWNER_PRODUCT_STARTS)
+    incremental_nano_usd: int = Field(gt=0, le=OWNER_PRODUCT_INCREMENT)
+    cumulative_nano_usd: int = Field(gt=0, le=OWNER_PRODUCT_CUMULATIVE)
+    owner_product: OwnerProductLimits | None = None
+
+    @model_validator(mode="after")
+    def validate_owner_product(self):
+        if self.owner_product is None:
+            if (
+                self.reference == OWNER_PRODUCT_REFERENCE
+                or self.max_queries > 4
+                or self.max_wire_starts > 8
+                or self.incremental_nano_usd > 1_000_000_000
+                or self.cumulative_nano_usd > 10_000_000_000
+            ):
+                raise ValueError("Expanded limits require the exact owner product authority")
+        elif (
+            self.reference != OWNER_PRODUCT_REFERENCE
+            or self.principal != "aster-operator"
+            or self.model_version != ROUTINE
+            or set(self.profiles) != {EMPLOYEE, WIX}
+            or len(self.profiles) != 2
+            or self.prompts
+            or not self.valid_admission()
+        ):
+            raise ValueError("Invalid owner product admission policy")
+        return self
+
+    @property
+    def allow_repeats(self):
+        return self.owner_product is not None
+
+    def budget_type(self):
+        return OwnerProductBudget if self.owner_product is not None else super().budget_type()
+
+    def allows_surface(self, surface):
+        if self.owner_product is not None:
+            return surface == "browser"
+        return super().allows_surface(surface)
+
+    def valid_admission(self):
+        if self.owner_product is None:
+            return super().valid_admission()
+        return (
+            0 < self.expires_at - self.starts_at <= OWNER_PRODUCT_SECONDS
+            and self.max_wire_starts == self.max_attempts == 2 * self.max_queries
+            and self.incremental_nano_usd <= self.owner_product.owner_nano_usd
+            and self.owner_product.combined_nano_usd <= self.cumulative_nano_usd
+        )
 
     def endpoint(self, model, method):
         # Keep the shared ledger's logical embedContent operation.
@@ -151,6 +242,24 @@ class PaidVertexWire(PaidGeminiWire):
     def active(self):
         super().active()
         credential_handle(self.scope)
+
+    def allow(self, surface, profile, principal, question):
+        if self.scope.owner_product is None:
+            return super().allow(surface, profile, principal, question)
+        self.active()
+        if (
+            not self.scope.allows_surface(surface)
+            or profile not in self.scope.profiles
+            or principal != self.scope.principal
+            or not question.strip()
+        ):
+            raise CampaignFailure("forbidden")
+
+    def _available_spend(self, db, accounted, pending):
+        available = super()._available_spend(db, accounted, pending)
+        if self.scope.owner_product is not None:
+            return min(available, self.scope.owner_product.remaining(db))
+        return available
 
     def request_url(self, model, method):
         return self.scope.endpoint(model, method)

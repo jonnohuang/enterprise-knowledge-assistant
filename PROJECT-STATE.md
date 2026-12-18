@@ -1,6 +1,16 @@
 # EKA project state
 
-## Current recovery checkpoint · Live engineering QA complete
+## Current recovery checkpoint · Exploratory owner product testing
+
+[EAEP 7851875327](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7851875327) authorizes a browser-only 120-minute lease, 20 query admissions, 40 starts and an additional $5. The separately fingerprinted candidate at this checkpoint is installed in `/tmp/eka-vertex-owner-product-7851875327` in `eka-dev`. Runtime SHA-256 `a5cff52b9b3eeb43fb95bade6b1b93e22c04f6d307568f0a0010ac48ab7f17f7`. The verified installation at `58657655c1c0ed722f0080edb803a5cb2de651c9` remains preserved. The grant uses the approved version, the 3,677 GitLab and 470 Wix index records, and the existing Mac credential and relay routes.
+
+Both historical owner leases expired. Four starts settled $0.008067400 with zero unresolved owner holds. The 22 engineering starts settled $0.024549300 and Vertex migration settled $0.153510900 for 4,147 vectors. Shared accounted spend is $3.067843150, including $2.361423925 in retained holds. Reserving 20 pairs requires $4.591424, leaving $0.408576 under the session cap. The $3 migration, $10 engineering, $6 aggregate owner, $19 combined incremental and $25 cumulative limits are enforced at registration and reservation. No owner grant or paid start occurred during setup.
+
+The focused credential-free suite passed 34 checks and four additional aggregate boundary checks passed. For B03, the embedding and generation payload SHA-256 values matched across both policies at `fc6642f663c29fc4aaee62cbbe30d4b8f23a752886eb7d32cec697164bd1d567` and `19ebc2c013656eaa40d1de6eeaff1d0064af2c40cd4d6a53bb97f98067a36d62`. For Wix C09, the matched payload hashes were `02c2e3d6ac8e6d892f6fe154426fea59f575ad1e9391075b1e2f0941bbf80200` and `77b6d4f821f35588b90c33a8157c7497e01c76d07d7af925cfa37881c07ee6c3`. The real guest CLI returned readiness and authenticated through a private Unix relay with a disposable ledger and dispatch disabled. The owner runs the [saved-file Mac launcher](evaluation/framework-vertex-migration/PRIVATE-ACTIVATION.md#exploratory-owner-product-testing) when ready. [Artifact checksums](evaluation/framework-vertex-migration/PRIVATE-ACTIVATION.SHA256SUMS)
+
+Owner product and formal semantic acceptance remain pending. A-05 remains required before formal semantic acceptance or release.
+
+## Prior recovery checkpoint · Live engineering QA complete
 
 The final application runtime `cfc90afce31a463d22fa909a9b6ceed3780dd4f88bf9a947d1e4d143a4f9bd29` is installed in `/tmp/eka-vertex-integration-api-confirmation` at candidate `58657655c1c0ed722f0080edb803a5cb2de651c9`. The same runtime returned partial Wix checkout guidance in Chromium and reopened its citation. The two final-runtime HTTP v1 cases each returned a live answer and reopened all three citations. GitLab browser B03 passed earlier with the same outbound request as the final runtime. The private Mac relay and authenticated application paths were exercised.
 

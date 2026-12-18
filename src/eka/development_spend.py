@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from math import isfinite
 from pathlib import Path
+from typing import ClassVar
 
 from .development_quota import CONFIG_FILE
 from .egress import CampaignFailure
@@ -66,6 +67,8 @@ CREATE TABLE IF NOT EXISTS development_spend_approval (
 class CampaignBudget:
     """Model-specific reservation ceilings bound to a separately activated grant."""
 
+    maximum_cap: ClassVar[int] = SCALE_CAP_NANO_USD
+
     reference: str
     starts_at: float
     expires_at: float
@@ -82,7 +85,7 @@ class CampaignBudget:
             or not all(isfinite(value) for value in (self.starts_at, self.expires_at))
             or not START <= self.starts_at < self.expires_at
             or type(self.cap) is not int
-            or not 0 < self.cap <= SCALE_CAP_NANO_USD
+            or not 0 < self.cap <= self.maximum_cap
             or any(
                 type(rate) is not int or not minimum <= rate <= maximum
                 for rate, minimum, maximum in zip(

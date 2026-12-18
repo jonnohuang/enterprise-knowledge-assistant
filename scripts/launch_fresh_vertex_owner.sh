@@ -8,6 +8,7 @@ provenance=f70ba90a371dd2454be7e21c49b385891b8095fdc483e1cb38c9ea3e59fe2a27
 python=/tmp/eka-b-compat.UJ6Vvh/native-venv/bin/python
 profile=
 engineering=no
+owner_product=no
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 for utility in sbx python3 curl lsof pbcopy open; do
     command -v "$utility" >/dev/null 2>&1 || fail "Required Mac command is unavailable: $utility"
@@ -42,10 +43,21 @@ PY
 }
 
 case "${1:-browser}" in
-    browser|engineering|engineering-followup|engineering-guidance|engineering-api)
+    browser|owner-product|engineering|engineering-followup|engineering-guidance|engineering-api)
         [ "$#" -le 1 ]
         mode=${1:-browser}
-        if [ "$mode" != browser ]; then
+        if [ "$mode" = owner-product ]; then
+            owner_product=yes
+            [ "$activation" = /tmp/eka-vertex-owner-product-7851875327 ] ||
+                fail "Use the separately installed owner product candidate."
+            guest sh -ec 'test -z "$(ss -H -ltn "sport = :18971")"' ||
+                fail "The guest owner port is occupied or could not be inspected."
+            guest env "PYTHONPATH=$activation" "$python" -P -B -c '
+from src.eka.framework_gemini import runtime_sha256
+if runtime_sha256() != "a5cff52b9b3eeb43fb95bade6b1b93e22c04f6d307568f0a0010ac48ab7f17f7":
+    raise SystemExit("The installed owner application fingerprint changed.")
+'
+        elif [ "$mode" != browser ]; then
             engineering=yes
             case "$mode:$activation" in
                 engineering:/tmp/eka-vertex-integration-recovery|engineering-followup:/tmp/eka-vertex-integration-followup|engineering-guidance:/tmp/eka-vertex-integration-guidance|engineering-api:/tmp/eka-vertex-integration-api-confirmation) ;;
@@ -58,11 +70,14 @@ case "${1:-browser}" in
             printf '%s\n' "Mac port 18971 is occupied. Stop the existing EKA relay if identified." >&2
             exit 1
         fi
-        if [ "$engineering" = no ]; then stop_guest /tmp/eka-vertex-owner.GGzX4sXS; fi
+        if [ "$mode" = browser ]; then stop_guest /tmp/eka-vertex-owner.GGzX4sXS; fi
         session=$(guest mktemp -d /tmp/eka-vertex-owner.XXXXXXXX)
         scope=$session/scope.json
         start=$(( $(guest date +%s) + 25 ))
-        if [ "$engineering" = yes ]; then
+        if [ "$owner_product" = yes ]; then
+            printf 'Owner activation directory %s\n' "$session"
+            tranche=--owner-product
+        elif [ "$engineering" = yes ]; then
             tranche=--"$mode"
         else
             tranche=--fresh
@@ -94,6 +109,9 @@ PY
             printf 'Engineering session %s\n' "$session"
         else
             printf 'Owner session %s\n' "$session"
+            if [ "$owner_product" = yes ]; then
+                printf 'Owner lease expires at %s UTC.\n' "$(date -ur "$((start + 7200))" '+%Y-%m-%d %H:%M:%S')"
+            fi
         fi
         while [ "$(guest date +%s)" -lt "$start" ]; do sleep 1; done
         ;;
@@ -112,7 +130,7 @@ PY
         profile=$3
         case "$profile" in employee-knowledge|wix-support) ;; *) exit 2 ;; esac
         ;;
-    *) printf '%s\n' 'Use browser, engineering, engineering-followup, engineering-guidance, engineering-api, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
+    *) printf '%s\n' 'Use browser, owner-product, engineering, engineering-followup, engineering-guidance, engineering-api, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
 esac
 
 if [ "${mode:-}" = engineering-api ]; then
