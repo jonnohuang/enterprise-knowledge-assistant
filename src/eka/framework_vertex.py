@@ -32,11 +32,16 @@ from .knowledge import ROUTINE
 from .knowledge_anthropic import open_scope
 from .portfolio_hosted import PROFILE
 
+VERTEX_RESERVATION_FLOORS = (300, 550, 3300)
+
 
 class VertexScope(FrameworkGeminiScope):
     provider: Literal["vertex-ai"]
     # An exact pinned Vertex grant may select first-authorized-response binding.
     model_version: str | None
+    embedding_input_rate: int = Field(ge=VERTEX_RESERVATION_FLOORS[0])
+    generation_input_rate: int = Field(ge=VERTEX_RESERVATION_FLOORS[1])
+    generation_output_rate: int = Field(ge=VERTEX_RESERVATION_FLOORS[2])
     project: str = Field(pattern=r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$")
     generation_location: Literal["us"]
     embedding_location: Literal["us-central1"]

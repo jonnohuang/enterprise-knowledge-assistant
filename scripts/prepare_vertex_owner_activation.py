@@ -28,7 +28,12 @@ from src.eka.framework_live_authorization import (
 from src.eka.framework_pipeline import strict_json
 from src.eka.framework_profiles import LOCK_SHA256
 from src.eka.framework_recording import LIVE_ADMISSION_SCHEMA, RecordingScope, RecordingUsage
-from src.eka.framework_vertex import PaidVertexWire, VertexScope, credential_handle
+from src.eka.framework_vertex import (
+    VERTEX_RESERVATION_FLOORS,
+    PaidVertexWire,
+    VertexScope,
+    credential_handle,
+)
 from src.eka.framework_vertex_index import PROFILE, PROJECT, REFERENCE, verified_provenance
 from src.eka.ingest import digest
 from src.eka.knowledge import EMPLOYEE, ROUTINE, WIX
@@ -37,7 +42,7 @@ from src.eka.knowledge_gemini import MAX_OUTPUT
 
 TARIFF = "https://cloud.google.com/model-garden/pricing"
 PUBLIC_RATES = (300, 275, 1650)
-RATES = (300, 550, 3300)
+RATES = VERTEX_RESERVATION_FLOORS
 OWNER_CAP = 1_000_000_000
 MIGRATION_CAP = 3_000_000_000
 CUMULATIVE_CAP = 10_000_000_000

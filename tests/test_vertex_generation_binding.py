@@ -136,3 +136,22 @@ def test_explicit_version_is_still_required_when_scope_pins_it(usage):
     with pytest.raises(CampaignFailure) as failure:
         send(wire, 1, {"modelVersion": ROUTINE})
     assert failure.value.reason == "protocol"
+
+
+@pytest.mark.parametrize(
+    ("name", "floor"),
+    (
+        ("embedding_input_rate", 300),
+        ("generation_input_rate", 550),
+        ("generation_output_rate", 3300),
+    ),
+)
+def test_vertex_grant_enforces_each_reservation_floor(name, floor):
+    from pydantic import TypeAdapter, ValidationError
+
+    from src.eka.framework_vertex import VertexScope
+
+    validator = TypeAdapter(VertexScope.model_fields[name].rebuild_annotation())
+    assert validator.validate_python(floor) == floor
+    with pytest.raises(ValidationError, match=f"greater than or equal to {floor}"):
+        validator.validate_python(floor - 1)
