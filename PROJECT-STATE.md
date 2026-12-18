@@ -1,5 +1,16 @@
 # EKA project state
 
+## Vertex customer index migration and licensing
+
+The [consolidated EAEP decision](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7832747758)
+preserves the authorized separate Vertex indexes and adds customer licensing
+requirements. Browser and bearer citations, About and licenses, and Vertex
+release provenance carry the source notices. The exact host launch, focused
+verification and ledger reconciliation are in the
+[Cloud handoff report](evaluation/framework-vertex-migration/REPORT.md).
+Paid dispatch awaits the verified tariff and existing host-side renewable
+credential injection. Migration attempts and the owner lease are unused.
+
 ## Vertex owner activation
 
 [Activation decision](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7827898642)

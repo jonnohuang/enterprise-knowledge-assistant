@@ -32,6 +32,8 @@ def verified_provenance(indexes, pinned_digest, model_version_id):
         or manifest["embedding_profile"] != PROFILE.version
         or manifest["task_type"] != "RETRIEVAL_DOCUMENT"
         or manifest["model_version_id"] != model_version_id
+        or manifest.get("data_notices_sha256")
+        != sha256((indexes / "data-notices.txt").read_bytes()).hexdigest()
         or manifest["profile_lock_sha256"] != LOCK_SHA256
         or manifest["source_index_sha256"] != HOSTED_SHA256
         or manifest["counts"] != {"employee-knowledge": 3677, "wix-support": 470}

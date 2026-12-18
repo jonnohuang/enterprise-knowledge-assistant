@@ -13,12 +13,13 @@ from pathlib import Path
 from subprocess import SubprocessError
 from time import monotonic
 from typing import Annotated, Literal
+from urllib.parse import quote
 from uuid import UUID, uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.json_schema import SkipJsonSchema
@@ -831,16 +832,21 @@ def create_app(
         response_model=Evidence,
         responses=responses(401, 403, 404, 422, 503, 504),
     )
-    def evidence(request: Request, evidence_id: str, account: Annotated[str, Depends(principal)]):
+    def evidence(
+        request: Request,
+        response: Response,
+        evidence_id: str,
+        account: Annotated[str, Depends(principal)],
+    ):
         if recovery is not None:
             if recovery_browser:
                 raise HTTPException(403)
-            return recording_evidence(request, account, evidence_id)
+            return recording_evidence(request, account, evidence_id, response=response)
         if knowledge is not None:
             return knowledge_evidence(request, account, evidence_id)
         return read_evidence(account, evidence_id)
 
-    def recording_evidence(request, account, evidence_id):
+    def recording_evidence(request, account, evidence_id, *, response=None):
         name = recovery_profile(request)
         session = recovery_session(request)[0] if recovery_browser and recovery.customer else None
         with service_errors():
@@ -861,8 +867,9 @@ def create_app(
                 recovery.control.authorize_evidence(account, name, session, epoch=epoch)
 
             request.state.recovery_publish = publish
-        if recovery_browser and recovery.customer:
+        if recovery.customer:
             source = recovery.profiles[name].sources[item.document_id]
+        if recovery_browser and recovery.customer:
             return JSONResponse(
                 {
                     **jsonable_encoder(item),
@@ -874,6 +881,19 @@ def create_app(
                     "source_modifications": source.get("modifications"),
                 }
             )
+        if response is not None and recovery.customer:
+            from .knowledge_profiles import GITLAB_LICENSE, GITLAB_LICENSE_URL
+
+            notice = "/data-notices.txt"
+            license_url = GITLAB_LICENSE_URL if source["license"] == GITLAB_LICENSE else notice
+            original = quote(source["url"], safe=":/?&=%#")
+            response.headers["Link"] = (
+                f'<{original}>; rel="cite-as", <{license_url}>; rel="license", '
+                f'<{notice}>; rel="describedby"'
+            )
+            for field in ("attribution", "revision", "modifications"):
+                if value := source.get(field):
+                    response.headers["X-EKA-Source-" + field.title()] = quote(value, safe=" ")
         return item
 
     def knowledge_evidence(request, account, evidence_id):
@@ -1246,9 +1266,13 @@ def create_app(
         def data_notices():
             if recovery is not None:
                 if recovery.customer:
-                    from .knowledge_profiles import NOTICES
+                    from .knowledge_profiles import NOTICES, public_notices
 
-                    return PlainTextResponse(NOTICES)
+                    return PlainTextResponse(
+                        public_notices(recovery.control.live.provider_name)
+                        if recovery.live
+                        else NOTICES
+                    )
                 return PlainTextResponse("Synthetic badge issuance and return fixture (P1 S02).\n")
             if knowledge is not None:
                 from .knowledge_profiles import NOTICES, public_notices

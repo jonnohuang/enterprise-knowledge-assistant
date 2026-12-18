@@ -369,8 +369,17 @@ async function showEvidence(event, path, profile = knowledgeProfile) {
     node("p", [...item.section, location].join(" · "), source);
     if (item.source_license) {
       const scopes = { "us-employee": "US employee policy", global: "Global guidance", public: "Public support article" };
-      node("p", [scopes[item.source_scope], item.source_license, item.source_attribution].filter(Boolean).join(" · "), source);
+      const attribution = node("p", [scopes[item.source_scope], item.source_attribution].filter(Boolean).join(" · "), source);
+      if (attribution.textContent) attribution.append(" · ");
+      const license = node("a", item.source_license, attribution);
+      license.href = item.source_license === "CC BY-SA 4.0"
+        ? "https://creativecommons.org/licenses/by-sa/4.0/"
+        : "/data-notices.txt";
+      license.target = "_blank";
+      license.rel = "noopener noreferrer";
     }
+    if (item.source_revision) node("p", "Source revision " + item.source_revision, source);
+    if (item.source_modifications) node("p", "Modifications — " + item.source_modifications, source);
     node("blockquote", item.excerpt, source);
     if (item.original_source && item.original_source.startsWith("https://")) {
       const origin = node("a", "Original public source", node("p", "", source));

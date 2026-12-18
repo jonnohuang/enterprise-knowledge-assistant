@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EKA | Evidence Desk</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-KhAL42OQUXSffv+7+Bwhsj1brE3Lhjnn6xe2QEVq3ng='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-iMpVNTp5BYX/Pu8UazEP0FqBoGg02QUpGeqykVnS+VA='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-KhAL42OQUXSffv+7+Bwhsj1brE3Lhjnn6xe2QEVq3ng='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-rjDxmhroo+cS0YbfEgY5Fi8HAXtOrUUHVS+sOi/NW7Y='">
   <style>:root {
   color-scheme: light;
   font: 1rem/1.55 "Inter", system-ui, sans-serif;
@@ -123,6 +123,7 @@ details p { margin-top: .5rem; color: var(--muted); }
     <header class="intro">
       <h1>Evidence Desk</h1>
       <p>Answer support questions from the sources you can access.</p>
+      <p class="mode-description">Independent portfolio demonstration. GitLab and Wix do not endorse EKA.</p>
       <p id="mode-description" class="mode-description"></p>
       <p id="model-description" class="mode-description" hidden></p>
     </header>
@@ -137,7 +138,7 @@ details p { margin-top: .5rem; color: var(--muted); }
         <p id="guided-hint" hidden>Choose a question to review or edit before you send it.</p>
         <ul id="guided-questions" class="guided-questions"></ul>
         <p class="dataset"><a id="dataset-link" target="_blank" rel="noopener noreferrer"></a>
-          <a id="data-notices" href="#source-terms">Source terms</a></p>
+          <a id="data-notices" href="#source-terms">About and licenses</a></p>
       </aside>
 
       <div class="conversation">
@@ -184,7 +185,7 @@ details p { margin-top: .5rem; color: var(--muted); }
         <section id="source" class="card source" aria-label="Evidence details" tabindex="-1" hidden></section>
       </div>
     </div>
-    <details id="source-terms"><summary>Source terms and attribution</summary><pre>EKA Evidence Desk — portfolio source notices
+    <details id="source-terms"><summary>About and licenses</summary><pre>EKA Evidence Desk — portfolio source notices
 
 Customer Support
 WixQA, by Wix.com AI Research and the Wix Help Center. https://huggingface.co/datasets/Wix/WixQA
@@ -1347,8 +1348,17 @@ async function showEvidence(event, path, profile = knowledgeProfile) {
     node("p", [...item.section, location].join(" · "), source);
     if (item.source_license) {
       const scopes = { "us-employee": "US employee policy", global: "Global guidance", public: "Public support article" };
-      node("p", [scopes[item.source_scope], item.source_license, item.source_attribution].filter(Boolean).join(" · "), source);
+      const attribution = node("p", [scopes[item.source_scope], item.source_attribution].filter(Boolean).join(" · "), source);
+      if (attribution.textContent) attribution.append(" · ");
+      const license = node("a", item.source_license, attribution);
+      license.href = item.source_license === "CC BY-SA 4.0"
+        ? "https://creativecommons.org/licenses/by-sa/4.0/"
+        : "/data-notices.txt";
+      license.target = "_blank";
+      license.rel = "noopener noreferrer";
     }
+    if (item.source_revision) node("p", "Source revision " + item.source_revision, source);
+    if (item.source_modifications) node("p", "Modifications — " + item.source_modifications, source);
     node("blockquote", item.excerpt, source);
     if (item.original_source && item.original_source.startsWith("https://")) {
       const origin = node("a", "Original public source", node("p", "", source));

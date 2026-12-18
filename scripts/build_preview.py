@@ -132,7 +132,7 @@ def standalone_html():
         )
         .replace(
             "  </main>",
-            '    <details id="source-terms"><summary>Source terms and attribution</summary>'
+            '    <details id="source-terms"><summary>About and licenses</summary>'
             f"<pre>{notices}</pre></details>\n  </main>",
         )
         .replace("</body>", f"<script>{replay}</script>\n<script>{script}</script>\n</body>")

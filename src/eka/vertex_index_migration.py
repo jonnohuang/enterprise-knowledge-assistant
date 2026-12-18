@@ -27,7 +27,7 @@ from .framework_vertex_index import LOCATION, PROFILE, PROJECT, REFERENCE
 from .gemini_http import _curl_value, _sandbox_proxy, _start_bounded_request, check_curl
 from .ingest import canonical_json, digest
 from .knowledge import index_input_digest
-from .knowledge_profiles import load_profiles
+from .knowledge_profiles import SOURCE_NOTICES, load_profiles
 from .retrieval import VectorStore
 from .safety import screen
 
@@ -370,6 +370,9 @@ def publish(indexes, output, inputs, rows):
                 store.current_build(SimpleNamespace(profile=PROFILE))
             manifest["counts"][name] = len(vectors)
             manifest["index_sha256"][name] = hash_file(target)
+        notice_path = stage / "data-notices.txt"
+        notice_path.write_text(SOURCE_NOTICES, encoding="utf-8")
+        manifest["data_notices_sha256"] = hash_file(notice_path)
         (stage / "vertex-provenance.json").write_text(frame_json(manifest) + "\n", encoding="utf-8")
         stage.rename(output)
 

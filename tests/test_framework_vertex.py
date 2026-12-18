@@ -126,9 +126,18 @@ def test_same_backend_provenance_rejects_prior_and_partial_indexes(tmp_path):
         "counts": {"employee-knowledge": 3677, "wix-support": 470},
         "index_sha256": fingerprints,
     }
+    from src.eka.knowledge_profiles import SOURCE_NOTICES
+
+    notices = tmp_path / "data-notices.txt"
+    notices.write_text(SOURCE_NOTICES, encoding="utf-8")
+    manifest["data_notices_sha256"] = sha256(notices.read_bytes()).hexdigest()
     raw = json.dumps(manifest).encode()
     artifact.write_bytes(raw)
     assert verified_provenance(tmp_path, sha256(raw).hexdigest(), "test-version") == fingerprints
+    notices.write_text("changed", encoding="utf-8")
+    with pytest.raises(ValueError, match="same-backend"):
+        verified_provenance(tmp_path, sha256(raw).hexdigest(), "test-version")
+    notices.write_text(SOURCE_NOTICES, encoding="utf-8")
     with pytest.raises(ValueError, match="pinned"):
         verified_provenance(tmp_path, None, "test-version")
     for mutation in (

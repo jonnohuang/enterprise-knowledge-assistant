@@ -34,17 +34,18 @@ GITLAB_ATTRIBUTION = "GitLab and Handbook contributors"
 GITLAB_LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/"
 WIX_SOURCE = "https://huggingface.co/datasets/Wix/WixQA"
 SOURCE_NOTICES = (
-    "EKA is an unofficial portfolio demonstration.\n\n"
+    "EKA is an independent portfolio demonstration. GitLab and Wix do not endorse it.\n\n"
     f"GitLab Handbook content by {GITLAB_ATTRIBUTION}, revision {GITLAB_REVISION}.\n"
     f"Handbook license: {GITLAB_LICENSE} ({GITLAB_LICENSE_URL}).\n"
     f"Handbook usage: {GITLAB_REPOSITORY}/blob/{GITLAB_REVISION}/"
     "content/handbook/about/handbook-usage.md\n"
     f"Repository MIT notice: {GITLAB_REPOSITORY}/blob/{GITLAB_REVISION}/LICENSE\n"
     "Handbook excerpts are adapted to omit selected content and normalize Markdown. "
-    "Covered adaptations are under CC BY-SA 4.0.\n\n"
+    "Shared adaptations covered by ShareAlike are licensed under CC BY-SA 4.0. "
+    "The EKA application code is separate from those adaptations.\n\n"
     f"{_WIX_NOTICE}"
 )
-NOTICES = SOURCE_NOTICES.replace("CC BY-SA 4.0.\n\n", "CC BY-SA 4.0. Local processing only.\n\n", 1)
+NOTICES = SOURCE_NOTICES + "\nThis mode processes questions locally.\n"
 
 
 def public_notices(provider):
