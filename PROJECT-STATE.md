@@ -1,6 +1,15 @@
 # EKA project state
 
-## Current recovery checkpoint · Registered Vertex launcher repair
+## Current recovery checkpoint · B03 live integration
+
+Both B03 attempts remain immutable. The corrective attempt returned application HTTP 502 after two Vertex HTTP 200 responses and successful version binding plus structured decoding. The recorded trace reaches the authorized eight-passage frame and has no verified-result fields. The exact original outbound envelope reproduced at 10,671 bytes. It left claim strings unconstrained at Vertex while EKA required an exact evidence ID, 16–640 characters per claim field and a bounded clarification. The draft was never retained, so the exact rejected field remains unknown. The first attempt's null-version decoder defect is separate.
+
+The candidate advertises the actual offered IDs and safe length guidance on the Vertex wire, retains local strict validation and adds bounded stage and rule diagnostics. It verifies the same B03 frame at 11,450/12,288 bytes. Four offline B03 browser cases used the migrated Vertex indexes and representative replies, covering grounded citation reopen, unsupported content, an oversized quote and a non-STOP response. Runtime SHA-256 `dbea51e9e3f7b6e00c90010f044ffec1779455c5bb3b6228768ec4ba61328e8a`. The live checkout and its existing grants remain unchanged. [Integration handoff](evaluation/framework-vertex-migration/PRIVATE-ACTIVATION.md#b03-live-integration-recovery)
+
+**Supplemental live integration.** [EAEP amendment 7849175743](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7849175743) sets up to $10 additional engineering spend, 200 starts and four hours under an amended $20 aggregate ceiling. The first engineering grant uses the four approved prompts, eight starts and $0.918284800 maximum, keeping the current runtime's stricter $10 shared cap. Reconciliation included both failed owner pairs, the completed migration and all historical holds. The engineering reference is distinct and pins the known Vertex response version. Start the saved Mac launcher once using the registered renewable binding, then run browser B03 and C09 and bearer C06 and C10 without operator participation per question. Stop on the first failure, preserve records and diagnose. The Mac binding is unavailable in Remote. No new provider starts have occurred.
+
+
+## Historical checkpoint · Registered Vertex launcher repair
 
 The fresh lease is registered and retains its original fixed expiry. It had zero queries and zero attempts when inspected. Preserve the activated `cb912ca3f0f0e108b04acd575baa0fd3643e36e5` source and runtime pins. The launcher-only overlay makes guest startup foreground, confirms the guest listener and HTTP readiness before booting the Mac relay, surfaces startup failures and retains private logs. The real offline application and relay returned HTTP 200. Resume the existing session through the [Mac command](evaluation/framework-vertex-migration/PRIVATE-ACTIVATION.md#resume-the-registered-owner-session). The existing Mac renewable binding is required for the live hop.
 

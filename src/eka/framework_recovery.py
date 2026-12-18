@@ -7,7 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 from time import monotonic
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .corpus import _evidence_payload, _prepare, _principal_params
 from .egress import CampaignFailure
@@ -35,12 +35,19 @@ from .ingest import open_manifest
 from .knowledge import EMPLOYEE
 from .knowledge_anthropic import MAX_QUESTION as CUSTOMER_QUESTION_LIMIT
 from .knowledge_anthropic import eligible as provider_eligible
-from .knowledge_grounding import CUSTOMER_CLAIM_LENGTH, customer_wording, resolve_answer
+from .knowledge_grounding import (
+    ANSWER_MESSAGE_LENGTH,
+    CUSTOMER_CLAIM_LENGTH,
+    CUSTOMER_CLAIM_MIN_LENGTH,
+    customer_wording,
+    resolve_answer,
+)
 from .knowledge_profiles import SCENARIOS
 from .query import Claim, InvalidGeneration, QueryResult, evidence_payload
-from .retrieval import EvidenceUnavailable, VectorStore, query_inputs
+from .retrieval import EvidenceUnavailable, IndexUnavailable, VectorStore, query_inputs
 from .safety import evidence_is_safe, screen
 from .sufficiency import terms
+from .telemetry import stage
 
 QUESTION = "How do I activate a visitor badge and return it when the visit ends?"
 FIXTURE = Path(__file__).with_name("framework_badge")
@@ -93,7 +100,7 @@ class Draft(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     outcome: str = Field(pattern=r"^(answered|partial|clarified|insufficient|conflict)$")
-    message: str = Field(max_length=200)
+    message: str = Field(max_length=ANSWER_MESSAGE_LENGTH)
     claims: list[DraftClaim] = Field(max_length=5)
 
 
@@ -101,8 +108,8 @@ class CustomerClaim(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     segment_id: str = Field(pattern=r"^[0-9a-f]{64}$")
-    text: str = Field(min_length=16, max_length=CUSTOMER_CLAIM_LENGTH)
-    quote: str = Field(min_length=16, max_length=CUSTOMER_CLAIM_LENGTH)
+    text: str = Field(min_length=CUSTOMER_CLAIM_MIN_LENGTH, max_length=CUSTOMER_CLAIM_LENGTH)
+    quote: str = Field(min_length=CUSTOMER_CLAIM_MIN_LENGTH, max_length=CUSTOMER_CLAIM_LENGTH)
 
 
 class CustomerDraft(Draft):
@@ -386,6 +393,7 @@ class FrameworkRecovery:
             )
 
         token = _request.set(flight)
+        phase = "retrieval"
         try:
             binding = self._binding(flight, guard)
             with self._store(name) as store:
@@ -402,9 +410,14 @@ class FrameworkRecovery:
                     evidence.trace.update(profile=name, execution=self.execution)
 
                 def generate(prompt):
+                    nonlocal phase
+                    phase = "context_frame"
                     guard()
                     rendered_question, rows = evidence.decode_render(prompt)
-                    return binding.complete(rendered_question, rows)
+                    phase = "provider_generation"
+                    result = binding.complete(rendered_question, rows)
+                    phase = "framework_response"
+                    return result
 
                 engine = query_engine(evidence, generate)
                 claims = rows = ()
@@ -412,8 +425,11 @@ class FrameworkRecovery:
                 try:
                     response = engine.query(question)
                     if evidence.offered:
+                        phase = "source_revalidation"
                         rows = evidence.current_rows(evidence.offered)
+                        phase = "draft_json"
                         raw = strict_json(str(response))
+                        phase = "draft_validation"
                         if self.customer:
                             claims, outcome, reason, message = _customer_result(
                                 raw, rows, question, guidance=policy.guidance
@@ -423,8 +439,14 @@ class FrameworkRecovery:
                             outcome = "answered" if claims else "abstained"
                 except ContextOverflow:
                     evidence.trace["context_overflow"] = True
+                except ValidationError as exc:
+                    evidence.trace["schema_violations"] = _schema_violations(exc)
+                    raise InvalidGeneration("Structured draft failed validation") from exc
                 except ValueError as exc:
                     raise InvalidGeneration("Invalid framework prompt or model output") from exc
+                phase = "result_construction"
+                if reason == "unverified_grounding":
+                    evidence.trace["withheld_reason"] = reason
                 if policy is not None and policy.guidance:
                     message = policy.message
                     outcome = "partial" if claims else "abstained"
@@ -458,7 +480,11 @@ class FrameworkRecovery:
                 }
 
             def publish():
-                with self.control.gate, self._store(name) as current:
+                with (
+                    stage("citation_revalidation"),
+                    self.control.gate,
+                    self._store(name) as current,
+                ):
                     guard()
                     actual = current.revalidate(
                         principal,
@@ -473,6 +499,11 @@ class FrameworkRecovery:
                     guard()
 
             return RecoveryAnswer(result, details, publish, outcome, message)
+        except (CampaignFailure, InvalidGeneration, IndexUnavailable, TimeoutError) as exc:
+            if flight.evidence is not None:
+                reason = exc.reason if isinstance(exc, CampaignFailure) else type(exc).__name__
+                flight.evidence.trace.update(failure_stage=phase, failure_reason=reason)
+            raise
         finally:
             if flight.evidence is not None:
                 self.control.finish(request_id, trace=flight.evidence.trace)
@@ -545,6 +576,27 @@ def _badge_result(raw, rows, offered):
         if not missing and len(resolved) == 2 and all(item.synthesized for item in resolved):
             return tuple(item.claim for item in resolved), None
     return (), "unverified_grounding"
+
+
+def _schema_violations(error):
+    # Never include input, context, messages or unknown model-supplied field names.
+    checks = {
+        "missing",
+        "extra_forbidden",
+        "string_too_short",
+        "string_too_long",
+        "string_pattern_mismatch",
+        "string_type",
+        "list_type",
+        "too_long",
+        "model_type",
+    }
+    return sorted(
+        {
+            item["type"] if item["type"] in checks else "other"
+            for item in error.errors(include_input=False, include_context=False, include_url=False)
+        }
+    )
 
 
 def _customer_result(raw, rows, question, *, guidance=False):

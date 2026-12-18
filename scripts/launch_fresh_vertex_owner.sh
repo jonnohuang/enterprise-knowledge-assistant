@@ -2,11 +2,12 @@
 # Run on the Mac when the owner is ready. Use the existing renewable handle and private relay.
 set -eu
 
-activation=/tmp/eka-vertex-fresh-7848030405
+activation=${EKA_ACTIVATION_CHECKOUT:-/tmp/eka-vertex-fresh-7848030405}
 indexes=/Users/jonathanhuang/Developer/portfolio/enterprise-knowledge-assistant/var/corrective-vertex-7832543330
 provenance=f70ba90a371dd2454be7e21c49b385891b8095fdc483e1cb38c9ea3e59fe2a27
 python=/tmp/eka-b-compat.UJ6Vvh/native-venv/bin/python
 profile=
+engineering=no
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 for utility in sbx python3 curl lsof pbcopy open; do
     command -v "$utility" >/dev/null 2>&1 || fail "Required Mac command is unavailable: $utility"
@@ -41,19 +42,31 @@ PY
 }
 
 case "${1:-browser}" in
-    browser)
+    browser|engineering)
         [ "$#" -le 1 ]
+        if [ "${1:-browser}" = engineering ]; then
+            engineering=yes
+            [ "$activation" = /tmp/eka-vertex-integration-recovery ] ||
+                fail "Use the installed engineering activation checkout."
+            guest sh -ec 'test -z "$(ss -H -ltn "sport = :18971")"' ||
+                fail "The previous guest application must be stopped before engineering QA."
+        fi
         if lsof -nP -iTCP:18971 -sTCP:LISTEN >/dev/null 2>&1; then
             printf '%s\n' "Mac port 18971 is occupied. Stop the existing EKA relay if identified." >&2
             exit 1
         fi
-        stop_guest /tmp/eka-vertex-owner.GGzX4sXS
+        if [ "$engineering" = no ]; then stop_guest /tmp/eka-vertex-owner.GGzX4sXS; fi
         session=$(guest mktemp -d /tmp/eka-vertex-owner.XXXXXXXX)
         scope=$session/scope.json
         start=$(( $(guest date +%s) + 25 ))
+        if [ "$engineering" = yes ]; then
+            tranche=--engineering
+        else
+            tranche=--fresh
+        fi
         bound_guest env "PYTHONPATH=$activation" "$python" -P -B \
             scripts/prepare_vertex_owner_activation.py "$indexes" "$provenance" "$scope" \
-            draft "$session/admission" "$start" --fresh --model-version gemini-3.1-flash-lite
+            draft "$session/admission" "$start" "$tranche" --model-version gemini-3.1-flash-lite
         sbx exec -i -w "$activation" eka-dev "$python" -P -B - "$scope" "$provenance" <<'PY'
 import sys
 from hashlib import sha256
@@ -73,7 +86,12 @@ name.write_text(text)
 PY
         guest env "PYTHONPATH=$activation" "$python" -P -B \
             scripts/prepare_vertex_owner_activation.py "$indexes" "$provenance" "$scope" register
-        printf 'Owner session %s\n' "$session"
+        if [ "$engineering" = yes ]; then
+            guest sh -ec 'umask 077; printf "%s\n" "$1" > .engineering-session' sh "$session"
+            printf 'Engineering session %s\n' "$session"
+        else
+            printf 'Owner session %s\n' "$session"
+        fi
         while [ "$(guest date +%s)" -lt "$start" ]; do sleep 1; done
         ;;
     resume)
@@ -91,7 +109,7 @@ PY
         profile=$3
         case "$profile" in employee-knowledge|wix-support) ;; *) exit 2 ;; esac
         ;;
-    *) printf '%s\n' 'Use browser, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
+    *) printf '%s\n' 'Use browser, engineering, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
 esac
 
 if [ -n "$profile" ]; then
@@ -147,6 +165,12 @@ manage_relay() {
         fi
         sleep 0.5
     done
+    if [ "$engineering" = yes ]; then
+        : > "$mac_dir/browser-ready"
+        printf '%s\n' "Private Mac relay verified. Codex can run the bounded engineering checks."
+        wait "$relay_pid"
+        fail_relay "The engineering Mac relay exited early."
+    fi
     access=$(guest cat "$session/access") || fail_relay "The private sign-in token could not be read."
     [ -n "$access" ] || fail_relay "The private sign-in token is empty."
     printf '%s' "$access" | pbcopy || fail_relay "Could not copy the private sign-in token."
@@ -171,8 +195,13 @@ manage_relay &
 relay_manager=$!
 guest_status=0
 # Keep sbx in the foreground and keep its stdin separate from the piped launcher.
-bound_guest sh scripts/vertex_owner_guest.sh "$session" "$session/admission" "$scope" "$indexes" \
-    </dev/null >"$mac_dir/guest.log" 2>&1 || guest_status=$?
+if [ "$engineering" = yes ]; then
+    bound_guest sh scripts/vertex_engineering_guest.sh "$session" "$session/admission" "$scope" "$indexes" "$((start + 3600))" \
+        </dev/null >"$mac_dir/guest.log" 2>&1 || guest_status=$?
+else
+    bound_guest sh scripts/vertex_owner_guest.sh "$session" "$session/admission" "$scope" "$indexes" \
+        </dev/null >"$mac_dir/guest.log" 2>&1 || guest_status=$?
+fi
 if [ "$guest_status" -ne 0 ] || [ ! -f "$mac_dir/browser-ready" ]; then
     keep_logs
     fail "Guest app supervisor exited with status $guest_status."

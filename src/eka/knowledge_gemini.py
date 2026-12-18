@@ -50,6 +50,7 @@ def _schema(raw):
             key: item[key]
             for key in (
                 "type",
+                "description",
                 "enum",
                 "required",
                 "minimum",

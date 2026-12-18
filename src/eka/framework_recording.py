@@ -34,9 +34,12 @@ from .knowledge_gemini import (
 )
 from .knowledge_grounding import (
     ANSWER_INSTRUCTION,
+    ANSWER_MESSAGE_LENGTH,
     ANSWER_SCHEMA,
     CUSTOMER_ANSWER_INSTRUCTION,
     CUSTOMER_ANSWER_SCHEMA,
+    CUSTOMER_CLAIM_LENGTH,
+    CUSTOMER_CLAIM_MIN_LENGTH,
     _plain,
     _source_units,
     customer_wording,
@@ -627,9 +630,23 @@ class RecordingTransport(GeminiStructuredTransport):
 
     @property
     def protocol(self):
-        if self.customer:
+        if not self.customer:
+            return ANSWER_INSTRUCTION, ANSWER_SCHEMA
+        if self.paid_wire is None or self.paid_wire.usage_provider != "vertex-ai":
             return CUSTOMER_ANSWER_INSTRUCTION, CUSTOMER_ANSWER_SCHEMA
-        return ANSWER_INSTRUCTION, ANSWER_SCHEMA
+        # Vertex's structured output supports string enums and descriptions.
+        # Keep exact local length and grounding validation at response admission.
+        schema = strict_json(frame_json(CUSTOMER_ANSWER_SCHEMA))
+        fields = schema["properties"]
+        fields["message"]["description"] = (
+            f"Empty unless asking one clarifying question of at most {ANSWER_MESSAGE_LENGTH} characters."
+        )
+        claim = fields["claims"]["items"]["properties"]
+        claim["segment_id"]["enum"] = [row["id"] for row in _request.get().rendered[1]]
+        bounds = f"{CUSTOMER_CLAIM_MIN_LENGTH} to {CUSTOMER_CLAIM_LENGTH} characters."
+        claim["text"]["description"] = "One plain-text supported claim, " + bounds
+        claim["quote"]["description"] = "Quote only a complete supporting unit, " + bounds
+        return CUSTOMER_ANSWER_INSTRUCTION, schema
 
     def request_url(self, model, method):
         if self.paid_wire is not None:

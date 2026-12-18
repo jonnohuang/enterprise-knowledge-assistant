@@ -46,6 +46,8 @@ RATES = VERTEX_RESERVATION_FLOORS
 OWNER_CAP = 1_000_000_000
 ORIGINAL_OWNER = "customer-framework-vertex-owner-7832543330"
 FRESH_OWNER = "customer-framework-vertex-owner-7848030405"
+ENGINEERING_OWNER = "customer-framework-vertex-engineering-7849175743"
+ENGINEERING_RESERVE = 918_284_800
 FIRST_SCOPE = "f89f3dfd4080d6a49abec941b15040fc9c869f80d1b264641ff62ec9607800f4"
 FIRST_REQUEST = "285f7db6-80e1-41cb-a7e6-baf4c5a5706e"
 FIRST_EXPIRY = 1797608118
@@ -185,7 +187,7 @@ def register(scope, scope_hash):
             (spend.START,),
         ).fetchone():
             raise ValueError("The paid ledger contains unreconciled attempts")
-        if scope.reference == FRESH_OWNER:
+        if scope.reference in {FRESH_OWNER, ENGINEERING_OWNER}:
             verify_first_owner_attempt(db)
         total = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
         needed = worst_case(RATES, scope.billed_output_limit)
@@ -227,8 +229,14 @@ def main():
     parser.add_argument("scope", type=Path)
     actions = parser.add_subparsers(dest="action", required=True)
     draft = actions.add_parser("draft")
-    draft.add_argument(
+    session_type = draft.add_mutually_exclusive_group()
+    session_type.add_argument(
         "--fresh", action="store_true", help="Use only the follow-up owner authorization 7848030405"
+    )
+    session_type.add_argument(
+        "--engineering",
+        action="store_true",
+        help="Use the bounded four-question engineering tranche under 7849175743",
     )
     draft.add_argument("local_state", type=Path)
     draft.add_argument("starts_at", type=int)
@@ -248,28 +256,34 @@ def main():
             parser.error("Choose a near-future owner start when the owner is ready")
         if args.model_version is not None and not valid_generation_version(args.model_version):
             parser.error("Use the exact independently established Vertex response version")
-        if args.fresh and args.model_version != ROUTINE:
-            parser.error("The fresh grant must pin the observed Gemini 3.1 Flash-Lite version")
-        if args.fresh:
+        if (args.fresh or args.engineering) and args.model_version != ROUTINE:
+            parser.error("The follow-up grant must pin the observed Gemini 3.1 Flash-Lite version")
+        if args.fresh or args.engineering:
             with closing(
                 sqlite3.connect(
                     (shared / "development-usage.sqlite3").as_uri() + "?mode=ro", uri=True
                 )
             ) as db:
                 verify_first_owner_attempt(db)
+        if args.engineering:
+            owner_reference, incremental_cap = ENGINEERING_OWNER, ENGINEERING_RESERVE
+        elif args.fresh:
+            owner_reference, incremental_cap = FRESH_OWNER, OWNER_CAP - FIRST_COST
+        else:
+            owner_reference, incremental_cap = ORIGINAL_OWNER, OWNER_CAP
         scope = VertexScope(
             approval=PaidVertexWire.disclosure,
             workspace="eka-development-original",
             terms="vertex-standard-cloud-reviewed-public",
             profiles=list((EMPLOYEE, WIX)),
-            reference=FRESH_OWNER if args.fresh else ORIGINAL_OWNER,
+            reference=owner_reference,
             provider="vertex-ai",
             starts_at=args.starts_at,
             expires_at=args.starts_at + 3600,
             max_queries=4,
             max_attempts=8,
             max_wire_starts=8,
-            incremental_nano_usd=OWNER_CAP - FIRST_COST if args.fresh else OWNER_CAP,
+            incremental_nano_usd=incremental_cap,
             cumulative_nano_usd=CUMULATIVE_CAP,
             embedding_input_rate=RATES[0],
             generation_input_rate=RATES[1],
@@ -334,10 +348,14 @@ def main():
         != RATES
         or (scope.model_version is not None and not valid_generation_version(scope.model_version))
         or scope.billed_output_limit != spend.MAX_MODEL_OUTPUT
-        or scope.reference not in {ORIGINAL_OWNER, FRESH_OWNER}
-        or (scope.reference == FRESH_OWNER and scope.model_version != ROUTINE)
+        or scope.reference not in {ORIGINAL_OWNER, FRESH_OWNER, ENGINEERING_OWNER}
+        or (scope.reference in {FRESH_OWNER, ENGINEERING_OWNER} and scope.model_version != ROUTINE)
         or scope.incremental_nano_usd
-        != (OWNER_CAP - FIRST_COST if scope.reference == FRESH_OWNER else OWNER_CAP)
+        != {
+            ORIGINAL_OWNER: OWNER_CAP,
+            FRESH_OWNER: OWNER_CAP - FIRST_COST,
+            ENGINEERING_OWNER: ENGINEERING_RESERVE,
+        }.get(scope.reference)
         or scope.cumulative_nano_usd != CUMULATIVE_CAP
         or (scope.max_queries, scope.max_attempts, scope.max_wire_starts) != (4, 8, 8)
         or tuple((p.surface, p.profile, p.question) for p in scope.prompts) != PROMPTS

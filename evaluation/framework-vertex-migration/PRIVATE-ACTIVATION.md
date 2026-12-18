@@ -1,12 +1,60 @@
 # Private Vertex activation handoff
 
+## B03 live integration recovery
+
+The second live B03 attempt settled the embedding and generation normally. The generation's local record says `check_stage=passed` with the expected model version. The LlamaIndex trace contains the authorized, rendered eight-passage frame and both wire starts, with no verified result. This places the 502 after structured transport decoding and before verified response delivery. The retained evidence does not identify the rejected draft field. The first attempt's version-configuration failure is separate.
+
+A read-only reconstruction matched the exact 10,671-byte live request digest. The request schema permitted arbitrary strings where local validation strictly bounds claim and message fields. Six offered passages exceeded the local claim length, so a provider-selected multi-sentence quote could satisfy the old wire schema and still be rejected by EKA. The prior end-to-end test used a Wix question, historical Developer API indexes, and an in-process draft maker that deliberately emitted already-valid quotes. It exercised model-version continuity and omitted the live response-contract boundary that B03 exposed.
+
+The new Vertex wire enumerates offered evidence IDs and describes local claim and message limits using supported schema fields. The known B03 frame now fits at 11,450 of 12,288 bytes. Strict schema, authoritative identifiers, ACLs, applicability, grounding, source revalidation, deadlines and accounting still govern admission and publication. The request trace adds server-selected failure stages and allowlisted schema rule codes, without storing any response fields or validation input. Citation revalidation exposes a safe stage event. The application still rejects an invalid draft.
+
+Four targeted application-path checks used the real migrated Vertex indexes and synthetic Vertex-shaped replies for B03. They verified the complete browser response and citation reopen, withholding an ungrounded draft, stage and rule tracing for an oversized quote, and rejection of a non-STOP provider reply. They exercise the live-shaped pipeline offline. They do not establish provider compliance with the new schema, actual live response quality or customer acceptance.
+
+### Launch from a saved Mac file
+
+The owner reported that the saved-file path launched while the piped form did not. Use a local file for the shell program so its stdin is available to the command rather than carrying its own source. For an active, matching grant, set `EKA_ACTIVATION_CHECKOUT` and `EKA_REGISTERED_SESSION` to its exact installed checkout and registered directory, then run:
+
+```sh
+(
+  set -eu
+  launcher=$(mktemp /private/tmp/eka-launcher.XXXXXXXX)
+  trap 'rm -f "$launcher"' EXIT
+  sbx exec -w "$EKA_ACTIVATION_CHECKOUT" eka-dev cat scripts/launch_fresh_vertex_owner.sh > "$launcher"
+  export EKA_ACTIVATION_CHECKOUT
+  /bin/sh "$launcher" resume "$EKA_REGISTERED_SESSION"
+)
+```
+
+Keep the two historical owner grants and attempts intact. The corrected integration build is installed separately at `/tmp/eka-vertex-integration-recovery`. An earlier runtime's grant cannot start this build. The existing renewable credential binding is available through the Mac injection route.
+
+### Authorized engineering QA
+
+[EAEP amendment 7849175743](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7849175743) authorizes up to $10, 200 engineering starts and four hours, with a $20 shared ceiling. The initial tranche keeps the current $10 runtime aggregate guard. It admits the four approved question and surface pairs, at most eight starts and $0.918284800. Read-only reconciliation included the settled migration, both failed B03 pairs and retained holds. The new reference preserves old owner and migration records and pins the known generation version. The grant remains active for a maximum of one hour. Stop on the first material failure and preserve the evidence. No per-question authorization, retries, provider fallback or new transmission scope.
+
+The Mac has the renewable binding. Start the engineering app once from a saved local launcher. This preflights the application and private Mac relay and does not ask a question:
+
+```sh
+(
+  set -eu
+  export EKA_ACTIVATION_CHECKOUT=/tmp/eka-vertex-integration-recovery
+  launcher=$(mktemp /private/tmp/eka-engineering.XXXXXXXX)
+  trap 'rm -f "$launcher"' EXIT
+  sbx exec -w "$EKA_ACTIVATION_CHECKOUT" eka-dev cat scripts/launch_fresh_vertex_owner.sh > "$launcher"
+  /bin/sh "$launcher" engineering
+)
+```
+
+The engineering controller keeps one authenticated application worker at a time. Codex verifies the browser and its citations, requests only the two permitted bearer surface transitions, then stops the worker. The engineering grant is separate from product acceptance.
+
 ## Resume the registered owner session
 
 Resume the existing registered session with the installed launcher overlay. The existing grant pins executable `cb912ca3f0f0e108b04acd575baa0fd3643e36e5` and runtime `cca9f9ee10201005eb80acedc08ea9d3da1f12e052cf1444dd2d8e9c9fadd840`. Resume preserves both, and does not register a grant or reset the window.
 
 ```sh
-sbx exec -w /tmp/eka-vertex-fresh-7848030405 eka-dev \
-  cat scripts/launch_fresh_vertex_owner.sh | sh -s -- resume "$EKA_REGISTERED_SESSION"
+launcher=$(mktemp /private/tmp/eka-launcher.XXXXXXXX)
+sbx exec -w /tmp/eka-vertex-fresh-7848030405 eka-dev cat scripts/launch_fresh_vertex_owner.sh > "$launcher" &&
+  /bin/sh "$launcher" resume "$EKA_REGISTERED_SESSION"
+rm -f "$launcher"
 ```
 
 Both previous Mac invocations exited before the Chrome call. Their exit branch discarded the readiness error and left no guest or relay logs, so the triggering historical error is unavailable. The previous guest guard also gave the application only five seconds to bind, and the Mac launched both workers concurrently. The corrected launcher keeps the guest command in the foreground, keeps stdin independent of the piped script, waits for the guest's own PID and application readiness before starting its Unix socket and the Mac relay, and retains private stage logs and exit statuses on failure. Chrome opens only after the Mac relay returns the live application's readiness response.
@@ -24,11 +72,13 @@ The completed release remains at `var/corrective-vertex-7832543330` with 4,147 v
 When ready to participate, run this from Mac Terminal with the existing `eka-dev` connection. The launcher prepares and registers the new fixed 60-minute scope, injects the existing renewable handle, opens the private browser through the existing relay, and copies the local sign-in token. Its readiness request is non-billable. Paste the token to sign in. Grant consent per profile and manually submit only the approved browser questions in the table below. The application issues no paid request until the owner submits a question.
 
 ```sh
-sbx exec -w /tmp/eka-vertex-fresh-7848030405 eka-dev \
-  cat scripts/launch_fresh_vertex_owner.sh | sh
+launcher=$(mktemp /private/tmp/eka-launcher.XXXXXXXX)
+sbx exec -w /tmp/eka-vertex-fresh-7848030405 eka-dev cat scripts/launch_fresh_vertex_owner.sh > "$launcher" &&
+  /bin/sh "$launcher"
+rm -f "$launcher"
 ```
 
-Stop with Ctrl-C after revoking browser consent. The launcher prints the fresh guest session directory. To resume within the same lease or switch to the approved local bearer client, stop the current worker and pass `resume "$SESSION"` or `bearer "$SESSION" "$PROFILE"` to the same launcher using `sh -s -- …` in place of `sh`. The bearer request example and the exact four assignments below apply to the fresh grant. If port 18971 still belongs to the previous Mac relay, stop that prior launcher first. A-05 remains required before formal semantic acceptance and release.
+Stop with Ctrl-C after revoking browser consent. The launcher prints the fresh guest session directory. To resume within the same lease or switch to the approved local bearer client, stop the current worker and pass `resume "$SESSION"` or `bearer "$SESSION" "$PROFILE"` to the same launcher as arguments to `/bin/sh "$launcher"`. The bearer request example and the exact four assignments below apply to the fresh grant. If port 18971 still belongs to the previous Mac relay, stop that prior launcher first. A-05 remains required before formal semantic acceptance and release.
 
 ## Original activation procedure and evidence
 

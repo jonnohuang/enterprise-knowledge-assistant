@@ -88,7 +88,9 @@ CUSTOMER_ANSWER_INSTRUCTION = (
     "insufficient when none of it is supported, and conflict when applicable sources conflict. "
     "Only use message for a concise non-personal clarifying question."
 )
+CUSTOMER_CLAIM_MIN_LENGTH = 16
 CUSTOMER_CLAIM_LENGTH = 640
+ANSWER_MESSAGE_LENGTH = 200
 CUSTOMER_ANSWER_SCHEMA = {
     **ANSWER_SCHEMA,
     "additionalProperties": False,
