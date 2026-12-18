@@ -1,0 +1,231 @@
+"""Focused offline fixture checks for the Vertex owner preparation tools."""
+
+import io
+import json
+import sqlite3
+import sys
+from contextlib import closing
+from hashlib import sha256
+from types import SimpleNamespace
+
+import pytest
+
+from scripts import complete_vertex_license as licensing
+from scripts.prepare_vertex_owner_activation import PUBLIC_RATES, RATES, worst_case
+from scripts.vertex_owner_relay import AUTHORITY, ORIGIN, RelayHandler
+from src.eka.framework_profiles import HOSTED_SHA256, LOCK_SHA256
+from src.eka.framework_vertex_index import LOCATION, PROFILE, PROJECT, REFERENCE
+
+
+class MemoryRequest:
+    def __init__(self, wire):
+        self.input = io.BytesIO(wire)
+        self.output = bytearray()
+
+    def settimeout(self, _timeout):
+        pass
+
+    def makefile(self, *_args):
+        return self.input
+
+    def sendall(self, data):
+        self.output.extend(data)
+
+
+def relay(method, path, headers="", body=b""):
+    request = MemoryRequest(f"{method} {path} HTTP/1.1\r\n{headers}\r\n".encode() + body)
+    forwarded = []
+
+    def exchange(wire, timeout):
+        forwarded.append((wire, timeout))
+        status = "404 Not Found" if path == "/demo/session" else "200 OK"
+        return (
+            f"HTTP/1.1 {status}\r\nContent-Length: 2\r\n"
+            "Set-Cookie: eka_demo_session=fixture; HttpOnly\r\nCache-Control: no-store\r\n\r\n{}"
+        ).encode()
+
+    RelayHandler(request, ("127.0.0.1", 1), SimpleNamespace(exchange=exchange))
+    return bytes(request.output), forwarded
+
+
+def test_private_browser_relay_preserves_bootstrap_and_authentication_headers():
+    host = f"Host: {AUTHORITY}\r\n"
+    browser = host + "X-EKA-Demo: browser\r\n"
+    assert b"404 Not Found" in relay("GET", "/demo/session", browser)[0]
+    assert b"200 OK" in relay("GET", "/demo/samples", host)[0]
+    assert b"200 OK" in relay("GET", "/data-notices.txt", host)[0]
+    assert b"200 OK" in relay("GET", "/demo/evidence/" + "a" * 64, browser)[0]
+
+    post = browser + f"Origin: {ORIGIN}\r\nCookie: eka_demo_session=fixture\r\n"
+    response, sends = relay(
+        "POST", "/demo/consent?grant=false", post + "X-EKA-Processing-Scope: fixture\r\n"
+    )
+    assert b"Set-Cookie: eka_demo_session=fixture; HttpOnly" in response
+    assert len(sends) == 1 and b"X-EKA-Processing-Scope: fixture\r\n" in sends[0][0]
+    body = b'{"question":"synthetic"}'
+    query = post + f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n"
+    response, sends = relay("POST", "/demo/query", query, body)
+    assert b"200 OK" in response and len(sends) == 1 and sends[0][1] > 15
+    assert sends[0][0].endswith(body)
+    assert b"Cookie: eka_demo_session=fixture\r\n" in sends[0][0]
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "headers", "status"),
+    (
+        ("GET", "/", "Host: other.example\r\n", 403),
+        ("GET", "/", f"Host: {AUTHORITY}\r\nHost: other.example\r\n", 403),
+        ("GET", "/v1/query", f"Host: {AUTHORITY}\r\n", 403),
+        ("POST", "/demo/query", f"Host: {AUTHORITY}\r\nOrigin: http://wrong\r\n", 403),
+        (
+            "POST",
+            "/demo/query",
+            f"Host: {AUTHORITY}\r\nOrigin: {ORIGIN}\r\nX-EKA-Demo: browser\r\nContent-Length: 16385\r\n",
+            413,
+        ),
+        (
+            "POST",
+            "/demo/query",
+            f"Host: {AUTHORITY}\r\nOrigin: {ORIGIN}\r\nX-EKA-Demo: browser\r\nTransfer-Encoding: chunked\r\n",
+            400,
+        ),
+    ),
+)
+def test_relay_rejects_before_forwarding(method, path, headers, status):
+    response, sends = relay(method, path, headers)
+    assert response.startswith(f"HTTP/1.0 {status} ".encode())
+    assert sends == []
+
+
+def synthetic_release(root, modern):
+    checksums = {}
+    for profile, count in licensing.COUNTS.items():
+        location = root / profile / "index.db"
+        location.parent.mkdir(parents=True)
+        with closing(sqlite3.connect(location)) as db, db:
+            db.execute("CREATE TABLE vectors (id INTEGER PRIMARY KEY)")
+            db.executemany("INSERT INTO vectors VALUES (?)", ((i,) for i in range(count)))
+        checksums[profile] = licensing.hash_file(location)
+    manifest = {
+        "authority": REFERENCE,
+        "project": PROJECT,
+        "location": LOCATION,
+        "model": PROFILE.name,
+        "task_type": "RETRIEVAL_DOCUMENT",
+        "dimension": PROFILE.dimension,
+        "model_version_id": None,
+        "embedding_profile": PROFILE.version,
+        "profile_lock_sha256": LOCK_SHA256,
+        "source_index_sha256": HOSTED_SHA256,
+        "index_sha256": checksums,
+        "counts": licensing.COUNTS,
+    }
+    if modern:
+        (root / licensing.NOTICE).write_text(licensing.SOURCE_NOTICES, encoding="utf-8")
+        manifest["data_notices_sha256"] = licensing.hash_file(root / licensing.NOTICE)
+    return manifest
+
+
+@pytest.mark.parametrize("modern", [False, True])
+def test_license_completion_preserves_worker_bytes(tmp_path, monkeypatch, capsys, modern):
+    from pathlib import Path
+
+    source = tmp_path / "original"
+    data = synthetic_release(source, modern)
+    original = source / licensing.MANIFEST
+    original.write_text(json.dumps(data), encoding="utf-8")
+    raw = original.read_bytes()
+    digest = sha256(raw).hexdigest()
+    monkeypatch.setattr(sys, "argv", ["complete_vertex_license", str(source), digest])
+    licensing.main()
+    result = json.loads(capsys.readouterr().out)
+    release = Path(result["activation_indexes"])
+    assert original.read_bytes() == raw
+    assert result["original_provenance_sha256"] == digest
+    assert result["model_version_id"] is None
+    assert result["activation_provenance_sha256"] == licensing.hash_file(
+        release / licensing.MANIFEST
+    )
+    for profile in licensing.COUNTS:
+        relative = f"{profile}/index.db"
+        assert (source / relative).read_bytes() == (release / relative).read_bytes()
+    if modern:
+        assert source == release
+        assert result["activation_provenance_sha256"] == digest
+    else:
+        assert source != release
+        assert not (source / licensing.NOTICE).exists()
+        assert (release / "vertex-provenance.original.json").read_bytes() == raw
+
+    monkeypatch.setattr(sys, "argv", ["complete_vertex_license", str(source), "0" * 64])
+    with pytest.raises(ValueError, match="differs from the migration worker"):
+        licensing.main()
+
+
+def test_owner_reservation_at_public_rates_and_enforced_floors():
+    assert worst_case(PUBLIC_RATES, 65_536) == 466_668_800
+    assert worst_case(RATES, 65_536) == 836_172_800
+
+
+def test_register_only_completed_migration_and_preserve_historical_hold(tmp_path):
+    from scripts.prepare_vertex_owner_activation import register
+    from src.eka import development_spend as spend
+    from src.eka.development import DevelopmentUsage
+    from src.eka.knowledge import ROUTINE
+    from src.eka.vertex_index_migration import _SCHEMA
+
+    paid = DevelopmentUsage(tmp_path / "paid")
+    with closing(paid.connect()) as db, db:
+        db.executescript(_SCHEMA)
+        db.execute("INSERT INTO development_spending_window VALUES (1, ?)", (spend.WINDOW,))
+        db.execute("INSERT INTO development_billed_output_limit VALUES (?, 65536)", (ROUTINE,))
+        db.execute(
+            "INSERT INTO development_attempt (id,day,started,model,method) VALUES (0,'fixture',0,?,'generateContent')",
+            (ROUTINE,),
+        )
+        db.execute("INSERT INTO development_spend VALUES (0,1,1,400,400,NULL,NULL)")
+        db.executemany(
+            """INSERT INTO development_attempt (id,day,started,model,method,outcome)
+               VALUES (?,'fixture',0,?,'embedContent','ok')""",
+            ((i, PROFILE.name) for i in range(1, 4148)),
+        )
+        db.executemany(
+            "INSERT INTO development_spend VALUES (?,1,0,300,300,1,0)",
+            ((i,) for i in range(1, 4148)),
+        )
+        db.executemany(
+            """INSERT INTO eka_vertex_migration_result (reference, profile, chunk_id, request_sha256,
+                       attempt_id, started, vector) VALUES (?, 'fixture', ?, 'fixture', ?, 1, '[]')""",
+            ((REFERENCE, str(i), i) for i in range(1, 4147)),
+        )
+    scope = SimpleNamespace(
+        paid_state=str(paid.path.parent),
+        local_state=str(tmp_path / "owner"),
+        reference="customer-framework-vertex-owner-fixture",
+        starts_at=int(spend.START) + 100,
+        expires_at=int(spend.START) + 3700,
+        billed_output_limit=65536,
+        cumulative_nano_usd=10_000_000_000,
+        incremental_nano_usd=1_000_000_000,
+        tariff_record="fixture",
+        max_queries=4,
+        max_attempts=8,
+        approval="fixture",
+        profiles=list(licensing.COUNTS),
+    )
+    with pytest.raises(ValueError, match="migration ledger is incomplete"):
+        register(scope, "a" * 64)
+    assert not (tmp_path / "owner").exists()
+    with closing(paid.connect()) as db, db:
+        db.execute(
+            "INSERT INTO eka_vertex_migration_result VALUES (?, 'fixture', '4147', 'fixture', 4147, 1, NULL, '[]')",
+            (REFERENCE,),
+        )
+    register(scope, "a" * 64)
+    register(scope, "a" * 64)
+    with closing(paid.connect()) as db:
+        assert db.execute(
+            "SELECT accounted, reported_input FROM development_spend WHERE attempt_id=0"
+        ).fetchone() == (400, None)
+        assert db.execute("SELECT count(*) FROM framework_paid_link").fetchone() == (0,)
+        assert db.execute("SELECT scope_sha256 FROM framework_paid_lease").fetchone() == ("a" * 64,)

@@ -1,0 +1,283 @@
+"""Prepare an exact Vertex owner scope and register it only after the activation gates."""
+
+import argparse
+import os
+import re
+import sqlite3
+import subprocess
+from contextlib import closing
+from fcntl import LOCK_EX, LOCK_NB, flock
+from hashlib import sha256
+from pathlib import Path
+from time import time
+
+from scripts.complete_vertex_license import checked_indexes
+from src.eka import development_spend as spend
+from src.eka.anthropic_runtime import _sandbox_only
+from src.eka.development_quota import REQUEST_BYTES, token_reserve
+from src.eka.framework_gemini import PAID_LINK_SCHEMA, FrameworkGeminiBudget, runtime_sha256
+from src.eka.framework_live_authorization import (
+    APPROVED_LIVE_SCOPE_SHA256,
+    APPROVED_VERTEX_PROVENANCE_SHA256,
+    APPROVED_VERTEX_SCOPE_SHA256,
+)
+from src.eka.framework_pipeline import strict_json
+from src.eka.framework_profiles import LOCK_SHA256
+from src.eka.framework_recording import LIVE_ADMISSION_SCHEMA, RecordingScope, RecordingUsage
+from src.eka.framework_vertex import PaidVertexWire, VertexScope, credential_handle
+from src.eka.framework_vertex_index import PROFILE, PROJECT, REFERENCE, verified_provenance
+from src.eka.ingest import digest
+from src.eka.knowledge import EMPLOYEE, ROUTINE, WIX
+from src.eka.knowledge_anthropic import open_scope
+from src.eka.knowledge_gemini import MAX_OUTPUT
+
+TARIFF = "https://cloud.google.com/model-garden/pricing"
+PUBLIC_RATES = (300, 275, 1650)
+RATES = tuple(map(max, zip(PUBLIC_RATES, spend.CAMPAIGN_RATE_FLOORS, strict=True)))
+OWNER_CAP = 1_000_000_000
+MIGRATION_CAP = 3_000_000_000
+CUMULATIVE_CAP = 10_000_000_000
+PROMPTS = (
+    (
+        "browser",
+        EMPLOYEE,
+        "I'm expecting a baby. What leave benefits are available to US employees, and how do I apply?",
+    ),
+    ("browser", WIX, "Has free shipping been applied to my order?"),
+    ("bearer", EMPLOYEE, "What does GitLab sell?"),
+    ("bearer", WIX, "What is Wix?"),
+)
+
+
+def worst_case(rates, output_limit):
+    maximum_input = token_reserve(" " * REQUEST_BYTES)
+    return len(PROMPTS) * (
+        maximum_input * (rates[0] + rates[1]) + (output_limit + MAX_OUTPUT) * rates[2]
+    )
+
+
+def provenance(indexes, expected):
+    data = (indexes / "vertex-provenance.json").read_bytes()
+    manifest = strict_json(data)
+    checksums = verified_provenance(indexes, expected, manifest["model_version_id"])
+    checked_indexes(indexes, checksums)
+    return manifest
+
+
+def local_ledger(scope, scope_hash):
+    directory = Path(scope.local_state)
+    if directory.resolve() != directory or directory == Path(scope.paid_state):
+        raise ValueError("Use a separate canonical owner admission directory")
+    name = scope.approval + ":" + scope_hash[:24]
+    limits = RecordingScope(
+        directory.name, name, scope.max_queries, scope.max_attempts, tuple(scope.profiles)
+    )
+    existing = os.path.lexists(directory)
+    if existing and not (directory / "development-usage.sqlite3").is_file():
+        raise ValueError("The existing admission directory is not a registered owner state")
+    usage = RecordingUsage(directory, scope.max_attempts, limits)
+    with closing(usage.connect()) as db, db:
+        if not existing:
+            db.executescript(LIVE_ADMISSION_SCHEMA)
+            db.execute("UPDATE framework_window SET expires=?", (scope.expires_at,))
+            db.execute(
+                "INSERT INTO framework_live_lease VALUES (1, ?, ?, ?)",
+                (scope_hash, scope.starts_at, scope.expires_at),
+            )
+        if db.execute(
+            "SELECT scope_sha256, starts, expires FROM framework_live_lease"
+        ).fetchall() != [(scope_hash, scope.starts_at, scope.expires_at)]:
+            raise ValueError("Existing admission scope differs")
+
+
+def register(scope, scope_hash):
+    path = Path(scope.paid_state) / "development-usage.sqlite3"
+    if (
+        path.resolve(strict=True) != path
+        or path.stat().st_uid != os.geteuid()
+        or path.stat().st_mode & 0o777 != 0o600
+    ):
+        raise ValueError("Use the existing owner-only paid ledger")
+    # Use the existing reservation lock, SQLite transaction, and budget identity.
+    # The paid ledger is changed only in this explicit registration operation.
+    budget = FrameworkGeminiBudget(
+        scope.reference,
+        scope.starts_at,
+        scope.expires_at,
+        scope.cumulative_nano_usd,
+        *RATES,
+        scope.tariff_record,
+    )
+    with (
+        path.open("rb") as lock,
+        closing(sqlite3.connect(path.as_uri() + "?mode=rw", uri=True)) as db,
+        db,
+    ):
+        flock(lock, LOCK_EX | LOCK_NB)
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("BEGIN IMMEDIATE")
+        if not spend.active(db) or db.execute(
+            "SELECT token_limit FROM development_billed_output_limit WHERE model=?", (ROUTINE,)
+        ).fetchone() != (scope.billed_output_limit,):
+            raise ValueError("Shared window or billed-output limit does not match")
+        counts = db.execute(
+            """SELECT count(*), coalesce(sum(m.started),0), count(m.vector),
+                      count(CASE WHEN s.reported_input IS NOT NULL AND a.outcome='ok' THEN 1 END),
+                      coalesce(sum(s.accounted),0)
+               FROM eka_vertex_migration_result m JOIN development_attempt a ON a.id=m.attempt_id
+               JOIN development_spend s ON s.attempt_id=m.attempt_id WHERE m.reference=?""",
+            (REFERENCE,),
+        ).fetchone()
+        if counts[:4] != (4147, 4147, 4147, 4147) or counts[4] > MIGRATION_CAP:
+            raise ValueError("The migration ledger is incomplete or exceeds its ceiling")
+        if db.execute(
+            """SELECT 1 FROM development_attempt a LEFT JOIN development_spend s ON a.id=s.attempt_id
+               WHERE a.started>=? AND s.attempt_id IS NULL LIMIT 1""",
+            (spend.START,),
+        ).fetchone():
+            raise ValueError("The paid ledger contains unreconciled attempts")
+        total = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
+        needed = worst_case(RATES, scope.billed_output_limit)
+        if needed > scope.incremental_nano_usd or total + needed > scope.cumulative_nano_usd:
+            raise ValueError("The owner reservation including historical holds exceeds a ceiling")
+
+        tables = db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('framework_paid_lease','framework_paid_link')"
+        ).fetchall()
+        if not tables:
+            for statement in PAID_LINK_SCHEMA.strip().split(";")[:-1]:
+                db.execute(statement)
+        elif len(tables) != 2:
+            raise ValueError("Incomplete shared framework spending schema")
+        existing = db.execute(
+            "SELECT scope_sha256 FROM framework_paid_lease WHERE reference=?", (scope.reference,)
+        ).fetchone()
+        if existing is None:
+            db.execute(
+                "INSERT INTO development_spend_approval VALUES (?,?)",
+                (scope.reference, budget.binding),
+            )
+            db.execute(
+                "INSERT INTO framework_paid_lease VALUES (?,?)", (scope.reference, scope_hash)
+            )
+        elif existing != (scope_hash,):
+            raise ValueError("The owner reference has an existing different lease")
+        budget.confirm(db)
+        local_ledger(scope, scope_hash)
+    print(
+        f"Registered {scope.reference}, owner reservation {needed} nano-USD, expiry {scope.expires_at}"
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("indexes", type=Path)
+    parser.add_argument("provenance_sha256")
+    parser.add_argument("scope", type=Path)
+    actions = parser.add_subparsers(dest="action", required=True)
+    draft = actions.add_parser("draft")
+    draft.add_argument("local_state", type=Path)
+    draft.add_argument("model_version")
+    draft.add_argument("starts_at", type=int)
+    actions.add_parser("register")
+    args = parser.parse_args()
+    _sandbox_only()
+    if os.environ.get("SANDBOX_NAME") != "eka-dev":
+        parser.error("Run in the authorized eka-dev sandbox")
+    manifest = provenance(args.indexes, args.provenance_sha256)
+    shared = Path.home().resolve() / ".local/share/eka/eka23-development"
+    executable = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    if args.action == "draft":
+        if not time() < args.starts_at < time() + 3600:
+            parser.error("Choose a near-future owner start when the owner is ready")
+        if not re.fullmatch(re.escape(ROUTINE) + r"(?:-[a-z0-9.:-]{1,48})?", args.model_version):
+            parser.error("Use the exact independently established Vertex response version")
+        scope = VertexScope(
+            approval=PaidVertexWire.disclosure,
+            workspace="eka-development-original",
+            terms="vertex-standard-cloud-reviewed-public",
+            profiles=list((EMPLOYEE, WIX)),
+            reference="customer-framework-vertex-owner-7832543330",
+            provider="vertex-ai",
+            starts_at=args.starts_at,
+            expires_at=args.starts_at + 3600,
+            max_queries=4,
+            max_attempts=8,
+            max_wire_starts=8,
+            incremental_nano_usd=OWNER_CAP,
+            cumulative_nano_usd=CUMULATIVE_CAP,
+            embedding_input_rate=RATES[0],
+            generation_input_rate=RATES[1],
+            generation_output_rate=RATES[2],
+            tariff_record=TARIFF,
+            billed_output_limit=spend.MAX_MODEL_OUTPUT,
+            credential_binding=digest(os.environ.get("EKA_VERTEX_ACCESS_TOKEN", "")),
+            runtime_sha256=runtime_sha256(),
+            executable=executable,
+            index_checksums=manifest["index_sha256"],
+            provenance_sha256=args.provenance_sha256,
+            profile_lock=LOCK_SHA256,
+            model=ROUTINE,
+            model_version=args.model_version,
+            embedding_revision=PROFILE.version,
+            embedding_model_version=PROFILE.name,
+            embedding_version_id=manifest["model_version_id"],
+            project=PROJECT,
+            generation_location="us",
+            embedding_location="us-central1",
+            local_state=str(args.local_state),
+            paid_state=str(shared),
+            principal="aster-operator",
+            prompts=[dict(surface=s, profile=p, question=q) for s, p, q in PROMPTS],
+        )
+        credential_handle(scope)
+        raw = scope.model_dump_json().encode()
+        if len(raw) > 4096 or args.scope.resolve() != args.scope:
+            raise ValueError("Use a canonical scope path and a grant under 4096 bytes")
+        with os.fdopen(
+            os.open(args.scope, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb"
+        ) as file:
+            file.write(raw)
+        print(f"APPROVED_VERTEX_PROVENANCE_SHA256={args.provenance_sha256}")
+        print(f"APPROVED_VERTEX_SCOPE_SHA256={sha256(raw).hexdigest()}")
+        return
+
+    if (
+        APPROVED_LIVE_SCOPE_SHA256 is not None
+        or APPROVED_VERTEX_PROVENANCE_SHA256 != args.provenance_sha256
+        or APPROVED_VERTEX_SCOPE_SHA256 is None
+    ):
+        raise ValueError(
+            "Publish the two exact Vertex pins and preserve exclusive provider selection"
+        )
+    scope = open_scope(
+        args.scope,
+        disclosure=PaidVertexWire.disclosure,
+        workspace="eka-development-original",
+        terms="vertex-standard-cloud-reviewed-public",
+        schema=VertexScope,
+        expected_sha256=APPROVED_VERTEX_SCOPE_SHA256,
+    )
+    if (
+        scope.executable != executable
+        or scope.runtime_sha256 != runtime_sha256()
+        or Path(scope.paid_state) != shared
+        or scope.index_checksums != manifest["index_sha256"]
+        or scope.provenance_sha256 != args.provenance_sha256
+        or scope.embedding_version_id != manifest["model_version_id"]
+        or (scope.embedding_input_rate, scope.generation_input_rate, scope.generation_output_rate)
+        != RATES
+        or scope.billed_output_limit != spend.MAX_MODEL_OUTPUT
+        or scope.incremental_nano_usd != OWNER_CAP
+        or scope.cumulative_nano_usd != CUMULATIVE_CAP
+        or (scope.max_queries, scope.max_attempts, scope.max_wire_starts) != (4, 8, 8)
+        or tuple((p.surface, p.profile, p.question) for p in scope.prompts) != PROMPTS
+        or scope.expires_at - scope.starts_at != 3600
+        or time() >= scope.starts_at
+    ):
+        raise ValueError("The exact staged owner grant or future start does not match")
+    register(scope, APPROVED_VERTEX_SCOPE_SHA256)
+
+
+if __name__ == "__main__":
+    main()

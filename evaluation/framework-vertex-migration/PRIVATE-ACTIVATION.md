@@ -1,0 +1,163 @@
+# Private Vertex activation handoff
+
+The owner authorized this relay correction and local licensing completion as an increment on `9f8d397b9c043ef764cbe3ae9a75adbfe520beff`. The detached staging checkout leaves the migration's worktree and loaded executable intact. The previously verified Mac bridge used an owner-only guest Unix socket and a Mac loopback proxy. The new relay admits the exact browser routes for sign-in, consent, queries, citations and licensing. It forwards the session cookie, profile, processing scope and bounded JSON to the existing app. It leaves provider credentials with the application. There is no sandbox port publish, network-policy update, new dependency, fallback or retry. The framework keeps its existing loopback, authorization and deadline guards.
+
+Activation awaits the completed migration and its final worker digest, a verified post-migration ledger, and the governing decision on the exact Vertex generation response `modelVersion`. The generation decision must bind the literal value for `gemini-3.1-flash-lite` on `aiplatform.us.rep.googleapis.com` at `us`. A-05 is deferred for this exploratory session and is required before formal semantic acceptance or release.
+
+## Reservation and identity
+
+The Cloud-reported [Standard PayGo rates](https://cloud.google.com/model-garden/pricing) are 300 nano-USD per embedding input token, 275 per generation input token and 1,650 per generation output token including reasoning. Each stage reserves at most 12,288 wire bytes plus 256 tokens. Generation reserves 65,536 billed output tokens plus 800 visible tokens. Four complete pairs at those rates reserve `4 × (12,544 × (300 + 275) + 66,336 × 1,650) = 466,668,800 nano-USD`, or **$0.466668800**. The unchanged shared policy enforces conservative floors of 300, 500 and 3,000. The grant uses those floors and reserves **$0.836172800**, with $0.163827200 remaining against $1. The register command requires all 4,147 migration attempts started, completed and settled within the $3 migration cap. It adds the full owner reserve to shared accounted spend, including retained holds, when checking the $10 cumulative cap. It does not reset the migration lease or charge or reserve a provider attempt.
+
+The application runtime digest remains `f617caaa1fe93b28076a4c2105facb159afc5cb8e02d73f19231b282c80d49a4`. The profile lock is `3991647704d91384263483d9095369a2beb46d1f88cfd057df2807c16eb9437b`. The profile revision is `vertex-us-central1-7832543330`, with `gemini-embedding-001` in `us-central1`, 768 dimensions, in project `gen-lang-client-0921835702`. Both provider requests remain Vertex-only. The exact embedding version is copied from the completed worker manifest, including JSON `null` if omitted by the publisher.
+
+## After the completed migration and generation decision
+
+Run from Mac Terminal. Set `CANDIDATE` to the published candidate SHA, `WORKER_PROVENANCE_SHA256` to the digest printed with the worker's final `vertex_release`, and `VERTEX_MODEL_VERSION` to the value from the governing decision. Use an owner-present window. The app checks the lease at startup, so schedule the start only after the browser relay and terminal are ready. The app comes up at the scheduled UTC epoch and registration never opens the application listener.
+
+```sh
+: "${CANDIDATE:?Set the published candidate SHA}"
+: "${WORKER_PROVENANCE_SHA256:?Set the final completed worker digest}"
+: "${VERTEX_MODEL_VERSION:?Set the exact approved generation response version}"
+STAGE=/tmp/eka-vertex-activation-stage-9f8d397
+ACTIVATION="$(sbx exec eka-dev mktemp -d /tmp/eka-vertex-activation.XXXXXXXX)"
+sbx exec -w "$STAGE" eka-dev git worktree add --detach "$ACTIVATION" "$CANDIDATE"
+guest() { sbx exec -w "$ACTIVATION" eka-dev "$@"; }
+PY=/tmp/eka-b-compat.UJ6Vvh/native-venv/bin/python
+ORIGINAL=/Users/jonathanhuang/Developer/portfolio/enterprise-knowledge-assistant/var/corrective-vertex-7832543330
+MANIFEST="$(guest env "PYTHONPATH=$ACTIVATION" "$PY" -P -B \
+  scripts/complete_vertex_license.py "$ORIGINAL" "$WORKER_PROVENANCE_SHA256")"
+INDEXES="$(printf '%s' "$MANIFEST" | python3 -c 'import json,sys; print(json.load(sys.stdin)["activation_indexes"])')"
+PROVENANCE="$(printf '%s' "$MANIFEST" | python3 -c 'import json,sys; print(json.load(sys.stdin)["activation_provenance_sha256"])')"
+
+GUEST_SESSION="$(guest mktemp -d /tmp/eka-vertex-owner.XXXXXXXX)"
+SCOPE="$GUEST_SESSION/scope.json"
+ADMISSION="$GUEST_SESSION/admission"
+MAC_SESSION="$(mktemp -d /private/tmp/eka-vertex-owner.XXXXXXXX)"
+guest cat scripts/vertex_owner_relay.py > "$MAC_SESSION/relay.py"
+printf 'Mac relay: %s/relay.py\nGuest socket: %s/ui.sock\n' "$MAC_SESSION" "$GUEST_SESSION"
+```
+
+Verify the printed manifest before continuing. The utility validates the worker digest, both index hashes and counts of 3,677 and 470. It uses the original complete release if current. For a pre-licensing release it creates a private sibling activation copy containing the original provenance bytes, the unchanged indexes and a new notices-bound manifest. The JSON response identifies the activation directory, digest, both unchanged index hashes and embedding version.
+
+In the same Mac Terminal, use the existing renewable mechanism to draft scope bytes. This operation and the approval-file pin edit affect only isolated activation artifacts. The registration step is explicit and checks the final runtime, migration accounting and both exact pins.
+
+```sh
+# Choose the start only when the owner and both terminals are ready.
+START_AT=$(( $(date +%s) + 120 ))
+VERTEX_HANDLE="$(sbx secret ls --sandbox eka-dev --env-name EKA_VERTEX_ACCESS_TOKEN --quiet)"
+test -n "$VERTEX_HANDLE"
+sbx exec -w "$ACTIVATION" --env "EKA_VERTEX_ACCESS_TOKEN=$VERTEX_HANDLE" eka-dev \
+  env "PYTHONPATH=$ACTIVATION" "$PY" -P -B scripts/prepare_vertex_owner_activation.py \
+  "$INDEXES" "$PROVENANCE" "$SCOPE" draft "$ADMISSION" "$VERTEX_MODEL_VERSION" "$START_AT"
+unset VERTEX_HANDLE
+sbx exec -i -w "$ACTIVATION" eka-dev "$PY" -P -B - "$SCOPE" "$PROVENANCE" <<'PY'
+import sys
+from hashlib import sha256
+from pathlib import Path
+
+scope = Path(sys.argv[1])
+provenance = sys.argv[2]
+path = Path("src/eka/framework_live_authorization.py")
+raw = path.read_text()
+for name, value in (
+    ("APPROVED_VERTEX_SCOPE_SHA256", sha256(scope.read_bytes()).hexdigest()),
+    ("APPROVED_VERTEX_PROVENANCE_SHA256", provenance),
+):
+    original = f"{name} = None"
+    if raw.count(original) != 1:
+        raise SystemExit(f"Expected an unset {name} in the isolated activation copy")
+    raw = raw.replace(original, f'{name} = "{value}"')
+path.write_text(raw)
+PY
+guest env "PYTHONPATH=$ACTIVATION" "$PY" -P -B scripts/prepare_vertex_owner_activation.py \
+  "$INDEXES" "$PROVENANCE" "$SCOPE" register
+```
+
+Registration checks the historical accounting, records the exact `CampaignBudget.binding` and scope hash in the existing shared ledger, and prepares a separate owner-only admission database with the same digest and timestamps. The provider grant remains exclusive. If preparation fails, preserve all records and stop. A registered lease is fixed at its prepared start and expires after 3,600 seconds. Keep the same state and timestamps across all surfaces.
+
+## Launch, access and stop
+
+Check that the historical sign-in-only relay is no longer the Mac listener.
+Use `lsof -nP -iTCP:18971 -sTCP:LISTEN` and, only if it identifies the
+old EKA relay, stop it using `sh /private/tmp/eka-owner-access.KYxkIway/stop.sh`.
+Use the following function in the Mac Terminal that already has the variables above. It uses the current renewable handle at each application launch. The guest uses the exact locked native Python. Browser mode opens only the restricted guest socket and loopback app. Bearer mode keeps only app loopback and is accessed via the already authorized local `sbx exec` client.
+
+```sh
+launch_owner() (
+  set -eu
+  handle="$(sbx secret ls --sandbox eka-dev --env-name EKA_VERTEX_ACCESS_TOKEN --quiet)"
+  test -n "$handle"
+  sbx exec -w "$ACTIVATION" --env "EKA_VERTEX_ACCESS_TOKEN=$handle" eka-dev \
+    sh scripts/vertex_owner_guest.sh "$GUEST_SESSION" "$ADMISSION" "$SCOPE" "$INDEXES" "$@"
+)
+while [ "$(date +%s)" -lt "$START_AT" ]; do sleep 1; done
+launch_owner
+```
+
+In a second Mac Terminal, set `MAC_SESSION` and `GUEST_SESSION` to the two printed directories. Run the relay in the foreground. In another tab, copy the current private browser token and open Chrome:
+
+```sh
+python3 "$MAC_SESSION/relay.py" "$GUEST_SESSION/ui.sock"
+# In another Mac tab with GUEST_SESSION set:
+sbx exec eka-dev cat "$GUEST_SESSION/access" | pbcopy
+open -a "Google Chrome" http://127.0.0.1:18971/
+```
+
+Sign in and grant processing separately for each profile. Ask only the two browser questions. Reopen citations and use **About and licenses** to inspect source notices. Revoke consent before shutting down the browser. Clear the clipboard after sign-in if it still contains the token. Stop the Mac relay and the guest launch with Ctrl-C in their foreground terminals. If the guest supervisor remains after interruption, target only its recorded owner session:
+
+```sh
+sbx exec -i eka-dev python3 -B - "$GUEST_SESSION" <<'PY'
+import os
+import signal
+import sys
+from pathlib import Path
+
+state = Path(sys.argv[1])
+pid_file = state / "worker"
+if pid_file.is_file():
+    pid = int(pid_file.read_text())
+    process = Path(f"/proc/{pid}")
+    if process.exists():
+        args = (process / "cmdline").read_bytes().split(b"\0")
+        if b"scripts/vertex_owner_guest.sh" in args and os.fsencode(state) in args:
+            os.kill(pid, signal.SIGTERM)
+        else:
+            raise SystemExit("Recorded PID does not identify the owner guest supervisor")
+PY
+```
+
+| Surface | Profile | Exact approved question |
+| --- | --- | --- |
+| Browser | `employee-knowledge` | I'm expecting a baby. What leave benefits are available to US employees, and how do I apply? |
+| Browser | `wix-support` | Has free shipping been applied to my order? |
+| Bearer | `employee-knowledge` | What does GitLab sell? |
+| Bearer | `wix-support` | What is Wix? |
+
+After stopping the browser app and relay, use `launch_owner employee-knowledge` and then `launch_owner wix-support` in separate attended invocations with the same scope, admission state and lease. Stop each guest invocation before switching profiles. For each bearer launch, run the following once from a second Terminal with the same `GUEST_SESSION`. Select the corresponding profile and exact question from the table. This sends one authorized owner question and is reserved for the active human-testing lease:
+
+```sh
+sbx exec -i eka-dev python3 -B - "$GUEST_SESSION" "$PROFILE" "$QUESTION" <<'PY'
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+session, profile, question = sys.argv[1:]
+token = (Path(session) / "access").read_text()
+headers = f"Authorization: Bearer {token}\nX-EKA-Profile: {profile}\n"
+subprocess.run(
+    ["curl", "-q", "--noproxy", "*", "-fsS", "--max-time", "18", "-H", "@-",
+     "-H", "Content-Type: application/json", "--data-binary", json.dumps({"question": question}),
+     "http://127.0.0.1:18971/v1/query"],
+    input=headers, text=True, check=True,
+)
+PY
+```
+
+Stop on lease expiry, unknown charge, timeout, quota, model or version mismatch, unauthorized material, or a material grounding or citation failure. Preserve the first attempts and shared ledger. The application continues to reject any repeat of an admitted question.
+
+## Focused offline evidence
+
+Eleven focused synthetic checks passed. They exercised browser bootstrap, access constraints, consent and query forwarding, header and body handling, both licensing paths, provenance mismatch, registration with a completed disposable ledger and historical hold preservation, and reservation arithmetic. Ruff lint and formatting, shell syntax and Git whitespace checks passed. No live listener, official migration output, admission lease, paid ledger write or provider call ran during preparation.
+
+A read-only ledger snapshot during preparation showed 703 migration reservations, 703 starts and 703 completed vectors, with $0.023193000 accounted for migration. Shared accounted spend was $2.904908550 including $2.361423925 in retained holds. All eight owner attempts were unused. Use final ledger values during registration.

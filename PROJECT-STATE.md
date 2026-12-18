@@ -1,5 +1,14 @@
 # EKA project state
 
+## Vertex private activation preparation
+
+The existing Mac-to-guest loopback relay, license completion utility and
+exact owner registration are ready for use after migration completes. The
+[private activation handoff](evaluation/framework-vertex-migration/PRIVATE-ACTIVATION.md)
+records the generation response-version gate, rate floors, focused offline
+checks and Mac commands. The migration checkout, active worker, shared
+paid ledger and owner lease were untouched by this preparation.
+
 ## Vertex customer index migration and licensing
 
 The [consolidated EAEP decision](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7832747758)
