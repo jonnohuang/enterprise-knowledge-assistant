@@ -166,6 +166,9 @@ class PaidGeminiWire:
             start,
         )
 
+    def index_binding(self):
+        return PROFILE.version, {name: HOSTED_SHA256.get(name) for name in self.scope.profiles}
+
     def __init__(self, scope, path, scope_digest, usage, start):
         self.scope = scope
         self.path = path
@@ -174,17 +177,18 @@ class PaidGeminiWire:
         self.start = start
         self.processing = self.disclosure + ":" + scope_digest[:24]
         self.prompts = {(item.surface, item.profile, item.question) for item in scope.prompts}
+        embedding_revision, index_checksums = self.index_binding()
         if (
             scope.runtime_sha256 != runtime_sha256()
             or scope.model != ROUTINE
             or not re.fullmatch(
                 re.escape(ROUTINE) + r"(?:-[a-z0-9.:-]{1,48})?", scope.model_version
             )
-            or scope.embedding_revision != PROFILE.version
+            or scope.embedding_revision != embedding_revision
             or not re.fullmatch(
                 re.escape(PROFILE.name) + r"(?:-[a-z0-9.:-]{1,48})?", scope.embedding_model_version
             )
-            or scope.index_checksums != {name: HOSTED_SHA256.get(name) for name in scope.profiles}
+            or scope.index_checksums != index_checksums
             or scope.profile_lock != LOCK_SHA256
             or not 0 < scope.expires_at - scope.starts_at <= 3600
             or not 1 <= scope.max_attempts <= 8

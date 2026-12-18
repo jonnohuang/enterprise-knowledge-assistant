@@ -13,11 +13,13 @@ from .embeddings import EmbeddingError, normalize
 from .framework_gemini import FrameworkGeminiScope, FrameworkPaidUsage, PaidGeminiWire
 from .framework_live_authorization import (
     APPROVED_LIVE_SCOPE_SHA256,
-    APPROVED_VERTEX_PARITY_SHA256,
+    APPROVED_VERTEX_PROVENANCE_SHA256,
     APPROVED_VERTEX_SCOPE_SHA256,
 )
 from .framework_pipeline import frame_json, strict_json
 from .framework_profiles import HOSTED_SHA256
+from .framework_vertex_index import PROFILE as VERTEX_PROFILE
+from .framework_vertex_index import PROJECT, verified_provenance
 from .gemini_http import _curl_value, _sandbox_proxy, _start_bounded_request, check_curl
 from .ingest import digest
 from .knowledge import ROUTINE
@@ -31,7 +33,8 @@ class VertexScope(FrameworkGeminiScope):
     generation_location: Literal["us"]
     embedding_location: Literal["us-central1"]
     embedding_version_id: str | None = Field(default=None, min_length=1, max_length=128)
-    parity_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    provenance_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    cumulative_nano_usd: int = Field(gt=0, le=10_000_000_000)
 
     def endpoint(self, model, method):
         # Keep the shared ledger's logical embedContent operation.
@@ -71,8 +74,11 @@ class PaidVertexWire(PaidGeminiWire):
     execution = "framework-vertex-live"
     usage_provider = "vertex-ai"
 
+    def index_binding(self):
+        return VERTEX_PROFILE.version, self.verified_indexes
+
     @classmethod
-    def open(cls, path):
+    def open(cls, path, indexes):
         if APPROVED_VERTEX_SCOPE_SHA256 is None or APPROVED_LIVE_SCOPE_SHA256 is not None:
             raise ValueError("No exclusive Vertex AI grant is published")
         _sandbox_only()
@@ -85,14 +91,18 @@ class PaidVertexWire(PaidGeminiWire):
             expected_sha256=APPROVED_VERTEX_SCOPE_SHA256,
         )
         shared = Path.home() / ".local/share/eka/eka23-development"
+        checksums = verified_provenance(
+            indexes, APPROVED_VERTEX_PROVENANCE_SHA256, scope.embedding_version_id
+        )
         if (
-            scope.parity_sha256 != APPROVED_VERTEX_PARITY_SHA256
-            or scope.index_checksums != HOSTED_SHA256
+            scope.provenance_sha256 != APPROVED_VERTEX_PROVENANCE_SHA256
+            or scope.project != PROJECT
+            or scope.index_checksums != checksums
             or set(scope.profiles) != set(HOSTED_SHA256)
             or Path(scope.paid_state) != shared.resolve()
             or len({(p.surface, p.profile) for p in scope.prompts}) != len(scope.prompts)
         ):
-            raise ValueError("Vertex compatibility evidence, profiles or shared ledger mismatch")
+            raise ValueError("Vertex provenance, profiles or shared ledger mismatch")
         _sandbox_proxy()
         check_curl()
 
@@ -118,7 +128,12 @@ class PaidVertexWire(PaidGeminiWire):
             APPROVED_VERTEX_SCOPE_SHA256,
             FrameworkPaidUsage(shared, require_existing=True),
             start,
+            verified_indexes=checksums,
         )
+
+    def __init__(self, scope, path, scope_digest, usage, start, *, verified_indexes):
+        self.verified_indexes = verified_indexes
+        super().__init__(scope, path, scope_digest, usage, start)
 
     def active(self):
         super().active()

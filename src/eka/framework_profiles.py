@@ -32,11 +32,15 @@ HOSTED_SHA256 = {
 LOCK_SHA256 = "3991647704d91384263483d9095369a2beb46d1f88cfd057df2807c16eb9437b"
 
 
-def load_customer_release(path, embedding, *, gemini_indexes=None):
+def load_customer_release(path, embedding, *, gemini_indexes=None, vertex_checksums=None):
     if sha256((INVENTORY / "profiles.lock.json").read_bytes()).hexdigest() != LOCK_SHA256:
         raise ValueError("The reviewed customer profile lock changed")
     profiles = load_profiles(path)
-    if gemini_indexes is not None and embedding.profile != GEMINI_EMBEDDING_PROFILE:
+    if (
+        gemini_indexes is not None
+        and vertex_checksums is None
+        and embedding.profile != GEMINI_EMBEDDING_PROFILE
+    ):
         raise ValueError("The prepared Gemini index requires the exact reviewed embedding profile")
     snapshots = {}
     for name, profile in profiles.items():
@@ -50,8 +54,8 @@ def load_customer_release(path, embedding, *, gemini_indexes=None):
             if index.resolve() != index:
                 raise ValueError("The prepared Gemini index must be a canonical path")
             content = index.read_bytes()
-            if sha256(content).hexdigest() != HOSTED_SHA256[name]:
-                raise ValueError("The Gemini index bytes differ from the approved release")
+            if sha256(content).hexdigest() != (vertex_checksums or HOSTED_SHA256)[name]:
+                raise ValueError("The hosted index bytes differ from the approved release")
         with VectorStore(index, read_only=True, snapshot=content) as store:
             store.current_build(embedding)
             if index_input_digest(store.index_document_inputs()) != profile.input_digest:

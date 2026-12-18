@@ -144,10 +144,15 @@ class FrameworkRecovery:
             or (self.hosted_index and release is None)
         ):
             raise ValueError("Select a locked Gemini index and exactly one processing binding")
+        hosted_embedding = GeminiIndexEmbedding() if self.hosted_index else None
+        vertex_checksums = None
         if vertex_scope is not None:
             from .framework_vertex import PaidVertexWire
+            from .framework_vertex_index import VertexIndexEmbedding
 
-            paid_wire = PaidVertexWire.open(vertex_scope)
+            paid_wire = PaidVertexWire.open(vertex_scope, gemini_indexes)
+            hosted_embedding = VertexIndexEmbedding()
+            vertex_checksums = paid_wire.verified_indexes
         elif gemini_scope is not None:
             paid_wire = PaidGeminiWire.open(gemini_scope)
         else:
@@ -211,12 +216,15 @@ class FrameworkRecovery:
             self.transport = RecordingTransport(
                 self.control,
                 response_wire=gemini_fixture,
-                index_embedding=GeminiIndexEmbedding() if self.hosted_index else None,
+                index_embedding=hosted_embedding,
                 paid_wire=paid_wire,
             )
             if self.customer:
                 self.profiles, self.snapshots = load_customer_release(
-                    release, self.transport.index_embedding, gemini_indexes=gemini_indexes
+                    release,
+                    self.transport.index_embedding,
+                    gemini_indexes=gemini_indexes,
+                    vertex_checksums=vertex_checksums,
                 )
             else:
                 if any(
