@@ -1,6 +1,16 @@
 # EKA project state
 
-## Current recovery checkpoint · Exploratory owner product testing
+## Current recovery checkpoint · Owner testing closed
+
+Owner product acceptance is withheld. Tested candidate `6bde382080a70974aca6af94113034ca493b27e9` and runtime `a5cff52b9b3eeb43fb95bade6b1b93e22c04f6d307568f0a0010ac48ab7f17f7` remain preserved. Guest shutdown verified and worker-local consent ended. The final browser uncheck and Mac process exit have no direct Remote evidence. [EAEP 7851875327](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7851875327)
+
+The owner consumed all 20 query admissions. Thirty-one of 40 provider starts settled at $0.024121150 after $3.368815400 of per-call reservations. Zero owner holds remain and the shared historical holds remain $2.361423925. The browser's zero reflected the query ceiling. No provider calls occurred during diagnosis.
+
+Nine grounding abstentions came from a nonempty message in a partial or insufficient draft. The numbered support protocol supplies source spans as the claim text and checks ordinary relevance through shared terms. Recorded citations confirmed that irrelevant Zip and social-games passages passed these checks. The onboarding and PTO cases had pertinent source material in the transmitted frame. One request failed the final encoded context budget before generation. [Closeout, evidence and recommended remediation for EKA Cloud](evaluation/framework-vertex-migration/OWNER-TEST-CLOSEOUT.md)
+
+Keep the original first-attempt records. The next engineering work requires separately scoped authorization. A-05 remains required before formal semantic acceptance or release.
+
+## Prior checkpoint · Exploratory owner product testing
 
 [EAEP 7851875327](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7851875327) authorizes a browser-only 120-minute lease, 20 query admissions, 40 starts and an additional $5. The separately fingerprinted candidate at this checkpoint is installed in `/tmp/eka-vertex-owner-product-7851875327` in `eka-dev`. Runtime SHA-256 `a5cff52b9b3eeb43fb95bade6b1b93e22c04f6d307568f0a0010ac48ab7f17f7`. The verified installation at `58657655c1c0ed722f0080edb803a5cb2de651c9` remains preserved. The grant uses the approved version, the 3,677 GitLab and 470 Wix index records, and the existing Mac credential and relay routes.
 
