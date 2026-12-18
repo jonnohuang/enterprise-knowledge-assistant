@@ -1,24 +1,13 @@
 # EKA project state
 
-## Vertex private activation preparation
+## Current recovery checkpoint · Vertex private activation
 
-The existing Mac-to-guest loopback relay, license completion utility and
-exact owner registration are ready for use after migration completes. The
-[private activation handoff](evaluation/framework-vertex-migration/PRIVATE-ACTIVATION.md)
-records the generation response-version gate, rate floors, focused offline
-checks and Mac commands. The migration checkout, active worker, shared
-paid ledger and owner lease were untouched by this preparation.
-
-## Vertex customer index migration and licensing
-
-The [consolidated EAEP decision](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7832747758)
-preserves the authorized separate Vertex indexes and adds customer licensing
-requirements. Browser and bearer citations, About and licenses, and Vertex
-release provenance carry the source notices. The exact host launch, focused
-verification and ledger reconciliation are in the
-[Cloud handoff report](evaluation/framework-vertex-migration/REPORT.md).
-Paid dispatch awaits the verified tariff and existing host-side renewable
-credential injection. Migration attempts and the owner lease are unused.
+- **Authority.** EAEP Issue #1 [migration amendment](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7832543330) and [consolidated licensing and activation decision](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7832747758). The owner separately approved the narrow private relay correction and local licensing completion. The same-backend provenance gate supersedes cross-provider parity. A-05 is deferred for exploratory owner testing and remains required for formal semantic acceptance and release.
+- **Completed.** `codex/eka-4-customer-framework` candidate `460e5a1ec2a9f41c1a2a13125f78aa9475e00c16` contains the Mac loopback relay, guest socket wrapper, local licensing completion utility and owner scope registration. Runtime digest `f617caaa1fe93b28076a4c2105facb159afc5cb8e02d73f19231b282c80d49a4`. Eleven prior focused offline tests passed. Use the [exact Mac procedure](evaluation/framework-vertex-migration/PRIVATE-ACTIVATION.md) and [artifact hashes](evaluation/framework-vertex-migration/PRIVATE-ACTIVATION.SHA256SUMS). The licensed source commit `9f8d397b9c043ef764cbe3ae9a75adbfe520beff` remains checked out in the migration worktree. Development commits come from detached staging at `/tmp/eka-vertex-activation-stage-9f8d397`.
+- **In progress.** The independently launched Mac worker uses the existing renewable Vertex binding in `eka-dev`. The 2026-12-18 08:14:59 UTC read-only snapshot showed 732 reservations, 732 starts and 732 completed vectors out of 4,147. The fixed migration lease ends at 22:22:58 UTC. The final provenance file was absent. Preserve the running worker, inputs, historical indexes, dependencies and shared ledger. One request per chunk, zero retries and zero Developer API dispatch. [Migration launch and publication](evaluation/framework-vertex-migration/REPORT.md)
+- **Accounting.** Migration cap $3 and 4,147 attempts. Owner cap $1 and eight attempts across four questions. Combined incremental cap $4 and cumulative cap $10. The snapshot showed $0.024177900 migration accounted and $2.905893450 total accounted, including $2.361423925 retained holds, leaving $7.094106550 cumulative headroom. All eight owner attempts remain. Reserve $0.836172800 at the existing ledger floors ($0.466668800 at the reported Standard PayGo rates).
+- **Blocking activation.** Await the worker's final provenance digest, final spend and holds reconciliation, and the governing decision on the exact Vertex `generateContent` response `modelVersion` for Gemini 3.1 Flash-Lite in `us`. The owner grant is unregistered and the owner lease is unopened. Keep the existing version check, exclusive Vertex pins, authentication and private loopback route.
+- **Continue.** With the worker completion record, run `scripts/complete_vertex_license.py` over the finished release using the original digest. Use the emitted activation path and digest, both verified index hashes and the emitted embedding version. In a fresh activation checkout of the candidate, draft the exact owner scope, set only the two Vertex pins, and run `scripts/prepare_vertex_owner_activation.py … register` after the generation version decision and when the owner is ready. Launch with the existing Mac renewable injection and the owner-only Unix socket. Start the fixed 60-minute window at the scheduled start, run the four approved browser/bearer questions, then revoke consent and stop the private relay and guest app. Preserve first attempts and the shared ledger.
 
 ## Vertex owner activation
 
