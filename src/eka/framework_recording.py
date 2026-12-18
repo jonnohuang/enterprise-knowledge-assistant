@@ -603,6 +603,16 @@ class RecordingTransport(GeminiStructuredTransport):
             record_attempt=control.usage.record_attempt,
         )
 
+    def expected_generation_version(self, observed_version):
+        if self.version is None and self.paid_wire is not None:
+            from .framework_vertex import PaidVertexWire
+
+            if isinstance(self.paid_wire, PaidVertexWire):
+                # The paid wire validates and commits this response's version before
+                # returning it. Keep the decoder check local to the current response.
+                return observed_version
+        return super().expected_generation_version(observed_version)
+
     @classmethod
     def from_env(cls, **kwargs):
         raise ValueError("Framework recording does not accept provider credentials")

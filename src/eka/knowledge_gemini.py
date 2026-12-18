@@ -104,11 +104,15 @@ class GeminiStructuredTransport(DevelopmentTransport):
         ):
             raise CampaignFailure("forbidden")
 
+    def expected_generation_version(self, observed_version):
+        return self.version
+
     def decode_generation(self, body, request, version, diagnostics):
         if type(request) is not StructuredRequest:
             raise ValueError
         draft = json.loads(
-            generation_candidate(body, self.version, diagnostics), object_pairs_hook=unique_keys
+            generation_candidate(body, self.expected_generation_version(version), diagnostics),
+            object_pairs_hook=unique_keys,
         )
         usage = spend.read_usage(body, False)
         if type(draft) is not dict or usage is None:

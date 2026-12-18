@@ -1,5 +1,24 @@
 # Private Vertex activation handoff
 
+## Fresh owner session after the B03 decoder correction
+
+[EAEP decision 7848030405](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7848030405) authorizes the corrected candidate and a fresh eight-attempt owner session. The original B03 request and two HTTP 200 provider starts remain immutable. The original $0.004033700 settlement and proposed $0.918284800 reservation total $0.922318500, leaving $0.077681500 under the original $1 owner cap. The new reference is separate and capped at $0.995966300. Combined owner starts are limited to the original two plus the eight fresh starts. The new scope pins the version observed on B03, `gemini-3.1-flash-lite`.
+
+The correction gives the structured decoder the version of the exact response already validated and committed by the deferred Vertex wire. Fixed-version scopes retain their exact check. Three end-to-end checks passed without egress or provider calls. They covered a deferred browser reply and citation reopen, bearer worker restart with the same version, a fixed-version grant, and rejection of a changed version. No application or paid request was started for verification.
+
+The completed release remains at `var/corrective-vertex-7832543330` with 4,147 vectors and manifest SHA-256 `f70ba90a371dd2454be7e21c49b385891b8095fdc483e1cb38c9ea3e59fe2a27`. The original licensed release, both index hashes and the original owner settlement passed read-only checks. Ledger-accounted spend was $3.039260150 including $2.361423925 in retained holds before the fresh reservation. Corrected runtime SHA-256 `cca9f9ee10201005eb80acedc08ea9d3da1f12e052cf1444dd2d8e9c9fadd840`.
+
+When ready to participate, run this from Mac Terminal with the existing `eka-dev` connection. The launcher prepares and registers the new fixed 60-minute scope, injects the existing renewable handle, opens the private browser through the existing relay, and copies the local sign-in token. Its readiness request is non-billable. Paste the token to sign in. Grant consent per profile and manually submit only the approved browser questions in the table below. The application issues no paid request until the owner submits a question.
+
+```sh
+sbx exec -w /tmp/eka-vertex-fresh-7848030405 eka-dev \
+  cat scripts/launch_fresh_vertex_owner.sh | sh
+```
+
+Stop with Ctrl-C after revoking browser consent. The launcher prints the fresh guest session directory. To resume within the same lease or switch to the approved local bearer client, stop the current worker and pass `resume "$SESSION"` or `bearer "$SESSION" "$PROFILE"` to the same launcher using `sh -s -- …` in place of `sh`. The bearer request example and the exact four assignments below apply to the fresh grant. If port 18971 still belongs to the previous Mac relay, stop that prior launcher first. A-05 remains required before formal semantic acceptance and release.
+
+## Original activation procedure and evidence
+
 The owner authorized this relay correction and local licensing completion as an increment on `9f8d397b9c043ef764cbe3ae9a75adbfe520beff`. The detached staging checkout leaves the migration's worktree and loaded executable intact. The previously verified Mac bridge used an owner-only guest Unix socket and a Mac loopback proxy. The new relay admits the exact browser routes for sign-in, consent, queries, citations and licensing. It forwards the session cookie, profile, processing scope and bounded JSON to the existing app. It leaves provider credentials with the application. There is no sandbox port publish, network-policy update, new dependency, fallback or retry. The framework keeps its existing loopback, authorization and deadline guards.
 
 Activation awaits the completed migration and its final worker digest, final index verification and the reconciled ledger. [EAEP’s final activation contract](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7834448862) permits the first authorized response from the pinned `gemini-3.1-flash-lite` endpoint on `aiplatform.us.rep.googleapis.com` at `us` to bind the literal `modelVersion`. A null version in the exact pinned Vertex scope enables this path. The first linked generation must commit its valid version and settlement before exposing the reply or admitting another generation. Every later generation uses that exact version across browser and bearer workers. A missing, malformed, unrelated or changed version rejects the reply and fences subsequent generation. A-05 is deferred for this exploratory session and is required before formal semantic acceptance or release.

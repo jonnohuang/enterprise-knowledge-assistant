@@ -44,6 +44,12 @@ TARIFF = "https://cloud.google.com/model-garden/pricing"
 PUBLIC_RATES = (300, 275, 1650)
 RATES = VERTEX_RESERVATION_FLOORS
 OWNER_CAP = 1_000_000_000
+ORIGINAL_OWNER = "customer-framework-vertex-owner-7832543330"
+FRESH_OWNER = "customer-framework-vertex-owner-7848030405"
+FIRST_SCOPE = "f89f3dfd4080d6a49abec941b15040fc9c869f80d1b264641ff62ec9607800f4"
+FIRST_REQUEST = "285f7db6-80e1-41cb-a7e6-baf4c5a5706e"
+FIRST_EXPIRY = 1797608118
+FIRST_COST = 4_033_700
 MIGRATION_CAP = 3_000_000_000
 CUMULATIVE_CAP = 10_000_000_000
 PROMPTS = (
@@ -99,6 +105,40 @@ def local_ledger(scope, scope_hash):
             raise ValueError("Existing admission scope differs")
 
 
+def verify_first_owner_attempt(db):
+    lease = db.execute(
+        "SELECT scope_sha256 FROM framework_paid_lease WHERE reference=?", (ORIGINAL_OWNER,)
+    ).fetchone()
+    rows = db.execute(
+        """SELECT l.request_id, l.stage, l.launch_state, a.http_status, a.outcome,
+                  a.version, s.reported_input, s.reported_output, s.accounted
+           FROM framework_paid_link l JOIN development_attempt a ON a.id=l.attempt_id
+           JOIN development_spend s USING(attempt_id) WHERE l.reference=?
+           ORDER BY l.attempt_id""",
+        (ORIGINAL_OWNER,),
+    ).fetchall()
+    if (
+        time() < FIRST_EXPIRY
+        or lease != (FIRST_SCOPE,)
+        or rows
+        != [
+            (FIRST_REQUEST, "embedding", "started", 200, "ok", None, 22, 0, 6_600),
+            (
+                FIRST_REQUEST,
+                "generation",
+                "started",
+                200,
+                "ok",
+                ROUTINE,
+                2654,
+                778,
+                FIRST_COST - 6_600,
+            ),
+        ]
+    ):
+        raise ValueError("The immutable first owner attempt or historical lease differs")
+
+
 def register(scope, scope_hash):
     path = Path(scope.paid_state) / "development-usage.sqlite3"
     if (
@@ -145,6 +185,8 @@ def register(scope, scope_hash):
             (spend.START,),
         ).fetchone():
             raise ValueError("The paid ledger contains unreconciled attempts")
+        if scope.reference == FRESH_OWNER:
+            verify_first_owner_attempt(db)
         total = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
         needed = worst_case(RATES, scope.billed_output_limit)
         if needed > scope.incremental_nano_usd or total + needed > scope.cumulative_nano_usd:
@@ -185,6 +227,9 @@ def main():
     parser.add_argument("scope", type=Path)
     actions = parser.add_subparsers(dest="action", required=True)
     draft = actions.add_parser("draft")
+    draft.add_argument(
+        "--fresh", action="store_true", help="Use only the follow-up owner authorization 7848030405"
+    )
     draft.add_argument("local_state", type=Path)
     draft.add_argument("starts_at", type=int)
     draft.add_argument(
@@ -203,19 +248,28 @@ def main():
             parser.error("Choose a near-future owner start when the owner is ready")
         if args.model_version is not None and not valid_generation_version(args.model_version):
             parser.error("Use the exact independently established Vertex response version")
+        if args.fresh and args.model_version != ROUTINE:
+            parser.error("The fresh grant must pin the observed Gemini 3.1 Flash-Lite version")
+        if args.fresh:
+            with closing(
+                sqlite3.connect(
+                    (shared / "development-usage.sqlite3").as_uri() + "?mode=ro", uri=True
+                )
+            ) as db:
+                verify_first_owner_attempt(db)
         scope = VertexScope(
             approval=PaidVertexWire.disclosure,
             workspace="eka-development-original",
             terms="vertex-standard-cloud-reviewed-public",
             profiles=list((EMPLOYEE, WIX)),
-            reference="customer-framework-vertex-owner-7832543330",
+            reference=FRESH_OWNER if args.fresh else ORIGINAL_OWNER,
             provider="vertex-ai",
             starts_at=args.starts_at,
             expires_at=args.starts_at + 3600,
             max_queries=4,
             max_attempts=8,
             max_wire_starts=8,
-            incremental_nano_usd=OWNER_CAP,
+            incremental_nano_usd=OWNER_CAP - FIRST_COST if args.fresh else OWNER_CAP,
             cumulative_nano_usd=CUMULATIVE_CAP,
             embedding_input_rate=RATES[0],
             generation_input_rate=RATES[1],
@@ -280,7 +334,10 @@ def main():
         != RATES
         or (scope.model_version is not None and not valid_generation_version(scope.model_version))
         or scope.billed_output_limit != spend.MAX_MODEL_OUTPUT
-        or scope.incremental_nano_usd != OWNER_CAP
+        or scope.reference not in {ORIGINAL_OWNER, FRESH_OWNER}
+        or (scope.reference == FRESH_OWNER and scope.model_version != ROUTINE)
+        or scope.incremental_nano_usd
+        != (OWNER_CAP - FIRST_COST if scope.reference == FRESH_OWNER else OWNER_CAP)
         or scope.cumulative_nano_usd != CUMULATIVE_CAP
         or (scope.max_queries, scope.max_attempts, scope.max_wire_starts) != (4, 8, 8)
         or tuple((p.surface, p.profile, p.question) for p in scope.prompts) != PROMPTS
