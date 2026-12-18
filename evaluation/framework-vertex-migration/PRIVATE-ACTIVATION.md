@@ -1,5 +1,11 @@
 # Private Vertex activation handoff
 
+## Wix browser guidance follow-up
+
+Live candidate `5e8a1eb7c7d01fe4d847dc51df775bbee5c3ac7f` answered B03 in Chromium and C06 and C10 through HTTP v1. A B03 citation and all six API citations reopened. C09 safely abstained with one vetted checkout-verification option. The targeted correction directs Vertex to select vetted verification guidance and constrains the output to a partial answer with an empty provider message. The existing server supplies the order-status notice. The focused offline browser check passed with the migrated Wix index and reopened its citation. General browser and API response schemas remain unchanged.
+
+Use the saved-file launcher procedure with `EKA_ACTIVATION_CHECKOUT=/tmp/eka-vertex-integration-guidance` and mode `engineering-guidance`. The distinct scope admits only C09, at most two starts and $0.229571200. It requires both prior eight-start engineering tranches to have settled and shares the original four-hour clock. No prior attempt or owner scope is reset.
+
 ## B03 live integration recovery
 
 The second live B03 attempt settled the embedding and generation normally. The generation's local record says `check_stage=passed` with the expected model version. The LlamaIndex trace contains the authorized, rendered eight-passage frame and both wire starts, with no verified result. This places the 502 after structured transport decoding and before verified response delivery. The retained evidence does not identify the rejected draft field. The first attempt's version-configuration failure is separate.

@@ -42,13 +42,13 @@ PY
 }
 
 case "${1:-browser}" in
-    browser|engineering|engineering-followup)
+    browser|engineering|engineering-followup|engineering-guidance)
         [ "$#" -le 1 ]
         mode=${1:-browser}
         if [ "$mode" != browser ]; then
             engineering=yes
             case "$mode:$activation" in
-                engineering:/tmp/eka-vertex-integration-recovery|engineering-followup:/tmp/eka-vertex-integration-followup) ;;
+                engineering:/tmp/eka-vertex-integration-recovery|engineering-followup:/tmp/eka-vertex-integration-followup|engineering-guidance:/tmp/eka-vertex-integration-guidance) ;;
                 *) fail "Use the installed checkout for the requested engineering tranche." ;;
             esac
             guest sh -ec 'test -z "$(ss -H -ltn "sport = :18971")"' ||
@@ -112,7 +112,7 @@ PY
         profile=$3
         case "$profile" in employee-knowledge|wix-support) ;; *) exit 2 ;; esac
         ;;
-    *) printf '%s\n' 'Use browser, engineering, engineering-followup, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
+    *) printf '%s\n' 'Use browser, engineering, engineering-followup, engineering-guidance, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
 esac
 
 if [ -n "$profile" ]; then

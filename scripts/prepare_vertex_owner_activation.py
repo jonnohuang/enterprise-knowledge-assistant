@@ -48,7 +48,10 @@ ORIGINAL_OWNER = "customer-framework-vertex-owner-7832543330"
 FRESH_OWNER = "customer-framework-vertex-owner-7848030405"
 ENGINEERING_OWNER = "customer-framework-vertex-engineering-7849175743"
 ENGINEERING_FOLLOWUP = ENGINEERING_OWNER + "-followup"
+ENGINEERING_GUIDANCE = ENGINEERING_OWNER + "-guidance"
+ENGINEERING_REFERENCES = {ENGINEERING_OWNER, ENGINEERING_FOLLOWUP, ENGINEERING_GUIDANCE}
 ENGINEERING_RESERVE = 918_284_800
+GUIDANCE_RESERVE = ENGINEERING_RESERVE // 4
 ENGINEERING_TIMEBOX = 4 * 3600
 FIRST_SCOPE = "f89f3dfd4080d6a49abec941b15040fc9c869f80d1b264641ff62ec9607800f4"
 FIRST_REQUEST = "285f7db6-80e1-41cb-a7e6-baf4c5a5706e"
@@ -68,9 +71,9 @@ PROMPTS = (
 )
 
 
-def worst_case(rates, output_limit):
+def worst_case(rates, output_limit, queries=len(PROMPTS)):
     maximum_input = token_reserve(" " * REQUEST_BYTES)
-    return len(PROMPTS) * (
+    return queries * (
         maximum_input * (rates[0] + rates[1]) + (output_limit + MAX_OUTPUT) * rates[2]
     )
 
@@ -143,7 +146,7 @@ def verify_first_owner_attempt(db):
         raise ValueError("The immutable first owner attempt or historical lease differs")
 
 
-def engineering_ends(db):
+def engineering_ends(db, reference=ENGINEERING_FOLLOWUP):
     checkout = Path("/tmp/eka-vertex-integration-recovery")
     state = Path((checkout / ".engineering-session").read_text().strip())
     raw = (state / "scope.json").read_bytes()
@@ -152,19 +155,28 @@ def engineering_ends(db):
         "SELECT scope_sha256 FROM framework_paid_lease WHERE reference=?", (ENGINEERING_OWNER,)
     ).fetchone() != (sha256(raw).hexdigest(),):
         raise ValueError("The initial engineering grant is unavailable")
-    starts, settled = db.execute(
-        """SELECT count(*), count(s.reported_input) FROM framework_paid_link l
-           JOIN development_spend s USING(attempt_id) WHERE l.reference=?""",
-        (ENGINEERING_OWNER,),
-    ).fetchone()
-    if (starts, settled) != (8, 8):
-        raise ValueError("Reconcile all eight first-tranche reservations before a follow-up")
+    prior = (
+        (ENGINEERING_OWNER, ENGINEERING_FOLLOWUP)
+        if reference == ENGINEERING_GUIDANCE
+        else (ENGINEERING_OWNER,)
+    )
+    for ref in prior:
+        starts, settled = db.execute(
+            """SELECT count(*), count(s.reported_input) FROM framework_paid_link l
+               JOIN development_spend s USING(attempt_id) WHERE l.reference=?""",
+            (ref,),
+        ).fetchone()
+        if (starts, settled) != (8, 8):
+            raise ValueError("Reconcile all eight reservations in each prior tranche")
     attempts, accounted = db.execute(
         """SELECT count(*), coalesce(sum(s.accounted),0) FROM framework_paid_link l
-           JOIN development_spend s USING(attempt_id) WHERE l.reference IN (?,?)""",
-        (ENGINEERING_OWNER, ENGINEERING_FOLLOWUP),
+           JOIN development_spend s USING(attempt_id) WHERE l.reference IN (?,?,?)""",
+        tuple(sorted(ENGINEERING_REFERENCES)),
     ).fetchone()
-    if attempts + 8 > 200 or accounted + ENGINEERING_RESERVE > 10_000_000_000:
+    starts, reserve = (
+        (2, GUIDANCE_RESERVE) if reference == ENGINEERING_GUIDANCE else (8, ENGINEERING_RESERVE)
+    )
+    if attempts + starts > 200 or accounted + reserve > 10_000_000_000:
         raise ValueError("The supplemental engineering starts or spend are exhausted")
     return first["starts_at"] + ENGINEERING_TIMEBOX
 
@@ -215,12 +227,19 @@ def register(scope, scope_hash):
             (spend.START,),
         ).fetchone():
             raise ValueError("The paid ledger contains unreconciled attempts")
-        if scope.reference in {FRESH_OWNER, ENGINEERING_OWNER, ENGINEERING_FOLLOWUP}:
+        if scope.reference == FRESH_OWNER or scope.reference in ENGINEERING_REFERENCES:
             verify_first_owner_attempt(db)
-        if scope.reference == ENGINEERING_FOLLOWUP and scope.expires_at > engineering_ends(db):
+        if scope.reference in {
+            ENGINEERING_FOLLOWUP,
+            ENGINEERING_GUIDANCE,
+        } and scope.expires_at > engineering_ends(db, scope.reference):
             raise ValueError("The follow-up grant exceeds the original engineering timebox")
         total = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
-        needed = worst_case(RATES, scope.billed_output_limit)
+        needed = worst_case(
+            RATES,
+            scope.billed_output_limit,
+            1 if scope.reference == ENGINEERING_GUIDANCE else len(PROMPTS),
+        )
         if needed > scope.incremental_nano_usd or total + needed > scope.cumulative_nano_usd:
             raise ValueError("The owner reservation including historical holds exceeds a ceiling")
 
@@ -273,6 +292,11 @@ def main():
         action="store_true",
         help="Use the reconciled engineering correction tranche",
     )
+    session_type.add_argument(
+        "--engineering-guidance",
+        action="store_true",
+        help="Recheck only the approved Wix browser guidance",
+    )
     draft.add_argument("local_state", type=Path)
     draft.add_argument("starts_at", type=int)
     draft.add_argument(
@@ -292,19 +316,28 @@ def main():
         if args.model_version is not None and not valid_generation_version(args.model_version):
             parser.error("Use the exact independently established Vertex response version")
         if (
-            args.fresh or args.engineering or args.engineering_followup
+            args.fresh or args.engineering or args.engineering_followup or args.engineering_guidance
         ) and args.model_version != ROUTINE:
             parser.error("The follow-up grant must pin the observed Gemini 3.1 Flash-Lite version")
-        if args.fresh or args.engineering or args.engineering_followup:
+        if args.fresh or args.engineering or args.engineering_followup or args.engineering_guidance:
             with closing(
                 sqlite3.connect(
                     (shared / "development-usage.sqlite3").as_uri() + "?mode=ro", uri=True
                 )
             ) as db:
                 verify_first_owner_attempt(db)
-                if args.engineering_followup and args.starts_at + 3600 > engineering_ends(db):
-                    parser.error("The fixed follow-up window would exceed the engineering timebox")
-        if args.engineering_followup:
+                if args.engineering_guidance or args.engineering_followup:
+                    ref = (
+                        ENGINEERING_GUIDANCE if args.engineering_guidance else ENGINEERING_FOLLOWUP
+                    )
+                    if args.starts_at + 3600 > engineering_ends(db, ref):
+                        parser.error(
+                            "The fixed follow-up window would exceed the engineering timebox"
+                        )
+        prompts = (PROMPTS[1],) if args.engineering_guidance else PROMPTS
+        if args.engineering_guidance:
+            owner_reference, incremental_cap = ENGINEERING_GUIDANCE, GUIDANCE_RESERVE
+        elif args.engineering_followup:
             owner_reference, incremental_cap = ENGINEERING_FOLLOWUP, ENGINEERING_RESERVE
         elif args.engineering:
             owner_reference, incremental_cap = ENGINEERING_OWNER, ENGINEERING_RESERVE
@@ -321,9 +354,9 @@ def main():
             provider="vertex-ai",
             starts_at=args.starts_at,
             expires_at=args.starts_at + 3600,
-            max_queries=4,
-            max_attempts=8,
-            max_wire_starts=8,
+            max_queries=len(prompts),
+            max_attempts=2 * len(prompts),
+            max_wire_starts=2 * len(prompts),
             incremental_nano_usd=incremental_cap,
             cumulative_nano_usd=CUMULATIVE_CAP,
             embedding_input_rate=RATES[0],
@@ -348,7 +381,7 @@ def main():
             local_state=str(args.local_state),
             paid_state=str(shared),
             principal="aster-operator",
-            prompts=[dict(surface=s, profile=p, question=q) for s, p, q in PROMPTS],
+            prompts=[dict(surface=s, profile=p, question=q) for s, p, q in prompts],
         )
         credential_handle(scope)
         raw = scope.model_dump_json().encode()
@@ -378,6 +411,7 @@ def main():
         schema=VertexScope,
         expected_sha256=APPROVED_VERTEX_SCOPE_SHA256,
     )
+    prompts = (PROMPTS[1],) if scope.reference == ENGINEERING_GUIDANCE else PROMPTS
     if (
         scope.executable != executable
         or scope.runtime_sha256 != runtime_sha256()
@@ -389,10 +423,9 @@ def main():
         != RATES
         or (scope.model_version is not None and not valid_generation_version(scope.model_version))
         or scope.billed_output_limit != spend.MAX_MODEL_OUTPUT
-        or scope.reference
-        not in {ORIGINAL_OWNER, FRESH_OWNER, ENGINEERING_OWNER, ENGINEERING_FOLLOWUP}
+        or scope.reference not in ({ORIGINAL_OWNER, FRESH_OWNER} | ENGINEERING_REFERENCES)
         or (
-            scope.reference in {FRESH_OWNER, ENGINEERING_OWNER, ENGINEERING_FOLLOWUP}
+            scope.reference in ({FRESH_OWNER} | ENGINEERING_REFERENCES)
             and scope.model_version != ROUTINE
         )
         or scope.incremental_nano_usd
@@ -401,10 +434,12 @@ def main():
             FRESH_OWNER: OWNER_CAP - FIRST_COST,
             ENGINEERING_OWNER: ENGINEERING_RESERVE,
             ENGINEERING_FOLLOWUP: ENGINEERING_RESERVE,
+            ENGINEERING_GUIDANCE: GUIDANCE_RESERVE,
         }.get(scope.reference)
         or scope.cumulative_nano_usd != CUMULATIVE_CAP
-        or (scope.max_queries, scope.max_attempts, scope.max_wire_starts) != (4, 8, 8)
-        or tuple((p.surface, p.profile, p.question) for p in scope.prompts) != PROMPTS
+        or (scope.max_queries, scope.max_attempts, scope.max_wire_starts)
+        != (len(prompts), 2 * len(prompts), 2 * len(prompts))
+        or tuple((p.surface, p.profile, p.question) for p in scope.prompts) != prompts
         or scope.expires_at - scope.starts_at != 3600
         or time() >= scope.starts_at
     ):

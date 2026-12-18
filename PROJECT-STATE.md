@@ -1,6 +1,12 @@
 # EKA project state
 
-## Current recovery checkpoint · Vertex engineering QA
+## Current recovery checkpoint · Live follow-up and Wix guidance
+
+The saved-file Mac launch and private relay succeeded on candidate `5e8a1eb7c7d01fe4d847dc51df775bbee5c3ac7f`. In real Chromium, GitLab B03 returned three citations and one reopened successfully. The GitLab and Wix HTTP v1 cases C06 and C10 each returned three citations and all reopened. Wix C09 returned HTTP 200 with a safe abstention despite one verified support option. It did not disclose order status. Its remaining gap is selecting and presenting checkout verification guidance. Both engineering tranches settled all 16 starts without a new unresolved hold. The follow-up worker was stopped and both owner sessions remain preserved. The original engineering clock still applies.
+
+The corrected Wix protocol distinguishes checkout-verification guidance from an order-status claim. It constrains Vertex to an empty message and a partial outcome with an offered support choice when checked guidance exists. It leaves general browser and API response schemas intact. The focused offline Wix browser case returned partial guidance and reopened its citation. Guidance candidate runtime SHA-256 `cfc90afce31a463d22fa909a9b6ceed3780dd4f88bf9a947d1e4d143a4f9bd29`. The next candidate is installed separately at `/tmp/eka-vertex-integration-guidance`. Use the saved Mac launcher in `engineering-guidance` mode for the one authorized C09 browser retest under EAEP 7849175743, capped at two starts and $0.229571200. The launcher verifies both earlier engineering tranches settled and preserves the original clock. No customer semantic acceptance.
+
+## Prior recovery checkpoint · Vertex engineering QA
 
 Candidate `6b06f4e2ddbe3e4a8dc97181d59fc7f48d8b7580` is installed in `/tmp/eka-vertex-integration-recovery`. The Mac relay and actual registered Vertex runtime reached readiness. The initial engineering tranche under [EAEP 7849175743](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7849175743) used all eight starts on B03/C09 in Chromium and C06/C10 over authenticated HTTP v1. All four returned HTTP 200 with `unverified_grounding` and no citations. The B03 repeat passed wire, version, structured draft decoding and final safe abstention, so the former 502 is resolved. Selected evidence from the recorded B03, C09 and C06 frames still includes locally verifiable source units. The exact rejected provider wording was not retained. Product functionality is not yet verified.
 

@@ -445,6 +445,11 @@ class FrameworkRecovery:
                         if self.customer:
                             if flight.support_options is not None:
                                 raw = _selected_vertex_claims(raw, flight.support_options)
+                                evidence.trace.update(
+                                    draft_outcome=raw["outcome"],
+                                    draft_claims=len(raw["claims"]),
+                                    draft_has_message=bool(raw["message"]),
+                                )
                             claims, outcome, reason, message = _customer_result(
                                 raw, rows, question, guidance=policy.guidance
                             )

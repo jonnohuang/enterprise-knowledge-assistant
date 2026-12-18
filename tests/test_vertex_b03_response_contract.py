@@ -13,17 +13,18 @@ from scripts.prepare_vertex_owner_activation import PROMPTS
 from src.eka.api import DemoConfig, create_app
 from src.eka.corpus import _evidence_payload
 from src.eka.framework_pipeline import RequestEvidence, frame_json, strict_json
-from src.eka.framework_profiles import question_policy
+from src.eka.framework_profiles import question_policy, shipping_verification
 from src.eka.framework_recording import _request
 from src.eka.framework_recovery import FrameworkRecovery, _require_isolation
 from src.eka.framework_vertex import PaidVertexWire, VertexScope
 from src.eka.framework_vertex_index import PROFILE, VertexIndexEmbedding
-from src.eka.knowledge import EMPLOYEE, ROUTINE
+from src.eka.knowledge import ROUTINE
 from src.eka.knowledge_anthropic import eligible
 from src.eka.knowledge_grounding import (
     CUSTOMER_CLAIM_LENGTH,
     _plain,
     _source_units,
+    customer_support_options,
     customer_wording,
 )
 from src.eka.knowledge_profiles import load_profiles
@@ -47,7 +48,9 @@ def supported_units(excerpt, question):
             yield text, quote
 
 
-@pytest.mark.parametrize("reply_kind", ["usable", "unknown_support", "wrong_type", "max_tokens"])
+@pytest.mark.parametrize(
+    "reply_kind", ["usable", "unknown_support", "wrong_type", "max_tokens", "wix_guidance"]
+)
 def test_b03_live_shaped_reply_through_browser(tmp_path, monkeypatch, reply_kind):
     if not (INDEXES / "vertex-provenance.json").is_file():
         pytest.skip("The completed Vertex release is absent")
@@ -56,8 +59,8 @@ def test_b03_live_shaped_reply_through_browser(tmp_path, monkeypatch, reply_kind
     except ValueError:
         pytest.skip("Use the credential-free loopback namespace")
 
-    question = PROMPTS[0][2]
-    scenario = Scenario(tmp_path, "b03-contract", [("browser", EMPLOYEE, question)])
+    _, profile_name, question = PROMPTS[1 if reply_kind == "wix_guidance" else 0]
+    scenario = Scenario(tmp_path, "vertex-contract", [("browser", profile_name, question)])
     manifest = strict_json((INDEXES / "vertex-provenance.json").read_bytes())
     checksums = manifest["index_sha256"]
     scope = VertexScope.model_construct(
@@ -73,9 +76,9 @@ def test_b03_live_shaped_reply_through_browser(tmp_path, monkeypatch, reply_kind
         embedding_location="us-central1",
         embedding_version_id=manifest["model_version_id"],
     )
-    profile = load_profiles(ASSETS / "corrective-r3")[EMPLOYEE]
-    policy = question_policy(EMPLOYEE, question, guidance=True)
-    with VectorStore(INDEXES / EMPLOYEE / "index.db", read_only=True) as store:
+    profile = load_profiles(ASSETS / "corrective-r3")[profile_name]
+    policy = question_policy(profile_name, question, guidance=True)
+    with VectorStore(INDEXES / profile_name / "index.db", read_only=True) as store:
         evidence = RequestEvidence(
             store,
             VertexIndexEmbedding(),
@@ -89,7 +92,14 @@ def test_b03_live_shaped_reply_through_browser(tmp_path, monkeypatch, reply_kind
         query_vector = next(
             strict_json(row["vector"])
             for row in evidence.rows
-            if next(supported_units(_evidence_payload(row)["excerpt"], question), None)
+            if (
+                customer_support_options(
+                    [{"id": "fixture", "text": _evidence_payload(row)["excerpt"]}],
+                    shipping_verification,
+                )
+                if policy.guidance
+                else next(supported_units(_evidence_payload(row)["excerpt"], question), None)
+            )
         )
 
     def provider_reply(_url, encoded, _deadline, dispatch):
@@ -108,7 +118,16 @@ def test_b03_live_shaped_reply_through_browser(tmp_path, monkeypatch, reply_kind
                 ]
             }
         else:
-            fields = request["generationConfig"]["responseJsonSchema"]["properties"]["claims"]
+            properties = request["generationConfig"]["responseJsonSchema"]["properties"]
+            fields = properties["claims"]
+            if policy.guidance:
+                assert properties["outcome"]["enum"] == ["partial"]
+                assert properties["message"]["enum"] == [""]
+                assert fields["minItems"] == 1
+                assert (
+                    "Never say whether shipping was applied"
+                    in request["systemInstruction"]["parts"][0]["text"]
+                )
             supports = flight.support_options
             assert supports, "The real migrated retrieval must offer valid B03 evidence"
             assert fields["items"]["properties"]["support"]["maximum"] == len(supports)
@@ -178,16 +197,22 @@ def test_b03_live_shaped_reply_through_browser(tmp_path, monkeypatch, reply_kind
             DemoConfig("test", engine.database, scope.principal, token), recovery=engine
         )
         with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
-            headers = browser(EMPLOYEE, scenario.processing)
+            headers = browser(profile_name, scenario.processing)
             assert (
                 client.post("/demo/access", headers={**headers, "X-EKA-Access": token}).status_code
                 == 200
             )
             assert client.post("/demo/consent?grant=true", headers=headers).status_code == 200
             reply = client.post("/demo/query", headers=headers, json={"question": question})
-            assert reply.status_code == (200 if reply_kind == "usable" else 502)
-            if reply_kind == "usable":
+            assert reply.status_code == (200 if reply_kind in {"usable", "wix_guidance"} else 502)
+            if reply_kind in {"usable", "wix_guidance"}:
                 assert reply.json()["status"] == "answered"
+                if policy.guidance:
+                    assert reply.json()["outcome"] == "partial"
+                    assert reply.json()["message"] == policy.message
+                    assert all(
+                        shipping_verification(item["text"]) for item in reply.json()["claims"]
+                    )
                 citation = reply.json()["evidence"][0]
                 reopened = client.get("/demo/evidence/" + citation["evidence_id"], headers=headers)
                 assert (
