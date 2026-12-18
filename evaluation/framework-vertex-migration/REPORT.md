@@ -19,7 +19,7 @@ handle="$(sbx secret ls --sandbox eka-dev --env-name EKA_VERTEX_ACCESS_TOKEN --q
 test -n "$handle" || exit 1
 sbx exec --env "EKA_VERTEX_ACCESS_TOKEN=$handle" eka-dev \
   env PYTHONPATH=/home/agent/.codex/worktrees/eka-4-customer-framework/enterprise-knowledge-assistant \
-  /tmp/eka-b-compat.UJ6Vvh/native-venv/bin/python -B -m src.eka.vertex_index_migration \
+  /tmp/eka-b-compat.UJ6Vvh/native-venv/bin/python -P -B -m src.eka.vertex_index_migration \
   /Users/jonathanhuang/Developer/portfolio/enterprise-knowledge-assistant/var/corrective-r3 \
   /Users/jonathanhuang/Developer/portfolio/enterprise-knowledge-assistant/var/corrective-hosted \
   --output /Users/jonathanhuang/Developer/portfolio/enterprise-knowledge-assistant/var/corrective-vertex-7832543330 \
