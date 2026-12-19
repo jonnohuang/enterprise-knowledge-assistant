@@ -1,6 +1,39 @@
 # EKA project state
 
-## Current recovery checkpoint · Renewed QA paused on unresolved Vertex usage
+## Current recovery checkpoint · Owner-directed subscription suspension
+
+Suspended at **07:58 UTC December 19, 2026** on owner direction. Resume only after the owner explicitly requests it. [EAEP 7863437258](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7863437258) supersedes the previous stop on missing settlement for a completed start when its entire reservation remains accounted. It does not extend the existing **11:43:24 UTC live** or **15:37:07 UTC engineering** cutoff on December 19. The EKA-only GitHub connector returned 404 for the EAEP comment. The owner supplied the verified consolidated authority. No new grant, paid request, owner test, or Gate 2 review started during this recovery turn.
+
+The preserved source candidate is `0e88dd5c388808a76daebb9b0e6bf5b4f1b63c3c` on `codex/eka-4-functional-delivery`, derived from `43f32f801d48250af8abdf38b1cf48105b3edd8a`. Runtime SHA-256 is `736b37d4ab8b6a7d0b19c5ac96cf66e9a36e74d81aea72ba0e619f8151acb1e8`. The change preserves terminal unknown reservations at full cost across the existing successor chain and records only allowlisted Vertex error categories. The real ledger was read-only verified to admit plan 2 with the unchanged window, 22 query slots and at most 66 starts in the next exact scope. The original paid-path test passed. The owner stopped the focused run before the new HTTP 400 retention and diagnostic test completed. The seven static-schema offline checks from the parent remain valid as historical evidence. The candidate has no live verification.
+
+**Shutdown and accounting.** Browser consent was already revoked. The active grant remained fenced. I sent the existing controller its stop instruction and verified the controller, guest loopback listener, Unix socket, ephemeral access and transition instruction had all cleared. The normal Mac launcher cleanup was triggered by the stopped guest. Remote has no direct Mac-process observation. Across both windows the ledger still contains 8 counted query slots, 14 starts and $0.239255550 accounted against the campaign. This includes the full $0.223566750 hold for the Vertex HTTP 400 synthesis request `efd0d548-f9e7-4fd9-b5de-e1e188c43caa`. Shared accounted spend remains $3.331219850, including $2.584990675 unreported historical and current reservations. Remaining campaign ceilings are **22 queries, 76 provider starts and $14.760744450**. [Immutable live evidence](evaluation/framework-functional-delivery/CONTINUATION-QA.json)
+
+**Persistent local evidence.** The owner-only, Git-ignored recovery assets are at `/Users/jonathanhuang/Developer/portfolio/enterprise-knowledge-assistant/var/eka-functional-recovery-7863437258`. Verify `sha256sum -c SHA256SUMS` there. Manifest digest `81d9fe91c74955a9cc8aae1659c18bd317d215184fb30e8fc35ab1a018ac17e9`. The bundle contains both exact fenced scope and admission pairs, a byte-identical read-only shared accounting snapshot, the browser and bearer QA harnesses, the interrupted test record, and an ARM64 interpreter and virtualenv archive. The snapshot is evidence and never replaces an authoritative ledger automatically. The original licensed indexes and profiles remain in the shared workspace at `var/corrective-vertex-7832543330` and `var/corrective-r3`.
+
+**Continue after owner resume.**
+
+1. Check the existing `eka-dev` sandbox, published branch, source SHA and runtime fingerprint, then verify the private asset manifest and reconcile the authoritative paid ledger at `$HOME/.local/share/eka/eka23-development/development-usage.sqlite3`. Verify the two fixed cutoff times still permit work. If the authoritative ledger is unavailable or differs, reconcile it before spending. If the window has expired, obtain a separate bounded authorization. Do not recreate its counters.
+2. Use the source commit above to stage a clean checkout at `/tmp/eka-functional-renewal-0e88dd5c388808a76daebb9b0e6bf5b4f1b63c3c`. If the two fenced directories were lost, restore the verified archive files to `/tmp/eka-vertex-owner.LpFI0Geu` and `/tmp/eka-vertex-owner.IWhsIvHD/grant-1` as `scope.json.closed` and `admission.closed/development-usage.sqlite3`. Keep directories at mode 0700 and files at 0600. Restore no live scope, socket, token, controller or transition instruction. The existing session `/tmp/eka-vertex-owner.IWhsIvHD` identifies the continuation. If needed, restore `native-venv` under `/tmp/eka-b-compat.UJ6Vvh` and the archived `cpython-3.14.10-linux-aarch64-gnu` under `$HOME/.local/share/eka/toolchain/python`. Verify archived bytes before restoring only missing assets.
+3. Finish the one interrupted affected test in a credential-free loopback-only namespace with `pytest -q tests/test_framework_grounded.py -k functional_paid_path`. Preserve the full hold and verify the registrar plan before any paid attempt. The original blocker was superseded by the controlling authority above. A running guest that can use the credential binding is still required. The paused controller was stopped, so Local Codex or the owner must start the existing Mac binding against the **same** registered session. The fresh renewal launcher allocates a different session and cannot resume this chain.
+4. From the authorized Mac, with the guest checkout staged and no previous listener, start the existing supervisor with the command below. Keep Terminal open. Verify the fixed window, exact scope, guest readiness and carried accounting before any question. Use the saved private QA harnesses to verify onboarding, day-five follow-up, PTO, benign security-policy handling, Wix tracking, both bearer profiles, citation reopening, negative cases and a grounded compound partial. Preserve first attempts, use no automatic retries, and update this checkpoint before lengthy operations and at each meaningful milestone.
+
+~~~sh
+(
+  checkout=/tmp/eka-functional-renewal-0e88dd5c388808a76daebb9b0e6bf5b4f1b63c3c
+  indexes=/Users/jonathanhuang/Developer/portfolio/enterprise-knowledge-assistant/var/corrective-vertex-7832543330
+  bound_handle=$(sbx secret ls --sandbox eka-dev --env-name EKA_VERTEX_ACCESS_TOKEN --quiet) &&
+  test -n "$bound_handle" &&
+  sbx exec -w "$checkout" --env "EKA_VERTEX_ACCESS_TOKEN=$bound_handle" eka-dev \
+    sh scripts/vertex_functional_guest.sh /tmp/eka-vertex-owner.IWhsIvHD \
+    0e88dd5c388808a76daebb9b0e6bf5b4f1b63c3c \
+    736b37d4ab8b6a7d0b19c5ac96cf66e9a36e74d81aea72ba0e619f8151acb1e8 "$indexes"
+)
+~~~
+
+Provider HTTP 400 cause remains unverified. Live answer quality, both final bearer paths, citations and follow-ups remain unverified. Gate 2 is suspended. At 10% actual usage, checkpoint and wind down. At 5%, stop substantive work. Reserve the final 3% for recovery.
+
+## Prior recovery checkpoint · Renewed QA paused on unresolved Vertex usage
+
 
 [EAEP 7863202477](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7863202477) controls the renewed internal QA. Engineering activated at **07:37:07 UTC on December 19, 2026**, with cutoff **15:37:07 UTC**. The fixed four-hour live window is **07:43:24–11:43:24 UTC on December 19, 2026**. The direct EAEP issue API returned 404 in the EKA-only workspace. The owner relayed the Cloud-verified scope and confirmed the prior Mac launcher closed. The guest loopback port is clear.
 
