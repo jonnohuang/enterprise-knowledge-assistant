@@ -269,3 +269,18 @@ def test_owner_product_limits_include_prior_accounted_holds(
             [(2, ENGINEERING_OWNER), (3, ORIGINAL_OWNER)],
         )
         assert OWNER_PRODUCT_LIMITS.remaining(db) == expected
+
+
+def test_functional_qa_window_never_extends_engineering_authority():
+    from scripts.prepare_vertex_owner_activation import (
+        FUNCTIONAL_ENGINEERING_END,
+        FUNCTIONAL_QA_SECONDS,
+        functional_qa_duration,
+    )
+
+    assert functional_qa_duration(FUNCTIONAL_ENGINEERING_END - 2 * FUNCTIONAL_QA_SECONDS) == (
+        FUNCTIONAL_QA_SECONDS
+    )
+    assert functional_qa_duration(FUNCTIONAL_ENGINEERING_END - 53) == 53
+    with pytest.raises(ValueError, match="authorization has expired"):
+        functional_qa_duration(FUNCTIONAL_ENGINEERING_END)

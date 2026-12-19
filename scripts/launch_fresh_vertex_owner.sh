@@ -63,7 +63,7 @@ if runtime_sha256() != "a5cff52b9b3eeb43fb95bade6b1b93e22c04f6d307568f0a0010ac48
                 functional-qa:/tmp/eka-functional-delivery-7860027353|engineering:/tmp/eka-vertex-integration-recovery|engineering-followup:/tmp/eka-vertex-integration-followup|engineering-guidance:/tmp/eka-vertex-integration-guidance|engineering-api:/tmp/eka-vertex-integration-api-confirmation) ;;
                 *) fail "Use the installed checkout for the requested engineering tranche." ;;
             esac
-            guest sh -ec 'test -z "$(ss -H -ltn "sport = :18971")"' ||
+            guest sh -ec 'listeners=$(ss -H -ltn "sport = :18971"); test -z "$listeners"' ||
                 fail "The previous guest application must be stopped before engineering QA."
             if [ "$mode" = functional-qa ]; then
                 : "${EKA_FUNCTIONAL_EXECUTABLE:?Supply the published functional candidate SHA}"
@@ -233,7 +233,16 @@ relay_manager=$!
 guest_status=0
 # Keep sbx in the foreground and keep its stdin separate from the piped launcher.
 if [ "$engineering" = yes ]; then
-    bound_guest sh scripts/vertex_engineering_guest.sh "$session" "$session/admission" "$scope" "$indexes" "$((start + 3600))" \
+    qa_expiry=$((start + 3600))
+    if [ "$mode" = functional-qa ]; then
+        qa_expiry=$(guest "$python" -P -B -c '
+import json
+import sys
+with open(sys.argv[1], encoding="utf-8") as grant:
+    print(json.load(grant)["expires_at"])
+' "$scope") || fail "The registered campaign expiry could not be read."
+    fi
+    bound_guest sh scripts/vertex_engineering_guest.sh "$session" "$session/admission" "$scope" "$indexes" "$qa_expiry" \
         </dev/null >"$mac_dir/guest.log" 2>&1 || guest_status=$?
 else
     bound_guest sh scripts/vertex_owner_guest.sh "$session" "$session/admission" "$scope" "$indexes" \

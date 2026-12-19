@@ -251,6 +251,13 @@ def verify_owner_product_history(db):
         raise ValueError("The previous engineering holds must be reconciled")
 
 
+def functional_qa_duration(starts_at):
+    duration = min(FUNCTIONAL_QA_SECONDS, FUNCTIONAL_ENGINEERING_END - starts_at)
+    if duration <= 0:
+        raise ValueError("The functional QA engineering authorization has expired")
+    return duration
+
+
 def verify_functional_qa_history(db):
     verify_owner_product_history(db)
     product = db.execute(
@@ -432,10 +439,7 @@ def main():
             parser.error("Use the exact independently established Vertex response version")
         if args.functional_qa:
             owner_reference, incremental_cap = FUNCTIONAL_QA_REFERENCE, FUNCTIONAL_QA_INCREMENT
-            if args.starts_at + FUNCTIONAL_QA_SECONDS > FUNCTIONAL_ENGINEERING_END:
-                parser.error(
-                    "The full live QA window would exceed the approved engineering timebox"
-                )
+            seconds_remaining = functional_qa_duration(args.starts_at)
         elif args.owner_product:
             owner_reference, incremental_cap = OWNER_PRODUCT_REFERENCE, OWNER_PRODUCT_INCREMENT
         elif args.engineering_api:
@@ -484,7 +488,7 @@ def main():
         )
         if args.functional_qa:
             seconds, queries, calls, cumulative = (
-                FUNCTIONAL_QA_SECONDS,
+                seconds_remaining,
                 FUNCTIONAL_QA_QUERIES,
                 FUNCTIONAL_QA_STARTS,
                 FUNCTIONAL_QA_CUMULATIVE,
@@ -571,7 +575,7 @@ def main():
         queries, starts, seconds, cumulative = (
             FUNCTIONAL_QA_QUERIES,
             FUNCTIONAL_QA_STARTS,
-            FUNCTIONAL_QA_SECONDS,
+            functional_qa_duration(scope.starts_at),
             FUNCTIONAL_QA_CUMULATIVE,
         )
     if (

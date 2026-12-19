@@ -48,7 +48,9 @@ def test_vertex_wire_contract(monkeypatch):
         generation_location="us",
         model_version=ROUTINE,
     )
-    control = SimpleNamespace(scope=CUSTOMER_SCOPE, usage=SimpleNamespace(record_attempt=None))
+    control = SimpleNamespace(
+        scope=CUSTOMER_SCOPE, usage=SimpleNamespace(record_attempt=None, grounded=False)
+    )
     transport = RecordingTransport(control, paid_wire=wire, index_embedding=GeminiIndexEmbedding())
     request = EmbeddingRequest(PROFILE.name, "RETRIEVAL_QUERY", 768, ("Product overview",))
     method, data = transport.encode(request)
