@@ -44,6 +44,7 @@ OWNER_PRODUCT_CUMULATIVE = 25_000_000_000
 
 
 FUNCTIONAL_QA_REFERENCE = "customer-framework-vertex-engineering-7860027353"
+FUNCTIONAL_QA_CONTINUATION = "customer-framework-vertex-engineering-7863202477"
 FUNCTIONAL_QA_SECONDS = 14_400
 FUNCTIONAL_QA_QUERIES = 30
 FUNCTIONAL_QA_STARTS = 90
@@ -167,7 +168,9 @@ class VertexScope(FrameworkGeminiScope):
 
     @property
     def grounded_qa(self):
-        return self.reference == FUNCTIONAL_QA_REFERENCE
+        return self.reference == FUNCTIONAL_QA_REFERENCE or bool(
+            re.fullmatch(rf"{FUNCTIONAL_QA_CONTINUATION}-[1-9][0-9]*", self.reference)
+        )
 
     @property
     def allow_repeats(self):

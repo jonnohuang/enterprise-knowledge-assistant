@@ -278,7 +278,7 @@ def verify_functional_qa_history(db):
         raise ValueError("The closed owner product session differs from its published record")
 
 
-def register(scope, scope_hash):
+def register(scope, scope_hash, *, continuation=None):
     path = Path(scope.paid_state) / "development-usage.sqlite3"
     if (
         path.resolve(strict=True) != path
@@ -343,8 +343,10 @@ def register(scope, scope_hash):
         if functional:
             verify_functional_qa_history(db)
             db.execute(FUNCTIONAL_QA_LINK_SCHEMA)
-            if scope.expires_at > FUNCTIONAL_ENGINEERING_END or needed > functional_qa_headroom(db):
-                raise ValueError("Functional QA timebox or aggregate ceiling is unavailable")
+            if needed > functional_qa_headroom(db):
+                raise ValueError("Functional QA aggregate ceiling is unavailable")
+            if continuation is None and scope.expires_at > FUNCTIONAL_ENGINEERING_END:
+                raise ValueError("Functional QA timebox is unavailable")
         if scope.owner_product is not None:
             verify_owner_product_history(db)
             if needed > scope.owner_product.remaining(db):
@@ -374,6 +376,8 @@ def register(scope, scope_hash):
         elif existing != (scope_hash,):
             raise ValueError("The owner reference has an existing different lease")
         budget.confirm(db)
+        if continuation is not None:
+            continuation(db)
         local_ledger(scope, scope_hash)
     print(
         f"Registered {scope.reference}, worst-case reservation {needed} nano-USD, expiry {scope.expires_at}"

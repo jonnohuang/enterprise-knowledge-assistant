@@ -1,6 +1,14 @@
 # EKA project state
 
-## Current recovery checkpoint · Functional QA stopped after fail-closed live results
+## Current recovery checkpoint · Verified successor preparation
+
+[EAEP 7863202477](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7863202477) controls the renewed internal QA. Engineering activated at **07:37:07 UTC on December 19, 2026**, with cutoff **15:37:07 UTC**. The fixed four-hour live window will open once the Mac launcher registers its first exact successor. The direct EAEP issue API returned 404 in the EKA-only workspace. The owner relayed the Cloud-verified scope and confirmed the prior Mac launcher closed. The guest loopback port is clear.
+
+The previous application and accounting evidence remain pinned at `d28c819145ba3f5551751c77db6ca4c1fd96f54a`. The first scope and both its ledger hashes matched the earlier result. The original paid and local stage links agree for all 12 starts. Seven query slots were consumed, $0.015684300 settled, and no campaign hold remains. The successor enforces at most 23 queries, 78 cumulative remaining start slots and $14.984315700 incremental headroom across all slices. The first exact grant funds 23 worst-case queries and 69 usable starts at $10.473721600 conservative reserve. The fixed expiry and all three prior counters carry forward. The isolated two-slice proof with copied ledgers verified exact registration, refusal of an unfenced predecessor, immutable archival, fixed expiry and carried accounting. Activation requires the existing Mac binding once.
+
+Use the saved `scripts/launch_fresh_vertex_owner.sh functional-renewal` in Mac Terminal with the published staged commit and runtime SHA-256. The supervisor runs only the pinned candidate and can pause and fence it before registering an authorized exact successor within the same fixed window. Browser and bearer still use the existing guest socket and application entry points. Run one deliberate case at a time and reconcile before any transition. No provider start occurred in successor preparation. Gate 2 and owner product testing remain closed.
+
+## Prior recovery checkpoint · Functional QA stopped after fail-closed live results
 
 [EAEP 7860027353](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7860027353) controls D1–D7 and the four [IEA findings](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7860016668). Approved base `181b8fbc8bc0f7b61cd05c9f05ba2a6c0eb95498`. The live-tested checkout `/tmp/eka-functional-delivery-7860027353` in `eka-dev` remains at `a165cd7ed5d77005393e2cdd95347401249c573f`, runtime `2a964737c1ce8c7c5486a05100bbd06f08672b9599a2e2f912e64230b9273241`, with its exact local grant pins and evidence preserved. The corrective candidate containing this checkpoint is staged separately at `/tmp/eka-functional-corrective-7860027353` on `codex/eka-4-functional-delivery`, runtime `34534a6a7307e8741376dcf9686a0407dd6495efdf2d0db56d125084b2960027`.
 

@@ -43,6 +43,22 @@ PY
 }
 
 case "${1:-browser}" in
+    functional-renewal)
+        [ "$#" -eq 1 ]
+        mode=$1
+        engineering=yes
+        : "${EKA_FUNCTIONAL_EXECUTABLE:?Supply the published functional candidate SHA}"
+        : "${EKA_FUNCTIONAL_RUNTIME:?Supply the published functional runtime SHA-256}"
+        [ "$activation" = "/tmp/eka-functional-renewal-$EKA_FUNCTIONAL_EXECUTABLE" ] ||
+            fail "Use the exact staged renewal checkout."
+        guest sh -ec 'listeners=$(ss -H -ltn "sport = :18971"); test -z "$listeners"' ||
+            fail "The previous guest port is still occupied or could not be inspected."
+        if lsof -nP -iTCP:18971 -sTCP:LISTEN >/dev/null 2>&1; then
+            fail "The previous Mac relay port is still occupied."
+        fi
+        session=$(guest mktemp -d /tmp/eka-vertex-owner.XXXXXXXX)
+        guest sh -ec 'umask 077; printf "%s\n" "$1" > .engineering-session' sh "$session"
+        ;;
     browser|owner-product|functional-qa|engineering|engineering-followup|engineering-guidance|engineering-api)
         [ "$#" -le 1 ]
         mode=${1:-browser}
@@ -142,7 +158,7 @@ PY
         profile=$3
         case "$profile" in employee-knowledge|wix-support) ;; *) exit 2 ;; esac
         ;;
-    *) printf '%s\n' 'Use browser, owner-product, functional-qa, engineering, engineering-followup, engineering-guidance, engineering-api, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
+    *) printf '%s\n' 'Use browser, owner-product, functional-qa, functional-renewal, engineering, engineering-followup, engineering-guidance, engineering-api, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
 esac
 
 if [ "${mode:-}" = engineering-api ]; then
@@ -232,7 +248,10 @@ manage_relay &
 relay_manager=$!
 guest_status=0
 # Keep sbx in the foreground and keep its stdin separate from the piped launcher.
-if [ "$engineering" = yes ]; then
+if [ "${mode:-}" = functional-renewal ]; then
+    bound_guest sh scripts/vertex_functional_guest.sh "$session" "$EKA_FUNCTIONAL_EXECUTABLE" \
+        "$EKA_FUNCTIONAL_RUNTIME" "$indexes" </dev/null >"$mac_dir/guest.log" 2>&1 || guest_status=$?
+elif [ "$engineering" = yes ]; then
     qa_expiry=$((start + 3600))
     if [ "$mode" = functional-qa ]; then
         qa_expiry=$(guest "$python" -P -B -c '

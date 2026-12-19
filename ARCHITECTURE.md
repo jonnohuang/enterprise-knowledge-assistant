@@ -2,6 +2,8 @@
 
 ## Functional delivery and three-stage QA
 
+[EAEP 7863202477](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7863202477) permits exact successor runtime slices in a single renewed live window. The existing Mac binding remains in a loopback-only supervisor. Each successor stops and archives the prior private grant and admission directory, verifies the immutable ledger evidence, then registers the new exact runtime and remaining capacity in the shared paid ledger transaction.
+
 [EAEP 7860027353](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7860027353) extends the approved grounded path through the existing Vertex adapter for bounded engineering QA. LlamaIndex continues to own L2 fusion, L3 postprocessing and L4 synthesis. EKA L5 verifies exact claim anchors, response binding and material-part coverage before publication. The historical paid link table remains immutable in structure. The new grant uses a separate three-stage link table and the shared transactional spend and settlement ledger.
 
 D7 carries only recent authorized question context from an explicitly selected, verified browser answer. It binds to the authenticated session, profile and consent epoch, revalidates evidence and retrieves afresh. HTTP v1 remains stateless and keeps the existing request and response bodies. Independent Gate 2 now reviews the internally verified complete functional candidate.

@@ -1,0 +1,316 @@
+"""Fence and register exact Vertex runtime slices under EAEP 7863202477."""
+
+import argparse
+import os
+import re
+import sqlite3
+import subprocess
+from contextlib import closing
+from fcntl import LOCK_EX, LOCK_NB, flock
+from hashlib import sha256
+from pathlib import Path
+from stat import S_IMODE
+from time import time
+
+from scripts import prepare_vertex_owner_activation as prepare
+from src.eka.framework_gemini import runtime_sha256
+from src.eka.framework_vertex import (
+    FUNCTIONAL_QA_CONTINUATION,
+    FUNCTIONAL_QA_INCREMENT,
+    FUNCTIONAL_QA_QUERIES,
+    FUNCTIONAL_QA_REFERENCE,
+    FUNCTIONAL_QA_SECONDS,
+    FUNCTIONAL_QA_STARTS,
+    VertexScope,
+    credential_handle,
+    functional_qa_headroom,
+)
+from src.eka.ingest import digest
+
+ENGINEERING_START = 1_797_665_827  # 2026-12-19 07:37:07 UTC
+ENGINEERING_END = ENGINEERING_START + 8 * 3600
+ORIGINAL = Path("/tmp/eka-vertex-owner.LpFI0Geu")
+ORIGINAL_SCOPE = "ca57e8f57e88acc212bde25b8d63d84fa0fe2658773a9f5510bd8ef52e147a63"
+ORIGINAL_ADMISSION = "4fa7256e7052b2642f5f340e97942dbce4e6d93bf619fcdcc82113c73b4b48e7"
+PROVENANCE = "f70ba90a371dd2454be7e21c49b385891b8095fdc483e1cb38c9ea3e59fe2a27"
+INDEXES = Path(
+    "/Users/jonathanhuang/Developer/portfolio/enterprise-knowledge-assistant"
+    "/var/corrective-vertex-7832543330"
+)
+TABLE = """
+CREATE TABLE IF NOT EXISTS framework_functional_continuation (
+    sequence INTEGER PRIMARY KEY CHECK (sequence > 0),
+    reference TEXT NOT NULL UNIQUE REFERENCES framework_paid_lease(reference),
+    session TEXT NOT NULL,
+    scope_sha256 TEXT NOT NULL UNIQUE,
+    executable TEXT NOT NULL,
+    runtime_sha256 TEXT NOT NULL,
+    starts_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    prior_queries INTEGER NOT NULL,
+    prior_starts INTEGER NOT NULL,
+    prior_spend INTEGER NOT NULL,
+    CHECK (expires_at - starts_at = 14400)
+)
+"""
+
+
+def private(path, mode):
+    if path.resolve(strict=True) != path:
+        raise ValueError("Noncanonical continuation path")
+    info = path.stat()
+    if info.st_uid != os.geteuid() or S_IMODE(info.st_mode) != mode:
+        raise ValueError("Continuation state must remain owner-only")
+    return path
+
+
+def private_session(path):
+    if not re.fullmatch(r"/tmp/eka-vertex-owner\.[A-Za-z0-9]{8}", str(path)):
+        raise ValueError("Use the private engineering session")
+    return private(path, 0o700)
+
+
+def active_or_closed(path, name):
+    live = path / name
+    closed = path / (name + ".closed")
+    if live.exists() == closed.exists():
+        raise ValueError("Expected exactly one live or fenced path")
+    return live if live.exists() else closed
+
+
+def fence(path):
+    path = private(path, 0o700)
+    scope = private(active_or_closed(path, "scope.json"), 0o600)
+    admission = private(active_or_closed(path, "admission"), 0o700)
+    if (path / "worker").exists() or (path / "access").exists() or (path / "ui.sock").exists():
+        raise ValueError("Stop the guest worker before fencing its scope")
+    lock = admission / "worker.lock"
+    descriptor = os.open(lock, os.O_RDONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(descriptor, "rb") as worker:
+        private(lock, 0o600)
+        flock(worker, LOCK_EX | LOCK_NB)
+        if admission.name == "admission":
+            admission.rename(path / "admission.closed")
+        if scope.name == "scope.json":
+            scope.rename(path / "scope.json.closed")
+
+
+def closed_grant(db, root, reference, expected_sha):
+    root = private(root, 0o700)
+    if (root / "admission").exists() or (root / "scope.json").exists():
+        raise ValueError("The previous scope is still open")
+    raw = private(root / "scope.json.closed", 0o600).read_bytes()
+    if sha256(raw).hexdigest() != expected_sha or db.execute(
+        "SELECT scope_sha256 FROM framework_paid_lease WHERE reference=?", (reference,)
+    ).fetchone() != (expected_sha,):
+        raise ValueError("The archived grant and paid ledger do not match")
+    scope = VertexScope.model_validate_json(raw)
+    if scope.reference != reference or Path(scope.local_state) != root / "admission":
+        raise ValueError("Unexpected archived scope identity")
+    ledger = private(root / "admission.closed" / "development-usage.sqlite3", 0o600)
+    if (
+        reference == FUNCTIONAL_QA_REFERENCE
+        and sha256(ledger.read_bytes()).hexdigest() != ORIGINAL_ADMISSION
+    ):
+        raise ValueError("The original admission evidence differs from its closeout")
+    with closing(sqlite3.connect(ledger.as_uri() + "?mode=ro", uri=True)) as local:
+        if local.execute(
+            "SELECT scope_sha256,starts,expires FROM framework_live_lease"
+        ).fetchone() != (expected_sha, scope.starts_at, scope.expires_at):
+            raise ValueError("The archived admission identity differs from its paid grant")
+        queries, pending = local.execute(
+            "SELECT count(*),count(CASE WHEN status IS NULL THEN 1 END) FROM framework_query"
+        ).fetchone()
+        local_starts = set(
+            local.execute(
+                "SELECT attempt,request_id,stage,digest FROM framework_attempt WHERE started=1"
+            )
+        )
+    links = db.execute(
+        """SELECT l.local_attempt,l.request_id,l.stage,l.digest,l.launch_state,s.reported_input,s.accounted
+           FROM framework_paid_grounded_link l LEFT JOIN development_spend s USING(attempt_id)
+           WHERE l.reference=?""",
+        (reference,),
+    ).fetchall()
+    starts = {row[:4] for row in links if row[4] == "started"}
+    if (
+        pending
+        or starts != local_starts
+        or any(
+            (row[4] == "started" and (row[5] is None or row[6] is None))
+            or (row[4] != "started" and (row[4] != "no_start" or row[6] != 0))
+            for row in links
+        )
+    ):
+        raise ValueError("The previous grant has unresolved queries, reservations or usage")
+    return scope, queries, len(starts), sum(row[6] for row in links)
+
+
+def chain(db, session):
+    original, queries, starts, accounted = closed_grant(
+        db, ORIGINAL, FUNCTIONAL_QA_REFERENCE, ORIGINAL_SCOPE
+    )
+    if (queries, starts, accounted) != (7, 12, 15_684_300):
+        raise ValueError("The published original campaign totals have changed")
+    rows = []
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='framework_functional_continuation'"
+    ).fetchone():
+        rows = db.execute(
+            """SELECT sequence,reference,session,scope_sha256,starts_at,expires_at,
+                      prior_queries,prior_starts,prior_spend
+               FROM framework_functional_continuation ORDER BY sequence"""
+        ).fetchall()
+    fixed = None
+    for number, ref, stored_session, scope_hash, begin, end, q, calls, usd in rows:
+        if (
+            stored_session != str(session)
+            or ref != f"{FUNCTIONAL_QA_CONTINUATION}-{number}"
+            or (q, calls, usd) != (queries, starts, accounted)
+            or (fixed is not None and (begin, end) != fixed)
+        ):
+            raise ValueError("The continuation chain or fixed expiry differs")
+        prior, used_queries, used_starts, cost = closed_grant(
+            db, session / f"grant-{number}", ref, scope_hash
+        )
+        if (prior.starts_at, prior.expires_at) != (begin, end):
+            raise ValueError("The original continuation expiry changed")
+        fixed = begin, end
+        queries += used_queries
+        starts += used_starts
+        accounted += cost
+    headroom = min(
+        FUNCTIONAL_QA_INCREMENT - accounted,
+        functional_qa_headroom(db),
+        original.cumulative_nano_usd
+        - db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0],
+    )
+    # Grant only complete worst-case query slots. A separate start limit still applies.
+    limit = min(
+        FUNCTIONAL_QA_QUERIES - queries,
+        (FUNCTIONAL_QA_STARTS - starts) // 3,
+        headroom
+        // prepare.worst_case(prepare.RATES, original.billed_output_limit, 1, generations=2),
+    )
+    if limit < 1:
+        raise ValueError("The reconciled campaign has no funded query capacity")
+    return original, len(rows) + 1, fixed, queries, starts, accounted, limit
+
+
+def pin(scope_hash):
+    source = Path("src/eka/framework_live_authorization.py")
+    text = source.read_text()
+    for key, value in (
+        ("APPROVED_VERTEX_SCOPE_SHA256", scope_hash),
+        ("APPROVED_VERTEX_PROVENANCE_SHA256", PROVENANCE),
+    ):
+        before = f"{key} = None"
+        if text.count(before) != 1:
+            raise ValueError("Activation requires an unpinned candidate checkout")
+        text = text.replace(before, f'{key} = "{value}"')
+    source.write_text(text)
+
+
+def activate(session, executable, fingerprint):
+    if not ENGINEERING_START <= int(time()) < ENGINEERING_END:
+        raise ValueError("The renewed eight-hour engineering authority is unavailable")
+    if (
+        subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() != executable
+        or (
+            subprocess.check_output(
+                ["git", "status", "--porcelain", "--untracked-files=no"], text=True
+            )
+        )
+        or runtime_sha256() != fingerprint
+    ):
+        raise ValueError("The requested candidate commit, worktree or fingerprint differs")
+    prepare.provenance(INDEXES, PROVENANCE)
+    prior = active_or_closed(ORIGINAL, "scope.json")
+    if sha256(private(prior, 0o600).read_bytes()).hexdigest() != ORIGINAL_SCOPE:
+        raise ValueError("The original scope hash differs")
+    fence(ORIGINAL)
+    shared = Path.home() / ".local/share/eka/eka23-development/development-usage.sqlite3"
+    with closing(sqlite3.connect(private(shared, 0o600).as_uri() + "?mode=ro", uri=True)) as db:
+        plan = chain(db, session)
+    original, step, fixed, queries, starts, accounted, limit = plan
+    begin = int(time()) + 15
+    begin, end = fixed if fixed else (begin, begin + FUNCTIONAL_QA_SECONDS)
+    if end > ENGINEERING_END or end <= time():
+        raise ValueError("A fixed four-hour campaign does not fit the engineering authorization")
+    root = session / f"grant-{step}"
+    root.mkdir(mode=0o700)
+    scope_file = root / "scope.json"
+    scope = VertexScope.model_validate(
+        {
+            **original.model_dump(),
+            "reference": f"{FUNCTIONAL_QA_CONTINUATION}-{step}",
+            "executable": executable,
+            "runtime_sha256": fingerprint,
+            "credential_binding": digest(os.environ.get("EKA_VERTEX_ACCESS_TOKEN", "")),
+            "local_state": str(root / "admission"),
+            "starts_at": begin,
+            "expires_at": end,
+            "max_queries": limit,
+            "max_attempts": limit * 3,
+            "max_wire_starts": limit * 3,
+            "incremental_nano_usd": FUNCTIONAL_QA_INCREMENT - accounted,
+        }
+    )
+    credential_handle(scope)
+    raw = scope.model_dump_json().encode()
+    if len(raw) > 4096:
+        raise ValueError("Continuation scope exceeds the existing bound")
+    scope_hash = sha256(raw).hexdigest()
+    pin(scope_hash)
+    with os.fdopen(os.open(scope_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as grant:
+        grant.write(raw)
+
+    def register_chain(db):
+        db.execute(TABLE)
+        if chain(db, session) != plan:
+            raise ValueError("Campaign accounting changed during registration")
+        db.execute(
+            "INSERT INTO framework_functional_continuation VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                step,
+                scope.reference,
+                str(session),
+                scope_hash,
+                executable,
+                fingerprint,
+                begin,
+                end,
+                queries,
+                starts,
+                accounted,
+            ),
+        )
+
+    prepare.register(scope, scope_hash, continuation=register_chain)
+    (session / "active-grant").write_text(f"{root}\n")
+    print(f"Functional campaign window {begin} {end}; exact scope {scope_hash}", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("session", type=Path)
+    commands = parser.add_subparsers(dest="command", required=True)
+    start = commands.add_parser("activate")
+    start.add_argument("executable")
+    start.add_argument("fingerprint")
+    stop = commands.add_parser("fence")
+    stop.add_argument("grant", type=Path)
+    args = parser.parse_args()
+    if os.environ.get("SANDBOX_NAME") != "eka-dev":
+        raise ValueError("Use only the authorized eka-dev sandbox")
+    session = private_session(args.session)
+    if args.command == "activate":
+        activate(session, args.executable, args.fingerprint)
+    else:
+        if args.grant.parent != session or not re.fullmatch(r"grant-[1-9][0-9]*", args.grant.name):
+            raise ValueError("Fence only a grant of this engineering session")
+        fence(args.grant)
+
+
+if __name__ == "__main__":
+    main()

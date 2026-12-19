@@ -2,6 +2,8 @@
 
 ## Current functional delivery authorization
 
+[EAEP 7863202477](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7863202477) renews internal functional QA for eight engineering hours with one fixed four-hour live window. Carry forward the original admissions, starts, settlements and holds. Stop the worker, fence its canonical scope and admission paths, reconcile, and register the exact successor before reopening admission. Gate 2 review and owner product testing remain outside this work.
+
 [EAEP 7860027353](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7860027353) authorizes D1–D7, the four published IEA corrections and bounded internal live Vertex QA after internal security, budget, grant and version preflight. Use the eight-hour engineering timebox and the separately bounded four-hour campaign. Independent Gate 2 starts after complete internal functional verification. Gate 3, private A-05 custody and separate release authorization remain in force.
 
 ## Prior D1–D6 authorization
