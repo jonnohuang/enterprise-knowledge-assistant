@@ -74,11 +74,14 @@ class GeminiStructuredTransport(DevelopmentTransport):
     attempts = 1
     observation = ContextVar("p2c_gemini_observation", default=None)
 
+    def check_outbound(self, payload):
+        screen_outbound(payload)
+
     def encode(self, request):
         if isinstance(request, EmbeddingRequest):
             if request.task_type != "RETRIEVAL_QUERY" or len(request.texts) != 1:
                 raise CampaignFailure("forbidden")
-            screen_outbound({"question": request.texts[0]})
+            self.check_outbound({"question": request.texts[0]})
             return super().encode(request)
         if (
             type(request) is not StructuredRequest
@@ -87,7 +90,7 @@ class GeminiStructuredTransport(DevelopmentTransport):
             or not 1 <= request.max_output_tokens <= MAX_OUTPUT
         ):
             raise CampaignFailure("forbidden")
-        screen_outbound(request.payload)
+        self.check_outbound(request.payload)
         return _request_payload(
             request,
             generation_model=ROUTINE,
@@ -166,11 +169,12 @@ def _query_call(transport, request, guard, details, deadline, timeout_seconds):
 @dataclass(frozen=True)
 class ExactEmbeddingQuestion:
     question: str | None = field(repr=False)
+    public_policy: bool = False
 
     def check_question(self, texts):
         if self.question is None or texts != (self.question,):
             raise CampaignFailure("forbidden")
-        screen_outbound({"question": self.question})
+        screen_outbound({"question": self.question}, public_policy=self.public_policy)
 
     def check_documents(self, _):
         raise CampaignFailure("forbidden")

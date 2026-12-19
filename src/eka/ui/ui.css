@@ -60,7 +60,10 @@ textarea { resize: vertical; field-sizing: content; min-height: 4.8rem; max-heig
 #external-processing label { display: flex; align-items: start; gap: .55rem; font-weight: normal; }
 #external-consent { width: auto; margin-top: .2rem; }
 .form-actions { display: flex; align-items: start; justify-content: space-between; gap: .75rem; margin-top: .35rem; }
+.question-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 button { cursor: pointer; }
+.secondary { min-height: 2.75rem; padding: .46rem .8rem; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: .46rem; }
+.secondary:hover:not(:disabled) { background: var(--pale); }
 button:disabled { cursor: wait; opacity: .72; }
 .primary { flex: none; min-height: 2.75rem; padding: .46rem 1rem; color: #fff; background: var(--ink); border: 1px solid var(--ink); border-radius: .46rem; font-weight: 750; }
 .primary:hover { background: #173e38; }
@@ -76,7 +79,7 @@ details p { margin-top: .5rem; color: var(--muted); }
 #status { min-height: 1.75rem; padding-block: .12rem; color: var(--muted); font-size: .85rem; }
 .answer > p, .source > p { margin-top: .5rem; }
 .answer[data-state="idle"] { border-style: dashed; color: var(--muted); }
-.answer[data-state="abstained"] { background: #fffaf1; border-color: #dfc58a; }
+.answer[data-state="error"], .answer[data-state="abstained"] { background: #fffaf1; border-color: #dfc58a; }
 .answer ul { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; margin: .5rem 0 .95rem; list-style: none; }
 .answer ul:last-child { margin-bottom: 0; }
 .answer li a { display: block; padding: .35rem .62rem; border-radius: .4rem; background: var(--pale); font-size: .84rem; font-weight: 700; }

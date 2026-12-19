@@ -1,6 +1,14 @@
 # EKA project state
 
-## Current recovery checkpoint · Owner testing closed
+## Current recovery checkpoint · D1–D6 ready for independent Gate 2
+
+[EAEP implementation authority](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7853711628) · [Approved technical design](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7853647817). Started December 19 at 01:57:48 UTC in `eka-dev`, up to eight engineering hours. Verified base `e1bdcbce7d63d5e78fde5b8df6b242e13b266dcc`. The development candidate containing this checkpoint uses branch `codex/eka-4-grounded-intelligence`, checkout `/tmp/eka-grounded-intelligence-7853711628` and runtime SHA-256 `dbb608e9b21e49ab4a0744fc0f466a9690268c5b1b12f1409c091f659d9331bf`. The owner-tested executable, both historical ledgers and migrated index bytes were verified against their original pins.
+
+D1–D6 passed 236 focused checks across the final suite and two boundary checks. The normal demo CLI passed Chromium browser and TCP bearer verification. The final evidence reconciled 28 query admissions and 54 synthetic stage starts, with all recorded usage reported. Two preparatory fixture captures used six additional recorded starts. Zero paid or external inference. [Gate 2 report](evaluation/framework-grounded-recovery/REPORT.md) · [Execution evidence](evaluation/framework-grounded-recovery/EXECUTION.json) · [Changed paths and checksums](evaluation/framework-grounded-recovery/SHA256SUMS)
+
+Continue with independent Gate 2 review of the frozen code and recording evidence. The direct EAEP issue read returned HTTP 404 from this workspace. The published EKA recovery branch provides the mediated handoff. Formal semantic acceptance, private A-05, a separate three-stage paid runtime grant and D7 remain outside this checkpoint.
+
+## Prior recovery checkpoint · Owner testing closed
 
 Owner product acceptance is withheld. Tested candidate `6bde382080a70974aca6af94113034ca493b27e9` and runtime `a5cff52b9b3eeb43fb95bade6b1b93e22c04f6d307568f0a0010ac48ab7f17f7` remain preserved. Guest shutdown verified and worker-local consent ended. The final browser uncheck and Mac process exit have no direct Remote evidence. [EAEP 7851875327](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7851875327)
 

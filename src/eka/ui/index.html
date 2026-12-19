@@ -63,7 +63,10 @@
             <input id="firmware" maxlength="64" placeholder="2.3">
           </div>
           <div class="form-actions">
-            <button id="ask" class="primary" type="submit" disabled>Ask EKA</button>
+            <div class="question-actions">
+              <button id="ask" class="primary" type="submit" disabled>Ask EKA</button>
+              <button id="clear-question" class="secondary" type="button" disabled>Clear question</button>
+            </div>
             <details id="role-picker" hidden>
               <summary>Access demo</summary>
               <label for="demo-role">Demo role</label>

@@ -17,7 +17,7 @@ from .egress import CampaignFailure
 from .gemini_http import _sandbox_proxy, check_curl
 from .local_rag import LocalRAG
 from .query import GenerationUnavailable, InvalidGeneration
-from .safety import screen
+from .safety import screen, screen_question
 from .telemetry import event
 
 DISCLOSURE = "eka-p2c-anthropic-public-and-synthetic-v1"
@@ -106,9 +106,12 @@ def open_scope(path, *, disclosure, workspace, terms, schema=Scope, expected_sha
     return scope
 
 
-def screen_outbound(payload):
-    if not _safe(payload["question"]) or any(
-        not _safe(part["search"]) for part in payload.get("parts", ())
+def screen_outbound(payload, *, public_policy=False):
+    question = payload["question"]
+    if (
+        _SENSITIVE.search(question)
+        or screen_question(question, public_policy=public_policy)
+        or any(not _safe(part["search"]) for part in payload.get("parts", ()))
     ):
         raise CampaignFailure("forbidden")
     if any(

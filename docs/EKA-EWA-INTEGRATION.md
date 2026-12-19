@@ -52,6 +52,12 @@ Use the demo principal for scoped verification only. [HTTP contract](CONTRACTS.m
   can miss sensitive content or decline benign requests. Strip sensitive data
   at the consumer as well. [Safety limits](DYNAMIC-CANDIDATE.md#safety-policy-and-limits)
 
+In the D1–D6 grounded recording mode, the existing HTTP v1 body still carries
+verified claims and citations. The optional `X-EKA-Answer-Outcome` response
+header distinguishes `answered`, `partial`, `clarified` and `abstained`.
+Treat a partial as limited evidence and send any unresolved part to human
+review. The header carries no authority to perform a business action.
+
 Use offline mode for integration today. It uses local embeddings and selects
 passages deterministically from SQLite. Pages serves recorded browser examples.
 R1 hosted inference has an exact, separately time-bounded packet. R2 is a

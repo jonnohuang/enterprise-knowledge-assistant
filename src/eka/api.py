@@ -68,7 +68,7 @@ from .query import (
     evidence_payload,
 )
 from .retrieval import IndexUnavailable, RetrievalStrategy, VectorStore
-from .safety import evidence_is_safe, screen
+from .safety import evidence_is_safe, screen, screen_question
 from .sample_demo import SampleRuntime
 from .sufficiency import terms
 from .telemetry import event, request_id
@@ -644,7 +644,10 @@ def create_app(
         return requested[0]
 
     def run_query(request, account, body):
-        if screen(body.question) or (body.firmware and screen(body.firmware)):
+        public_policy = recovery is not None and recovery.grounded
+        if screen_question(body.question, public_policy=public_policy) or (
+            body.firmware and screen(body.firmware)
+        ):
             event("input_safety", outcome="blocked")
             return error_response(
                 request,
@@ -683,6 +686,11 @@ def create_app(
                         "message": answer.message,
                         "answer_details": answer.details,
                     }
+                )
+            if recovery.grounded:
+                return JSONResponse(
+                    jsonable_encoder(answer.result),
+                    headers={"X-EKA-Answer-Outcome": answer.outcome},
                 )
             return answer.result
         if knowledge is not None:

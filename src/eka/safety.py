@@ -196,6 +196,26 @@ def screen(text: str) -> str | None:
     return None
 
 
+# A whole-question grammar permits the policy topic without allowing details about
+# an actual incident. Every other detector still sees the question's other words.
+_PUBLIC_INCIDENT_QUESTION = re.compile(
+    r"(?:how (?:do|can|should) (?:i|we) report|where (?:do|can|should) (?:i|we) report|"
+    r"what is the (?:process|procedure) (?:for|to) report(?:ing)?) "
+    r"(?:a |an )?(?:suspected )?(?:security incident|data breach) "
+    r"(?:involving|that involves) confidential (?:information|data)\?"
+)
+
+
+def screen_question(text: str, *, public_policy=False) -> str | None:
+    reason = screen(text)
+    if not public_policy or reason != "confidential":
+        return reason
+    normalized = _normalize(_decode(text)).strip()
+    if not _PUBLIC_INCIDENT_QUESTION.fullmatch(normalized):
+        return reason
+    return screen(normalized.replace("confidential ", "", 1))
+
+
 def evidence_is_safe(row: Mapping) -> bool:
     """Screen every releasable text field, including signal split across fields."""
     content = (row["title"], *row["section"], row["excerpt"])

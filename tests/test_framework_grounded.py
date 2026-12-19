@@ -1,0 +1,514 @@
+"""D1–D6 application-path recordings with the licensed immutable Vertex indexes."""
+
+import json
+import os
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from pathlib import Path
+from threading import Event
+
+import pytest
+from fastapi.testclient import TestClient
+from llama_index.core.indices.query.query_transform.base import BaseQueryTransform
+from llama_index.core.response_synthesizers import SimpleSummarize
+from llama_index.core.retrievers import QueryFusionRetriever
+
+from scripts.check_paid_framework import ORIGIN, browser
+from src.eka.api import DemoConfig, create_app
+from src.eka.framework_pipeline import ApplicabilityFilter, strict_json
+from src.eka.framework_recovery import FrameworkRecovery, _require_isolation
+from src.eka.knowledge import EMPLOYEE, ROUTINE, WIX
+from src.eka.safety import screen_question
+
+ROOT = Path(os.environ.get("EKA_REVIEWED_DATA", str(Path(__file__).resolve().parents[1] / "var")))
+PROFILES = ROOT / "corrective-r3"
+INDEXES = ROOT / "corrective-vertex-7832543330"
+TOKEN = "local-grounded-recording-fixture-0000000000000000"
+FIRST_WEEK = "What activities are part of GitLab's first week of remote onboarding?"
+WIX_PARTS = "What is Wix? How much does it cost?"
+PTO = "Where can I check my PTO balance?"
+SHIPPING = "Has free shipping been applied to my order?"
+PUBLIC_POLICY = "How do I report a security incident involving confidential information?"
+DAY_STEPS = (
+    "Set up accounts and complete paperwork on day one. Then learn remote practices and values, "
+    "complete security and compliance, review social and benefits information, and learn Git by day five."
+)
+
+
+def index_vector(profile, snippet):
+    path = INDEXES / profile / "index.db"
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+        return json.loads(
+            db.execute(
+                """SELECT vector FROM chunks JOIN vectors USING(chunk_id)
+                   WHERE instr(json_extract(payload, '$.text'), ?) > 0 LIMIT 1""",
+                (snippet,),
+            ).fetchone()[0]
+        )
+
+
+def reply(data):
+    return 200, json.dumps(
+        {
+            "modelVersion": ROUTINE,
+            "usageMetadata": {
+                "promptTokenCount": 32,
+                "candidatesTokenCount": 24,
+                "thoughtsTokenCount": 6,
+                "totalTokenCount": 62,
+            },
+            "candidates": [
+                {"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(data)}]}}
+            ],
+        }
+    )
+
+
+def anchor(payload, snippet, *, extract=None):
+    row = next(row for row in payload["evidence"] if snippet in row["text"])
+    return {"source": row["source"], "quote": extract(row["text"]) if extract else row["text"]}
+
+
+class Recording:
+    def __init__(self, profile, question, snippet):
+        self.question = question
+        self.profile = profile
+        self.snippet = snippet
+        self.vector = index_vector(profile, snippet)
+        self.stages = []
+        self.mode = ""
+        self.entered = Event()
+        self.resume = Event()
+
+    def coverage(self, count):
+        if self.mode == "conflict":
+            return "conflict"
+        return "partial" if count > 1 else "full"
+
+    def __call__(self, url, encoded, deadline, flight):
+        assert len(encoded.encode()) <= 12_288
+        self.stages.append(flight.stage)
+        wire = strict_json(encoded)
+        if flight.stage == "embedding":
+            assert url.startswith(
+                "https://us-central1-aiplatform.googleapis.com/"
+            ) and url.endswith(":predict")
+            assert wire["instances"] == [{"content": self.question, "task_type": "RETRIEVAL_QUERY"}]
+            assert wire["parameters"] == {"autoTruncate": False, "outputDimensionality": 768}
+            version = strict_json((INDEXES / "vertex-provenance.json").read_bytes())[
+                "model_version_id"
+            ]
+            return 200, json.dumps(
+                {
+                    "predictions": [
+                        {
+                            "embeddings": {
+                                "values": self.vector,
+                                "statistics": {
+                                    "token_count": 12,
+                                    "truncated": self.mode == "truncated",
+                                },
+                            }
+                        }
+                    ],
+                    "modelVersionId": "unapproved-recorded-version"
+                    if self.mode == "embedding_drift"
+                    else version,
+                }
+            )
+        assert url.startswith("https://aiplatform.us.rep.googleapis.com/") and url.endswith(
+            ":generateContent"
+        )
+        payload = strict_json(wire["contents"][0]["parts"][0]["text"])
+        assert payload["question"] == self.question
+        if flight.stage == "verification":
+            assert [item["claim"] for item in payload["claims"]] == list(
+                range(1, len(payload["claims"]) + 1)
+            )
+            assert [item["source"] for item in payload["evidence"]] == flight.evidence.trace[
+                "rendered_ids"
+            ]
+            sources = {item["source"]: item["text"] for item in payload["evidence"]}
+            for claim in payload["claims"]:
+                for reference in claim["anchors"]:
+                    text = sources[reference["source"]]
+                    start = reference["start"]
+                    assert 0 <= start < start + reference["length"] <= len(text)
+            if self.mode == "revoke":
+                self.entered.set()
+                assert self.resume.wait(4)
+            count = len(payload["question_parts"])
+            return reply(
+                {
+                    "coverage": self.coverage(count),
+                    "question_parts_covered": [True] + [False] * (count - 1),
+                    "decisions": [
+                        {
+                            "claim": item["claim"],
+                            "supported": self.mode != "unsupported",
+                            "relevant": self.mode != "irrelevant" and item["claim"] == 1,
+                            "applicable": self.mode != "wrong_audience",
+                        }
+                        for item in payload["claims"]
+                    ][1 if self.mode == "missing_decision" else 0 :],
+                }
+            )
+
+        assert (
+            "support_options" not in payload
+            and "message" not in wire["generationConfig"]["responseJsonSchema"]["properties"]
+        )
+        assert [item["source"] for item in payload["evidence"]] == flight.evidence.trace[
+            "rendered_ids"
+        ]
+        if self.mode == "insufficient":
+            return reply({"outcome": "insufficient", "claims": []})
+        if self.question == FIRST_WEEK:
+            citation = anchor(
+                payload,
+                self.snippet,
+                extract=lambda text: text[text.index("Day 1:") : text.index("- Weeks 2")].strip(),
+            )
+            text = DAY_STEPS
+        elif self.question == PTO:
+            assert payload["self_service"] == "pto"
+            citation = anchor(payload, self.snippet, extract=lambda text: self.snippet)
+            text = "Use the Workday app to access the time-off area where PTO is entered."
+        elif self.question == SHIPPING:
+            assert payload["self_service"] == "shipping"
+            citation = anchor(
+                payload,
+                self.snippet,
+                extract=lambda text: text[text.index(self.snippet) :].split(".", 1)[0] + ".",
+            )
+            text = "Review the store’s shipping policy and the delivery options shown at checkout."
+        else:
+            citation = anchor(payload, self.snippet)
+            text = "Wix offers tools to build and manage a website online."
+        if self.mode == "personal_assertion":
+            text = "Your remaining PTO balance is 40 hours."
+        if self.mode == "foreign_anchor":
+            citation["source"] = "0" * 64
+        if self.mode == "wrong_quote":
+            citation["quote"] = "This sentence is absent from the reviewed source."
+        claims = [{"text": text, "anchors": [citation]}]
+        if self.question == WIX_PARTS:
+            claims.append(
+                {"text": "A premium Wix plan costs five dollars per year.", "anchors": [citation]}
+            )
+        if self.mode == "verification_overflow":
+            claims = [
+                {"text": f"Section {index} " + ("résumé " * 88).strip(), "anchors": [citation]}
+                for index in range(5)
+            ]
+        if self.mode == "expired_before_verification":
+            flight.deadline = 0
+        return reply({"outcome": "answered", "claims": claims})
+
+
+@pytest.fixture
+def engine_factory(tmp_path):
+    if not (INDEXES / "vertex-provenance.json").is_file():
+        pytest.skip("Reviewed native Vertex release absent")
+    try:
+        _require_isolation()
+    except ValueError:
+        pytest.skip("Run credential-free in a loopback-only Linux namespace")
+    engines = []
+
+    def open_engine(profile, question, snippet, *, surface="browser"):
+        recording = Recording(profile, question, snippet)
+        path = tmp_path / "framework-grounded-recording"
+        engine = FrameworkRecovery(
+            path,
+            surface=surface,
+            release=PROFILES,
+            bearer_profile=profile if surface == "bearer" else EMPLOYEE,
+            gemini_indexes=INDEXES,
+            gemini_fixture=recording,
+            grounded=True,
+        )
+        engines.append(engine)
+        return (
+            create_app(
+                DemoConfig("test", engine.database, "aster-operator", TOKEN), recovery=engine
+            ),
+            engine,
+            recording,
+        )
+
+    yield open_engine
+    for engine in engines:
+        engine.close()
+
+
+def sign_in(client, engine, profile=EMPLOYEE):
+    headers = browser(profile, engine.control.processing)
+    assert (
+        client.post("/demo/access", headers={**headers, "X-EKA-Access": TOKEN}).status_code == 200
+    )
+    assert client.post("/demo/consent?grant=true", headers=headers).json()["consent"]
+    return headers
+
+
+def ledger(engine):
+    with closing(engine.control.usage.connect()) as db:
+        rows = db.execute(
+            """SELECT stage, admitted, started, reported_input, reported_output
+               FROM framework_attempt ORDER BY attempt"""
+        ).fetchall()
+        traces = [
+            json.loads(raw)
+            for (raw,) in db.execute(
+                "SELECT trace FROM framework_query WHERE trace IS NOT NULL ORDER BY sequence"
+            )
+        ]
+        return rows, traces
+
+
+def test_browser_synthesizes_and_reopens_native_source(engine_factory, monkeypatch):
+    counts = {}
+
+    def spy(cls, method):
+        real = getattr(cls, method)
+
+        def run(self, *args, **kwargs):
+            counts[cls.__name__] = counts.get(cls.__name__, 0) + 1
+            return real(self, *args, **kwargs)
+
+        monkeypatch.setattr(cls, method, run)
+
+    def denied(*_args, **_kwargs):
+        pytest.fail("Legacy generic orchestration or query transformation ran")
+
+    spy(QueryFusionRetriever, "_retrieve")
+    spy(ApplicabilityFilter, "_postprocess_nodes")
+    spy(SimpleSummarize, "get_response")
+    monkeypatch.setattr(BaseQueryTransform, "_run", denied)
+    monkeypatch.setattr("src.eka.local_rag.LocalRAG.answer", denied)
+    app, engine, recording = engine_factory(EMPLOYEE, FIRST_WEEK, "Day 1: Getting Started")
+
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = browser(EMPLOYEE, engine.control.processing)
+        assert (
+            client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK}).status_code
+            == 401
+        )
+        headers = sign_in(client, engine)
+        assert (
+            client.post(
+                "/demo/query",
+                headers={**headers, "Origin": "http://foreign.invalid"},
+                json={"question": FIRST_WEEK},
+            ).status_code
+            == 403
+        )
+        answer = client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK})
+        assert answer.status_code == 200
+        body = answer.json()
+        assert body["status"] == body["outcome"] == "answered"
+        assert body["claims"][0]["text"] == DAY_STEPS
+        assert body["answer_details"]["stage_starts"] == 3
+        assert body["answer_details"]["verification_input_tokens"] == 32
+        assert body["answer_details"]["verification_ms"] >= 0
+        citation = body["claims"][0]["evidence_ids"][0]
+        reopened = client.get(f"/demo/evidence/{citation}", headers=headers)
+        assert reopened.status_code == 200 and DAY_STEPS not in reopened.json()["excerpt"]
+        summary = client.get("/demo/usage", headers=headers).json()
+        assert (summary["remaining_queries"], summary["remaining_attempts"]) == (21, 69)
+    assert recording.stages == ["embedding", "generation", "verification"]
+    assert counts == {"QueryFusionRetriever": 1, "ApplicabilityFilter": 1, "SimpleSummarize": 1}
+    attempts, traces = ledger(engine)
+    assert attempts == [
+        ("embedding", 1, 1, 12, 0),
+        ("generation", 1, 1, 32, 30),
+        ("verification", 1, 1, 32, 30),
+    ]
+    assert traces[0]["intended_ids"] == traces[0]["rendered_ids"] == traces[0]["offered_ids"]
+
+
+def test_bearer_partial_keeps_v1_body_and_reopens_citation(engine_factory):
+    app, engine, recording = engine_factory(
+        WIX,
+        WIX_PARTS,
+        "Wix provides a website builder",
+        surface="bearer",
+    )
+    headers = {"Authorization": f"Bearer {TOKEN}"}
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        response = client.post("/v1/query", headers=headers, json={"question": WIX_PARTS})
+        assert response.status_code == 200
+        assert response.headers["X-EKA-Answer-Outcome"] == "partial"
+        data = response.json()
+        assert set(data) == {"request_id", "status", "claims", "evidence", "abstention_reason"}
+        assert data["status"] == "answered" and len(data["claims"]) == 1
+        cited = data["evidence"][0]
+        assert client.get(cited["url"], headers=headers).json() == cited
+        assert client.get(cited["url"]).status_code == 401
+    assert recording.stages == ["embedding", "generation", "verification"]
+    assert ledger(engine)[1][0]["outcome"] == "partial"
+
+
+@pytest.mark.parametrize(
+    ("mode", "status", "calls"),
+    [
+        ("truncated", 502, 1),
+        ("embedding_drift", 502, 1),
+        ("foreign_anchor", 502, 2),
+        ("wrong_quote", 502, 2),
+        ("unsupported", 200, 3),
+        ("irrelevant", 200, 3),
+        ("wrong_audience", 200, 3),
+        ("conflict", 200, 3),
+        ("missing_decision", 502, 3),
+        ("insufficient", 200, 2),
+        ("verification_overflow", 200, 2),
+        ("expired_before_verification", 504, 2),
+    ],
+)
+def test_rejects_or_withholds_nonverifiable_claims(engine_factory, mode, status, calls):
+    app, engine, recording = engine_factory(EMPLOYEE, FIRST_WEEK, "Day 1: Getting Started")
+    recording.mode = mode
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine)
+        response = client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK})
+    assert response.status_code == status
+    assert recording.stages == ["embedding", "generation", "verification"][:calls]
+    if status == 200:
+        assert response.json()["status"] == "abstained" and not response.json()["claims"]
+    attempts, _ = ledger(engine)
+    assert len(attempts) == calls and all(row[1] == row[2] == 1 for row in attempts)
+
+
+def test_profile_consent_revoke_during_verification(engine_factory):
+    app, engine, recording = engine_factory(EMPLOYEE, FIRST_WEEK, "Day 1: Getting Started")
+    recording.mode = "revoke"
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine)
+        with ThreadPoolExecutor(max_workers=1) as tasks:
+            pending = tasks.submit(
+                client.post, "/demo/query", headers=headers, json={"question": FIRST_WEEK}
+            )
+            try:
+                assert recording.entered.wait(10)
+                revoke = client.post("/demo/consent?grant=false", headers=headers)
+                assert revoke.status_code == 200 and not revoke.json()["consent"]
+            finally:
+                recording.resume.set()
+            assert pending.result(timeout=5).status_code == 403
+    assert ledger(engine)[0][-1] == ("verification", 1, 1, 32, 30)
+
+
+def test_narrow_security_policy_treatment():
+    assert screen_question(PUBLIC_POLICY)
+    assert screen_question(PUBLIC_POLICY, public_policy=True) is None
+    assert screen_question(PUBLIC_POLICY + " The password: secret-value", public_policy=True)
+    assert screen_question("Where do I report internal only payroll records?", public_policy=True)
+
+
+@pytest.mark.parametrize(
+    ("profile", "question", "snippet"),
+    [
+        (EMPLOYEE, PTO, "You can enter PTO directly into the Workday app"),
+        (
+            WIX,
+            SHIPPING,
+            "Check the store's shipping policy and the shipping options shown at checkout",
+        ),
+    ],
+)
+def test_helpful_account_limitation_has_cited_self_service(
+    engine_factory, profile, question, snippet
+):
+    app, engine, recording = engine_factory(profile, question, snippet)
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine, profile=profile)
+        result = client.post("/demo/query", headers=headers, json={"question": question})
+        assert result.status_code == 200
+        body = result.json()
+        assert body["status"] == "answered" and body["outcome"] == "partial"
+        assert "cannot verify" in body["message"]
+        assert body["claims"] and body["evidence"]
+    assert recording.stages == ["embedding", "generation", "verification"]
+
+
+def test_approved_policy_question_reaches_hosted_shape_guard_without_leaking_values(engine_factory):
+    app, engine, recording = engine_factory(EMPLOYEE, PUBLIC_POLICY, "Day 1: Getting Started")
+    recording.mode = "insufficient"
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine)
+        response = client.post("/demo/query", headers=headers, json={"question": PUBLIC_POLICY})
+        assert response.status_code == 200 and response.json()["status"] == "abstained"
+        denied = client.post(
+            "/demo/query",
+            headers=headers,
+            json={"question": PUBLIC_POLICY + " Client secret: fixture-actual"},
+        )
+        assert denied.status_code == 403
+    assert recording.stages == ["embedding", "generation"]
+
+
+def test_account_answer_rejects_personal_state_claim_before_verification(engine_factory):
+    app, engine, recording = engine_factory(
+        EMPLOYEE, PTO, "You can enter PTO directly into the Workday app"
+    )
+    recording.mode = "personal_assertion"
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine)
+        response = client.post("/demo/query", headers=headers, json={"question": PTO})
+    assert response.status_code == 502 and recording.stages == ["embedding", "generation"]
+
+
+def test_order_arrival_without_authorized_procedure_abstains(engine_factory):
+    question = "When will my order arrive?"
+    app, engine, recording = engine_factory(WIX, question, "Wix provides a website builder")
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine, profile=WIX)
+        response = client.post("/demo/query", headers=headers, json={"question": question})
+    assert response.status_code == 200
+    assert (
+        response.json()["status"] == "abstained" and "cannot verify" in response.json()["message"]
+    )
+    assert recording.stages == []
+
+
+def test_layer_three_keeps_whole_fused_identity_under_tight_envelope(engine_factory, monkeypatch):
+    # Tighten verifier headroom to exercise the boundary without changing the reviewed index.
+    monkeypatch.setattr("src.eka.framework_recording.VERIFICATION_DRAFT_HEADROOM", 6_200)
+    app, engine, recording = engine_factory(EMPLOYEE, FIRST_WEEK, "Day 1: Getting Started")
+    recording.mode = "insufficient"
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine)
+        response = client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK})
+    assert response.status_code == 200 and recording.stages == ["embedding", "generation"]
+    _, (trace,) = ledger(engine)
+    kept = trace["offered_ids"]
+    assert 0 < len(kept) < trace["fused"]
+    assert trace["context_budget_omitted"] > 0
+    assert kept == trace["intended_ids"] == trace["rendered_ids"]
+    assert [identity for identity in trace["fused_ids"] if identity in kept] == kept
+
+
+def test_exhausted_question_admissions_preserve_independent_start_counter(engine_factory):
+    app, engine, recording = engine_factory(EMPLOYEE, FIRST_WEEK, "Day 1: Getting Started")
+    with closing(engine.control.usage.connect()) as db, db:
+        db.executemany(
+            "INSERT INTO framework_query(request_id, surface, status) VALUES (?, 'browser', 403)",
+            ((f"fixture-{index}",) for index in range(engine.control.scope.query_limit - 1)),
+        )
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine)
+        assert (
+            client.post(
+                "/demo/query", headers=headers, json={"question": "Client secret: fixture-actual"}
+            ).status_code
+            == 403
+        )
+        usage = client.get("/demo/usage", headers=headers).json()
+        assert (usage["remaining_queries"], usage["remaining_attempts"]) == (0, 72)
+        assert (
+            client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK}).status_code
+            == 429
+        )
+    assert recording.stages == []

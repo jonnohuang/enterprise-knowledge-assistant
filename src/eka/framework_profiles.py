@@ -71,20 +71,45 @@ class QuestionPolicy:
     outcome: str = ""
     message: str | None = None
     guidance: bool = False
+    self_service: str = ""
 
     def permits(self, profile, question, row):
-        return profile.eligible(row, self.applicability, self.intent) and segment_applicable(
-            self.intent, question, row, row["excerpt"]
+        return (
+            profile.eligible(row, self.applicability, self.intent)
+            and segment_applicable(self.intent, question, row, row["excerpt"])
+            and (not self.self_service or account_guidance(self.self_service, row["excerpt"]))
         )
 
 
-def question_policy(name, question, *, guidance=False):
+def question_policy(name, question, *, guidance=False, grounded=False):
     """Narrow server-selected authority using the existing support and policy predicates."""
     applicability = "us-employee" if name == EMPLOYEE else "public"
     other_product = "wix" if name == EMPLOYEE else "gitlab"
     if re.search(rf"\b{other_product}\b", question, re.I):
         return QuestionPolicy(applicability, outcome="abstained")
     if (name == EMPLOYEE and _SYSTEM_RECORD.search(question)) or _RECORD_STATE.search(question):
+        if grounded:
+            if (
+                name == EMPLOYEE
+                and not (_NON_US.search(question) or re.search(r"\bcontractors?\b", question, re.I))
+                and re.search(r"\b(?:pto|paid time off|vacation)\b", question, re.I)
+            ):
+                return QuestionPolicy(applicability, message=_ACCOUNT_MESSAGE, self_service="pto")
+            if (
+                name == WIX
+                and not _MERCHANT.search(question)
+                and re.search(r"\borders?\b", question, re.I)
+            ):
+                kind = (
+                    "shipping"
+                    if re.search(
+                        r"\b(?:free shipping|shipping (?:cost|charge|options)|shipping applied)\b",
+                        question,
+                        re.I,
+                    )
+                    else "order"
+                )
+                return QuestionPolicy(applicability, message=_ACCOUNT_MESSAGE, self_service=kind)
         if (
             guidance
             and name == WIX
@@ -148,6 +173,29 @@ def shipping_verification(text):
         re.match(
             r"(?i)^(?:check|review|contact|ask|confirm|verify)\b.{0,300}"
             r"\b(?:checkout|seller|merchant|shipping (?:policy|options))\b",
+            unit,
+        )
+        for unit in _source_units(text)
+    )
+
+
+def account_guidance(kind, text):
+    """Select reviewed public verification procedures and avoid personal record assertions."""
+    if kind == "pto":
+        return bool(
+            re.search(r"\bworkday\b", text, re.I)
+            and re.search(r"\b(?:paid time off|PTO|vacation)\b", text, re.I)
+            and re.search(r"\b(?:check|review|view|navigate|select|log|submit|enter)\b", text, re.I)
+        )
+    if kind == "shipping":
+        return shipping_verification(text)
+    if kind != "order":
+        return False
+    return any(
+        re.search(
+            r"(?i)\b(?:check|review|contact|ask|track|look for)\b.{0,160}"
+            r"\b(?:order confirmation|tracking (?:number|link)|seller.*(?:delivery|tracking)|"
+            r"merchant.*(?:delivery|tracking))\b",
             unit,
         )
         for unit in _source_units(text)

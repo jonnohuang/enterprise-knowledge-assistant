@@ -141,20 +141,56 @@ class VertexScope(FrameworkGeminiScope):
         )
 
     def endpoint(self, model, method):
-        # Keep the shared ledger's logical embedContent operation.
-        if (model, method) == (PROFILE.name, "embedContent"):
-            method = "predict"
-            host = "us-central1-aiplatform.googleapis.com"
-            location = self.embedding_location
-        elif (model, method) == (ROUTINE, "generateContent"):
-            host = "aiplatform.us.rep.googleapis.com"
-            location = self.generation_location
-        else:
-            raise CampaignFailure("forbidden")
-        return (
-            f"https://{host}/v1/projects/{self.project}"
-            f"/locations/{location}/publishers/google/models/{model}:{method}"
-        )
+        return vertex_endpoint(self.project, model, method)
+
+
+def vertex_endpoint(project, model, method):
+    # Keep the shared ledger's logical embedContent operation.
+    if (model, method) == (PROFILE.name, "embedContent"):
+        method = "predict"
+        host = "us-central1-aiplatform.googleapis.com"
+        location = "us-central1"
+    elif (model, method) == (ROUTINE, "generateContent"):
+        host = "aiplatform.us.rep.googleapis.com"
+        location = "us"
+    else:
+        raise CampaignFailure("forbidden")
+    return (
+        f"https://{host}/v1/projects/{project}"
+        f"/locations/{location}/publishers/google/models/{model}:{method}"
+    )
+
+
+def vertex_embedding_payload(data):
+    return {
+        "instances": [
+            {"content": data["content"]["parts"][0]["text"], "task_type": data["taskType"]}
+        ],
+        "parameters": {
+            "outputDimensionality": data["outputDimensionality"],
+            "autoTruncate": False,
+        },
+    }
+
+
+def verify_prediction_binding(data, endpoint, version_id):
+    expected = endpoint.split("/v1/")[1].removesuffix(":predict")
+    if data.get("model", expected) != expected or data.get("modelVersionId") != version_id:
+        raise CampaignFailure("protocol")
+
+
+def vertex_embedding_body(data):
+    result, count = prediction(data)
+    if result["statistics"].get("truncated") is not False or type(result.get("values")) is not list:
+        raise CampaignFailure("protocol")
+    try:
+        values = result["values"]
+        normalize(values, PROFILE.dimension)
+    except KeyError, TypeError, EmbeddingError:
+        raise CampaignFailure("protocol") from None
+    return frame_json(
+        {"embedding": {"values": values}, "usageMetadata": {"promptTokenCount": count}}
+    )
 
 
 def prediction(data):
@@ -265,15 +301,7 @@ class PaidVertexWire(PaidGeminiWire):
         return self.scope.endpoint(model, method)
 
     def embedding_payload(self, data):
-        return {
-            "instances": [
-                {"content": data["content"]["parts"][0]["text"], "task_type": data["taskType"]}
-            ],
-            "parameters": {
-                "outputDimensionality": data["outputDimensionality"],
-                "autoTruncate": False,
-            },
-        }
+        return vertex_embedding_payload(data)
 
     def _valid_generation_scope(self):
         return self.scope.model_version is None or super()._valid_generation_scope()
@@ -302,15 +330,11 @@ class PaidVertexWire(PaidGeminiWire):
     def _check_reply_version(self, data, stage, attempt):
         if stage == "embedding":
             super()._check_reply_version(data, stage, attempt)
-            expected = (
-                self.scope.endpoint(PROFILE.name, "embedContent")
-                .split("/v1/")[1]
-                .removesuffix(":predict")
+            verify_prediction_binding(
+                data,
+                self.scope.endpoint(PROFILE.name, "embedContent"),
+                self.scope.embedding_version_id,
             )
-            if data.get("model", expected) != expected:
-                raise CampaignFailure("protocol")
-            if data.get("modelVersionId") != self.scope.embedding_version_id:
-                raise CampaignFailure("protocol")
             return None
 
         version = data.get("modelVersion")
@@ -344,24 +368,7 @@ class PaidVertexWire(PaidGeminiWire):
         if status != 200 or flight.stage != "embedding":
             return status, body
         # Settle reported usage before rejecting unusable vectors.
-        data = strict_json(body)
-        result, count = prediction(data)
-        if (
-            result["statistics"].get("truncated") is not False
-            or type(result.get("values")) is not list
-        ):
-            raise CampaignFailure("protocol")
-        try:
-            values = result["values"]
-            normalize(values, PROFILE.dimension)
-        except KeyError, TypeError, EmbeddingError:
-            raise CampaignFailure("protocol") from None
-        return status, frame_json(
-            {
-                "embedding": {"values": values},
-                "usageMetadata": {"promptTokenCount": count},
-            }
-        )
+        return status, vertex_embedding_body(strict_json(body))
 
 
 def credential_handle(scope):

@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from .corpus import _evidence_payload, _prepare, _principal_params
 from .egress import CampaignFailure
 from .framework_gemini import GeminiIndexEmbedding, PaidGeminiWire
+from .framework_grounded import GroundedDraft, checked_claims, grounded_result, question_parts
 from .framework_pipeline import (
     ContextOverflow,
     RequestEvidence,
@@ -19,10 +20,16 @@ from .framework_pipeline import (
     query_engine,
     strict_json,
 )
-from .framework_profiles import load_customer_release, question_policy, shipping_verification
+from .framework_profiles import (
+    account_guidance,
+    load_customer_release,
+    question_policy,
+    shipping_verification,
+)
 from .framework_recording import (
     BADGE_SCOPE,
     CONTINUATION_SCOPE,
+    GROUNDED_SCOPE,
     FixtureEmbedding,
     RecordingBinding,
     RecordingControl,
@@ -61,6 +68,7 @@ _CREDENTIAL_KEYS = (
     "GEMINI_API_KEY",
     "GOOGLE_API_KEY",
     "GOOGLE_APPLICATION_CREDENTIALS",
+    "EKA_VERTEX_ACCESS_TOKEN",
     "OPENAI_API_KEY",
     "ANTHROPIC_API_KEY",
     "AZURE_OPENAI_API_KEY",
@@ -150,19 +158,41 @@ class FrameworkRecovery:
         vertex_scope=None,
         gemini_fixture=None,
         paid_fixture=None,
+        grounded=False,
     ):
+        self.grounded = grounded
+        if grounded and (
+            release is None
+            or gemini_fixture is None
+            or any(item is not None for item in (gemini_scope, vertex_scope, paid_fixture))
+        ):
+            raise ValueError(
+                "Grounded engineering requires a credential-free recording and reviewed release"
+            )
         self.hosted_index = gemini_indexes is not None
         selected = sum(
             item is not None for item in (gemini_scope, vertex_scope, gemini_fixture, paid_fixture)
         )
         if (
-            self.hosted_index != (selected == 1)
+            (not grounded and self.hosted_index != (selected == 1))
             or selected > 1
             or (self.hosted_index and release is None)
         ):
             raise ValueError("Select a locked Gemini index and exactly one processing binding")
         hosted_embedding = GeminiIndexEmbedding() if self.hosted_index else None
         vertex_checksums = None
+        recording_embedding_version = None
+        if grounded and self.hosted_index:
+            from .framework_vertex_index import VertexIndexEmbedding, verified_provenance
+
+            manifest = strict_json((gemini_indexes / "vertex-provenance.json").read_bytes())
+            recording_embedding_version = manifest["model_version_id"]
+            vertex_checksums = verified_provenance(
+                gemini_indexes,
+                "f70ba90a371dd2454be7e21c49b385891b8095fdc483e1cb38c9ea3e59fe2a27",
+                recording_embedding_version,
+            )
+            hosted_embedding = VertexIndexEmbedding()
         if vertex_scope is not None:
             from .framework_vertex import PaidVertexWire
             from .framework_vertex_index import VertexIndexEmbedding
@@ -184,7 +214,9 @@ class FrameworkRecovery:
             raise ValueError("Paid fixture requires its isolated disposable ledger")
         self.live = paid_wire is not None
         self.execution = (
-            "framework-gemini-paid-test"
+            "framework-grounded-recording"
+            if grounded
+            else "framework-gemini-paid-test"
             if paid_fixture is not None
             else paid_wire.execution
             if self.live
@@ -194,7 +226,7 @@ class FrameworkRecovery:
         )
         self.surface = surface
         self.customer = release is not None
-        scope = CONTINUATION_SCOPE if self.customer else BADGE_SCOPE
+        scope = GROUNDED_SCOPE if grounded else CONTINUATION_SCOPE if self.customer else BADGE_SCOPE
         if self.live:
             grant = paid_wire.scope
             scope = RecordingScope(
@@ -235,6 +267,7 @@ class FrameworkRecovery:
                 response_wire=gemini_fixture,
                 index_embedding=hosted_embedding,
                 paid_wire=paid_wire,
+                recording_embedding_version=recording_embedding_version,
             )
             if self.customer:
                 self.profiles, self.snapshots = load_customer_release(
@@ -365,12 +398,18 @@ class FrameworkRecovery:
         if not self.customer and (question != QUESTION or firmware is not None):
             raise CampaignFailure("forbidden")
         policy = (
-            question_policy(name, question, guidance=self.surface == "browser")
+            question_policy(
+                name, question, guidance=self.surface == "browser", grounded=self.grounded
+            )
             if self.customer
             else None
         )
         flight = WireRequest(
-            request_id, deadline, admission, guidance=bool(policy and policy.guidance)
+            request_id,
+            deadline,
+            admission,
+            guidance=bool(policy and policy.guidance),
+            self_service=policy.self_service if policy else "",
         )
 
         def guard():
@@ -416,6 +455,7 @@ class FrameworkRecovery:
                     question,
                     firmware,
                     eligible=eligible if self.customer else None,
+                    fits_context=binding.fits_synthesis if self.grounded else None,
                 )
                 flight.evidence = evidence
                 if self.customer:
@@ -424,6 +464,8 @@ class FrameworkRecovery:
                 def generate(prompt):
                     nonlocal phase
                     phase = "context_frame"
+                    if self.grounded:
+                        evidence.trace["retrieval_ms"] = round((monotonic() - started) * 1000)
                     guard()
                     rendered_question, rows = evidence.decode_render(prompt)
                     phase = "provider_generation"
@@ -442,7 +484,34 @@ class FrameworkRecovery:
                         phase = "draft_json"
                         raw = strict_json(str(response))
                         phase = "draft_validation"
-                        if self.customer:
+                        if self.grounded:
+                            draft = GroundedDraft.model_validate(raw)
+                            candidates = checked_claims(
+                                draft, rows, self_service=bool(flight.self_service)
+                            )
+                            if flight.self_service and any(
+                                not any(
+                                    account_guidance(flight.self_service, anchor.quote)
+                                    for anchor in claim.anchors
+                                )
+                                for claim in draft.claims
+                            ):
+                                raise InvalidGeneration(
+                                    "Self-service claims require a reviewed verification action"
+                                )
+                            evidence.trace.update(
+                                draft_outcome=draft.outcome, draft_claims=len(candidates)
+                            )
+                            phase = "semantic_verification"
+                            verification = binding.verify(draft) if candidates else None
+                            claims, outcome, reason, message = grounded_result(
+                                draft,
+                                candidates,
+                                verification,
+                                parts=question_parts(question),
+                                self_service=bool(flight.self_service),
+                            )
+                        elif self.customer:
                             if flight.support_options is not None:
                                 raw = _selected_vertex_claims(raw, flight.support_options)
                                 evidence.trace.update(
@@ -458,6 +527,10 @@ class FrameworkRecovery:
                             outcome = "answered" if claims else "abstained"
                 except ContextOverflow:
                     evidence.trace["context_overflow"] = True
+                    if self.grounded:
+                        evidence.trace["context_overflow_stage"] = phase
+                        if phase == "semantic_verification":
+                            reason = "unverified_grounding"
                 except ValidationError as exc:
                     evidence.trace["schema_violations"] = _schema_violations(exc)
                     raise InvalidGeneration("Structured draft failed validation") from exc
@@ -466,7 +539,7 @@ class FrameworkRecovery:
                 phase = "result_construction"
                 if reason == "unverified_grounding":
                     evidence.trace["withheld_reason"] = reason
-                if policy is not None and policy.guidance:
+                if policy is not None and (policy.guidance or policy.self_service):
                     message = policy.message
                     outcome = "partial" if claims else "abstained"
                 guard()
@@ -497,6 +570,28 @@ class FrameworkRecovery:
                     "passages_used": len(evidence.offered),
                     "accounting": "Provider accounting" if self.live else "Synthetic recording",
                 }
+
+            if self.grounded:
+                trace = evidence.trace
+                details.update(
+                    answer_style="Verified synthesis",
+                    checked_statements=len(claims),
+                    authorized_candidates=trace["authorized_candidates"],
+                    retrieval_ms=trace.get("retrieval_ms"),
+                    embedding_ms=trace.get("embedding_wire_ms"),
+                    generation_ms=trace.get("generation_wire_ms"),
+                    verification_ms=trace.get("verification_wire_ms"),
+                    total_ms=trace["elapsed_ms"],
+                    stage_starts=sum(
+                        f"{name}_wire_sha256" in trace
+                        for name in ("embedding", "generation", "verification")
+                    ),
+                )
+                for stage_name in ("embedding", "generation", "verification"):
+                    if tokens := trace.get(f"{stage_name}_tokens"):
+                        inputs, outputs = tokens
+                        details[f"{stage_name}_input_tokens"] = inputs
+                        details[f"{stage_name}_output_tokens"] = outputs
 
             def publish():
                 with (

@@ -8,6 +8,7 @@ const status = document.querySelector("#status");
 const result = document.querySelector("#result");
 const source = document.querySelector("#source");
 const button = document.querySelector("#ask");
+const clearQuestion = document.querySelector("#clear-question");
 const role = document.querySelector("#demo-role");
 const sample = document.querySelector("#sample");
 const scenarios = document.querySelector("#scenarios");
@@ -61,6 +62,8 @@ function node(tag, text, parent) {
 }
 
 function updateAsk() {
+  clearQuestion.hidden = question.readOnly;
+  clearQuestion.disabled = busy || !question.value;
   if (scopedConsent) {
     button.disabled = busy || !liveAccess?.consent || liveAccess.remaining < liveAccess.typical_attempts;
     return;
@@ -174,8 +177,16 @@ function showUsage(data) {
       : "Grant expires " + expiry + ".";
     const exhausted = data.remaining < data.typical_attempts;
     const label = data.execution === "simulated" ? "Simulated allowance" : "Live usage";
-    usage.textContent = label + " · " + data.remaining + " provider attempts remaining. A question usually uses "
-      + data.typical_attempts + ". " + (exhausted ? "There are too few attempts for another question. " : "") + timing;
+    if (Number.isInteger(data.remaining_queries) && Number.isInteger(data.remaining_attempts)) {
+      const starts = data.execution === "simulated" ? "recorded starts" : "provider starts";
+      const reason = data.remaining_queries === 0 ? "Question limit reached. "
+        : exhausted ? "Too few starts remain for another question. " : "";
+      usage.textContent = data.remaining_queries + " questions remaining · "
+        + data.remaining_attempts + " " + starts + " remaining. " + reason + timing;
+    } else {
+      usage.textContent = label + " · " + data.remaining + " provider attempts remaining. A question usually uses "
+        + data.typical_attempts + ". " + (exhausted ? "There are too few attempts for another question. " : "") + timing;
+    }
   }
   updateAsk();
 }
@@ -406,6 +417,7 @@ function renderAnswer(body) {
   details.className = "answer-details";
   node("summary", "Answer details", details);
   const values = body.answer_details;
+  const groundedRecording = values.execution === "framework-grounded-recording";
   const fields = [
     ["Execution", values.execution], ["Outcome", body.outcome],
     ["Embedding model", values.embedding_model], ["Generation model", values.generation_model],
@@ -418,17 +430,26 @@ function renderAnswer(body) {
     ] : []),
     ["Authorized candidates", values.authorized_candidates], ["Context passages", values.passages_used],
     ["Provider input tokens", values.input_tokens], ["Provider output tokens", values.output_tokens],
-    ["Provider embedding tokens", values.embedding_input_tokens],
+    [groundedRecording ? "Recorded embedding input tokens" : "Provider embedding tokens", values.embedding_input_tokens],
     ["Provider thinking tokens", values.thinking_tokens], ["Estimated cost (USD)", values.estimated_cost_usd],
     ["Unsettled reservation (USD)", values.reserved_cost_usd],
     ["Accounting", values.accounting], ["Retrieval (ms)", values.retrieval_ms],
-    ["Generation (ms)", values.generation_ms], ["Total (ms)", values.total_ms],
+    ["Embedding wire (ms)", values.embedding_ms],
+    ["Generation wire (ms)", values.generation_ms], ["Verification wire (ms)", values.verification_ms],
+    ["Total (ms)", values.total_ms],
+    ...(groundedRecording ? [
+      ["Recorded stage starts", values.stage_starts],
+      ["Recorded synthesis input tokens", values.generation_input_tokens],
+      ["Recorded synthesis output tokens", values.generation_output_tokens],
+      ["Recorded verification input tokens", values.verification_input_tokens],
+      ["Recorded verification output tokens", values.verification_output_tokens],
+    ] : []),
     ["Citation integrity", values.citation_integrity],
     ...(values.answer_style ? [["Answer wording", values.answer_style], ["Checked statements", values.checked_statements]] : []),
   ];
   const list = node("dl", "", details);
   for (const [label, value] of fields) {
-    if (values.execution === "local-rag" && value == null) continue;
+    if ((groundedRecording || values.execution === "local-rag") && value == null) continue;
     node("dt", label, list);
     node("dd", value ?? "Unavailable", list);
   }
@@ -566,6 +587,13 @@ consent.addEventListener("change", async () => {
   }
 });
 
+clearQuestion.addEventListener("click", () => {
+  question.value = "";
+  highlight(null);
+  updateAsk();
+  question.focus();
+});
+
 question.addEventListener("input", () => {
   highlight(null);
   updateAsk();
@@ -624,7 +652,12 @@ form.addEventListener("submit", async event => {
     status.textContent = "";
     result.focus();
   } catch (error) {
-    status.textContent = error.message;
+    status.textContent = "";
+    result.replaceChildren();
+    result.dataset.state = "error";
+    node("h2", [403, 413, 422].includes(error.status) ? "Question not accepted" : "Answer unavailable", result);
+    node("p", error.message, result).setAttribute("role", "alert");
+    result.focus();
   } finally {
     if (externalDisclosure) await refreshUsage();
     setBusy(false);

@@ -1,5 +1,9 @@
 # Quality gates
 
+## D1–D6 Gate 2 engineering evidence
+
+Apply the existing architecture, identity, exact rendered-wire and synchronized admission guards under [EAEP 7853711628](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7853711628). Exercise the installed dependency lock through the normal authenticated browser and bearer HTTP v1 routes in credential-free denied-egress recording. Show one embedding, one synthesis and one verification at most per eligible query, no retries, and separate reservation, start and settlement counts. Cover invalid identities and anchors, irrelevant or inapplicable claims, compound partials, self-service guidance, input safety, revocation, deadline and wire overflow. Record which browser details were measured. Gate 2 inspects the actual source and execution. Gate 3 and A-05 remain required for formal semantic acceptance or release.
+
 ## R21 recovery gates
 
 - **A:** Establish canonical architecture and governance, verify the public mapping and rubrics with the exact final overlay, record the approved pre-C A-05 amendment in aligned canonical authority and actual Project Instructions, and obtain sufficient focused IEA disposition. Obtain separate implementation and installation authorization before B. Native execution belongs to B.

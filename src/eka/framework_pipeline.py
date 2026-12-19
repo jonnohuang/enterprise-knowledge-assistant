@@ -64,13 +64,16 @@ class IndexedSegment:
 
 
 class RequestEvidence:
-    def __init__(self, store, embedding, principal, question, firmware, *, eligible=None):
+    def __init__(
+        self, store, embedding, principal, question, firmware, *, eligible=None, fits_context=None
+    ):
         self.store = store
         self.embedding = embedding
         self.principal = principal
         self.question = question
         self.firmware = firmware
         self.eligible = eligible
+        self.fits_context = fits_context
         self.build = store.current_build(embedding)
         params = _principal_params(principal)
         if params is None:
@@ -213,6 +216,27 @@ class RequestEvidence:
                 raise EvidenceUnavailable("Fused node does not match indexed identity")
             if segment_applicable(intent, self.question, row, row["excerpt"]):
                 accepted.append(item)
+        if self.fits_context is not None:
+            # LlamaIndex owns fusion, this postprocessor, and the subsequent render.
+            # Keep whole nodes in framework order, dropping those that do not fit the wire.
+            fit = []
+            context = []
+            for item in accepted:
+                row = strict_json(item.node.text)
+                candidate = [*context, row]
+                frame_bytes = len(
+                    FRAME.format(
+                        query_str=frame_json(self.question),
+                        context_str="\n".join(frame_json(value) for value in candidate),
+                    ).encode("ascii")
+                )
+                if frame_bytes <= REQUEST_BYTES - MAX_OUTPUT and self.fits_context(
+                    self.question, candidate
+                ):
+                    fit.append(item)
+                    context = candidate
+            self.trace["context_budget_omitted"] = len(accepted) - len(fit)
+            accepted = fit
         self.offered = tuple(item.node.node_id for item in accepted)
         self.trace["fused"] = len(nodes)
         if self.eligible is None:

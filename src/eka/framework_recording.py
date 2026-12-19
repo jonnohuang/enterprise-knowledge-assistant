@@ -19,10 +19,29 @@ from .development import DevelopmentUsage
 from .development_quota import REQUEST_BYTES
 from .egress import CampaignFailure
 from .embeddings import EmbeddingProfile, OfflineEmbedding
+from .framework_grounded import (
+    SYNTHESIS_INSTRUCTION,
+    SYNTHESIS_SCHEMA,
+    VERIFICATION_DRAFT_HEADROOM,
+    VERIFICATION_INSTRUCTION,
+    VERIFICATION_SCHEMA,
+    question_parts,
+)
 from .framework_pipeline import ContextOverflow, frame_json, strict_json
 from .framework_profiles import question_policy, shipping_verification
+from .framework_vertex import (
+    prediction,
+    verify_prediction_binding,
+    vertex_embedding_body,
+    vertex_embedding_payload,
+    vertex_endpoint,
+)
+from .framework_vertex_index import PROFILE as VERTEX_PROFILE
+from .framework_vertex_index import PROJECT as VERTEX_PROJECT
+from .generation import GenerationInput
 from .hosted import EMBEDDING_PROFILE, EmbeddingRequest, GeminiEmbedding, HostedFailure
 from .knowledge import EMPLOYEE, ROUTINE, WIX
+from .knowledge_anthropic import screen_outbound
 from .knowledge_gemini import (
     MAX_OUTPUT,
     ExactEmbeddingQuestion,
@@ -67,6 +86,10 @@ BADGE_SCOPE = RecordingScope(
 )
 CUSTOMER_SCOPE = RecordingScope(
     "framework-pre-c-recording", "eka-framework-pre-c-offline-v1", 64, 128, (EMPLOYEE, WIX)
+)
+
+GROUNDED_SCOPE = RecordingScope(
+    "framework-grounded-recording", "eka-grounded-recording-7853711628", 24, 72, (EMPLOYEE, WIX)
 )
 
 # Owner-authorized continuation 7816566185 shares its fixed ledger across both
@@ -185,6 +208,8 @@ class WireRequest:
     attempt: int | None = None
     provider_request: object = None
     guidance: bool = False
+    self_service: str = ""
+    verification_payload: dict | None = None
     support_options: tuple[CustomerSupport, ...] | None = None
 
     def support_previews(self):
@@ -212,6 +237,7 @@ class RecordingUsage(DevelopmentUsage):
     def __init__(self, directory, attempt_limit, scope=BADGE_SCOPE, *, live=None):
         if type(attempt_limit) is not int or not 0 <= attempt_limit <= scope.attempt_limit:
             raise ValueError("Invalid recording allowance")
+        self.grounded = scope == GROUNDED_SCOPE
         path = directory / "development-usage.sqlite3"
         if live is not None:
             self._open_live(path, attempt_limit, scope, live)
@@ -344,6 +370,14 @@ class RecordingUsage(DevelopmentUsage):
         request = _request.get()
         if request.stage is None or request.digest is None or request.attempt is not None:
             raise CampaignFailure("forbidden")
+        if self.grounded and request.stage != "embedding":
+            predecessor = "embedding" if request.stage == "generation" else "generation"
+            if db.execute(
+                """SELECT 1 FROM framework_attempt WHERE request_id=? AND stage=?
+                   AND started=1 AND reported_input IS NOT NULL""",
+                (request.request_id, predecessor),
+            ).fetchone() != (1,):
+                raise CampaignFailure("forbidden")
         try:
             db.execute(
                 """INSERT INTO framework_attempt
@@ -536,20 +570,23 @@ class RecordingControl:
     def summary(self, session, profile=EMPLOYEE):
         with self.gate, closing(self.usage.connect()) as db:
             self._select(session, profile)
+            queries = db.execute("SELECT count(*) FROM framework_query").fetchone()[0]
+            attempts = self._remaining(db)
+            remaining_queries = max(0, self.scope.query_limit - queries)
             return {
                 "execution": self.live.usage_provider if self.live is not None else "simulated",
-                "remaining": (
-                    0
-                    if self.live is not None
-                    and db.execute("SELECT count(*) FROM framework_query").fetchone()[0]
-                    >= self.scope.query_limit
-                    else self._remaining(db)
-                ),
-                "typical_attempts": 2,
+                "remaining": attempts if remaining_queries else 0,
+                "remaining_queries": remaining_queries,
+                "remaining_attempts": attempts,
+                "typical_attempts": self.calls_per_query,
                 "expires_at": datetime.fromtimestamp(self.expires_at, timezone.utc).isoformat(),
                 "consent": session == self.session and self.consent_until > time(),
                 "profile": profile,
             }
+
+    @property
+    def calls_per_query(self):
+        return 3 if self.scope == GROUNDED_SCOPE else 2
 
     def _remaining(self, db):
         remaining = self.usage.remaining(db)
@@ -569,7 +606,7 @@ class RecordingControl:
                 self.processing,
             )
             self.check(admission, float("inf"))
-            if self._remaining(db) < 2:
+            if self._remaining(db) < self.calls_per_query:
                 raise CampaignFailure("exhausted")
             return admission
 
@@ -602,10 +639,19 @@ class RecordingControl:
 
 
 class RecordingTransport(GeminiStructuredTransport):
-    def __init__(self, control, *, response_wire=None, index_embedding=None, paid_wire=None):
+    def __init__(
+        self,
+        control,
+        *,
+        response_wire=None,
+        index_embedding=None,
+        paid_wire=None,
+        recording_embedding_version=None,
+    ):
         self.control = control
         self.response_wire = response_wire
         self.paid_wire = paid_wire
+        self.recording_embedding_version = recording_embedding_version
         self.index_embedding = index_embedding or self.offline_embedding
         super().__init__(
             control.usage,
@@ -637,11 +683,26 @@ class RecordingTransport(GeminiStructuredTransport):
         return self.control.scope != BADGE_SCOPE
 
     @property
+    def grounded(self):
+        return self.control.scope == GROUNDED_SCOPE
+
+    @property
+    def vertex_recording(self):
+        return self.grounded and self.embedding_profile == VERTEX_PROFILE
+
+    def check_outbound(self, payload):
+        screen_outbound(payload, public_policy=self.grounded)
+
+    @property
     def offline_embedding(self):
         return OfflineEmbedding() if self.customer else FixtureEmbedding()
 
     @property
     def protocol(self):
+        if self.grounded:
+            if _request.get().verification_payload is not None:
+                return VERIFICATION_INSTRUCTION, VERIFICATION_SCHEMA
+            return SYNTHESIS_INSTRUCTION, SYNTHESIS_SCHEMA
         if not self.customer:
             return ANSWER_INSTRUCTION, ANSWER_SCHEMA
         if self.paid_wire is None or self.paid_wire.usage_provider != "vertex-ai":
@@ -683,12 +744,17 @@ class RecordingTransport(GeminiStructuredTransport):
     def request_url(self, model, method):
         if self.paid_wire is not None:
             return self.paid_wire.request_url(model, method)
+        if self.vertex_recording:
+            return vertex_endpoint(VERTEX_PROJECT, model, method)
         return super().request_url(model, method)
 
     def encode(self, request):
         method, data = super().encode(request)
-        if isinstance(request, EmbeddingRequest) and self.paid_wire is not None:
-            data = self.paid_wire.embedding_payload(data)
+        if isinstance(request, EmbeddingRequest):
+            if self.paid_wire is not None:
+                data = self.paid_wire.embedding_payload(data)
+            elif self.vertex_recording:
+                data = vertex_embedding_payload(data)
         if (
             self.customer
             and isinstance(request, StructuredRequest)
@@ -700,6 +766,7 @@ class RecordingTransport(GeminiStructuredTransport):
     def check_config(self):
         if (
             self.paid_wire is not self.control.live
+            or (self.grounded and (self.paid_wire is not None or self.response_wire is None))
             or self.wire != self._record
             or self.validate_dispatch != self._validate
             or self.record_attempt != self.control.usage.record_attempt
@@ -715,7 +782,12 @@ class RecordingTransport(GeminiStructuredTransport):
     def __call__(self, request, *, timeout_seconds):
         self.check_config()
         flight = _request.get()
-        flight.stage = "embedding" if isinstance(request, EmbeddingRequest) else "generation"
+        if isinstance(request, EmbeddingRequest):
+            flight.stage = "embedding"
+        else:
+            flight.stage = (
+                "verification" if flight.verification_payload is not None else "generation"
+            )
         flight.attempt = flight.digest = None
         flight.provider_request = request
         return super().__call__(request, timeout_seconds=timeout_seconds)
@@ -745,14 +817,24 @@ class RecordingTransport(GeminiStructuredTransport):
             verified = strict_json(data["contents"][0]["parts"][0]["text"])
             instruction, schema = self.protocol
             base = verified.copy()
+            expected = flight.payload
+            rendered = flight.rendered
+            if self.grounded:
+                mode = base.pop("self_service", None)
+                if mode != flight.self_service:
+                    raise CampaignFailure("forbidden")
+                if flight.stage == "verification":
+                    expected = flight.verification_payload
+                    base.pop("claims", None)
+                    base.pop("question_parts", None)
             if flight.support_options is not None:
                 if base.pop("support_options", None) != flight.support_previews():
                     raise CampaignFailure("forbidden")
             if (
-                verified != flight.payload
-                or request.payload != flight.payload
+                verified != expected
+                or request.payload != expected
                 or decode_payload(base, flight.admission.profile, customer=self.customer)
-                != flight.rendered
+                != rendered
                 or data["systemInstruction"] != {"parts": [{"text": instruction}]}
                 or data["generationConfig"]
                 != {
@@ -776,6 +858,7 @@ class RecordingTransport(GeminiStructuredTransport):
 
     def _record(self, url, encoded, deadline):
         flight = _request.get()
+        started = monotonic()
         digest = sha256(encoded.encode("utf-8")).hexdigest()
         fields = (
             flight.attempt,
@@ -847,17 +930,32 @@ class RecordingTransport(GeminiStructuredTransport):
 
             status, body = paid.send(attempt, url, encoded, deadline, flight, dispatch)
         if status == 200:
+            recorded_prediction = self.vertex_recording and flight.stage == "embedding"
             try:
-                reported = spend.read_usage(strict_json(body), flight.stage == "embedding")
+                data = strict_json(body)
+                reported = (
+                    (prediction(data)[1], 0)
+                    if recorded_prediction
+                    else spend.read_usage(data, flight.stage == "embedding")
+                )
             except ValueError, TypeError, RecursionError:
+                if recorded_prediction:
+                    raise CampaignFailure("protocol") from None
                 reported = None
             if reported is not None:
+                if self.grounded:
+                    flight.evidence.trace[flight.stage + "_tokens"] = list(reported)
                 with closing(self.usage.connect()) as db, db:
                     db.execute(
                         """UPDATE framework_attempt SET reported_input=?, reported_output=?
                         WHERE attempt=? AND started=1 AND reported_input IS NULL""",
                         (*reported, flight.attempt),
                     )
+            if recorded_prediction:
+                verify_prediction_binding(data, url, self.recording_embedding_version)
+                body = vertex_embedding_body(data)
+        if self.grounded:
+            flight.evidence.trace[flight.stage + "_wire_ms"] = round((monotonic() - started) * 1000)
         return status, body
 
     def _trace_wire_start(self, flight, digest, encoded):
@@ -974,10 +1072,12 @@ class GeminiFrameworkBinding:
             )
 
         return GeminiEmbedding(
-            call, ExactEmbeddingQuestion(question), self.transport.embedding_profile
+            call,
+            ExactEmbeddingQuestion(question, public_policy=self.transport.grounded),
+            self.transport.embedding_profile,
         )
 
-    def complete(self, question, rows):
+    def _payload(self, question, rows):
         customer = self.transport.customer
         profile = self.flight.admission.profile
         evidence = [
@@ -990,9 +1090,68 @@ class GeminiFrameworkBinding:
                 row["parts"] = [1]
         if decode_payload(payload, profile, customer=customer) != (question, rows):
             raise CampaignFailure("forbidden")
+        if self.transport.grounded:
+            payload["self_service"] = self.flight.self_service
+        return payload
+
+    def fits_synthesis(self, question, rows):
+        # Encode both actual protocol envelopes without reserving or invoking a model.
+        payload = self._payload(question, rows)
+        synthesis = StructuredRequest(
+            ROUTINE,
+            SYNTHESIS_INSTRUCTION,
+            GenerationInput(question, None, ()),
+            MAX_OUTPUT,
+            SYNTHESIS_SCHEMA,
+            payload,
+        )
+        verification = StructuredRequest(
+            ROUTINE,
+            VERIFICATION_INSTRUCTION,
+            GenerationInput(question, None, ()),
+            MAX_OUTPUT,
+            VERIFICATION_SCHEMA,
+            {**payload, "question_parts": list(question_parts(question)), "claims": []},
+        )
+        try:
+            self.transport.encode(synthesis)
+            _, base = self.transport.encode(verification)
+        except ContextOverflow:
+            return False
+        return len(json.dumps(base, separators=(",", ":")).encode("utf-8")) <= (
+            REQUEST_BYTES - VERIFICATION_DRAFT_HEADROOM
+        )
+
+    def verify(self, draft):
+        question, rows = self.flight.rendered
+        sources = {row["id"]: row["text"] for row in rows}
+        claims = []
+        for number, claim in enumerate(draft.claims, 1):
+            anchors = [
+                {
+                    "source": anchor.source,
+                    "start": sources[anchor.source].index(anchor.quote),
+                    "length": len(anchor.quote),
+                }
+                for anchor in claim.anchors
+            ]
+            claims.append({"claim": number, "text": claim.text, "anchors": anchors})
+        self.flight.verification_payload = {
+            **self._payload(question, rows),
+            "question_parts": list(question_parts(question)),
+            "claims": claims,
+        }
+        return self._generate(self.flight.verification_payload)
+
+    def complete(self, question, rows):
+        payload = self._payload(question, rows)
         self.flight.rendered = (question, rows)
         paid_wire = self.transport.paid_wire
-        if customer and paid_wire is not None and paid_wire.usage_provider == "vertex-ai":
+        if (
+            self.transport.customer
+            and paid_wire is not None
+            and paid_wire.usage_provider == "vertex-ai"
+        ):
             question_terms = terms(question)
             relevant = (
                 shipping_verification
@@ -1003,12 +1162,13 @@ class GeminiFrameworkBinding:
             payload["support_options"] = self.flight.support_previews()
             self.flight.evidence.trace["support_options"] = len(self.flight.support_options)
         self.flight.payload = payload
+        return frame_json(self._generate(payload))
+
+    def _generate(self, payload):
         instruction, schema = self.transport.protocol
         generator = GeminiStructuredGenerator(self.transport, self.guard, None)
-        return frame_json(
-            generator.generate(
-                instruction, payload, schema, max_tokens=MAX_OUTPUT, deadline=self.flight.deadline
-            )
+        return generator.generate(
+            instruction, payload, schema, max_tokens=MAX_OUTPUT, deadline=self.flight.deadline
         )
 
 

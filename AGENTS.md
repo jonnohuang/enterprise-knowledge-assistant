@@ -1,5 +1,9 @@
 # Working in this project
 
+## D1–D6 authorization
+
+[EAEP 7853711628](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7853711628) authorizes D1–D6 from `e1bdcbce7d63d5e78fde5b8df6b242e13b266dcc` in the existing `eka-dev` sandbox for eight engineering hours. [Approved design](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7853647817). The incremental assurance sequence places Gate 2 deep technical assurance after implementation and offline verification. Gate 3, including A-05, still controls formal semantic acceptance and release. Use credential-free denied-egress recording with one embedding, one synthesis and one semantic verification at most per eligible request. D7, paid inference, hosted installation, new infrastructure, private A-05 access, main promotion and deployment remain outside this assignment. Historical approvals retain their original scope.
+
 - Make the smallest architecture-compliant change that satisfies the approved task. Verify the controlling architecture, exact approved base, current checkpoint and authorization before implementation. Preserve supported behavior and security contracts, not legacy architecture that the approved design supersedes. If the approved architecture cannot be implemented within scope, report the incompatibility and stop affected work; do not silently substitute custom orchestration.
 
 ## Checkpoint and architecture

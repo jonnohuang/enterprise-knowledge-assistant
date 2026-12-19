@@ -49,6 +49,7 @@ def main():
     provider = serve.add_mutually_exclusive_group()
     provider.add_argument("--framework-gemini-scope", type=Path)
     provider.add_argument("--framework-vertex-scope", type=Path)
+    provider.add_argument("--framework-grounded-recording", type=Path)
     serve.add_argument("--framework-principal", choices=("aster-operator", "aster-escalation"))
     serve.add_argument("--knowledge-profiles", type=Path, help="Local corrective knowledge release")
     serve.add_argument("--local-rag", type=Path, help="Pinned local inference artifact manifest")
@@ -148,6 +149,7 @@ def main():
                 args.framework_gemini_indexes,
                 args.framework_gemini_scope,
                 args.framework_vertex_scope,
+                args.framework_grounded_recording,
             )
         ):
             parser.error("Framework profile options require the explicit recording mode")
@@ -196,8 +198,14 @@ def main():
             parser.error("Hosted corrective execution requires the pinned local profiles")
         forward_peer = str(args.forward_peer) if args.forward_peer else None
         if args.framework_recording_state is not None:
+            from .framework_grounded import recorded_responses
             from .framework_recovery import FrameworkRecovery
 
+            fixture = (
+                recorded_responses(args.framework_grounded_recording)
+                if args.framework_grounded_recording is not None
+                else None
+            )
             principal = args.framework_principal or "aster-operator"
             recovery = FrameworkRecovery(
                 args.framework_recording_state,
@@ -208,6 +216,8 @@ def main():
                 gemini_indexes=args.framework_gemini_indexes,
                 gemini_scope=args.framework_gemini_scope,
                 vertex_scope=args.framework_vertex_scope,
+                gemini_fixture=fixture,
+                grounded=fixture is not None,
             )
             config = DemoConfig("demo", recovery.database, principal, os.environ["EKA_DEMO_TOKEN"])
             app = create_app(config, recovery=recovery)
