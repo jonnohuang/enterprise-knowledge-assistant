@@ -127,7 +127,15 @@ class Recording:
         )
         payload = strict_json(wire["contents"][0]["parts"][0]["text"])
         assert payload["question"] == query
+        schema = wire["generationConfig"]["responseJsonSchema"]
         if flight.stage == "verification":
+            fields = schema["properties"]
+            assert fields["binding"]["enum"] == [payload["binding"]]
+            assert (
+                fields["decisions"]["minItems"]
+                == fields["decisions"]["maxItems"]
+                == len(payload["claims"])
+            )
             assert [item["claim"] for item in payload["claims"]] == list(
                 range(1, len(payload["claims"]) + 1)
             )
@@ -136,7 +144,8 @@ class Recording:
             ]
             sources = {item["source"]: item["text"] for item in payload["evidence"]}
             for claim in payload["claims"]:
-                for reference in claim["anchors"]:
+                for number, reference in enumerate(claim["anchors"], 1):
+                    assert reference["anchor"] == number
                     text = sources[reference["source"]]
                     start = reference["start"]
                     assert 0 <= start < start + reference["length"] <= len(text)
@@ -172,6 +181,12 @@ class Recording:
                 }
             )
 
+        assert (
+            schema["properties"]["claims"]["items"]["properties"]["anchors"]["items"]["properties"][
+                "source"
+            ]["enum"]
+            == flight.evidence.trace["rendered_ids"]
+        )
         assert (
             "support_options" not in payload
             and "message" not in wire["generationConfig"]["responseJsonSchema"]["properties"]
@@ -418,8 +433,17 @@ def test_rejects_or_withholds_nonverifiable_claims(engine_factory, mode, status,
     assert recording.stages == ["embedding", "generation", "verification"][:calls]
     if status == 200:
         assert response.json()["status"] == "abstained" and not response.json()["claims"]
-    attempts, _ = ledger(engine)
+    attempts, traces = ledger(engine)
     assert len(attempts) == calls and all(row[1] == row[2] == 1 for row in attempts)
+    expected_rule = {
+        "foreign_anchor": "draft_unknown_source",
+        "wrong_quote": "draft_quote_not_unique_or_safe",
+        "wrong_binding": "verifier_binding_mismatch",
+        "invalid_anchors": "verifier_anchor_sequence",
+        "invalid_parts": "verifier_part_coverage",
+    }.get(mode)
+    if expected_rule:
+        assert traces[0]["failure_rule"] == expected_rule
 
 
 def test_profile_consent_revoke_during_verification(engine_factory):

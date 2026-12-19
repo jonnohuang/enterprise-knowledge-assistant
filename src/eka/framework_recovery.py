@@ -12,7 +12,13 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from .corpus import _evidence_payload, _prepare, _principal_params
 from .egress import CampaignFailure
 from .framework_gemini import GeminiIndexEmbedding, PaidGeminiWire
-from .framework_grounded import GroundedDraft, checked_claims, grounded_result, question_parts
+from .framework_grounded import (
+    GroundedDraft,
+    GroundedProtocolError,
+    checked_claims,
+    grounded_result,
+    question_parts,
+)
 from .framework_pipeline import (
     DEPTH,
     ContextOverflow,
@@ -723,6 +729,8 @@ class FrameworkRecovery:
             if flight.evidence is not None:
                 reason = exc.reason if isinstance(exc, CampaignFailure) else type(exc).__name__
                 flight.evidence.trace.update(failure_stage=phase, failure_reason=reason)
+                if isinstance(exc, GroundedProtocolError):
+                    flight.evidence.trace["failure_rule"] = exc.rule
             raise
         finally:
             if flight.evidence is not None:
