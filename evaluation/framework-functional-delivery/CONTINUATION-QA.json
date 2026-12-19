@@ -1,0 +1,57 @@
+{
+  "admission_ledger_sha256": "1e0a67ab940a49ddabc772c982a8686628ca78e88f7dadd61c2ef58ec44cee59",
+  "application_status": 503,
+  "attempts": [
+    {
+      "accounted": 4500,
+      "elapsed_ms": 1757,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "reserved": 134400,
+      "settled": 1,
+      "stage": "embedding"
+    },
+    {
+      "accounted": 223566750,
+      "elapsed_ms": 576,
+      "http_status": 400,
+      "launch_state": "started",
+      "outcome": "unknown_usage",
+      "reserved": 223566750,
+      "settled": 0,
+      "stage": "generation"
+    }
+  ],
+  "authorization": "EAEP #7863202477",
+  "browser_consent_withdrawn": true,
+  "campaign_unresolved_nano_usd": 223566750,
+  "case": "first-week-onboarding",
+  "engineering_activated_at": "2026-12-19T07:37:07Z",
+  "engineering_expires_at": "2026-12-19T15:37:07Z",
+  "guest_application_stopped_and_scope_fenced": true,
+  "live_activated_at": "2026-12-19T07:43:24Z",
+  "live_expires_at": "2026-12-19T11:43:24Z",
+  "request_id": "efd0d548-f9e7-4fd9-b5de-e1e188c43caa",
+  "runtime_sha256": "7b150be4df688c94c1ec735af5b01d4af48a976573c3bf9a76b7ce66003b7cfd",
+  "scope_sha256": "69cf26a921f3ed171eb81488fa89696be0bd99d3f5bc0acf3ac64fc0e9256090",
+  "shared_accounted_nano_usd": 3331219850,
+  "shared_ledger_sha256": "7bb8bc9d2b1d0489c0a812308ab104b0bd73aa47fa1076114977fdccf20f8d26",
+  "shared_unreported_nano_usd": 2584990675,
+  "surface": "Chromium",
+  "tested_candidate": "e23c3cebd826286d1d026704ab0753b442bcb008",
+  "total_campaign_accounted_nano_usd": 239255550,
+  "total_counted_query_slots": 8,
+  "total_provider_starts": 14,
+  "trace": {
+    "embedding_wire_bytes": 192,
+    "embedding_wire_sha256": "303153d8a0478a0b92946b31e8122b514272193563c3dd99bd6b5c94e65f3fec",
+    "failure_reason": "provider_rejected",
+    "failure_stage": "provider_generation",
+    "generation_wire_bytes": 8213,
+    "generation_wire_sha256": "bb0a0cd683a1c47157e9a530b9e37f79f54e789de630667d816e9e763ea772d7",
+    "offered": 8,
+    "retrieval_depth": 8,
+    "retrieval_ms": 8240
+  }
+}

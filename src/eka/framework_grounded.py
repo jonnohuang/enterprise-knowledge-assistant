@@ -1,7 +1,6 @@
 """Bounded synthesis and semantic-verification contracts for grounded recovery."""
 
 import re
-from copy import deepcopy
 from hashlib import sha256
 from typing import Literal
 
@@ -92,20 +91,6 @@ class GroundedProtocolError(InvalidGeneration):
     def __init__(self, rule):
         super().__init__(rule)
         self.rule = rule
-
-
-def synthesis_schema(source_ids):
-    schema = deepcopy(SYNTHESIS_SCHEMA)
-    schema["$defs"]["Anchor"]["properties"]["source"]["enum"] = list(source_ids)
-    return schema
-
-
-def verification_schema(binding, claim_count):
-    schema = deepcopy(VERIFICATION_SCHEMA)
-    schema["properties"]["binding"]["enum"] = [binding]
-    schema["properties"]["decisions"].update(minItems=claim_count, maxItems=claim_count)
-    schema["$defs"]["ClaimDecision"]["properties"]["claim"]["maximum"] = claim_count
-    return schema
 
 
 # Maximum growth in encoded wire bytes between the empty verifier envelope

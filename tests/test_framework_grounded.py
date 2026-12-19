@@ -16,9 +16,11 @@ from llama_index.core.retrievers import QueryFusionRetriever
 
 from scripts.check_paid_framework import ORIGIN, browser
 from src.eka.api import DemoConfig, create_app
+from src.eka.framework_grounded import SYNTHESIS_SCHEMA, VERIFICATION_SCHEMA
 from src.eka.framework_pipeline import ApplicabilityFilter, strict_json
 from src.eka.framework_recovery import FrameworkRecovery, _require_isolation
 from src.eka.knowledge import EMPLOYEE, ROUTINE, WIX
+from src.eka.knowledge_gemini import _schema
 from src.eka.safety import screen_question
 
 ROOT = Path(os.environ.get("EKA_REVIEWED_DATA", str(Path(__file__).resolve().parents[1] / "var")))
@@ -129,13 +131,7 @@ class Recording:
         assert payload["question"] == query
         schema = wire["generationConfig"]["responseJsonSchema"]
         if flight.stage == "verification":
-            fields = schema["properties"]
-            assert fields["binding"]["enum"] == [payload["binding"]]
-            assert (
-                fields["decisions"]["minItems"]
-                == fields["decisions"]["maxItems"]
-                == len(payload["claims"])
-            )
+            assert schema == _schema(VERIFICATION_SCHEMA)
             assert [item["claim"] for item in payload["claims"]] == list(
                 range(1, len(payload["claims"]) + 1)
             )
@@ -181,12 +177,7 @@ class Recording:
                 }
             )
 
-        assert (
-            schema["properties"]["claims"]["items"]["properties"]["anchors"]["items"]["properties"][
-                "source"
-            ]["enum"]
-            == flight.evidence.trace["rendered_ids"]
-        )
+        assert schema == _schema(SYNTHESIS_SCHEMA)
         assert (
             "support_options" not in payload
             and "message" not in wire["generationConfig"]["responseJsonSchema"]["properties"]
