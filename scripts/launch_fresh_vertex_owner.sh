@@ -43,7 +43,7 @@ PY
 }
 
 case "${1:-browser}" in
-    browser|owner-product|engineering|engineering-followup|engineering-guidance|engineering-api)
+    browser|owner-product|functional-qa|engineering|engineering-followup|engineering-guidance|engineering-api)
         [ "$#" -le 1 ]
         mode=${1:-browser}
         if [ "$mode" = owner-product ]; then
@@ -60,11 +60,23 @@ if runtime_sha256() != "a5cff52b9b3eeb43fb95bade6b1b93e22c04f6d307568f0a0010ac48
         elif [ "$mode" != browser ]; then
             engineering=yes
             case "$mode:$activation" in
-                engineering:/tmp/eka-vertex-integration-recovery|engineering-followup:/tmp/eka-vertex-integration-followup|engineering-guidance:/tmp/eka-vertex-integration-guidance|engineering-api:/tmp/eka-vertex-integration-api-confirmation) ;;
+                functional-qa:/tmp/eka-functional-delivery-7860027353|engineering:/tmp/eka-vertex-integration-recovery|engineering-followup:/tmp/eka-vertex-integration-followup|engineering-guidance:/tmp/eka-vertex-integration-guidance|engineering-api:/tmp/eka-vertex-integration-api-confirmation) ;;
                 *) fail "Use the installed checkout for the requested engineering tranche." ;;
             esac
             guest sh -ec 'test -z "$(ss -H -ltn "sport = :18971")"' ||
                 fail "The previous guest application must be stopped before engineering QA."
+            if [ "$mode" = functional-qa ]; then
+                : "${EKA_FUNCTIONAL_EXECUTABLE:?Supply the published functional candidate SHA}"
+                : "${EKA_FUNCTIONAL_RUNTIME:?Supply the published functional runtime SHA-256}"
+                [ "$(guest git rev-parse HEAD)" = "$EKA_FUNCTIONAL_EXECUTABLE" ] ||
+                    fail "The installed functional candidate commit changed."
+                guest env "PYTHONPATH=$activation" "$python" -P -B -c '
+import sys
+from src.eka.framework_gemini import runtime_sha256
+if runtime_sha256() != sys.argv[1]:
+    raise SystemExit("The installed functional runtime fingerprint changed.")
+' "$EKA_FUNCTIONAL_RUNTIME"
+            fi
         fi
         if lsof -nP -iTCP:18971 -sTCP:LISTEN >/dev/null 2>&1; then
             printf '%s\n' "Mac port 18971 is occupied. Stop the existing EKA relay if identified." >&2
@@ -130,7 +142,7 @@ PY
         profile=$3
         case "$profile" in employee-knowledge|wix-support) ;; *) exit 2 ;; esac
         ;;
-    *) printf '%s\n' 'Use browser, owner-product, engineering, engineering-followup, engineering-guidance, engineering-api, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
+    *) printf '%s\n' 'Use browser, owner-product, functional-qa, engineering, engineering-followup, engineering-guidance, engineering-api, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
 esac
 
 if [ "${mode:-}" = engineering-api ]; then

@@ -198,11 +198,17 @@ def screen(text: str) -> str | None:
 
 # A whole-question grammar permits the policy topic without allowing details about
 # an actual incident. Every other detector still sees the question's other words.
+_INCIDENT = r"(?:a |an )?(?:suspected |potential )?(?:security incident|data breach)"
+_CONFIDENTIAL_TOPIC = r"confidential (?:information|data|material)"
 _PUBLIC_INCIDENT_QUESTION = re.compile(
-    r"(?:how (?:do|can|should) (?:i|we) report|where (?:do|can|should) (?:i|we) report|"
-    r"what is the (?:process|procedure) (?:for|to) report(?:ing)?) "
-    r"(?:a |an )?(?:suspected )?(?:security incident|data breach) "
-    r"(?:involving|that involves) confidential (?:information|data)\?"
+    r"(?:(?:how|where|to whom) (?:do|can|should) (?:i|we) (?:report|escalate|respond to)|"
+    r"what is the (?:process|procedure) (?:for reporting|to report)|"
+    r"what should (?:i|we) do (?:if (?:i|we) suspect|if there is|about)) "
+    rf"{_INCIDENT}(?: (?:involving|that involves|with) {_CONFIDENTIAL_TOPIC}"
+    rf"| or (?:an? )?(?:accidental )?(?:exposure|disclosure) of {_CONFIDENTIAL_TOPIC}"
+    rf"| or (?:(?:i|we) )?(?:accidentally )?(?:expose|disclose) {_CONFIDENTIAL_TOPIC}"
+    rf"| without (?:sharing|including|disclosing) {_CONFIDENTIAL_TOPIC})"
+    r"(?: at gitlab)?[?]?"
 )
 
 

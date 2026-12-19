@@ -1,6 +1,10 @@
 # Working in this project
 
-## D1–D6 authorization
+## Current functional delivery authorization
+
+[EAEP 7860027353](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7860027353) authorizes D1–D7, the four published IEA corrections and bounded internal live Vertex QA after internal security, budget, grant and version preflight. Use the eight-hour engineering timebox and the separately bounded four-hour campaign. Independent Gate 2 starts after complete internal functional verification. Gate 3, private A-05 custody and separate release authorization remain in force.
+
+## Prior D1–D6 authorization
 
 [EAEP 7853711628](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7853711628) authorizes D1–D6 from `e1bdcbce7d63d5e78fde5b8df6b242e13b266dcc` in the existing `eka-dev` sandbox for eight engineering hours. [Approved design](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7853647817). The incremental assurance sequence places Gate 2 deep technical assurance after implementation and offline verification. Gate 3, including A-05, still controls formal semantic acceptance and release. Use credential-free denied-egress recording with one embedding, one synthesis and one semantic verification at most per eligible request. D7, paid inference, hosted installation, new infrastructure, private A-05 access, main promotion and deployment remain outside this assignment. Historical approvals retain their original scope.
 

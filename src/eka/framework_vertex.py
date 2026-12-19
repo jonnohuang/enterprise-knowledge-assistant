@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .anthropic_runtime import _sandbox_only
+from .development import DevelopmentUsage
 from .egress import CampaignFailure
 from .embeddings import EmbeddingError, normalize
 from .framework_gemini import (
@@ -40,6 +41,37 @@ OWNER_PRODUCT_QUESTIONS = 20
 OWNER_PRODUCT_STARTS = 40
 OWNER_PRODUCT_INCREMENT = 5_000_000_000
 OWNER_PRODUCT_CUMULATIVE = 25_000_000_000
+
+
+FUNCTIONAL_QA_REFERENCE = "customer-framework-vertex-engineering-7860027353"
+FUNCTIONAL_QA_SECONDS = 14_400
+FUNCTIONAL_QA_QUERIES = 30
+FUNCTIONAL_QA_STARTS = 90
+FUNCTIONAL_QA_INCREMENT = 15_000_000_000
+FUNCTIONAL_QA_CUMULATIVE = 40_000_000_000
+FUNCTIONAL_QA_ENGINEERING = 25_000_000_000
+FUNCTIONAL_QA_COMBINED = 34_000_000_000
+
+# The authorization is bound and activated separately. Historical tables are preserved.
+FUNCTIONAL_QA_LINK_SCHEMA = """
+CREATE TABLE IF NOT EXISTS framework_paid_grounded_link (
+    attempt_id INTEGER PRIMARY KEY REFERENCES development_attempt(id),
+    reference TEXT NOT NULL REFERENCES framework_paid_lease(reference),
+    local_attempt INTEGER NOT NULL,
+    request_id TEXT NOT NULL,
+    stage TEXT NOT NULL CHECK (stage IN ('embedding','generation','verification')),
+    digest TEXT NOT NULL,
+    binding TEXT NOT NULL,
+    launch_state TEXT NOT NULL DEFAULT 'reserved'
+        CHECK (launch_state IN ('reserved','launching','started','no_start')),
+    UNIQUE (reference, local_attempt),
+    UNIQUE (reference, request_id, stage)
+);
+"""
+
+
+class FunctionalQABudget(FrameworkGeminiBudget):
+    maximum_cap = FUNCTIONAL_QA_CUMULATIVE
 
 
 class OwnerProductBudget(FrameworkGeminiBudget):
@@ -89,15 +121,26 @@ class VertexScope(FrameworkGeminiScope):
     embedding_location: Literal["us-central1"]
     embedding_version_id: str | None = Field(default=None, min_length=1, max_length=128)
     provenance_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
-    max_queries: int = Field(ge=1, le=OWNER_PRODUCT_QUESTIONS)
-    max_wire_starts: int = Field(ge=1, le=OWNER_PRODUCT_STARTS)
-    incremental_nano_usd: int = Field(gt=0, le=OWNER_PRODUCT_INCREMENT)
-    cumulative_nano_usd: int = Field(gt=0, le=OWNER_PRODUCT_CUMULATIVE)
+    max_queries: int = Field(ge=1, le=FUNCTIONAL_QA_QUERIES)
+    max_wire_starts: int = Field(ge=1, le=FUNCTIONAL_QA_STARTS)
+    incremental_nano_usd: int = Field(gt=0, le=FUNCTIONAL_QA_INCREMENT)
+    cumulative_nano_usd: int = Field(gt=0, le=FUNCTIONAL_QA_CUMULATIVE)
     owner_product: OwnerProductLimits | None = None
 
     @model_validator(mode="after")
     def validate_owner_product(self):
-        if self.owner_product is None:
+        if self.grounded_qa:
+            if (
+                self.owner_product is not None
+                or self.principal != "aster-operator"
+                or self.model_version != ROUTINE
+                or set(self.profiles) != {EMPLOYEE, WIX}
+                or len(self.profiles) != 2
+                or self.prompts
+                or not self.valid_admission()
+            ):
+                raise ValueError("Invalid functional QA authorization")
+        elif self.owner_product is None:
             if (
                 self.reference == OWNER_PRODUCT_REFERENCE
                 or self.max_queries > 4
@@ -113,24 +156,41 @@ class VertexScope(FrameworkGeminiScope):
             or set(self.profiles) != {EMPLOYEE, WIX}
             or len(self.profiles) != 2
             or self.prompts
+            or self.max_queries > OWNER_PRODUCT_QUESTIONS
+            or self.max_wire_starts > OWNER_PRODUCT_STARTS
+            or self.incremental_nano_usd > OWNER_PRODUCT_INCREMENT
+            or self.cumulative_nano_usd > OWNER_PRODUCT_CUMULATIVE
             or not self.valid_admission()
         ):
             raise ValueError("Invalid owner product admission policy")
         return self
 
     @property
+    def grounded_qa(self):
+        return self.reference == FUNCTIONAL_QA_REFERENCE
+
+    @property
     def allow_repeats(self):
-        return self.owner_product is not None
+        return self.owner_product is not None or self.grounded_qa
 
     def budget_type(self):
+        if self.grounded_qa:
+            return FunctionalQABudget
         return OwnerProductBudget if self.owner_product is not None else super().budget_type()
 
     def allows_surface(self, surface):
+        if self.grounded_qa:
+            return surface in {"browser", "bearer"}
         if self.owner_product is not None:
             return surface == "browser"
         return super().allows_surface(surface)
 
     def valid_admission(self):
+        if self.grounded_qa:
+            return (
+                0 < self.expires_at - self.starts_at <= FUNCTIONAL_QA_SECONDS
+                and self.max_wire_starts == self.max_attempts == 3 * self.max_queries
+            )
         if self.owner_product is None:
             return super().valid_admission()
         return (
@@ -266,7 +326,9 @@ class PaidVertexWire(PaidGeminiWire):
             scope,
             path,
             APPROVED_VERTEX_SCOPE_SHA256,
-            FrameworkPaidUsage(shared, require_existing=True),
+            (DevelopmentUsage if scope.grounded_qa else FrameworkPaidUsage)(
+                shared, require_existing=True
+            ),
             start,
             verified_indexes=checksums,
         )
@@ -279,8 +341,32 @@ class PaidVertexWire(PaidGeminiWire):
         super().active()
         credential_handle(self.scope)
 
+    @property
+    def link_table(self):
+        return "framework_paid_grounded_link" if self.scope.grounded_qa else super().link_table
+
+    @property
+    def generation_stages(self):
+        return (
+            ("generation", "verification") if self.scope.grounded_qa else super().generation_stages
+        )
+
+    def _check_stage_predecessor(self, db, flight):
+        if not self.scope.grounded_qa or flight.stage == "embedding":
+            return
+        stage = "embedding" if flight.stage == "generation" else "generation"
+        if not db.execute(
+            """SELECT 1 FROM framework_paid_grounded_link l
+               JOIN development_spend s USING(attempt_id)
+               JOIN development_attempt a ON a.id=l.attempt_id
+               WHERE l.reference=? AND l.request_id=? AND l.stage=?
+               AND l.launch_state='started' AND s.reported_input IS NOT NULL AND a.outcome='ok'""",
+            (self.scope.reference, flight.request_id, stage),
+        ).fetchone():
+            raise CampaignFailure("forbidden")
+
     def allow(self, surface, profile, principal, question):
-        if self.scope.owner_product is None:
+        if not self.scope.allow_repeats:
             return super().allow(surface, profile, principal, question)
         self.active()
         if (
@@ -293,6 +379,8 @@ class PaidVertexWire(PaidGeminiWire):
 
     def _available_spend(self, db, accounted, pending):
         available = super()._available_spend(db, accounted, pending)
+        if self.scope.grounded_qa:
+            return min(available, functional_qa_headroom(db))
         if self.scope.owner_product is not None:
             return min(available, self.scope.owner_product.remaining(db))
         return available
@@ -369,6 +457,30 @@ class PaidVertexWire(PaidGeminiWire):
             return status, body
         # Settle reported usage before rejecting unusable vectors.
         return status, vertex_embedding_body(strict_json(body))
+
+
+def functional_qa_headroom(db):
+    migration = db.execute(
+        """SELECT coalesce(sum(s.accounted),0) FROM eka_vertex_migration_result m
+           JOIN development_spend s USING(attempt_id) WHERE m.reference=?""",
+        (REFERENCE,),
+    ).fetchone()[0]
+    engineering, owner = db.execute(
+        """WITH paid AS (
+               SELECT attempt_id, reference FROM framework_paid_link
+               UNION ALL SELECT attempt_id, reference FROM framework_paid_grounded_link
+           ) SELECT coalesce(sum(CASE WHEN paid.reference LIKE 'customer-framework-vertex-engineering-%'
+                                     THEN s.accounted END),0),
+                    coalesce(sum(CASE WHEN paid.reference LIKE 'customer-framework-vertex-owner-%'
+                                     THEN s.accounted END),0)
+           FROM paid JOIN development_spend s USING(attempt_id)"""
+    ).fetchone()
+    if migration > 3_000_000_000 or owner > 6_000_000_000:
+        return 0
+    return min(
+        FUNCTIONAL_QA_ENGINEERING - engineering,
+        FUNCTIONAL_QA_COMBINED - migration - engineering - owner,
+    )
 
 
 def credential_handle(scope):

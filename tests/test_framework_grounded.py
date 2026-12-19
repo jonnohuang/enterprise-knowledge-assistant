@@ -29,7 +29,10 @@ FIRST_WEEK = "What activities are part of GitLab's first week of remote onboardi
 WIX_PARTS = "What is Wix? How much does it cost?"
 PTO = "Where can I check my PTO balance?"
 SHIPPING = "Has free shipping been applied to my order?"
-PUBLIC_POLICY = "How do I report a security incident involving confidential information?"
+PUBLIC_POLICY = "What should I do if I suspect a security incident or accidentally expose confidential information?"
+ARRIVAL = "When will my order arrive?"
+FOLLOW_UP = "What should I do on day five?"
+TRACKING = "If you send your customer a shipping confirmation email"
 DAY_STEPS = (
     "Set up accounts and complete paperwork on day one. Then learn remote practices and values, "
     "complete security and compliance, review social and benefits information, and learn Git by day five."
@@ -78,6 +81,7 @@ class Recording:
         self.vector = index_vector(profile, snippet)
         self.stages = []
         self.mode = ""
+        self.follow_up_input = None
         self.entered = Event()
         self.resume = Event()
 
@@ -90,11 +94,12 @@ class Recording:
         assert len(encoded.encode()) <= 12_288
         self.stages.append(flight.stage)
         wire = strict_json(encoded)
+        query = self.follow_up_input or self.question
         if flight.stage == "embedding":
             assert url.startswith(
                 "https://us-central1-aiplatform.googleapis.com/"
             ) and url.endswith(":predict")
-            assert wire["instances"] == [{"content": self.question, "task_type": "RETRIEVAL_QUERY"}]
+            assert wire["instances"] == [{"content": query, "task_type": "RETRIEVAL_QUERY"}]
             assert wire["parameters"] == {"autoTruncate": False, "outputDimensionality": 768}
             version = strict_json((INDEXES / "vertex-provenance.json").read_bytes())[
                 "model_version_id"
@@ -121,7 +126,7 @@ class Recording:
             ":generateContent"
         )
         payload = strict_json(wire["contents"][0]["parts"][0]["text"])
-        assert payload["question"] == self.question
+        assert payload["question"] == query
         if flight.stage == "verification":
             assert [item["claim"] for item in payload["claims"]] == list(
                 range(1, len(payload["claims"]) + 1)
@@ -139,19 +144,31 @@ class Recording:
                 self.entered.set()
                 assert self.resume.wait(4)
             count = len(payload["question_parts"])
+            decisions = []
+            for item in payload["claims"]:
+                support = self.mode != "unsupported"
+                relevant = self.mode != "irrelevant" and item["claim"] == 1
+                applicable = self.mode != "wrong_audience"
+                accepted = support and relevant and applicable
+                decisions.append(
+                    {
+                        "claim": item["claim"],
+                        "supported": support,
+                        "relevant": relevant,
+                        "applicable": applicable,
+                        "anchors": list(range(1, len(item["anchors"]) + 1)) if accepted else [],
+                        "parts": item["parts"] if accepted else [],
+                    }
+                )
+            if self.mode == "invalid_anchors":
+                decisions[0]["anchors"] = [2]
+            if self.mode == "invalid_parts":
+                decisions[0]["parts"] = [9]
             return reply(
                 {
                     "coverage": self.coverage(count),
-                    "question_parts_covered": [True] + [False] * (count - 1),
-                    "decisions": [
-                        {
-                            "claim": item["claim"],
-                            "supported": self.mode != "unsupported",
-                            "relevant": self.mode != "irrelevant" and item["claim"] == 1,
-                            "applicable": self.mode != "wrong_audience",
-                        }
-                        for item in payload["claims"]
-                    ][1 if self.mode == "missing_decision" else 0 :],
+                    "binding": "0" * 64 if self.mode == "wrong_binding" else payload["binding"],
+                    "decisions": decisions[1:] if self.mode == "missing_decision" else decisions,
                 }
             )
 
@@ -170,11 +187,23 @@ class Recording:
                 self.snippet,
                 extract=lambda text: text[text.index("Day 1:") : text.index("- Weeks 2")].strip(),
             )
-            text = DAY_STEPS
+            text = (
+                "Learn Git on the fifth day of the sample onboarding sequence."
+                if self.follow_up_input
+                else DAY_STEPS
+            )
         elif self.question == PTO:
             assert payload["self_service"] == "pto"
             citation = anchor(payload, self.snippet, extract=lambda text: self.snippet)
             text = "Use the Workday app to access the time-off area where PTO is entered."
+        elif self.question == ARRIVAL:
+            assert payload["self_service"] == "order"
+            citation = anchor(
+                payload,
+                self.snippet,
+                extract=lambda text: text[text.index(self.snippet) :].split(".", 1)[0] + ".",
+            )
+            text = "If the seller sent a shipping confirmation email, use the tracking number in it to check delivery progress."
         elif self.question == SHIPPING:
             assert payload["self_service"] == "shipping"
             citation = anchor(
@@ -187,19 +216,27 @@ class Recording:
             citation = anchor(payload, self.snippet)
             text = "Wix offers tools to build and manage a website online."
         if self.mode == "personal_assertion":
-            text = "Your remaining PTO balance is 40 hours."
+            text = "Your order has shipped."
         if self.mode == "foreign_anchor":
             citation["source"] = "0" * 64
         if self.mode == "wrong_quote":
             citation["quote"] = "This sentence is absent from the reviewed source."
-        claims = [{"text": text, "anchors": [citation]}]
+        claims = [{"text": text, "anchors": [citation], "parts": [1]}]
         if self.question == WIX_PARTS:
             claims.append(
-                {"text": "A premium Wix plan costs five dollars per year.", "anchors": [citation]}
+                {
+                    "text": "A premium Wix plan costs five dollars per year.",
+                    "anchors": [citation],
+                    "parts": [2],
+                }
             )
         if self.mode == "verification_overflow":
             claims = [
-                {"text": f"Section {index} " + ("résumé " * 88).strip(), "anchors": [citation]}
+                {
+                    "text": f"Section {index} " + ("résumé " * 88).strip(),
+                    "anchors": [citation],
+                    "parts": [1],
+                }
                 for index in range(5)
             ]
         if self.mode == "expired_before_verification":
@@ -217,7 +254,7 @@ def engine_factory(tmp_path):
         pytest.skip("Run credential-free in a loopback-only Linux namespace")
     engines = []
 
-    def open_engine(profile, question, snippet, *, surface="browser"):
+    def open_engine(profile, question, snippet, *, surface="browser", depth=8):
         recording = Recording(profile, question, snippet)
         path = tmp_path / "framework-grounded-recording"
         engine = FrameworkRecovery(
@@ -228,6 +265,7 @@ def engine_factory(tmp_path):
             gemini_indexes=INDEXES,
             gemini_fixture=recording,
             grounded=True,
+            recording_depth=depth,
         )
         engines.append(engine)
         return (
@@ -362,6 +400,9 @@ def test_bearer_partial_keeps_v1_body_and_reopens_citation(engine_factory):
         ("wrong_audience", 200, 3),
         ("conflict", 200, 3),
         ("missing_decision", 502, 3),
+        ("wrong_binding", 502, 3),
+        ("invalid_anchors", 502, 3),
+        ("invalid_parts", 502, 3),
         ("insufficient", 200, 2),
         ("verification_overflow", 200, 2),
         ("expired_before_verification", 504, 2),
@@ -410,7 +451,7 @@ def test_narrow_security_policy_treatment():
 @pytest.mark.parametrize(
     ("profile", "question", "snippet"),
     [
-        (EMPLOYEE, PTO, "You can enter PTO directly into the Workday app"),
+        (WIX, ARRIVAL, TRACKING),
         (
             WIX,
             SHIPPING,
@@ -450,27 +491,70 @@ def test_approved_policy_question_reaches_hosted_shape_guard_without_leaking_val
 
 
 def test_account_answer_rejects_personal_state_claim_before_verification(engine_factory):
-    app, engine, recording = engine_factory(
-        EMPLOYEE, PTO, "You can enter PTO directly into the Workday app"
-    )
+    app, engine, recording = engine_factory(WIX, ARRIVAL, TRACKING)
     recording.mode = "personal_assertion"
     with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
-        headers = sign_in(client, engine)
-        response = client.post("/demo/query", headers=headers, json={"question": PTO})
+        headers = sign_in(client, engine, profile=WIX)
+        response = client.post("/demo/query", headers=headers, json={"question": ARRIVAL})
     assert response.status_code == 502 and recording.stages == ["embedding", "generation"]
 
 
-def test_order_arrival_without_authorized_procedure_abstains(engine_factory):
-    question = "When will my order arrive?"
-    app, engine, recording = engine_factory(WIX, question, "Wix provides a website builder")
+def test_pto_entry_is_not_balance_guidance(engine_factory):
+    app, engine, recording = engine_factory(
+        EMPLOYEE, PTO, "You can enter PTO directly into the Workday app"
+    )
     with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
-        headers = sign_in(client, engine, profile=WIX)
-        response = client.post("/demo/query", headers=headers, json={"question": question})
+        headers = sign_in(client, engine)
+        response = client.post("/demo/query", headers=headers, json={"question": PTO})
     assert response.status_code == 200
     assert (
-        response.json()["status"] == "abstained" and "cannot verify" in response.json()["message"]
+        response.json()["status"] == "abstained" and "balance screen" in response.json()["message"]
     )
     assert recording.stages == []
+
+
+def test_follow_up_is_explicit_and_isolated_by_consent(engine_factory):
+    app, engine, recording = engine_factory(EMPLOYEE, FIRST_WEEK, "Day 1: Getting Started")
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine)
+        first = client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK})
+        assert first.status_code == 200 and first.json()["follow_up_available"]
+        next_headers = {**headers, "X-EKA-Follow-Up": first.json()["request_id"]}
+        recording.follow_up_input = f"Previous question: {FIRST_WEEK}\nFollow-up: {FOLLOW_UP}"
+        second = client.post("/demo/query", headers=next_headers, json={"question": FOLLOW_UP})
+        assert second.status_code == 200 and "fifth day" in second.json()["claims"][0]["text"]
+        assert (
+            client.post(
+                "/demo/query", headers=next_headers, json={"question": FOLLOW_UP}
+            ).status_code
+            == 409
+        )
+        client.post("/demo/consent?grant=false", headers=headers)
+        client.post("/demo/consent?grant=true", headers=headers)
+        next_headers["X-EKA-Follow-Up"] = second.json()["request_id"]
+        assert (
+            client.post(
+                "/demo/query", headers=next_headers, json={"question": FOLLOW_UP}
+            ).status_code
+            == 409
+        )
+    assert recording.stages == ["embedding", "generation", "verification"] * 2
+    assert [trace["follow_up"] for trace in ledger(engine)[1]] == [False, True]
+
+
+@pytest.mark.parametrize("depth", [8, 12, 16])
+def test_fixed_depth_comparison_uses_same_case_and_authoritative_anchor(engine_factory, depth):
+    app, engine, recording = engine_factory(
+        EMPLOYEE, FIRST_WEEK, "Day 1: Getting Started", depth=depth
+    )
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine)
+        response = client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK})
+        assert response.status_code == 200 and response.json()["status"] == "answered"
+    _, (trace,) = ledger(engine)
+    assert trace["retrieval_depth"] == trace["dense"] == depth
+    assert set(trace["verified_ids"]) <= set(trace["offered_ids"]) <= set(trace["fused_ids"])
+    assert recording.stages == ["embedding", "generation", "verification"]
 
 
 def test_layer_three_keeps_whole_fused_identity_under_tight_envelope(engine_factory, monkeypatch):
@@ -512,3 +596,145 @@ def test_exhausted_question_admissions_preserve_independent_start_counter(engine
             == 429
         )
     assert recording.stages == []
+
+
+def test_functional_paid_path_reserves_starts_and_settles_three_stages(
+    engine_factory, tmp_path, monkeypatch
+):
+    from hashlib import sha256
+    from time import time
+    from types import SimpleNamespace
+
+    from scripts.prepare_vertex_owner_activation import local_ledger, worst_case
+    from src.eka import development_spend as spend
+    from src.eka.development import DevelopmentUsage
+    from src.eka.framework_gemini import PAID_LINK_SCHEMA, runtime_sha256
+    from src.eka.framework_profiles import LOCK_SHA256
+    from src.eka.framework_recording import _request
+    from src.eka.framework_vertex import (
+        FUNCTIONAL_QA_CUMULATIVE,
+        FUNCTIONAL_QA_INCREMENT,
+        FUNCTIONAL_QA_LINK_SCHEMA,
+        FUNCTIONAL_QA_REFERENCE,
+        VERTEX_RESERVATION_FLOORS,
+        PaidVertexWire,
+        VertexScope,
+    )
+    from src.eka.framework_vertex_index import PROFILE as VERTEX_PROFILE
+    from src.eka.framework_vertex_index import PROJECT
+
+    assert engine_factory
+    paid = DevelopmentUsage(tmp_path / "simulated-paid")
+    local = tmp_path / "live-admission"
+    scope_path = tmp_path / "scope.json"
+    manifest_bytes = (INDEXES / "vertex-provenance.json").read_bytes()
+    manifest = strict_json(manifest_bytes)
+    now = int(time()) - 1
+    scope = VertexScope(
+        approval=PaidVertexWire.disclosure,
+        workspace="eka-development-original",
+        terms="vertex-standard-cloud-reviewed-public",
+        profiles=[EMPLOYEE, WIX],
+        reference=FUNCTIONAL_QA_REFERENCE,
+        provider="vertex-ai",
+        starts_at=now,
+        expires_at=now + 180,
+        max_queries=2,
+        max_attempts=6,
+        max_wire_starts=6,
+        incremental_nano_usd=FUNCTIONAL_QA_INCREMENT,
+        cumulative_nano_usd=FUNCTIONAL_QA_CUMULATIVE,
+        embedding_input_rate=300,
+        generation_input_rate=550,
+        generation_output_rate=3300,
+        tariff_record="https://cloud.google.com/model-garden/pricing",
+        billed_output_limit=65536,
+        credential_binding="1" * 64,
+        runtime_sha256=runtime_sha256(),
+        executable="2" * 40,
+        index_checksums=manifest["index_sha256"],
+        provenance_sha256=sha256(manifest_bytes).hexdigest(),
+        profile_lock=LOCK_SHA256,
+        model=ROUTINE,
+        model_version=ROUTINE,
+        embedding_revision=VERTEX_PROFILE.version,
+        embedding_model_version=VERTEX_PROFILE.name,
+        embedding_version_id=manifest["model_version_id"],
+        project=PROJECT,
+        generation_location="us",
+        embedding_location="us-central1",
+        local_state=str(local),
+        paid_state=str(paid.path.parent),
+        principal="aster-operator",
+        prompts=[],
+    )
+    raw = scope.model_dump_json().encode()
+    scope_path.write_bytes(raw)
+    scope_hash = sha256(raw).hexdigest()
+    local_ledger(scope, scope_hash)
+    budget = scope.budget_type()(
+        scope.reference,
+        scope.starts_at,
+        scope.expires_at,
+        scope.cumulative_nano_usd,
+        *VERTEX_RESERVATION_FLOORS,
+        scope.tariff_record,
+    )
+    with closing(paid.connect()) as db, db:
+        db.executescript(PAID_LINK_SCHEMA + FUNCTIONAL_QA_LINK_SCHEMA)
+        db.execute("CREATE TABLE eka_vertex_migration_result(attempt_id INTEGER, reference TEXT)")
+        db.execute("INSERT INTO development_spending_window VALUES (1, ?)", (spend.WINDOW,))
+        db.execute("INSERT INTO development_billed_output_limit VALUES (?, 65536)", (ROUTINE,))
+        db.execute(
+            "INSERT INTO development_spend_approval VALUES (?, ?)",
+            (scope.reference, budget.binding),
+        )
+        db.execute("INSERT INTO framework_paid_lease VALUES (?, ?)", (scope.reference, scope_hash))
+
+    recording = Recording(EMPLOYEE, FIRST_WEEK, "Day 1: Getting Started")
+
+    def start(url, encoded, deadline, dispatch):
+        def performed():
+            wire_response = recording(url, encoded, deadline, _request.get())
+            return SimpleNamespace(finish=lambda: wire_response)
+
+        return dispatch(performed)
+
+    # Only the live credential check and external process creation are stubbed.
+    monkeypatch.setattr("src.eka.framework_vertex.credential_handle", lambda _: None)
+    wire = PaidVertexWire(
+        scope, scope_path, scope_hash, paid, start, verified_indexes=manifest["index_sha256"]
+    )
+    assert wire.worst_case_query() == worst_case(VERTEX_RESERVATION_FLOORS, 65536, 1, generations=2)
+    engine = FrameworkRecovery(
+        local,
+        surface="browser",
+        release=PROFILES,
+        gemini_indexes=INDEXES,
+        paid_fixture=wire,
+    )
+    try:
+        app = create_app(
+            DemoConfig("test", engine.database, "aster-operator", TOKEN), recovery=engine
+        )
+        with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+            headers = sign_in(client, engine)
+            response = client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK})
+            assert response.status_code == 200 and response.json()["status"] == "answered"
+        with closing(paid.connect()) as db:
+            assert db.execute("SELECT count(*) FROM framework_paid_link").fetchone() == (0,)
+            rows = db.execute("""SELECT l.stage,l.launch_state,a.outcome,s.reported_input,
+                                 s.reported_output,s.accounted,s.reserved
+                                 FROM framework_paid_grounded_link l
+                                 JOIN development_spend s USING(attempt_id)
+                                 JOIN development_attempt a ON l.attempt_id=a.id
+                                 ORDER BY l.attempt_id""").fetchall()
+        assert [row[:5] for row in rows] == [
+            ("embedding", "started", "ok", 12, 0),
+            ("generation", "started", "ok", 32, 30),
+            ("verification", "started", "ok", 32, 30),
+        ]
+        assert all(0 < row[5] < row[6] for row in rows)
+        assert wire.remaining() == 3
+    finally:
+        engine.close()

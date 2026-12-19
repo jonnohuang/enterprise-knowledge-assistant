@@ -14,6 +14,7 @@ from .egress import CampaignFailure
 from .framework_gemini import GeminiIndexEmbedding, PaidGeminiWire
 from .framework_grounded import GroundedDraft, checked_claims, grounded_result, question_parts
 from .framework_pipeline import (
+    DEPTH,
     ContextOverflow,
     RequestEvidence,
     frame_json,
@@ -30,6 +31,7 @@ from .framework_recording import (
     BADGE_SCOPE,
     CONTINUATION_SCOPE,
     GROUNDED_SCOPE,
+    Admission,
     FixtureEmbedding,
     RecordingBinding,
     RecordingControl,
@@ -141,6 +143,18 @@ class RecoveryAnswer:
     publish: Callable[[], None]
     outcome: str
     message: str | None = None
+    follow_up_available: bool = False
+
+
+@dataclass(frozen=True)
+class PreviousAnswer:
+    request_id: str
+    question: str
+    admission: Admission
+    evidence_ids: tuple[str, ...]
+    build: object
+    expires: float
+    depth: int
 
 
 class FrameworkRecovery:
@@ -159,8 +173,13 @@ class FrameworkRecovery:
         gemini_fixture=None,
         paid_fixture=None,
         grounded=False,
+        recording_depth=DEPTH,
     ):
+        if recording_depth != DEPTH and (not grounded or recording_depth not in {8, 12, 16}):
+            raise ValueError("Alternate retrieval depth is limited to the fixed offline comparison")
+        self.retrieval_depth = recording_depth
         self.grounded = grounded
+        self._previous_answer: PreviousAnswer | None = None
         if grounded and (
             release is None
             or gemini_fixture is None
@@ -212,9 +231,23 @@ class FrameworkRecovery:
             or paid_fixture.usage.path.parent != Path(paid_fixture.scope.paid_state)
         ):
             raise ValueError("Paid fixture requires its isolated disposable ledger")
+        if paid_fixture is not None and paid_fixture.scope.grounded_qa:
+            from .framework_vertex import PaidVertexWire
+            from .framework_vertex_index import VertexIndexEmbedding
+
+            if not isinstance(paid_fixture, PaidVertexWire):
+                raise ValueError("The functional paid fixture requires the Vertex adapter")
+            hosted_embedding = VertexIndexEmbedding()
+            vertex_checksums = paid_fixture.verified_indexes
         self.live = paid_wire is not None
+        if self.live and paid_wire.scope.grounded_qa:
+            self.grounded = True
         self.execution = (
             "framework-grounded-recording"
+            if self.grounded and paid_fixture is not None
+            else "framework-grounded-vertex-live"
+            if self.grounded and self.live
+            else "framework-grounded-recording"
             if grounded
             else "framework-gemini-paid-test"
             if paid_fixture is not None
@@ -224,6 +257,7 @@ class FrameworkRecovery:
             if self.hosted_index
             else "framework-recording"
         )
+        self.recorded = not self.live or paid_fixture is not None
         self.surface = surface
         self.customer = release is not None
         scope = GROUNDED_SCOPE if grounded else CONTINUATION_SCOPE if self.customer else BADGE_SCOPE
@@ -245,6 +279,7 @@ class FrameworkRecovery:
         if (
             self.live
             and surface == "bearer"
+            and not paid_wire.scope.grounded_qa
             and not any(
                 item.surface == surface and item.profile == bearer_profile
                 for item in paid_wire.scope.prompts
@@ -294,6 +329,7 @@ class FrameworkRecovery:
             raise
 
     def close(self):
+        self._previous_answer = None
         self.control.close()
 
     def _fixture_snapshot(self):
@@ -385,8 +421,42 @@ class FrameworkRecovery:
     def _binding(self, flight, guard):
         return RecordingBinding(self.transport, flight, guard)
 
+    def _follow_up(self, reference, question, admission, deadline):
+        if not self.grounded or self.surface != "browser":
+            raise CampaignFailure("forbidden")
+        with self.control.gate:
+            self.control.check(admission, deadline)
+            previous = self._previous_answer
+            if (
+                previous is None
+                or previous.request_id != reference
+                or previous.admission != admission
+                or previous.depth >= 2
+                or monotonic() >= previous.expires
+            ):
+                raise CampaignFailure("follow_up_unavailable")
+            with self._store(admission.profile) as current:
+                if not current.revalidate(
+                    admission.principal, previous.build, previous.evidence_ids
+                ):
+                    raise CampaignFailure("follow_up_unavailable")
+            combined = "Previous question: " + previous.question + "\nFollow-up: " + question
+            if len(combined) > CUSTOMER_QUESTION_LIMIT or screen(combined):
+                raise CampaignFailure("follow_up_unavailable")
+            self.control.check(admission, deadline)
+            return combined, previous.depth + 1
+
     def query(
-        self, principal, question, firmware, request_id, deadline, *, session=None, name=EMPLOYEE
+        self,
+        principal,
+        question,
+        firmware,
+        request_id,
+        deadline,
+        *,
+        session=None,
+        name=EMPLOYEE,
+        follow_up=None,
     ):
         started = monotonic()
         question = query_inputs(question, firmware)
@@ -395,6 +465,10 @@ class FrameworkRecovery:
         admission = self.control.admission(principal, session, name)
         self.control.check(admission, deadline)
         self.control.bind_prompt(request_id, admission, question, firmware)
+        original_question = question
+        depth = 0
+        if follow_up is not None:
+            question, depth = self._follow_up(follow_up, question, admission, deadline)
         if not self.customer and (question != QUESTION or firmware is not None):
             raise CampaignFailure("forbidden")
         policy = (
@@ -410,6 +484,7 @@ class FrameworkRecovery:
             admission,
             guidance=bool(policy and policy.guidance),
             self_service=policy.self_service if policy else "",
+            material_parts=question_parts(original_question) if self.grounded else (),
         )
 
         def guard():
@@ -456,10 +531,14 @@ class FrameworkRecovery:
                     firmware,
                     eligible=eligible if self.customer else None,
                     fits_context=binding.fits_synthesis if self.grounded else None,
+                    depth=self.retrieval_depth,
                 )
                 flight.evidence = evidence
                 if self.customer:
                     evidence.trace.update(profile=name, execution=self.execution)
+                    if self.grounded:
+                        evidence.trace["retrieval_depth"] = self.retrieval_depth
+                        evidence.trace["follow_up"] = follow_up is not None
 
                 def generate(prompt):
                     nonlocal phase
@@ -486,8 +565,9 @@ class FrameworkRecovery:
                         phase = "draft_validation"
                         if self.grounded:
                             draft = GroundedDraft.model_validate(raw)
+                            parts = flight.material_parts
                             candidates = checked_claims(
-                                draft, rows, self_service=bool(flight.self_service)
+                                draft, rows, parts=parts, self_service=bool(flight.self_service)
                             )
                             if flight.self_service and any(
                                 not any(
@@ -503,12 +583,17 @@ class FrameworkRecovery:
                                 draft_outcome=draft.outcome, draft_claims=len(candidates)
                             )
                             phase = "semantic_verification"
-                            verification = binding.verify(draft) if candidates else None
+                            verification, verdict_binding = (
+                                binding.verify(draft) if candidates else (None, None)
+                            )
+                            if verdict_binding:
+                                evidence.trace["verification_binding"] = verdict_binding
                             claims, outcome, reason, message = grounded_result(
                                 draft,
                                 candidates,
                                 verification,
-                                parts=question_parts(question),
+                                parts=parts,
+                                binding=verdict_binding,
                                 self_service=bool(flight.self_service),
                             )
                         elif self.customer:
@@ -568,7 +653,7 @@ class FrameworkRecovery:
                     "execution": self.execution,
                     "citation_integrity": bool(claims),
                     "passages_used": len(evidence.offered),
-                    "accounting": "Provider accounting" if self.live else "Synthetic recording",
+                    "accounting": "Synthetic recording" if self.recorded else "Provider accounting",
                 }
 
             if self.grounded:
@@ -576,6 +661,8 @@ class FrameworkRecovery:
                 details.update(
                     answer_style="Verified synthesis",
                     checked_statements=len(claims),
+                    generation_model=self.transport.model,
+                    embedding_model=self.transport.embedding_profile.name,
                     authorized_candidates=trace["authorized_candidates"],
                     retrieval_ms=trace.get("retrieval_ms"),
                     embedding_ms=trace.get("embedding_wire_ms"),
@@ -592,6 +679,15 @@ class FrameworkRecovery:
                         inputs, outputs = tokens
                         details[f"{stage_name}_input_tokens"] = inputs
                         details[f"{stage_name}_output_tokens"] = outputs
+
+            follow_up_available = (
+                bool(verified)
+                and self.grounded
+                and self.surface == "browser"
+                and depth < 2
+                and not flight.self_service
+                and not screen(question)
+            )
 
             def publish():
                 with (
@@ -611,8 +707,18 @@ class FrameworkRecovery:
                     ):
                         raise EvidenceUnavailable("Evidence changed before response admission")
                     guard()
+                    if follow_up_available:
+                        self._previous_answer = PreviousAnswer(
+                            request_id,
+                            question,
+                            admission,
+                            tuple(item.evidence_id for item in verified),
+                            build,
+                            monotonic() + 300,
+                            depth,
+                        )
 
-            return RecoveryAnswer(result, details, publish, outcome, message)
+            return RecoveryAnswer(result, details, publish, outcome, message, follow_up_available)
         except (CampaignFailure, InvalidGeneration, IndexUnavailable, TimeoutError) as exc:
             if flight.evidence is not None:
                 reason = exc.reason if isinstance(exc, CampaignFailure) else type(exc).__name__

@@ -53,6 +53,7 @@ let knowledgeProfile;
 let providerProcessing = true;
 let optionalConsent = false;
 let scopedConsent = false;
+let followUp;
 
 function node(tag, text, parent) {
   const element = document.createElement(tag);
@@ -209,6 +210,7 @@ function highlight(example) {
 function renderGuide(data) {
   if (!data.scenarios.length) return;
   function selectScenario(scenario, selected) {
+    followUp = undefined;
     const changeProcessingScope = scopedConsent && liveAccess && scenario.id !== knowledgeProfile;
     if (mode.startsWith("knowledge-")) {
       knowledgeProfile = scenario.id;
@@ -412,12 +414,26 @@ async function showEvidence(event, path, profile = knowledgeProfile) {
 
 function renderAnswer(body) {
   renderClaims(body);
+  if (body.follow_up_available) {
+    const follow = node("button", "Ask a follow-up", result);
+    follow.type = "button";
+    follow.className = "secondary";
+    follow.addEventListener("click", () => {
+      followUp = body.request_id;
+      question.value = "";
+      updateAsk();
+      status.textContent = "Follow-up uses your previous question.";
+      question.focus();
+    });
+  }
   if (!body.answer_details) return;
   const details = node("details", "", result);
   details.className = "answer-details";
   node("summary", "Answer details", details);
   const values = body.answer_details;
   const groundedRecording = values.execution === "framework-grounded-recording";
+  const groundedExecution = groundedRecording || values.execution === "framework-grounded-vertex-live";
+  const stageLabel = groundedRecording ? "Recorded" : "Provider";
   const fields = [
     ["Execution", values.execution], ["Outcome", body.outcome],
     ["Embedding model", values.embedding_model], ["Generation model", values.generation_model],
@@ -437,19 +453,19 @@ function renderAnswer(body) {
     ["Embedding wire (ms)", values.embedding_ms],
     ["Generation wire (ms)", values.generation_ms], ["Verification wire (ms)", values.verification_ms],
     ["Total (ms)", values.total_ms],
-    ...(groundedRecording ? [
-      ["Recorded stage starts", values.stage_starts],
-      ["Recorded synthesis input tokens", values.generation_input_tokens],
-      ["Recorded synthesis output tokens", values.generation_output_tokens],
-      ["Recorded verification input tokens", values.verification_input_tokens],
-      ["Recorded verification output tokens", values.verification_output_tokens],
+    ...(groundedExecution ? [
+      [stageLabel + " stage starts", values.stage_starts],
+      [stageLabel + " synthesis input tokens", values.generation_input_tokens],
+      [stageLabel + " synthesis output tokens", values.generation_output_tokens],
+      [stageLabel + " verification input tokens", values.verification_input_tokens],
+      [stageLabel + " verification output tokens", values.verification_output_tokens],
     ] : []),
     ["Citation integrity", values.citation_integrity],
     ...(values.answer_style ? [["Answer wording", values.answer_style], ["Checked statements", values.checked_statements]] : []),
   ];
   const list = node("dl", "", details);
   for (const [label, value] of fields) {
-    if ((groundedRecording || values.execution === "local-rag") && value == null) continue;
+    if ((groundedExecution || values.execution === "local-rag") && value == null) continue;
     node("dt", label, list);
     node("dd", value ?? "Unavailable", list);
   }
@@ -577,6 +593,7 @@ consent.addEventListener("change", async () => {
   }
   consent.disabled = true;
   button.disabled = true;
+  if (!consent.checked) followUp = undefined;
   try {
     showUsage(await request("/demo/consent?grant=" + consent.checked, {
       method: "POST", headers: { "X-EKA-Processing-Scope": externalDisclosure },
@@ -589,6 +606,8 @@ consent.addEventListener("change", async () => {
 
 clearQuestion.addEventListener("click", () => {
   question.value = "";
+  followUp = undefined;
+  status.textContent = "";
   highlight(null);
   updateAsk();
   question.focus();
@@ -630,6 +649,8 @@ form.addEventListener("submit", async event => {
   if (button.disabled) return;
   idleAnswer();
   const body = { question: question.value.trim() };
+  const reference = followUp;
+  followUp = undefined;
   if (firmware.value.trim()) body.firmware = firmware.value.trim();
   setBusy(true);
   status.textContent = mode === "knowledge-local-rag"
@@ -639,6 +660,7 @@ form.addEventListener("submit", async event => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...(reference ? { "X-EKA-Follow-Up": reference } : {}),
         ...(externalDisclosure && !scopedConsent && providerProcessing && consent.checked
           ? { "X-EKA-Inference-Consent": externalDisclosure } : {}),
       },

@@ -82,6 +82,10 @@ class FrameworkGeminiScope(GeminiScope):
     prompts: list[PublicPrompt]
 
     @property
+    def grounded_qa(self):
+        return False
+
+    @property
     def allow_repeats(self):
         return False
 
@@ -139,6 +143,14 @@ class PaidGeminiWire:
     provider_name = "Google Gemini"
     execution = "framework-gemini-live"
     usage_provider = "gemini"
+
+    @property
+    def link_table(self):
+        return "framework_paid_link"
+
+    @property
+    def generation_stages(self):
+        return ("generation",)
 
     def request_url(self, model, method):
         return f"{_ENDPOINT}/models/{model}:{method}"
@@ -259,6 +271,14 @@ class PaidGeminiWire:
         ).fetchone()
         return row[0] if row is not None else None
 
+    def worst_case_query(self):
+        inputs = token_reserve(" " * REQUEST_BYTES)
+        return inputs * self.budget.embedding_input_rate + len(self.generation_stages) * (
+            inputs * self.budget.generation_input_rate
+            + self.budget.output_reservation(ROUTINE, self.scope.billed_output_limit)
+            * self.budget.generation_output_rate
+        )
+
     def remaining(self, db=None, *, preflight=False, pending=0):
         self.active()
         if db is None:
@@ -267,25 +287,18 @@ class PaidGeminiWire:
         if not spend.active(db) or self._billed_model_limit(db) != self.scope.billed_output_limit:
             raise CampaignFailure("spend_model_unverified")
         used, starts, accounted, unknown = db.execute(
-            """SELECT count(*), coalesce(sum(l.launch_state IN ('launching','started')),0),
+            f"""SELECT count(*), coalesce(sum(l.launch_state IN ('launching','started')),0),
                       coalesce(sum(s.accounted),0),
                       coalesce(sum(l.launch_state IN ('launching','started') AND s.reported_input IS NULL),0)
-               FROM framework_paid_link l JOIN development_spend s USING(attempt_id)
+               FROM {self.link_table} l JOIN development_spend s USING(attempt_id)
                WHERE l.reference=?""",
             (self.budget.reference,),
         ).fetchone()
         available = self._available_spend(db, accounted, pending)
         if unknown or available <= 0:
             return 0
-        if preflight:
-            inputs = token_reserve(" " * REQUEST_BYTES)
-            pair = (
-                inputs * (self.budget.embedding_input_rate + self.budget.generation_input_rate)
-                + self.budget.output_reservation(ROUTINE, self.scope.billed_output_limit)
-                * self.budget.generation_output_rate
-            )
-            if available < pair:
-                return 0
+        if preflight and available < self.worst_case_query():
+            return 0
         return max(0, min(self.scope.max_attempts - used, self.scope.max_wire_starts - starts))
 
     def _available_spend(self, db, accounted, pending):
@@ -300,7 +313,7 @@ class PaidGeminiWire:
         if (
             url != self.request_url(model, method)
             or flight.provider_request.model != model
-            or flight.stage != ("embedding" if is_embedding else "generation")
+            or flight.stage not in (("embedding",) if is_embedding else self.generation_stages)
             or flight.digest != sha256(encoded.encode()).hexdigest()
             or len(encoded.encode()) > REQUEST_BYTES
             or (not is_embedding and flight.provider_request.max_output_tokens > MAX_OUTPUT)
@@ -333,17 +346,18 @@ class PaidGeminiWire:
             if hold is None or not self.remaining(db, pending=hold[0]):
                 raise CampaignFailure("exhausted")
             spent = db.execute(
-                """SELECT coalesce(sum(s.accounted),0) FROM framework_paid_link l
+                f"""SELECT coalesce(sum(s.accounted),0) FROM {self.link_table} l
                    JOIN development_spend s USING(attempt_id) WHERE l.reference=?""",
                 (self.budget.reference,),
             ).fetchone()[0]
             if hold[0] > self._available_spend(db, spent, hold[0]):
                 raise CampaignFailure("spend_limit")
-            if flight.stage == "generation":
+            if flight.stage in self.generation_stages:
                 self._check_generation_admission(db)
+            self._check_stage_predecessor(db, flight)
             try:
                 db.execute(
-                    """INSERT INTO framework_paid_link
+                    f"""INSERT INTO {self.link_table}
                         (attempt_id, reference, local_attempt, request_id, stage, digest, binding)
                         VALUES (?,?,?,?,?,?,?)""",
                     (attempt, *self._link(flight)),
@@ -366,7 +380,7 @@ class PaidGeminiWire:
     def transition(self, attempt, flight, previous, current):
         with closing(self.usage.connect()) as db, db:
             changed = db.execute(
-                """UPDATE framework_paid_link SET launch_state=? WHERE attempt_id=?
+                f"""UPDATE {self.link_table} SET launch_state=? WHERE attempt_id=?
                    AND reference=? AND local_attempt=? AND request_id=? AND stage=?
                    AND digest=? AND binding=? AND launch_state=?
                    AND EXISTS (SELECT 1 FROM development_spend WHERE attempt_id=? AND reported_input IS NULL)""",
@@ -374,6 +388,9 @@ class PaidGeminiWire:
             ).rowcount
             if changed != 1:
                 raise CampaignFailure("forbidden")
+
+    def _check_stage_predecessor(self, db, flight):
+        pass
 
     def _check_generation_admission(self, db):
         # Fixed-version grants need no learned-version admission gate.

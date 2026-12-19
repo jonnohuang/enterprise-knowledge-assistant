@@ -5,6 +5,7 @@ import os
 import sqlite3
 import subprocess
 from contextlib import closing
+from datetime import datetime
 from fcntl import LOCK_EX, LOCK_NB, flock
 from hashlib import sha256
 from pathlib import Path
@@ -33,6 +34,13 @@ from src.eka.framework_recording import (
     RecordingUsage,
 )
 from src.eka.framework_vertex import (
+    FUNCTIONAL_QA_CUMULATIVE,
+    FUNCTIONAL_QA_INCREMENT,
+    FUNCTIONAL_QA_LINK_SCHEMA,
+    FUNCTIONAL_QA_QUERIES,
+    FUNCTIONAL_QA_REFERENCE,
+    FUNCTIONAL_QA_SECONDS,
+    FUNCTIONAL_QA_STARTS,
     OWNER_PRODUCT_CUMULATIVE,
     OWNER_PRODUCT_INCREMENT,
     OWNER_PRODUCT_QUESTIONS,
@@ -44,6 +52,7 @@ from src.eka.framework_vertex import (
     PaidVertexWire,
     VertexScope,
     credential_handle,
+    functional_qa_headroom,
 )
 from src.eka.framework_vertex_index import PROFILE, PROJECT, REFERENCE, verified_provenance
 from src.eka.ingest import digest
@@ -77,6 +86,9 @@ ENGINEERING_RESERVE = 918_284_800
 GUIDANCE_RESERVE = ENGINEERING_RESERVE // 4
 API_RESERVE = 2 * GUIDANCE_RESERVE
 ENGINEERING_TIMEBOX = 4 * 3600
+FUNCTIONAL_ENGINEERING_END = int(datetime.fromisoformat("2026-12-19T11:26:59+00:00").timestamp())
+PRODUCT_SCOPE = "5cbd79f5be2325202d6144bc39e44c9c4eb93be9ed93cf63f1f6af80f88325e7"
+PRODUCT_EXPIRY = int(datetime.fromisoformat("2026-12-18T22:24:01+00:00").timestamp())
 FIRST_SCOPE = "f89f3dfd4080d6a49abec941b15040fc9c869f80d1b264641ff62ec9607800f4"
 FIRST_REQUEST = "285f7db6-80e1-41cb-a7e6-baf4c5a5706e"
 FIRST_EXPIRY = 1797608118
@@ -97,7 +109,7 @@ PROMPTS = (
 
 
 def prompts_for(reference):
-    if reference == OWNER_PRODUCT_REFERENCE:
+    if reference in {OWNER_PRODUCT_REFERENCE, FUNCTIONAL_QA_REFERENCE}:
         return ()
     if reference == ENGINEERING_GUIDANCE:
         return (PROMPTS[1],)
@@ -106,10 +118,11 @@ def prompts_for(reference):
     return PROMPTS
 
 
-def worst_case(rates, output_limit, queries=len(PROMPTS)):
+def worst_case(rates, output_limit, queries=len(PROMPTS), *, generations=1):
     maximum_input = token_reserve(" " * REQUEST_BYTES)
     return queries * (
-        maximum_input * (rates[0] + rates[1]) + (output_limit + MAX_OUTPUT) * rates[2]
+        maximum_input * rates[0]
+        + generations * (maximum_input * rates[1] + (output_limit + MAX_OUTPUT) * rates[2])
     )
 
 
@@ -238,6 +251,26 @@ def verify_owner_product_history(db):
         raise ValueError("The previous engineering holds must be reconciled")
 
 
+def verify_functional_qa_history(db):
+    verify_owner_product_history(db)
+    product = db.execute(
+        """SELECT count(*), count(s.reported_input), sum(s.accounted)
+           FROM framework_paid_link l JOIN development_spend s USING(attempt_id)
+           WHERE l.reference=? AND l.launch_state='started'""",
+        (OWNER_PRODUCT_REFERENCE,),
+    ).fetchone()
+    if (
+        time() < PRODUCT_EXPIRY
+        or product != (31, 31, 24_121_150)
+        or db.execute(
+            "SELECT scope_sha256 FROM framework_paid_lease WHERE reference=?",
+            (OWNER_PRODUCT_REFERENCE,),
+        ).fetchone()
+        != (PRODUCT_SCOPE,)
+    ):
+        raise ValueError("The closed owner product session differs from its published record")
+
+
 def register(scope, scope_hash):
     path = Path(scope.paid_state) / "development-usage.sqlite3"
     if (
@@ -293,7 +326,18 @@ def register(scope, scope_hash):
         } and scope.expires_at > engineering_ends(db, scope.reference):
             raise ValueError("The follow-up grant exceeds the original engineering timebox")
         total = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
-        needed = worst_case(RATES, scope.billed_output_limit, scope.max_queries)
+        functional = getattr(scope, "grounded_qa", False)
+        needed = worst_case(
+            RATES,
+            scope.billed_output_limit,
+            scope.max_queries,
+            generations=2 if functional else 1,
+        )
+        if functional:
+            verify_functional_qa_history(db)
+            db.execute(FUNCTIONAL_QA_LINK_SCHEMA)
+            if scope.expires_at > FUNCTIONAL_ENGINEERING_END or needed > functional_qa_headroom(db):
+                raise ValueError("Functional QA timebox or aggregate ceiling is unavailable")
         if scope.owner_product is not None:
             verify_owner_product_history(db)
             if needed > scope.owner_product.remaining(db):
@@ -325,7 +369,7 @@ def register(scope, scope_hash):
         budget.confirm(db)
         local_ledger(scope, scope_hash)
     print(
-        f"Registered {scope.reference}, owner reservation {needed} nano-USD, expiry {scope.expires_at}"
+        f"Registered {scope.reference}, worst-case reservation {needed} nano-USD, expiry {scope.expires_at}"
     )
 
 
@@ -363,6 +407,11 @@ def main():
     session_type.add_argument(
         "--owner-product", action="store_true", help="Use owner product authority 7851875327"
     )
+    session_type.add_argument(
+        "--functional-qa",
+        action="store_true",
+        help="Use the three-stage engineering authority 7860027353",
+    )
     draft.add_argument("local_state", type=Path)
     draft.add_argument("starts_at", type=int)
     draft.add_argument(
@@ -381,7 +430,13 @@ def main():
             parser.error("Choose a near-future owner start when the owner is ready")
         if args.model_version is not None and not valid_generation_version(args.model_version):
             parser.error("Use the exact independently established Vertex response version")
-        if args.owner_product:
+        if args.functional_qa:
+            owner_reference, incremental_cap = FUNCTIONAL_QA_REFERENCE, FUNCTIONAL_QA_INCREMENT
+            if args.starts_at + FUNCTIONAL_QA_SECONDS > FUNCTIONAL_ENGINEERING_END:
+                parser.error(
+                    "The full live QA window would exceed the approved engineering timebox"
+                )
+        elif args.owner_product:
             owner_reference, incremental_cap = OWNER_PRODUCT_REFERENCE, OWNER_PRODUCT_INCREMENT
         elif args.engineering_api:
             owner_reference, incremental_cap = ENGINEERING_API, API_RESERVE
@@ -405,12 +460,15 @@ def main():
                     (shared / "development-usage.sqlite3").as_uri() + "?mode=ro", uri=True
                 )
             ) as db:
-                if args.owner_product:
-                    verify_owner_product_history(db)
+                if args.owner_product or args.functional_qa:
+                    if args.functional_qa:
+                        verify_functional_qa_history(db)
+                    else:
+                        verify_owner_product_history(db)
                     if db.execute(
                         "SELECT 1 FROM framework_paid_lease WHERE reference=?", (owner_reference,)
                     ).fetchone():
-                        raise ValueError("Owner product testing has already been registered")
+                        raise ValueError("The selected campaign has already been registered")
                 else:
                     verify_first_owner_attempt(db)
                 if owner_reference in {ENGINEERING_FOLLOWUP, ENGINEERING_GUIDANCE, ENGINEERING_API}:
@@ -424,6 +482,16 @@ def main():
             if args.owner_product
             else (3600, len(prompts))
         )
+        if args.functional_qa:
+            seconds, queries, calls, cumulative = (
+                FUNCTIONAL_QA_SECONDS,
+                FUNCTIONAL_QA_QUERIES,
+                FUNCTIONAL_QA_STARTS,
+                FUNCTIONAL_QA_CUMULATIVE,
+            )
+        else:
+            calls = 2 * queries
+            cumulative = OWNER_PRODUCT_CUMULATIVE if args.owner_product else CUMULATIVE_CAP
         scope = VertexScope(
             approval=PaidVertexWire.disclosure,
             workspace="eka-development-original",
@@ -434,10 +502,10 @@ def main():
             starts_at=args.starts_at,
             expires_at=args.starts_at + seconds,
             max_queries=queries,
-            max_attempts=2 * queries,
-            max_wire_starts=2 * queries,
+            max_attempts=calls,
+            max_wire_starts=calls,
             incremental_nano_usd=incremental_cap,
-            cumulative_nano_usd=OWNER_PRODUCT_CUMULATIVE if args.owner_product else CUMULATIVE_CAP,
+            cumulative_nano_usd=cumulative,
             owner_product=OWNER_PRODUCT_LIMITS if args.owner_product else None,
             embedding_input_rate=RATES[0],
             generation_input_rate=RATES[1],
@@ -498,6 +566,14 @@ def main():
         if product
         else (len(prompts), 2 * len(prompts), 3600)
     )
+    cumulative = OWNER_PRODUCT_CUMULATIVE if product else CUMULATIVE_CAP
+    if scope.grounded_qa:
+        queries, starts, seconds, cumulative = (
+            FUNCTIONAL_QA_QUERIES,
+            FUNCTIONAL_QA_STARTS,
+            FUNCTIONAL_QA_SECONDS,
+            FUNCTIONAL_QA_CUMULATIVE,
+        )
     if (
         scope.executable != executable
         or scope.runtime_sha256 != runtime_sha256()
@@ -510,7 +586,10 @@ def main():
         or (scope.model_version is not None and not valid_generation_version(scope.model_version))
         or scope.billed_output_limit != spend.MAX_MODEL_OUTPUT
         or scope.reference
-        not in ({ORIGINAL_OWNER, FRESH_OWNER, OWNER_PRODUCT_REFERENCE} | ENGINEERING_REFERENCES)
+        not in (
+            {ORIGINAL_OWNER, FRESH_OWNER, OWNER_PRODUCT_REFERENCE, FUNCTIONAL_QA_REFERENCE}
+            | ENGINEERING_REFERENCES
+        )
         or (
             scope.reference in ({FRESH_OWNER} | ENGINEERING_REFERENCES)
             and scope.model_version != ROUTINE
@@ -524,8 +603,9 @@ def main():
             ENGINEERING_GUIDANCE: GUIDANCE_RESERVE,
             ENGINEERING_API: API_RESERVE,
             OWNER_PRODUCT_REFERENCE: OWNER_PRODUCT_INCREMENT,
+            FUNCTIONAL_QA_REFERENCE: FUNCTIONAL_QA_INCREMENT,
         }.get(scope.reference)
-        or scope.cumulative_nano_usd != (OWNER_PRODUCT_CUMULATIVE if product else CUMULATIVE_CAP)
+        or scope.cumulative_nano_usd != cumulative
         or scope.owner_product != (OWNER_PRODUCT_LIMITS if product else None)
         or (scope.max_queries, scope.max_attempts, scope.max_wire_starts)
         != (queries, starts, starts)

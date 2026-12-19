@@ -1,5 +1,11 @@
 # EKA 4 R21 recovery architecture
 
+## Functional delivery and three-stage QA
+
+[EAEP 7860027353](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7860027353) extends the approved grounded path through the existing Vertex adapter for bounded engineering QA. LlamaIndex continues to own L2 fusion, L3 postprocessing and L4 synthesis. EKA L5 verifies exact claim anchors, response binding and material-part coverage before publication. The historical paid link table remains immutable in structure. The new grant uses a separate three-stage link table and the shared transactional spend and settlement ledger.
+
+D7 carries only recent authorized question context from an explicitly selected, verified browser answer. It binds to the authenticated session, profile and consent epoch, revalidates evidence and retrieves afresh. HTTP v1 remains stateless and keeps the existing request and response bodies. Independent Gate 2 now reviews the internally verified complete functional candidate.
+
 ## Grounded intelligence recovery increment
 
 [EAEP 7853711628](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7853711628) and the [approved design](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7853647817) amend the stage and assurance sequencing for D1–D6. Historical recording and paid scopes retain their established call ceilings. D1–D6 uses an explicit credential-free recording scope with up to one query embedding, one synthesis and one semantic verification. Paid or fallback dispatch is excluded.

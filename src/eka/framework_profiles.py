@@ -94,7 +94,15 @@ def question_policy(name, question, *, guidance=False, grounded=False):
                 and not (_NON_US.search(question) or re.search(r"\bcontractors?\b", question, re.I))
                 and re.search(r"\b(?:pto|paid time off|vacation)\b", question, re.I)
             ):
-                return QuestionPolicy(applicability, message=_ACCOUNT_MESSAGE, self_service="pto")
+                return QuestionPolicy(
+                    applicability,
+                    message=(
+                        "These sources cannot verify your individual balance. The reviewed handbook "
+                        "does not identify a personal PTO balance screen. Ask People Connect which "
+                        "time-off record applies to you."
+                    ),
+                    self_service="pto",
+                )
             if (
                 name == WIX
                 and not _MERCHANT.search(question)
@@ -184,13 +192,19 @@ def account_guidance(kind, text):
     if kind == "pto":
         return bool(
             re.search(r"\bworkday\b", text, re.I)
-            and re.search(r"\b(?:paid time off|PTO|vacation)\b", text, re.I)
-            and re.search(r"\b(?:check|review|view|navigate|select|log|submit|enter)\b", text, re.I)
+            and re.search(r"\b(?:PTO|paid time off|vacation) balance\b", text, re.I)
+            and re.search(r"\b(?:check|review|view|find|see)\b", text, re.I)
+            and not re.search(r"\bpublic holiday balance\b", text, re.I)
         )
     if kind == "shipping":
         return shipping_verification(text)
     if kind != "order":
         return False
+    if re.search(
+        r"(?i)\bshipping confirmation email\b.{0,150}\btracking number\b.{0,100}\btrack\b",
+        text,
+    ):
+        return True
     return any(
         re.search(
             r"(?i)\b(?:check|review|contact|ask|track|look for)\b.{0,160}"

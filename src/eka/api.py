@@ -79,6 +79,7 @@ MAX_BODY = 16 * 1024
 UI = Path(__file__).with_name("ui")
 ERRORS = {
     401: ("unauthenticated", "A valid demo credential is required."),
+    409: ("follow_up_unavailable", "This follow-up is unavailable. Ask a new question."),
     403: ("forbidden", "Access is denied."),
     404: ("evidence_unavailable", "Evidence is unavailable."),
     405: ("method_not_allowed", "This method is unavailable."),
@@ -224,6 +225,8 @@ def service_errors():
     try:
         yield
     except CampaignFailure as exc:
+        if exc.reason == "follow_up_unavailable":
+            raise HTTPException(409, "Ask a new question or reopen the previous answer.") from None
         if exc.reason in {"unsafe_input", "outside_scope", "r2_quota"}:
             raise
         status = {
@@ -311,7 +314,11 @@ class LocalHTTPBoundary:
         )
         hosted_query = self.hosted and route == "query"
         local_query = self.local_rag and scope["path"] == "/demo/query"
-        live_recovery = route == "query" and self.recovery is not None and self.recovery.live
+        live_recovery = (
+            route == "query"
+            and self.recovery is not None
+            and (self.recovery.live or self.recovery.grounded)
+        )
         duration = (
             HOSTED_QUERY_SECONDS
             if hosted_query
@@ -667,6 +674,14 @@ def create_app(
                     raise HTTPException(422)
             session = recovery_session(request)[0] if recovery_browser else None
             name = recovery_profile(request)
+            follow_up = request.headers.getlist("x-eka-follow-up")
+            if follow_up and (
+                not recovery_browser
+                or not recovery.grounded
+                or len(follow_up) != 1
+                or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", follow_up[0])
+            ):
+                raise HTTPException(403)
             with service_errors():
                 answer = recovery.query(
                     account,
@@ -676,6 +691,7 @@ def create_app(
                     request.state.deadline,
                     session=session,
                     name=name,
+                    follow_up=follow_up[0] if follow_up else None,
                 )
             request.state.recovery_publish = answer.publish
             if recovery_browser:
@@ -685,6 +701,11 @@ def create_app(
                         "outcome": answer.outcome,
                         "message": answer.message,
                         "answer_details": answer.details,
+                        **(
+                            {"follow_up_available": answer.follow_up_available}
+                            if recovery.grounded
+                            else {}
+                        ),
                     }
                 )
             if recovery.grounded:

@@ -209,6 +209,7 @@ class WireRequest:
     provider_request: object = None
     guidance: bool = False
     self_service: str = ""
+    material_parts: tuple[str, ...] = ()
     verification_payload: dict | None = None
     support_options: tuple[CustomerSupport, ...] | None = None
 
@@ -237,7 +238,7 @@ class RecordingUsage(DevelopmentUsage):
     def __init__(self, directory, attempt_limit, scope=BADGE_SCOPE, *, live=None):
         if type(attempt_limit) is not int or not 0 <= attempt_limit <= scope.attempt_limit:
             raise ValueError("Invalid recording allowance")
-        self.grounded = scope == GROUNDED_SCOPE
+        self.grounded = scope == GROUNDED_SCOPE or bool(live and live.scope.grounded_qa)
         path = directory / "development-usage.sqlite3"
         if live is not None:
             self._open_live(path, attempt_limit, scope, live)
@@ -586,7 +587,7 @@ class RecordingControl:
 
     @property
     def calls_per_query(self):
-        return 3 if self.scope == GROUNDED_SCOPE else 2
+        return 3 if self.usage.grounded else 2
 
     def _remaining(self, db):
         remaining = self.usage.remaining(db)
@@ -684,11 +685,11 @@ class RecordingTransport(GeminiStructuredTransport):
 
     @property
     def grounded(self):
-        return self.control.scope == GROUNDED_SCOPE
+        return self.control.usage.grounded
 
     @property
     def vertex_recording(self):
-        return self.grounded and self.embedding_profile == VERTEX_PROFILE
+        return self.grounded and self.paid_wire is None and self.embedding_profile == VERTEX_PROFILE
 
     def check_outbound(self, payload):
         screen_outbound(payload, public_policy=self.grounded)
@@ -766,7 +767,7 @@ class RecordingTransport(GeminiStructuredTransport):
     def check_config(self):
         if (
             self.paid_wire is not self.control.live
-            or (self.grounded and (self.paid_wire is not None or self.response_wire is None))
+            or (self.grounded and (self.paid_wire is None) == (self.response_wire is None))
             or self.wire != self._record
             or self.validate_dispatch != self._validate
             or self.record_attempt != self.control.usage.record_attempt
@@ -821,12 +822,13 @@ class RecordingTransport(GeminiStructuredTransport):
             rendered = flight.rendered
             if self.grounded:
                 mode = base.pop("self_service", None)
+                base.pop("question_parts", None)
                 if mode != flight.self_service:
                     raise CampaignFailure("forbidden")
                 if flight.stage == "verification":
                     expected = flight.verification_payload
                     base.pop("claims", None)
-                    base.pop("question_parts", None)
+                    base.pop("binding", None)
             if flight.support_options is not None:
                 if base.pop("support_options", None) != flight.support_previews():
                     raise CampaignFailure("forbidden")
@@ -1092,6 +1094,7 @@ class GeminiFrameworkBinding:
             raise CampaignFailure("forbidden")
         if self.transport.grounded:
             payload["self_service"] = self.flight.self_service
+            payload["question_parts"] = list(self.flight.material_parts or question_parts(question))
         return payload
 
     def fits_synthesis(self, question, rows):
@@ -1111,7 +1114,7 @@ class GeminiFrameworkBinding:
             GenerationInput(question, None, ()),
             MAX_OUTPUT,
             VERIFICATION_SCHEMA,
-            {**payload, "question_parts": list(question_parts(question)), "claims": []},
+            {**payload, "binding": "0" * 64, "claims": []},
         )
         try:
             self.transport.encode(synthesis)
@@ -1135,13 +1138,37 @@ class GeminiFrameworkBinding:
                 }
                 for anchor in claim.anchors
             ]
-            claims.append({"claim": number, "text": claim.text, "anchors": anchors})
-        self.flight.verification_payload = {
-            **self._payload(question, rows),
-            "question_parts": list(question_parts(question)),
-            "claims": claims,
-        }
-        return self._generate(self.flight.verification_payload)
+            claims.append(
+                {
+                    "claim": number,
+                    "text": claim.text,
+                    "anchors": anchors,
+                    "parts": claim.parts,
+                }
+            )
+        payload = {**self._payload(question, rows), "claims": claims}
+        binding = sha256(frame_json(payload).encode("utf-8")).hexdigest()
+        self.flight.verification_payload = {**payload, "binding": binding}
+
+        def size(data):
+            request = StructuredRequest(
+                ROUTINE,
+                VERIFICATION_INSTRUCTION,
+                GenerationInput(question, None, ()),
+                MAX_OUTPUT,
+                VERIFICATION_SCHEMA,
+                data,
+            )
+            _, wire = self.transport.encode(request)
+            return len(json.dumps(wire, separators=(",", ":")).encode("utf-8"))
+
+        if (
+            size(self.flight.verification_payload)
+            - size({**self.flight.verification_payload, "claims": []})
+            > VERIFICATION_DRAFT_HEADROOM
+        ):
+            raise ContextOverflow("Verified claim envelope exceeds its reserved wire growth")
+        return self._generate(self.flight.verification_payload), binding
 
     def complete(self, question, rows):
         payload = self._payload(question, rows)
@@ -1149,6 +1176,7 @@ class GeminiFrameworkBinding:
         paid_wire = self.transport.paid_wire
         if (
             self.transport.customer
+            and not self.transport.grounded
             and paid_wire is not None
             and paid_wire.usage_provider == "vertex-ai"
         ):

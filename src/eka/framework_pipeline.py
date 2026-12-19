@@ -65,7 +65,16 @@ class IndexedSegment:
 
 class RequestEvidence:
     def __init__(
-        self, store, embedding, principal, question, firmware, *, eligible=None, fits_context=None
+        self,
+        store,
+        embedding,
+        principal,
+        question,
+        firmware,
+        *,
+        eligible=None,
+        fits_context=None,
+        depth=DEPTH,
     ):
         self.store = store
         self.embedding = embedding
@@ -74,6 +83,7 @@ class RequestEvidence:
         self.firmware = firmware
         self.eligible = eligible
         self.fits_context = fits_context
+        self.depth = depth
         self.build = store.current_build(embedding)
         params = _principal_params(principal)
         if params is None:
@@ -154,9 +164,9 @@ class RequestEvidence:
             (vector,) = embed_normalized(
                 self.embedding, self.embedding.profile, (self.question,), query=True
             )
-            ranking = _dense_rank(self.rows, vector, DEPTH)
+            ranking = _dense_rank(self.rows, vector, self.depth)
         else:
-            ranking = _sparse_rank(self.rows, self.question, DEPTH)
+            ranking = _sparse_rank(self.rows, self.question, self.depth)
         nodes = []
         for score, chunk in ranking:
             evidence_id = self.by_chunk[chunk]
@@ -364,7 +374,7 @@ def query_engine(evidence, generate):
         mode=FUSION_MODES.RECIPROCAL_RANK,
         use_async=False,
         num_queries=1,
-        similarity_top_k=DEPTH,
+        similarity_top_k=evidence.depth,
     )
     synthesizer = SimpleSummarize(
         llm=bridge,
