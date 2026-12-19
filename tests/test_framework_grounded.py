@@ -613,8 +613,9 @@ def test_exhausted_question_admissions_preserve_independent_start_counter(engine
     assert recording.stages == []
 
 
+@pytest.mark.parametrize("reject_first_synthesis", [False, True])
 def test_functional_paid_path_reserves_starts_and_settles_three_stages(
-    engine_factory, tmp_path, monkeypatch
+    engine_factory, tmp_path, monkeypatch, reject_first_synthesis
 ):
     from hashlib import sha256
     from time import time
@@ -627,6 +628,7 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
     from src.eka.framework_profiles import LOCK_SHA256
     from src.eka.framework_recording import _request
     from src.eka.framework_vertex import (
+        FUNCTIONAL_QA_CONTINUATION,
         FUNCTIONAL_QA_CUMULATIVE,
         FUNCTIONAL_QA_INCREMENT,
         FUNCTIONAL_QA_LINK_SCHEMA,
@@ -650,7 +652,9 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
         workspace="eka-development-original",
         terms="vertex-standard-cloud-reviewed-public",
         profiles=[EMPLOYEE, WIX],
-        reference=FUNCTIONAL_QA_REFERENCE,
+        reference=f"{FUNCTIONAL_QA_CONTINUATION}-1"
+        if reject_first_synthesis
+        else FUNCTIONAL_QA_REFERENCE,
         provider="vertex-ai",
         starts_at=now,
         expires_at=now + 180,
@@ -708,8 +712,37 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
 
     recording = Recording(EMPLOYEE, FIRST_WEEK, "Day 1: Getting Started")
 
+    rejected = False
+
     def start(url, encoded, deadline, dispatch):
         def performed():
+            nonlocal rejected
+            if reject_first_synthesis and not rejected and _request.get().stage == "generation":
+                rejected = True
+                wire_response = (
+                    400,
+                    json.dumps(
+                        {
+                            "error": {
+                                "code": 400,
+                                "status": "INVALID_ARGUMENT",
+                                "message": "Invalid schema for fixture-token-should-not-escape",
+                                "details": [
+                                    {
+                                        "@type": "type.googleapis.com/google.rpc.BadRequest",
+                                        "fieldViolations": [
+                                            {
+                                                "field": "generation_config.response_json_schema",
+                                                "description": "Sensitive fixture detail",
+                                            }
+                                        ],
+                                    }
+                                ],
+                            }
+                        }
+                    ),
+                )
+                return SimpleNamespace(finish=lambda: wire_response)
             wire_response = recording(url, encoded, deadline, _request.get())
             return SimpleNamespace(finish=lambda: wire_response)
 
@@ -734,6 +767,21 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
         )
         with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
             headers = sign_in(client, engine)
+            if reject_first_synthesis:
+                failed = client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK})
+                assert failed.status_code == 503
+                assert wire.remaining() == 4
+                with closing(engine.control.usage.connect()) as db:
+                    trace = json.loads(
+                        db.execute("SELECT trace FROM framework_query").fetchone()[0]
+                    )
+                assert trace["vertex_error"] == {
+                    "http_status": 400,
+                    "rpc_status": "INVALID_ARGUMENT",
+                    "fields": ["generation_config", "response_schema"],
+                    "rule": "schema_invalid",
+                }
+                assert "fixture-token" not in json.dumps(trace)
             response = client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK})
             assert response.status_code == 200 and response.json()["status"] == "answered"
         with closing(paid.connect()) as db:
@@ -744,12 +792,17 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
                                  JOIN development_spend s USING(attempt_id)
                                  JOIN development_attempt a ON l.attempt_id=a.id
                                  ORDER BY l.attempt_id""").fetchall()
+        if reject_first_synthesis:
+            first_embedding, first_generation, *rows = rows
+            assert first_embedding[:5] == ("embedding", "started", "ok", 12, 0)
+            assert first_generation[:5] == ("generation", "started", "unknown_usage", None, None)
+            assert first_generation[5] == first_generation[6] > 0
         assert [row[:5] for row in rows] == [
             ("embedding", "started", "ok", 12, 0),
             ("generation", "started", "ok", 32, 30),
             ("verification", "started", "ok", 32, 30),
         ]
         assert all(0 < row[5] < row[6] for row in rows)
-        assert wire.remaining() == 3
+        assert wire.remaining() == (1 if reject_first_synthesis else 3)
     finally:
         engine.close()

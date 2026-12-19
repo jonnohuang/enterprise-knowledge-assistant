@@ -13,7 +13,7 @@ from stat import S_IMODE
 from time import time
 
 from scripts import prepare_vertex_owner_activation as prepare
-from src.eka.framework_gemini import runtime_sha256
+from src.eka.framework_gemini import FULLY_RETAINED_UNKNOWN, runtime_sha256
 from src.eka.framework_vertex import (
     FUNCTIONAL_QA_CONTINUATION,
     FUNCTIONAL_QA_INCREMENT,
@@ -127,9 +127,10 @@ def closed_grant(db, root, reference, expected_sha):
             )
         )
     links = db.execute(
-        """SELECT l.local_attempt,l.request_id,l.stage,l.digest,l.launch_state,s.reported_input,s.accounted
-           FROM framework_paid_grounded_link l LEFT JOIN development_spend s USING(attempt_id)
-           WHERE l.reference=?""",
+        f"""SELECT l.local_attempt,l.request_id,l.stage,l.digest,l.launch_state,s.reported_input,s.accounted,
+                   coalesce(({FULLY_RETAINED_UNKNOWN}),0)
+            FROM framework_paid_grounded_link l LEFT JOIN development_spend s USING(attempt_id)
+            LEFT JOIN development_attempt a ON a.id=l.attempt_id WHERE l.reference=?""",
         (reference,),
     ).fetchall()
     starts = {row[:4] for row in links if row[4] == "started"}
@@ -137,7 +138,13 @@ def closed_grant(db, root, reference, expected_sha):
         pending
         or starts != local_starts
         or any(
-            (row[4] == "started" and (row[5] is None or row[6] is None))
+            (
+                row[4] == "started"
+                and (
+                    row[6] is None
+                    or (row[5] is None and not (scope.retains_completed_unknown and row[7]))
+                )
+            )
             or (row[4] != "started" and (row[4] != "no_start" or row[6] != 0))
             for row in links
         )

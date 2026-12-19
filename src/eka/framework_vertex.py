@@ -168,9 +168,11 @@ class VertexScope(FrameworkGeminiScope):
 
     @property
     def grounded_qa(self):
-        return self.reference == FUNCTIONAL_QA_REFERENCE or bool(
-            re.fullmatch(rf"{FUNCTIONAL_QA_CONTINUATION}-[1-9][0-9]*", self.reference)
-        )
+        return self.reference == FUNCTIONAL_QA_REFERENCE or self.retains_completed_unknown
+
+    @property
+    def retains_completed_unknown(self):
+        return bool(re.fullmatch(rf"{FUNCTIONAL_QA_CONTINUATION}-[1-9][0-9]*", self.reference))
 
     @property
     def allow_repeats(self):
@@ -456,10 +458,89 @@ class PaidVertexWire(PaidGeminiWire):
 
     def send(self, attempt, url, encoded, deadline, flight, dispatch):
         status, body = super().send(attempt, url, encoded, deadline, flight, dispatch)
-        if status != 200 or flight.stage != "embedding":
+        if status != 200:
+            if self.scope.retains_completed_unknown and flight.evidence is not None:
+                flight.evidence.trace["vertex_error"] = vertex_error_diagnostics(status, body)
+            return status, body
+        if flight.stage != "embedding":
             return status, body
         # Settle reported usage before rejecting unusable vectors.
         return status, vertex_embedding_body(strict_json(body))
+
+
+_VERTEX_ERROR_STATUS = frozenset(
+    {
+        "INVALID_ARGUMENT",
+        "FAILED_PRECONDITION",
+        "PERMISSION_DENIED",
+        "UNAUTHENTICATED",
+        "NOT_FOUND",
+        "RESOURCE_EXHAUSTED",
+        "ABORTED",
+        "INTERNAL",
+        "UNAVAILABLE",
+        "DEADLINE_EXCEEDED",
+    }
+)
+_VERTEX_FIELDS = {
+    "generationconfig": "generation_config",
+    "responsejsonschema": "response_schema",
+    "responseschema": "response_schema",
+    "systeminstruction": "system_instruction",
+    "contents": "contents",
+    "instances": "instances",
+    "parameters": "parameters",
+    "safetysettings": "safety_settings",
+}
+
+
+def vertex_error_diagnostics(http_status, raw):
+    """Return only fixed categories from a bounded provider error response."""
+    result = {"http_status": http_status}
+    if not isinstance(raw, str | bytes) or len(raw) > 16_384:
+        return result
+    try:
+        payload = strict_json(raw)
+    except ValueError, TypeError, RecursionError:
+        return result
+    error = payload.get("error") if isinstance(payload, dict) else None
+    if not isinstance(error, dict) or error.get("code") != http_status:
+        return result
+    rpc_status = error.get("status")
+    if isinstance(rpc_status, str) and rpc_status in _VERTEX_ERROR_STATUS:
+        result["rpc_status"] = rpc_status
+    fields = set()
+    details = error.get("details")
+    if isinstance(details, list):
+        for detail in details[:8]:
+            if (
+                not isinstance(detail, dict)
+                or detail.get("@type") != "type.googleapis.com/google.rpc.BadRequest"
+            ):
+                continue
+            violations = detail.get("fieldViolations")
+            if not isinstance(violations, list):
+                continue
+            for item in violations[:16]:
+                path = item.get("field") if isinstance(item, dict) else None
+                if isinstance(path, str):
+                    for part in re.findall(r"[a-zA-Z_]+", path[:256]):
+                        if field := _VERTEX_FIELDS.get(part.replace("_", "").lower()):
+                            fields.add(field)
+    if fields:
+        result["fields"] = sorted(fields)
+    message = error.get("message")
+    if isinstance(message, str):
+        message = message[:4096].lower()
+        if "schema" in message and any(
+            word in message for word in ("too complex", "too many", "complexity")
+        ):
+            result["rule"] = "schema_complexity"
+        elif "schema" in message and any(
+            word in message for word in ("unsupported", "not supported", "invalid")
+        ):
+            result["rule"] = "schema_invalid"
+    return result
 
 
 def functional_qa_headroom(db):

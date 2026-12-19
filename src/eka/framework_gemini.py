@@ -27,6 +27,10 @@ from .knowledge_gemini import MAX_OUTPUT, GeminiScope
 from .portfolio_hosted import PROFILE
 
 LIVE_DISCLOSURE = "eka-customer-framework-gemini-paid"
+# The completed attempt still consumes the exact original reservation.
+FULLY_RETAINED_UNKNOWN = """l.launch_state='started' AND a.elapsed_ms IS NOT NULL
+    AND a.outcome IS NOT NULL AND s.reported_input IS NULL AND s.reported_output IS NULL
+    AND s.accounted=s.reserved"""
 PAID_LINK_SCHEMA = """
 CREATE TABLE framework_paid_lease (
     reference TEXT PRIMARY KEY REFERENCES development_spend_approval(reference),
@@ -83,6 +87,10 @@ class FrameworkGeminiScope(GeminiScope):
 
     @property
     def grounded_qa(self):
+        return False
+
+    @property
+    def retains_completed_unknown(self):
         return False
 
     @property
@@ -289,10 +297,14 @@ class PaidGeminiWire:
         used, starts, accounted, unknown = db.execute(
             f"""SELECT count(*), coalesce(sum(l.launch_state IN ('launching','started')),0),
                       coalesce(sum(s.accounted),0),
-                      coalesce(sum(l.launch_state IN ('launching','started') AND s.reported_input IS NULL),0)
+                      coalesce(sum(CASE WHEN l.launch_state IN ('launching','started')
+                           AND s.reported_input IS NULL
+                           AND NOT (? AND coalesce(({FULLY_RETAINED_UNKNOWN}),0))
+                           THEN 1 ELSE 0 END),0)
                FROM {self.link_table} l JOIN development_spend s USING(attempt_id)
+               JOIN development_attempt a ON a.id=l.attempt_id
                WHERE l.reference=?""",
-            (self.budget.reference,),
+            (self.scope.retains_completed_unknown, self.budget.reference),
         ).fetchone()
         available = self._available_spend(db, accounted, pending)
         if unknown or available <= 0:
