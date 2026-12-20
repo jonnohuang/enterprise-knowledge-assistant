@@ -52,6 +52,7 @@ _INCIDENT_PRODUCT_SCOPE = re.compile(
     re.I,
 )
 _TRACKING_CONDITION = re.compile(r"\bif\b[^.]{0,220}\bshipping confirmation email\b", re.I)
+_MERCHANT_PERSPECTIVE = re.compile(r"\byour (?:customers?|shoppers?|buyers?)\b", re.I)
 _ORDER_CAPABILITY_ASSERTION = re.compile(
     r"\b(?:wix|the seller|the store|the platform) (?:does not|doesn't|cannot|can’t|never) "
     r"(?:provide|show|offer|give|display|verify)\b",
@@ -64,7 +65,8 @@ def synthesis_instruction(question, self_service):
         return SYNTHESIS_INSTRUCTION + (
             " Let the application state the account limitation. Do not claim what Wix can or cannot show. "
             "If the source conditions tracking on a shipping confirmation email, start the claim "
-            "with that condition and describe how to track the package."
+            "with that condition and describe how to track the package. Address the shopper. "
+            "The seller sends the email, and the shopper receives it and uses the number to track the package."
         )
     if is_public_incident_question(question):
         return SYNTHESIS_INSTRUCTION + (
@@ -267,6 +269,8 @@ def checked_claims(draft, rows, *, parts, question="", self_service=None, option
             account_guidance(self_service, anchor.quote) for anchor in anchors
         ):
             raise GroundedProtocolError("draft_self_service_action")
+        if self_service == "order" and _MERCHANT_PERSPECTIVE.search(claim.text):
+            raise GroundedProtocolError("draft_order_audience")
         if self_service == "order" and (
             _ORDER_CAPABILITY_ASSERTION.search(claim.text)
             or (

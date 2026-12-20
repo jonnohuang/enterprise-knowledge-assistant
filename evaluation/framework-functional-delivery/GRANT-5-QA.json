@@ -1,0 +1,142 @@
+{
+  "attempts": [
+    {
+      "accounted": 4800,
+      "elapsed_ms": 490,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "1f07e4cc-459e-4936-9b73-c2a15ba795f9",
+      "reserved": 143100,
+      "settled": 1,
+      "stage": "embedding"
+    },
+    {
+      "accounted": 2055900,
+      "elapsed_ms": 1408,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "1f07e4cc-459e-4936-9b73-c2a15ba795f9",
+      "reserved": 222663100,
+      "settled": 1,
+      "stage": "generation"
+    },
+    {
+      "accounted": 1742950,
+      "elapsed_ms": 1293,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "1f07e4cc-459e-4936-9b73-c2a15ba795f9",
+      "reserved": 222791250,
+      "settled": 1,
+      "stage": "verification"
+    },
+    {
+      "accounted": 1800,
+      "elapsed_ms": 462,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "9acafa49-a983-44b3-bc0f-f9b71620171e",
+      "reserved": 121500,
+      "settled": 1,
+      "stage": "embedding"
+    },
+    {
+      "accounted": 1157750,
+      "elapsed_ms": 1407,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "9acafa49-a983-44b3-bc0f-f9b71620171e",
+      "reserved": 221217150,
+      "settled": 1,
+      "stage": "generation"
+    },
+    {
+      "accounted": 1024650,
+      "elapsed_ms": 1074,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "9acafa49-a983-44b3-bc0f-f9b71620171e",
+      "reserved": 221266650,
+      "settled": 1,
+      "stage": "verification"
+    }
+  ],
+  "authority_expiry": "2026-12-20T08:32:14+00:00",
+  "browser_consent_withdrawn": true,
+  "campaign_accounted": 280489650,
+  "campaign_queries": 23,
+  "campaign_starts": 49,
+  "candidate": "e84a2290ff1016b6aefababba0781244ab81c0bb",
+  "expiry": "2026-12-20T04:37:09+00:00",
+  "guest_scope_fenced": true,
+  "pending_queries": 0,
+  "prior": {
+    "prior_queries": 21,
+    "prior_spend": 274501800,
+    "prior_starts": 43
+  },
+  "queries": [
+    {
+      "answer_sha256": "c00759fd55844890d6c4a4e014a37d46376e4b3951d09407ed46fab5517ed55f",
+      "case": "benign-incident-reporting",
+      "citations_reopened": 2,
+      "manual_review": "general On-Call and Security Team guidance without product-specific scope",
+      "profile": "employee-knowledge",
+      "request_id": "1f07e4cc-459e-4936-9b73-c2a15ba795f9",
+      "status": 200,
+      "surface": "browser",
+      "trace": {
+        "draft_claims": 2,
+        "draft_outcome": "answered",
+        "elapsed_ms": 9894,
+        "embedding_wire_sha256": "b513ec4fd57f98c8bab9696d03abf17f2d33439979aa7b2acce316d460447aab",
+        "follow_up": false,
+        "generation_wire_sha256": "8f4da2d37a737217ac1cf5b29e8df6ddff7b619907bd1947a7673c5a54e08f10",
+        "offered": 8,
+        "outcome": "answered",
+        "retrieval_depth": 8,
+        "retrieval_ms": 6723,
+        "verification_binding": "c523372e15b54d890f192b2c5132adf68d887a414217897b9e66df6972e23056",
+        "verification_wire_sha256": "563f1e5fcf8bb028ac461ac0523a778560116f1ab570a719e846252b4325513f",
+        "verified": 2
+      }
+    },
+    {
+      "answer_sha256": "281c84c0495a50f0d12c77278e0ec0b11f20728da238795c591e53ac4b774d30",
+      "case": "wix-tracking",
+      "citations_reopened": 1,
+      "manual_review": "conditional tracking with grounded citation, but the answer used the seller perspective",
+      "profile": "wix-support",
+      "request_id": "9acafa49-a983-44b3-bc0f-f9b71620171e",
+      "status": 200,
+      "surface": "browser",
+      "trace": {
+        "draft_claims": 1,
+        "draft_outcome": "partial",
+        "elapsed_ms": 4112,
+        "embedding_wire_sha256": "52e3d80dd0725ef3f616aa5fc80df64b40a63f9965839efb8ce40358e3740c5a",
+        "follow_up": false,
+        "generation_wire_sha256": "edef26341ac6f6f4d541b5ee788c87226e545771fa884f5334ccc81a5bc3d29e",
+        "offered": 1,
+        "outcome": "partial",
+        "retrieval_depth": 8,
+        "retrieval_ms": 1536,
+        "verification_binding": "352c81adb2af188512bcc6d9ca5afcc6a9db2a41905b5054b40683c4141415dd",
+        "verification_wire_sha256": "46189ed5118e5b60521524ccd825c4475cae3ced10f0371579e55b77b559f4f3",
+        "verified": 1
+      }
+    }
+  ],
+  "runtime_sha256": "bcafb13ad4bc3cf3799e9e1f390be2ee509be733df629f67a0438c591e0d6105",
+  "scope": "1fee7a4ec2eb4d4502450b81b42ee9f09650a30824f225267229a8aaa1bfe42c",
+  "shared_accounted": 3372453950,
+  "start": "2026-12-20T00:37:09+00:00",
+  "unreported_shared": 2584990675,
+  "unresolved_paid": 0
+}

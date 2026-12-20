@@ -246,6 +246,8 @@ class Recording:
             text = "Your order has shipped."
         if self.mode == "generalized_tracking":
             text = "Wix does not provide arrival dates. Use the tracking number in the shipping confirmation email."
+        if self.mode == "merchant_tracking":
+            text = "If you send your customer a shipping confirmation email, they can use its tracking number."
         if self.mode == "foreign_anchor":
             citation["source"] = "0" * 64
         if self.mode == "wrong_quote":
@@ -585,6 +587,7 @@ def test_only_offered_quote_aliases_bind_exact_reviewed_evidence(
     ("profile", "question", "snippet", "mode", "rule"),
     [
         (WIX, ARRIVAL, TRACKING, "generalized_tracking", "draft_order_condition"),
+        (WIX, ARRIVAL, TRACKING, "merchant_tracking", "draft_order_audience"),
         (
             EMPLOYEE,
             PUBLIC_POLICY,
