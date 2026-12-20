@@ -1072,6 +1072,8 @@ def create_app(
                     if recovery_browser:
                         session = digest(signed)
                         recovery.control.sign_in(session)
+                        if recovery.grounded:
+                            recovery.reset_conversation(session)
                         response = JSONResponse(
                             recovery.control.summary(
                                 session, recovery_profile(request, optional=True)
@@ -1101,6 +1103,17 @@ def create_app(
                         )
                     return private_runtime.usage_summary()
 
+            if recovery_browser and recovery.grounded:
+
+                @app.post("/demo/conversation/reset", include_in_schema=False)
+                def reset_recovery_conversation(
+                    request: Request,
+                    account: Annotated[str, Depends(cloud_browser_principal)],
+                ):
+                    with service_errors():
+                        recovery.reset_conversation(recovery_session(request)[0])
+                    return {"reset": True}
+
             if recovery_browser:
                 # The usage route is also the browser's server-owned consent status endpoint.
                 @app.post("/demo/consent", include_in_schema=False)
@@ -1113,6 +1126,7 @@ def create_app(
                     name = recovery_profile(request)
                     with service_errors():
                         revisions = request.headers.getlist("x-eka-processing-scope")
+                        before = recovery.control.epoch
                         recovery.control.consent(
                             session,
                             expiry,
@@ -1120,6 +1134,8 @@ def create_app(
                             name,
                             processing=revisions[0] if len(revisions) == 1 else None,
                         )
+                        if recovery.grounded and recovery.control.epoch != before:
+                            recovery.reset_conversation(session)
                         return recovery.control.summary(session, name)
 
         @app.post("/demo/query", include_in_schema=False)

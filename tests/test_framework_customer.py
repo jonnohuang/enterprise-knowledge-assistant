@@ -145,11 +145,11 @@ def test_paid_gemini_reply_version_binding():
 
     wire = object.__new__(PaidGeminiWire)
     wire.scope = SimpleNamespace(embedding_model_version=PROFILE.name, model_version=ROUTINE)
-    wire._check_reply_version({}, "embedding")
-    wire._check_reply_version({"modelVersion": ROUTINE}, "generation")
+    wire._check_reply_version({}, "embedding", 1)
+    wire._check_reply_version({"modelVersion": ROUTINE}, "generation", 1)
     with pytest.raises(CampaignFailure) as wrong_embedding:
-        wire._check_reply_version({"modelVersion": ROUTINE}, "embedding")
+        wire._check_reply_version({"modelVersion": ROUTINE}, "embedding", 1)
     assert wrong_embedding.value.reason == "protocol"
     with pytest.raises(CampaignFailure) as absent_generation:
-        wire._check_reply_version({}, "generation")
+        wire._check_reply_version({}, "generation", 1)
     assert absent_generation.value.reason == "protocol"

@@ -9,6 +9,7 @@ const result = document.querySelector("#result");
 const source = document.querySelector("#source");
 const button = document.querySelector("#ask");
 const clearQuestion = document.querySelector("#clear-question");
+const newConversation = document.querySelector("#new-conversation");
 const role = document.querySelector("#demo-role");
 const sample = document.querySelector("#sample");
 const scenarios = document.querySelector("#scenarios");
@@ -54,6 +55,7 @@ let providerProcessing = true;
 let optionalConsent = false;
 let scopedConsent = false;
 let followUp;
+let conversationReset = false;
 
 function node(tag, text, parent) {
   const element = document.createElement(tag);
@@ -65,6 +67,8 @@ function node(tag, text, parent) {
 function updateAsk() {
   clearQuestion.hidden = question.readOnly;
   clearQuestion.disabled = busy || !question.value;
+  newConversation.hidden = !conversationReset;
+  newConversation.disabled = busy || !liveAccess;
   if (scopedConsent) {
     button.disabled = busy || !liveAccess?.consent || liveAccess.remaining < liveAccess.typical_attempts;
     return;
@@ -306,6 +310,7 @@ async function initialize() {
     externalDisclosure = portfolio && data.external_consent;
     optionalConsent = Boolean(data.consent_optional);
     scopedConsent = Boolean(data.recording_consent || data.framework_consent);
+    conversationReset = Boolean(data.conversation_reset);
     if (data.recording_consent) {
       document.querySelector("#consent-text").textContent =
         data.scenarios.length === 1 ? "Allow this session to use local recordings for synthetic badge questions."
@@ -601,6 +606,23 @@ consent.addEventListener("change", async () => {
   } catch (error) {
     await refreshUsage();
     status.textContent = error.message;
+  }
+});
+
+newConversation.addEventListener("click", async () => {
+  setBusy(true);
+  try {
+    await request("/demo/conversation/reset", { method: "POST" });
+    followUp = undefined;
+    question.value = "";
+    highlight(null);
+    idleAnswer();
+    status.textContent = "Started a new conversation.";
+    question.focus();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    setBusy(false);
   }
 });
 

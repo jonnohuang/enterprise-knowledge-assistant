@@ -185,6 +185,7 @@ class FrameworkRecovery:
         self.retrieval_depth = recording_depth
         self.grounded = grounded
         self._previous_answer: PreviousAnswer | None = None
+        self._conversation_request: str | None = None
         if grounded and (
             release is None
             or gemini_fixture is None
@@ -426,30 +427,40 @@ class FrameworkRecovery:
     def _binding(self, flight, guard):
         return RecordingBinding(self.transport, flight, guard)
 
-    def _follow_up(self, reference, question, admission, deadline):
-        if not self.grounded or self.surface != "browser":
-            raise CampaignFailure("forbidden")
+    def reset_conversation(self, session):
+        with self.control.gate:
+            self.control._check_session(session, None)
+            self._previous_answer = None
+            self._conversation_request = None
+
+    def _conversation_question(self, reference, question, request_id, admission, deadline):
         with self.control.gate:
             self.control.check(admission, deadline)
             previous = self._previous_answer
-            if (
-                previous is None
-                or previous.request_id != reference
-                or previous.admission != admission
-                or previous.depth >= 2
-                or monotonic() >= previous.expires
-            ):
-                raise CampaignFailure("follow_up_unavailable")
-            with self._store(admission.profile) as current:
-                if not current.revalidate(
-                    admission.principal, previous.build, previous.evidence_ids
+            if reference is not None:
+                if (
+                    previous is None
+                    or previous.request_id != reference
+                    or previous.admission != admission
+                    or previous.depth >= 2
+                    or monotonic() >= previous.expires
                 ):
                     raise CampaignFailure("follow_up_unavailable")
-            combined = "Previous question: " + previous.question + "\nFollow-up: " + question
-            if len(combined) > CUSTOMER_QUESTION_LIMIT or screen(combined):
-                raise CampaignFailure("follow_up_unavailable")
+                with self._store(admission.profile) as current:
+                    if not current.revalidate(
+                        admission.principal, previous.build, previous.evidence_ids
+                    ):
+                        raise CampaignFailure("follow_up_unavailable")
+                combined = "Previous question: " + previous.question + "\nFollow-up: " + question
+                if len(combined) > CUSTOMER_QUESTION_LIMIT or screen(combined):
+                    raise CampaignFailure("follow_up_unavailable")
+                question, depth = combined, previous.depth + 1
+            else:
+                depth = 0
             self.control.check(admission, deadline)
-            return combined, previous.depth + 1
+            self._previous_answer = None
+            self._conversation_request = request_id
+            return question, depth
 
     def query(
         self,
@@ -472,8 +483,12 @@ class FrameworkRecovery:
         self.control.bind_prompt(request_id, admission, question, firmware)
         original_question = question
         depth = 0
-        if follow_up is not None:
-            question, depth = self._follow_up(follow_up, question, admission, deadline)
+        if self.grounded and self.surface == "browser":
+            question, depth = self._conversation_question(
+                follow_up, question, request_id, admission, deadline
+            )
+        elif follow_up is not None:
+            raise CampaignFailure("forbidden")
         if not self.customer and (question != QUESTION or firmware is not None):
             raise CampaignFailure("forbidden")
         policy = (
@@ -686,7 +701,7 @@ class FrameworkRecovery:
                 and self.surface == "browser"
                 and depth < 2
                 and not flight.self_service
-                and not screen(question)
+                and not screen(original_question)
             )
 
             def publish():
@@ -707,10 +722,10 @@ class FrameworkRecovery:
                     ):
                         raise EvidenceUnavailable("Evidence changed before response admission")
                     guard()
-                    if follow_up_available:
+                    if follow_up_available and self._conversation_request == request_id:
                         self._previous_answer = PreviousAnswer(
                             request_id,
-                            question,
+                            original_question,
                             admission,
                             tuple(item.evidence_id for item in verified),
                             build,
@@ -745,6 +760,7 @@ class FrameworkRecovery:
                 else "Offline recording",
                 "recording_consent": not self.live,
                 "framework_consent": True,
+                "conversation_reset": self.grounded and self.surface == "browser",
                 "scenarios": [
                     scenario
                     for scenario in SCENARIOS

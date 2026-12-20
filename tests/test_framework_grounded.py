@@ -662,6 +662,45 @@ def test_follow_up_is_explicit_and_isolated_by_consent(engine_factory):
     assert [trace["follow_up"] for trace in ledger(engine)[1]] == [False, True]
 
 
+def test_follow_up_carries_only_previous_question_and_reset_invalidates_it(engine_factory):
+    app, engine, recording = engine_factory(EMPLOYEE, FIRST_WEEK, "Day 1: Getting Started")
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        reset = "/demo/conversation/reset"
+        assert (
+            client.post(reset, headers={"Origin": ORIGIN, "X-EKA-Demo": "browser"}).status_code
+            == 401
+        )
+        headers = sign_in(client, engine)
+        first = client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK}).json()
+        recording.follow_up_input = f"Previous question: {FIRST_WEEK}\nFollow-up: {FOLLOW_UP}"
+        second = client.post(
+            "/demo/query",
+            headers={**headers, "X-EKA-Follow-Up": first["request_id"]},
+            json={"question": FOLLOW_UP},
+        ).json()
+        third_question = "What source confirms that?"
+        recording.follow_up_input = f"Previous question: {FOLLOW_UP}\nFollow-up: {third_question}"
+        third = client.post(
+            "/demo/query",
+            headers={**headers, "X-EKA-Follow-Up": second["request_id"]},
+            json={"question": third_question},
+        )
+        assert third.status_code == 200 and not third.json()["follow_up_available"]
+        recording.follow_up_input = None
+        next_root = client.post(
+            "/demo/query", headers=headers, json={"question": FIRST_WEEK}
+        ).json()
+        assert next_root["follow_up_available"]
+        assert client.post(reset, headers=headers).json() == {"reset": True}
+        stale = client.post(
+            "/demo/query",
+            headers={**headers, "X-EKA-Follow-Up": next_root["request_id"]},
+            json={"question": FOLLOW_UP},
+        )
+        assert stale.status_code == 409
+    assert recording.stages == ["embedding", "generation", "verification"] * 4
+
+
 @pytest.mark.parametrize("depth", [8, 12, 16])
 def test_fixed_depth_comparison_uses_same_case_and_authoritative_anchor(engine_factory, depth):
     app, engine, recording = engine_factory(

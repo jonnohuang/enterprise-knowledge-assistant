@@ -33,6 +33,7 @@ POST = frozenset(
     {
         "/demo/access",
         "/demo/query",
+        "/demo/conversation/reset",
         "/demo/consent?grant=true",
         "/demo/consent?grant=false",
     }
