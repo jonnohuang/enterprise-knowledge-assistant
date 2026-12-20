@@ -46,6 +46,34 @@ VERIFICATION_INSTRUCTION = (
 )
 
 
+_INCIDENT_PRODUCT_SCOPE = re.compile(
+    r"\b(?:security incident|data breach) (?:involving|specific to|affecting) "
+    r"[a-z0-9][\w.-]*\.[a-z]{2,}(?=[:\s.,]|$)",
+    re.I,
+)
+_TRACKING_CONDITION = re.compile(r"\bif\b[^.]{0,220}\bshipping confirmation email\b", re.I)
+_ORDER_CAPABILITY_ASSERTION = re.compile(
+    r"\b(?:wix|the seller|the store|the platform) (?:does not|doesn't|cannot|can’t|never) "
+    r"(?:provide|show|offer|give|display|verify)\b",
+    re.I,
+)
+
+
+def synthesis_instruction(question, self_service):
+    if self_service == "order":
+        return SYNTHESIS_INSTRUCTION + (
+            " Let the application state the account limitation. Do not claim what Wix can or cannot show. "
+            "If the source conditions tracking on a shipping confirmation email, start the claim "
+            "with that condition and describe how to track the package."
+        )
+    if is_public_incident_question(question):
+        return SYNTHESIS_INSTRUCTION + (
+            " Answer from the general incident procedure. Do not use a named product's incident "
+            "playbook or contact details to answer a general incident question."
+        )
+    return SYNTHESIS_INSTRUCTION
+
+
 class GroundedProtocolError(InvalidGeneration):
     """An unusable response identified by a fixed diagnostic rule."""
 
@@ -164,6 +192,8 @@ def quote_options(question, rows, self_service):
         return []
     options = []
     for row in rows:
+        if not self_service and _INCIDENT_PRODUCT_SCOPE.search(row["text"]):
+            continue
         for unit in _source_units(row["text"]):
             if not 12 <= len(unit) <= 300:
                 continue
@@ -203,10 +233,11 @@ def _self_service_quote(kind, quote, source):
     return quote
 
 
-def checked_claims(draft, rows, *, parts, self_service=None, options=()):
+def checked_claims(draft, rows, *, parts, question="", self_service=None, options=()):
     """Resolve authoritative spans before semantic verification."""
     sources = {row["evidence_id"]: row["excerpt"] for row in rows}
     aliases = {(option["source"], option["alias"]): option["quote"] for option in options}
+    general_incident = is_public_incident_question(question)
     claims = []
     resolved = []
     for claim in draft.claims:
@@ -223,6 +254,8 @@ def checked_claims(draft, rows, *, parts, self_service=None, options=()):
             if anchor.source not in sources:
                 raise GroundedProtocolError("draft_unknown_source")
             source = sources[anchor.source]
+            if general_incident and _INCIDENT_PRODUCT_SCOPE.search(source):
+                raise GroundedProtocolError("draft_incident_scope")
             quote = aliases.get((anchor.source, anchor.quote), anchor.quote)
             exact = _exact_quote(quote, source)
             if self_service:
@@ -234,6 +267,14 @@ def checked_claims(draft, rows, *, parts, self_service=None, options=()):
             account_guidance(self_service, anchor.quote) for anchor in anchors
         ):
             raise GroundedProtocolError("draft_self_service_action")
+        if self_service == "order" and (
+            _ORDER_CAPABILITY_ASSERTION.search(claim.text)
+            or (
+                any(_TRACKING_CONDITION.search(anchor.quote) for anchor in anchors)
+                and not _TRACKING_CONDITION.match(claim.text)
+            )
+        ):
+            raise GroundedProtocolError("draft_order_condition")
         resolved.append(claim.model_copy(update={"anchors": anchors}))
         claims.append(Claim(claim.text, tuple(dict.fromkeys(a.source for a in anchors))))
     if len({claim.text.casefold() for claim in claims}) != len(claims):

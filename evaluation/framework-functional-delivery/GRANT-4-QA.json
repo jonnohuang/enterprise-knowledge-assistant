@@ -1,0 +1,200 @@
+{
+  "attempts": [
+    {
+      "accounted": 4800,
+      "elapsed_ms": 568,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "ac93fdb8-c459-4e0b-9707-4ccebb044ba2",
+      "reserved": 143100,
+      "settled": 1,
+      "stage": "embedding"
+    },
+    {
+      "accounted": 2239600,
+      "elapsed_ms": 1415,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "ac93fdb8-c459-4e0b-9707-4ccebb044ba2",
+      "reserved": 222682900,
+      "settled": 1,
+      "stage": "generation"
+    },
+    {
+      "accounted": 1609850,
+      "elapsed_ms": 1033,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "ac93fdb8-c459-4e0b-9707-4ccebb044ba2",
+      "reserved": 222822050,
+      "settled": 1,
+      "stage": "verification"
+    },
+    {
+      "accounted": 1800,
+      "elapsed_ms": 445,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "8714cd7e-6992-4c2b-a7cd-e0a43a23a986",
+      "reserved": 121500,
+      "settled": 1,
+      "stage": "embedding"
+    },
+    {
+      "accounted": 1137400,
+      "elapsed_ms": 1148,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "8714cd7e-6992-4c2b-a7cd-e0a43a23a986",
+      "reserved": 221087900,
+      "settled": 1,
+      "stage": "generation"
+    },
+    {
+      "accounted": 1036750,
+      "elapsed_ms": 861,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "8714cd7e-6992-4c2b-a7cd-e0a43a23a986",
+      "reserved": 221277650,
+      "settled": 1,
+      "stage": "verification"
+    },
+    {
+      "accounted": 3000,
+      "elapsed_ms": 576,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "20676055-61a5-4aa3-abb0-5e40f58dd082",
+      "reserved": 124200,
+      "settled": 1,
+      "stage": "embedding"
+    },
+    {
+      "accounted": 2658700,
+      "elapsed_ms": 1847,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "20676055-61a5-4aa3-abb0-5e40f58dd082",
+      "reserved": 223746050,
+      "settled": 1,
+      "stage": "generation"
+    },
+    {
+      "accounted": 2044900,
+      "elapsed_ms": 1167,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "20676055-61a5-4aa3-abb0-5e40f58dd082",
+      "reserved": 224352150,
+      "settled": 1,
+      "stage": "verification"
+    }
+  ],
+  "authority_expiry": "2026-12-20T08:32:14+00:00",
+  "browser_consent_withdrawn": true,
+  "campaign_accounted": 274501800,
+  "campaign_queries": 21,
+  "campaign_starts": 43,
+  "candidate": "ac5ca20533100c5157597d91bf87973a53f164f1",
+  "expiry": "2026-12-20T04:37:09+00:00",
+  "guest_scope_fenced": true,
+  "pending_queries": 0,
+  "prior": {
+    "prior_queries": 18,
+    "prior_spend": 263765000,
+    "prior_starts": 34
+  },
+  "queries": [
+    {
+      "answer_sha256": "8c5544f39c3a0eb07055555ffe998a358cfdeeca226e375135743fb96b548070",
+      "case": "benign-incident-reporting",
+      "citations_reopened": 3,
+      "manual_review": "general guidance included a named channel from a product-specific passage",
+      "profile": "employee-knowledge",
+      "request_id": "ac93fdb8-c459-4e0b-9707-4ccebb044ba2",
+      "status": 200,
+      "surface": "browser",
+      "trace": {
+        "draft_claims": 1,
+        "draft_outcome": "answered",
+        "elapsed_ms": 9636,
+        "embedding_wire_sha256": "b513ec4fd57f98c8bab9696d03abf17f2d33439979aa7b2acce316d460447aab",
+        "follow_up": false,
+        "generation_wire_sha256": "95b176e6c3e516182eb9e37393137b3306b29a4959f2e46919b153e674eab97a",
+        "offered": 8,
+        "outcome": "answered",
+        "retrieval_depth": 8,
+        "retrieval_ms": 6721,
+        "verification_binding": "3a636e0b267387eadbf29fba043edba3ab0b558d097a1277d4a18f20f83e84b7",
+        "verification_wire_sha256": "a0add54ff5847a30b6dc33cbf1cf310cddb7abb40d20d7acb7d0bf9389aa7d4a",
+        "verified": 3
+      }
+    },
+    {
+      "answer_sha256": "ed9b3db327672437e9424d83f5f09c6ef25f53aadc6ba210323e4789fbc1e693",
+      "case": "wix-tracking",
+      "citations_reopened": 1,
+      "manual_review": "tracking was useful but the answer added a platform-wide arrival-date statement",
+      "profile": "wix-support",
+      "request_id": "8714cd7e-6992-4c2b-a7cd-e0a43a23a986",
+      "status": 200,
+      "surface": "browser",
+      "trace": {
+        "draft_claims": 1,
+        "draft_outcome": "partial",
+        "elapsed_ms": 3358,
+        "embedding_wire_sha256": "52e3d80dd0725ef3f616aa5fc80df64b40a63f9965839efb8ce40358e3740c5a",
+        "follow_up": false,
+        "generation_wire_sha256": "b8679fb3d5efadb8dc90f092951267cb31c070ecf990a1ea3c72e159b36397f0",
+        "offered": 1,
+        "outcome": "partial",
+        "retrieval_depth": 8,
+        "retrieval_ms": 1258,
+        "verification_binding": "269fe98e5890fad54cd4fa738ee9a27482be6c754e3c39b14274b75674e503b2",
+        "verification_wire_sha256": "49d7e2eecb7c6a8920cbeb23b089d371ac5ceca75462195bd48cda769012243f",
+        "verified": 1
+      }
+    },
+    {
+      "answer_sha256": "5541cf0480fb4fb8575da8f8e297fec41bb3df5760dd5f0cc58f8f8b1915a5b4",
+      "case": "wix-compound",
+      "citations_reopened": 3,
+      "manual_review": "useful platform description and an explicit missing-price limitation",
+      "profile": "wix-support",
+      "request_id": "20676055-61a5-4aa3-abb0-5e40f58dd082",
+      "status": 200,
+      "surface": "bearer",
+      "trace": {
+        "draft_claims": 2,
+        "draft_outcome": "partial",
+        "elapsed_ms": 5173,
+        "embedding_wire_sha256": "fcac999cb4f0b0a32004c85ef5fc6947f46450c52a5699c1c675ef294ddd0fb4",
+        "follow_up": false,
+        "generation_wire_sha256": "2eea61c85b2197d0616a68a6e5103c5fd674cbec505838e181131d730cf1c364",
+        "offered": 6,
+        "outcome": "partial",
+        "retrieval_depth": 8,
+        "retrieval_ms": 1945,
+        "verification_binding": "77dca644f8d46f3cacc85b9080385f497bddea893862ddbdfafe8f5dbdb2979e",
+        "verification_wire_sha256": "750718d97d47aab60e260487cfc22c1fa73adea691ffb4f06f3bf5e263101baa",
+        "verified": 3
+      }
+    }
+  ],
+  "runtime_sha256": "00a161cb600cb46dd00c7fb9ee0e4a53f328e12e0d005b85872d15e39ae80fcb",
+  "scope": "7126ae0dc9d598c8c5794e4fa5bce708ee55a72645bf29d08f1f42081af034e7",
+  "shared_accounted": 3366466100,
+  "start": "2026-12-20T00:37:09+00:00",
+  "unreported_shared": 2584990675,
+  "unresolved_paid": 0
+}

@@ -20,13 +20,13 @@ from .development_quota import REQUEST_BYTES
 from .egress import CampaignFailure
 from .embeddings import EmbeddingProfile, OfflineEmbedding
 from .framework_grounded import (
-    SYNTHESIS_INSTRUCTION,
     SYNTHESIS_SCHEMA,
     VERIFICATION_DRAFT_HEADROOM,
     VERIFICATION_INSTRUCTION,
     VERIFICATION_SCHEMA,
     question_parts,
     quote_options,
+    synthesis_instruction,
 )
 from .framework_pipeline import ContextOverflow, frame_json, strict_json
 from .framework_profiles import question_policy, shipping_verification
@@ -702,9 +702,10 @@ class RecordingTransport(GeminiStructuredTransport):
     @property
     def protocol(self):
         if self.grounded:
-            if _request.get().verification_payload is not None:
+            flight = _request.get()
+            if flight.verification_payload is not None:
                 return VERIFICATION_INSTRUCTION, VERIFICATION_SCHEMA
-            return SYNTHESIS_INSTRUCTION, SYNTHESIS_SCHEMA
+            return synthesis_instruction(flight.rendered[0], flight.self_service), SYNTHESIS_SCHEMA
         if not self.customer:
             return ANSWER_INSTRUCTION, ANSWER_SCHEMA
         if self.paid_wire is None or self.paid_wire.usage_provider != "vertex-ai":
@@ -1108,7 +1109,7 @@ class GeminiFrameworkBinding:
         payload = self._payload(question, rows)
         synthesis = StructuredRequest(
             ROUTINE,
-            SYNTHESIS_INSTRUCTION,
+            synthesis_instruction(question, self.flight.self_service),
             GenerationInput(question, None, ()),
             MAX_OUTPUT,
             SYNTHESIS_SCHEMA,

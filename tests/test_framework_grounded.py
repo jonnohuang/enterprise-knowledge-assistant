@@ -244,6 +244,8 @@ class Recording:
             citation["quote"] = " ".join(citation["quote"].split())
         if self.mode == "personal_assertion":
             text = "Your order has shipped."
+        if self.mode == "generalized_tracking":
+            text = "Wix does not provide arrival dates. Use the tracking number in the shipping confirmation email."
         if self.mode == "foreign_anchor":
             citation["source"] = "0" * 64
         if self.mode == "wrong_quote":
@@ -577,6 +579,32 @@ def test_only_offered_quote_aliases_bind_exact_reviewed_evidence(
         assert len(attempts) == 3 and traces[0]["verified"]
     else:
         assert len(attempts) == 2 and traces[0]["failure_rule"] == "draft_quote_missing"
+
+
+@pytest.mark.parametrize(
+    ("profile", "question", "snippet", "mode", "rule"),
+    [
+        (WIX, ARRIVAL, TRACKING, "generalized_tracking", "draft_order_condition"),
+        (
+            EMPLOYEE,
+            PUBLIC_POLICY,
+            "If you suspect a security incident involving Reclaim.ai",
+            "tool_specific_incident",
+            "draft_incident_scope",
+        ),
+    ],
+)
+def test_general_answers_retain_the_cited_policy_conditions(
+    engine_factory, profile, question, snippet, mode, rule
+):
+    app, engine, recording = engine_factory(profile, question, snippet)
+    recording.mode = mode
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine, profile=profile)
+        response = client.post("/demo/query", headers=headers, json={"question": question})
+        assert response.status_code == 502
+    assert recording.stages == ["embedding", "generation"]
+    assert ledger(engine)[1][0]["failure_rule"] == rule
 
 
 def test_account_answer_rejects_personal_state_claim_before_verification(engine_factory):

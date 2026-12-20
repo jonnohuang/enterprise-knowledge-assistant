@@ -575,6 +575,7 @@ class FrameworkRecovery:
                                 draft,
                                 rows,
                                 parts=parts,
+                                question=question,
                                 self_service=flight.self_service,
                                 options=flight.payload.get("anchor_options", ()),
                             )
