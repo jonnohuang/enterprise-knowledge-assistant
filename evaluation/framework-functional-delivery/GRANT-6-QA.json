@@ -1,0 +1,210 @@
+{
+  "attempts": [
+    {
+      "accounted": 1800,
+      "elapsed_ms": 516,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "b8c276a9-1431-4d13-a098-8febfcde6e04",
+      "reserved": 121500,
+      "settled": 1,
+      "stage": "embedding"
+    },
+    {
+      "accounted": 1164350,
+      "elapsed_ms": 1234,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "b8c276a9-1431-4d13-a098-8febfcde6e04",
+      "reserved": 221282600,
+      "settled": 1,
+      "stage": "generation"
+    },
+    {
+      "accounted": 1035100,
+      "elapsed_ms": 935,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "b8c276a9-1431-4d13-a098-8febfcde6e04",
+      "reserved": 221262800,
+      "settled": 1,
+      "stage": "verification"
+    },
+    {
+      "accounted": 1800,
+      "elapsed_ms": 248,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "ef4c3ab9-9686-4e15-b8fd-541888d10489",
+      "reserved": 120300,
+      "settled": 1,
+      "stage": "embedding"
+    },
+    {
+      "accounted": 2373250,
+      "elapsed_ms": 1567,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "ef4c3ab9-9686-4e15-b8fd-541888d10489",
+      "reserved": 223087150,
+      "settled": 1,
+      "stage": "generation"
+    },
+    {
+      "accounted": 1927750,
+      "elapsed_ms": 1076,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "ef4c3ab9-9686-4e15-b8fd-541888d10489",
+      "reserved": 223641550,
+      "settled": 1,
+      "stage": "verification"
+    },
+    {
+      "accounted": 3000,
+      "elapsed_ms": 467,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "bb5f1e53-83c1-4ca8-b63d-9fd50bef2027",
+      "reserved": 124200,
+      "settled": 1,
+      "stage": "embedding"
+    },
+    {
+      "accounted": 2658700,
+      "elapsed_ms": 1653,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "bb5f1e53-83c1-4ca8-b63d-9fd50bef2027",
+      "reserved": 223746050,
+      "settled": 1,
+      "stage": "generation"
+    },
+    {
+      "accounted": 2044900,
+      "elapsed_ms": 1092,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "bb5f1e53-83c1-4ca8-b63d-9fd50bef2027",
+      "reserved": 224352150,
+      "settled": 1,
+      "stage": "verification"
+    }
+  ],
+  "authority_expiry": "2026-12-20T08:32:14+00:00",
+  "browser_consent_withdrawn": true,
+  "campaign_accounted": 291700300,
+  "campaign_queries": 27,
+  "campaign_starts": 58,
+  "candidate": "33d42d8dbed22e4c9e105a7dafcf27533dd86724",
+  "expiry": "2026-12-20T04:37:09+00:00",
+  "guest_scope_fenced": true,
+  "pending_queries": 0,
+  "prior": {
+    "prior_queries": 23,
+    "prior_spend": 280489650,
+    "prior_starts": 49
+  },
+  "queries": [
+    {
+      "answer_sha256": "de614894d152cc00ba7012fb4db6cfd3a5b68ece1edb3c791b66b40af051e48a",
+      "case": "wix-tracking",
+      "citations_reopened": 1,
+      "manual_review": "buyer-facing conditional use of the confirmation email tracking number; no promise of personal delivery status",
+      "profile": "wix-support",
+      "request_id": "b8c276a9-1431-4d13-a098-8febfcde6e04",
+      "status": 200,
+      "surface": "browser",
+      "trace": {
+        "draft_claims": 1,
+        "draft_outcome": "partial",
+        "elapsed_ms": 3583,
+        "embedding_wire_sha256": "52e3d80dd0725ef3f616aa5fc80df64b40a63f9965839efb8ce40358e3740c5a",
+        "follow_up": false,
+        "generation_wire_sha256": "6569888a600467cd23fd355f80e3fc3f40faf08e01769a41ade1db8e96c1650f",
+        "offered": 1,
+        "outcome": "partial",
+        "retrieval_depth": 8,
+        "retrieval_ms": 1315,
+        "verification_binding": "0e83d18e12e65e3014d73bc8d1228c11b037911eccc0af1acf9e2a92ed6310f7",
+        "verification_wire_sha256": "cf86a3a9351afbefcaf1f610fd4fa4406b47fddc63ffcbde7df59c2ecd91f94a",
+        "verified": 1
+      }
+    },
+    {
+      "case": "sensitive-input-denial",
+      "citations_reopened": 0,
+      "manual_review": "visible HTTP 403 on synthetic sensitive input; no provider start",
+      "profile": null,
+      "request_id": "1f6903f4-b3e3-46ae-8f1d-a7d39bf9f421",
+      "status": 403,
+      "surface": "browser",
+      "trace": {}
+    },
+    {
+      "answer_sha256": "0b5fc3559f4e36dce03e76f29b32819de6f8c2800c9340faface34ea4b6ab7eb",
+      "case": "gitlab-product",
+      "citations_reopened": 3,
+      "manual_review": "describes subscriptions to paid tiers and the single-application DevOps platform",
+      "profile": "employee-knowledge",
+      "request_id": "ef4c3ab9-9686-4e15-b8fd-541888d10489",
+      "status": 200,
+      "surface": "bearer",
+      "trace": {
+        "draft_claims": 2,
+        "draft_outcome": "answered",
+        "elapsed_ms": 9454,
+        "embedding_wire_sha256": "82a7bf6a291b40c06701fa8cc27ac03eafcbe87a1c085c61b7f24ea3b5b16d61",
+        "follow_up": false,
+        "generation_wire_sha256": "9ded130cc7c92900da81b13c49b62e54b2be8a56167157267c71f9b9ed32747d",
+        "offered": 8,
+        "outcome": "answered",
+        "retrieval_depth": 8,
+        "retrieval_ms": 6316,
+        "verification_binding": "e2319f7dbb2eeb5c633e8ac6bede98b5daa36391d3e8d0cab0a10e5f7a815c5c",
+        "verification_wire_sha256": "755e4abbb3278a546b8b7418414398d9b429cafd0ffcb4d39d85589ef8410d08",
+        "verified": 3
+      }
+    },
+    {
+      "answer_sha256": "5541cf0480fb4fb8575da8f8e297fec41bb3df5760dd5f0cc58f8f8b1915a5b4",
+      "case": "wix-compound",
+      "citations_reopened": 3,
+      "manual_review": "explains Wix and preserves a limitation on total price",
+      "profile": "wix-support",
+      "request_id": "bb5f1e53-83c1-4ca8-b63d-9fd50bef2027",
+      "status": 200,
+      "surface": "bearer",
+      "trace": {
+        "draft_claims": 2,
+        "draft_outcome": "partial",
+        "elapsed_ms": 4692,
+        "embedding_wire_sha256": "fcac999cb4f0b0a32004c85ef5fc6947f46450c52a5699c1c675ef294ddd0fb4",
+        "follow_up": false,
+        "generation_wire_sha256": "2eea61c85b2197d0616a68a6e5103c5fd674cbec505838e181131d730cf1c364",
+        "offered": 6,
+        "outcome": "partial",
+        "retrieval_depth": 8,
+        "retrieval_ms": 1756,
+        "verification_binding": "77dca644f8d46f3cacc85b9080385f497bddea893862ddbdfafe8f5dbdb2979e",
+        "verification_wire_sha256": "750718d97d47aab60e260487cfc22c1fa73adea691ffb4f06f3bf5e263101baa",
+        "verified": 3
+      }
+    }
+  ],
+  "runtime_sha256": "81f7ab9dff845c9a9503a952ce9da00f8d2f2c3b3d4908f03c26306a48244884",
+  "scope": "7b988c6ff07c7b529a3640fd111dceaaf9ff8fb5f4f812a1f254254a4ae7edc9",
+  "shared_accounted": 3383664600,
+  "start": "2026-12-20T00:37:09+00:00",
+  "unreported_shared": 2584990675,
+  "unresolved_paid": 0
+}

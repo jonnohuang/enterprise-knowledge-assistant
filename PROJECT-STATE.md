@@ -1,6 +1,14 @@
 # EKA project state
 
-## Current recovery checkpoint · Renewed live functional verification
+## Current recovery checkpoint · Internal live functional verification complete
+
+The final live-tested source is `33d42d8dbed22e4c9e105a7dafcf27533dd86724` on `codex/eka-4-functional-delivery`, runtime SHA-256 `81f7ab9dff845c9a9503a952ce9da00f8d2f2c3b3d4908f03c26306a48244884`, final scope `7b988c6ff07c7b529a3640fd111dceaaf9ff8fb5f4f812a1f254254a4ae7edc9`. Internal live verification completed. Chromium returned buyer-facing conditional tracking with a reopened citation and denied synthetic sensitive input with zero starts. Both HTTP v1 bearer profiles passed on this exact candidate. GitLab answered with citations. Wix returned a grounded compound partial and an explicit price limitation. The outcome headers and all six bearer citations were verified. Earlier live onboarding, follow-up, PTO and general incident reporting evidence is preserved. Manual review confirmed the targeted outcomes. [Final evidence](evaluation/framework-functional-delivery/GRANT-6-QA.json) · [Engineering report](evaluation/framework-functional-delivery/REPORT.md)
+
+Browser consent was withdrawn and the controller, loopback listener, access file and private socket were verified stopped. Slice 6 is archived at `/tmp/eka-vertex-owner.IWhsIvHD/grant-6`. All 28 starts in the renewed window settled for $0.031662100. The cumulative campaign used 27 queries and 58 starts and accounted $0.291700300, including the full historical $0.223566750 unknown hold. No request or new reservation remains unresolved. Unspent arithmetic capacity at closeout is 3 queries, 32 starts and $14.708299700. No live grant remains active.
+
+Owner-only copies of slices 3–6 and the final read-only accounting snapshot are in `var/eka-functional-recovery-7863437258` in the shared project. Asset manifest SHA-256 `e0456d2d60d8f5e74cea98bd65c1b4388f0a428cc63f9806bc361b274afcd0e0`. The existing canonical ledger remains authoritative. No recovery dispatch is pending. Gate 2 was not initiated. The next action is separate governance direction for assurance. The reviewed materials lack the exact historical security wording and a verified personal PTO-balance lookup. Formal acceptance, owner testing, release and deployment remain separate.
+
+### Renewed execution history
 
 [EAEP 7877516341](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7877516341) renews eight engineering hours from **00:32:14 UTC December 20, 2026** to **08:32:14 UTC**. The renewed live window opened at **00:37:09 UTC December 20** and ends at **04:37:09 UTC**. Slice 3 scope SHA-256 `d711cccc570a6eb18b1982bbecf19ce6742fa20189323a705b0831b50ee6d7d5` was verified against both ledgers. The Mac binding, guest loopback, owner-only socket and Chromium sign-in were ready before the first live query. Direct EAEP API access returned 404. The owner supplied the Cloud-verified decision.
 
