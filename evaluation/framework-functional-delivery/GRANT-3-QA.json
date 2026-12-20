@@ -1,0 +1,108 @@
+{
+  "attempts": [
+    {
+      "accounted": 4800,
+      "elapsed_ms": 2073,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "3a0bea2f-5e90-40c2-b966-829281d29040",
+      "reserved": 143100,
+      "settled": 1,
+      "stage": "embedding"
+    },
+    {
+      "accounted": 2653750,
+      "elapsed_ms": 2204,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "3a0bea2f-5e90-40c2-b966-829281d29040",
+      "reserved": 222250600,
+      "settled": 1,
+      "stage": "generation"
+    },
+    {
+      "accounted": 1800,
+      "elapsed_ms": 472,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "e925cf39-2c5a-4aba-ae26-c1268fc67c30",
+      "reserved": 121500,
+      "settled": 1,
+      "stage": "embedding"
+    },
+    {
+      "accounted": 1066450,
+      "elapsed_ms": 1183,
+      "http_status": 200,
+      "launch_state": "started",
+      "outcome": "ok",
+      "request_id": "e925cf39-2c5a-4aba-ae26-c1268fc67c30",
+      "reserved": 220863500,
+      "settled": 1,
+      "stage": "generation"
+    }
+  ],
+  "authority_expiry": "2026-12-20T08:32:14+00:00",
+  "browser_consent_withdrawn": true,
+  "campaign_accounted": 263765000,
+  "campaign_queries": 18,
+  "campaign_starts": 34,
+  "candidate": "caceda739f9e53538bb3ff3b8e4719368780cbe6",
+  "expiry": "2026-12-20T04:37:09+00:00",
+  "guest_scope_fenced": true,
+  "pending_queries": 0,
+  "prior": {
+    "prior_queries": 16,
+    "prior_spend": 260038200,
+    "prior_starts": 30
+  },
+  "queries": [
+    {
+      "case": "benign-incident-reporting",
+      "profile": "employee-knowledge",
+      "request_id": "3a0bea2f-5e90-40c2-b966-829281d29040",
+      "status": 502,
+      "surface": "browser",
+      "trace": {
+        "embedding_wire_sha256": "b513ec4fd57f98c8bab9696d03abf17f2d33439979aa7b2acce316d460447aab",
+        "failure_reason": "GroundedProtocolError",
+        "failure_rule": "draft_quote_missing",
+        "failure_stage": "draft_validation",
+        "follow_up": false,
+        "generation_wire_sha256": "8028cfe198c887c800a71a2900993090ed8d9c7f856a16f58a51f2ef002f2b7d",
+        "offered": 8,
+        "retrieval_depth": 8,
+        "retrieval_ms": 8526
+      }
+    },
+    {
+      "case": "wix-tracking",
+      "profile": "wix-support",
+      "request_id": "e925cf39-2c5a-4aba-ae26-c1268fc67c30",
+      "status": 502,
+      "surface": "browser",
+      "trace": {
+        "embedding_wire_sha256": "52e3d80dd0725ef3f616aa5fc80df64b40a63f9965839efb8ce40358e3740c5a",
+        "failure_reason": "InvalidGeneration",
+        "failure_stage": "draft_validation",
+        "follow_up": false,
+        "generation_wire_sha256": "e93383b09569776dedacfce45a5f79532530404d1fe914ba861979784f6a749c",
+        "offered": 1,
+        "retrieval_depth": 8,
+        "retrieval_ms": 1312,
+        "schema_violations": [
+          "other"
+        ]
+      }
+    }
+  ],
+  "runtime_sha256": "70cc45c84a1cbf05d676288c9535a46a84e31efe371f68c7e9a7d9605c1a6ff1",
+  "scope": "d711cccc570a6eb18b1982bbecf19ce6742fa20189323a705b0831b50ee6d7d5",
+  "shared_accounted": 3355729300,
+  "start": "2026-12-20T00:37:09+00:00",
+  "unreported_shared": 2584990675,
+  "unresolved_paid": 0
+}

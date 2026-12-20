@@ -212,6 +212,10 @@ _PUBLIC_INCIDENT_QUESTION = re.compile(
 )
 
 
+def is_public_incident_question(text: str) -> bool:
+    return bool(_PUBLIC_INCIDENT_QUESTION.fullmatch(_normalize(_decode(text)).strip()))
+
+
 def screen_question(text: str, *, public_policy=False) -> str | None:
     reason = screen(text)
     if not public_policy or reason != "confidential":

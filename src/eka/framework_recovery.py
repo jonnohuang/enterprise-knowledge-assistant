@@ -572,7 +572,11 @@ class FrameworkRecovery:
                             draft = GroundedDraft.model_validate(raw)
                             parts = flight.material_parts
                             draft, candidates = checked_claims(
-                                draft, rows, parts=parts, self_service=flight.self_service
+                                draft,
+                                rows,
+                                parts=parts,
+                                self_service=flight.self_service,
+                                options=flight.payload.get("anchor_options", ()),
                             )
                             evidence.trace.update(
                                 draft_outcome=draft.outcome, draft_claims=len(candidates)
@@ -807,6 +811,9 @@ def _schema_violations(error):
         "list_type",
         "too_long",
         "model_type",
+        "too_short",
+        "literal_error",
+        "int_type",
     }
     return sorted(
         {

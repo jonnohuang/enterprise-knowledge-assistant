@@ -224,9 +224,20 @@ class Recording:
                 extract=lambda text: text[text.index(self.snippet) :].split(".", 1)[0] + ".",
             )
             text = "Review the store’s shipping policy and the delivery options shown at checkout."
+        elif self.question == PUBLIC_POLICY:
+            citation = anchor(payload, self.snippet, extract=lambda text: self.snippet)
+            text = "For a suspected urgent security incident, follow the guidance for engaging the Security Engineer On-Call."
         else:
             citation = anchor(payload, self.snippet)
             text = "Wix offers tools to build and manage a website online."
+        if self.mode in {"reviewed_alias", "forged_alias"}:
+            option = next(
+                item for item in payload["anchor_options"] if self.snippet in item["quote"]
+            )
+            citation = {
+                "source": option["source"],
+                "quote": option["alias"] if self.mode == "reviewed_alias" else "Anchor option 99",
+            }
         if self.mode == "short_tracking_quote":
             citation["quote"] = "they receive  the tracking number as well"
         if self.mode == "presentation_whitespace":
@@ -533,6 +544,39 @@ def test_grounded_verifier_receives_exact_source_bytes_after_quote_resolution(
         assert response.status_code == 200 and response.json()["outcome"] == outcome
         assert response.json()["evidence"]
     assert recording.stages == ["embedding", "generation", "verification"]
+
+
+@pytest.mark.parametrize(
+    ("profile", "question", "snippet", "mode", "status", "outcome"),
+    [
+        (WIX, ARRIVAL, TRACKING, "reviewed_alias", 200, "partial"),
+        (WIX, ARRIVAL, TRACKING, "forged_alias", 502, None),
+        (
+            EMPLOYEE,
+            PUBLIC_POLICY,
+            "Engaging the Security Engineer On-Call",
+            "reviewed_alias",
+            200,
+            "answered",
+        ),
+    ],
+)
+def test_only_offered_quote_aliases_bind_exact_reviewed_evidence(
+    engine_factory, profile, question, snippet, mode, status, outcome
+):
+    app, engine, recording = engine_factory(profile, question, snippet)
+    recording.mode = mode
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine, profile=profile)
+        response = client.post("/demo/query", headers=headers, json={"question": question})
+        assert response.status_code == status
+        if outcome:
+            assert response.json()["outcome"] == outcome and response.json()["evidence"]
+    attempts, traces = ledger(engine)
+    if outcome:
+        assert len(attempts) == 3 and traces[0]["verified"]
+    else:
+        assert len(attempts) == 2 and traces[0]["failure_rule"] == "draft_quote_missing"
 
 
 def test_account_answer_rejects_personal_state_claim_before_verification(engine_factory):

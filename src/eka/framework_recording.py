@@ -26,6 +26,7 @@ from .framework_grounded import (
     VERIFICATION_INSTRUCTION,
     VERIFICATION_SCHEMA,
     question_parts,
+    quote_options,
 )
 from .framework_pipeline import ContextOverflow, frame_json, strict_json
 from .framework_profiles import question_policy, shipping_verification
@@ -823,6 +824,7 @@ class RecordingTransport(GeminiStructuredTransport):
             if self.grounded:
                 mode = base.pop("self_service", None)
                 base.pop("question_parts", None)
+                base.pop("anchor_options", None)
                 if mode != flight.self_service:
                     raise CampaignFailure("forbidden")
                 if flight.stage == "verification":
@@ -1079,7 +1081,7 @@ class GeminiFrameworkBinding:
             self.transport.embedding_profile,
         )
 
-    def _payload(self, question, rows):
+    def _payload(self, question, rows, *, include_options=True):
         customer = self.transport.customer
         profile = self.flight.admission.profile
         evidence = [
@@ -1095,6 +1097,10 @@ class GeminiFrameworkBinding:
         if self.transport.grounded:
             payload["self_service"] = self.flight.self_service
             payload["question_parts"] = list(self.flight.material_parts or question_parts(question))
+            if include_options and (
+                options := quote_options(question, rows, self.flight.self_service)
+            ):
+                payload["anchor_options"] = options
         return payload
 
     def fits_synthesis(self, question, rows):
@@ -1114,7 +1120,11 @@ class GeminiFrameworkBinding:
             GenerationInput(question, None, ()),
             MAX_OUTPUT,
             VERIFICATION_SCHEMA,
-            {**payload, "binding": "0" * 64, "claims": []},
+            {
+                **self._payload(question, rows, include_options=False),
+                "binding": "0" * 64,
+                "claims": [],
+            },
         )
         try:
             self.transport.encode(synthesis)
@@ -1147,7 +1157,7 @@ class GeminiFrameworkBinding:
                     "parts": claim.parts,
                 }
             )
-        payload = {**self._payload(question, rows), "claims": claims}
+        payload = {**self._payload(question, rows, include_options=False), "claims": claims}
         binding = sha256(frame_json(payload).encode("utf-8")).hexdigest()
         self.flight.verification_payload = {**payload, "binding": binding}
 
