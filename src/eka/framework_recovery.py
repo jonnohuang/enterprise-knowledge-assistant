@@ -28,7 +28,6 @@ from .framework_pipeline import (
     strict_json,
 )
 from .framework_profiles import (
-    account_guidance,
     load_customer_release,
     question_policy,
     shipping_verification,
@@ -572,19 +571,9 @@ class FrameworkRecovery:
                         if self.grounded:
                             draft = GroundedDraft.model_validate(raw)
                             parts = flight.material_parts
-                            candidates = checked_claims(
-                                draft, rows, parts=parts, self_service=bool(flight.self_service)
+                            draft, candidates = checked_claims(
+                                draft, rows, parts=parts, self_service=flight.self_service
                             )
-                            if flight.self_service and any(
-                                not any(
-                                    account_guidance(flight.self_service, anchor.quote)
-                                    for anchor in claim.anchors
-                                )
-                                for claim in draft.claims
-                            ):
-                                raise InvalidGeneration(
-                                    "Self-service claims require a reviewed verification action"
-                                )
                             evidence.trace.update(
                                 draft_outcome=draft.outcome, draft_claims=len(candidates)
                             )

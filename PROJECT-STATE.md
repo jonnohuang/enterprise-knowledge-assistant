@@ -1,6 +1,14 @@
 # EKA project state
 
-## Current recovery checkpoint · Weekly usage suspension at 2%
+## Current recovery checkpoint · Renewed live functional verification
+
+[EAEP 7877516341](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7877516341) renews eight engineering hours from **00:32:14 UTC December 20, 2026** to **08:32:14 UTC**. The new four-hour live window will start at ready paid activation of slice 3. No live window opened during offline work. Direct EAEP API access returned 404. The owner supplied the Cloud-verified decision.
+
+The canonical published checkpoint `f18aa9448e4682f9be48df66b516c308f10892ad`, source `0e88dd5c388808a76daebb9b0e6bf5b4f1b63c3c`, runtime `736b37d4ab8b6a7d0b19c5ac96cf66e9a36e74d81aea72ba0e619f8151acb1e8`, private checksums and authoritative ledger all match. No assets required restoration. Two prior continuation slices and the original scope are fenced. The same session retains cumulative totals of 16 query slots, 30 starts and $0.260038200 accounted, including the full $0.223566750 retained hold. Available maxima are 14 queries, 60 starts and $14.739961800. Preserve the prior successful Chromium and GitLab bearer evidence.
+
+The current correction resolves provider quote whitespace to a unique canonical span with original bytes and retains the local semantic-verification gate. An exact self-service fragment may expand only to its containing, uniquely resolved reviewed action, preserving the applicable condition and original citation ID. Scoped account values remain blocked. The registrar allows the authorized new live window at slice 3 while carrying both earlier slices and all cumulative accounting. Run focused affected checks, stage the candidate and resume the same private controller with the existing Mac binding. After readiness, retest benign security and Wix tracking through Chromium, then verify the grounded Wix compound partial through HTTP v1. Gate 2 and owner testing remain suspended.
+
+## Prior recovery checkpoint · Weekly usage suspension at 2%
 
 The owner lifted suspension on December 19. [EAEP 7863437258](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-7863437258) still controls. Live cutoff **11:43:24 UTC** and engineering cutoff **15:37:07 UTC**. Verified published recovery checkpoint `49477fe97a570940482eef4e8ae1b17751176bac`, its private asset manifest, original fenced scopes and the authoritative paid ledger. Exact candidate `0e88dd5c388808a76daebb9b0e6bf5b4f1b63c3c` is staged clean in `/tmp/eka-functional-renewal-0e88dd5c388808a76daebb9b0e6bf5b4f1b63c3c`, runtime `736b37d4ab8b6a7d0b19c5ac96cf66e9a36e74d81aea72ba0e619f8151acb1e8`.
 

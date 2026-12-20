@@ -1,4 +1,4 @@
-"""Fence and register exact Vertex runtime slices under EAEP 7863202477."""
+"""Fence and register exact Vertex runtime slices under EAEP 7877516341."""
 
 import argparse
 import os
@@ -27,7 +27,8 @@ from src.eka.framework_vertex import (
 )
 from src.eka.ingest import digest
 
-ENGINEERING_START = 1_797_665_827  # 2026-12-19 07:37:07 UTC
+ENGINEERING_START = 1_797_726_734  # 2026-12-20 00:32:14 UTC
+RENEWAL_SLICE = 3
 ENGINEERING_END = ENGINEERING_START + 8 * 3600
 ORIGINAL = Path("/tmp/eka-vertex-owner.LpFI0Geu")
 ORIGINAL_SCOPE = "ca57e8f57e88acc212bde25b8d63d84fa0fe2658773a9f5510bd8ef52e147a63"
@@ -169,9 +170,15 @@ def chain(db, session):
                FROM framework_functional_continuation ORDER BY sequence"""
         ).fetchall()
     fixed = None
-    for number, ref, stored_session, scope_hash, begin, end, q, calls, usd in rows:
+    for sequence, record in enumerate(rows, 1):
+        number, ref, stored_session, scope_hash, begin, end, q, calls, usd = record
+        if number == RENEWAL_SLICE:
+            fixed = None
+            if not ENGINEERING_START <= begin < end <= ENGINEERING_END:
+                raise ValueError("The renewed live window exceeds engineering authority")
         if (
-            stored_session != str(session)
+            number != sequence
+            or stored_session != str(session)
             or ref != f"{FUNCTIONAL_QA_CONTINUATION}-{number}"
             or (q, calls, usd) != (queries, starts, accounted)
             or (fixed is not None and (begin, end) != fixed)
@@ -201,7 +208,16 @@ def chain(db, session):
     )
     if limit < 1:
         raise ValueError("The reconciled campaign has no funded query capacity")
-    return original, len(rows) + 1, fixed, queries, starts, accounted, limit
+    step = len(rows) + 1
+    return (
+        original,
+        step,
+        None if step == RENEWAL_SLICE else fixed,
+        queries,
+        starts,
+        accounted,
+        limit,
+    )
 
 
 def pin(scope_hash):
@@ -240,7 +256,9 @@ def activate(session, executable, fingerprint):
     with closing(sqlite3.connect(private(shared, 0o600).as_uri() + "?mode=ro", uri=True)) as db:
         plan = chain(db, session)
     original, step, fixed, queries, starts, accounted, limit = plan
-    begin = int(time()) + 15
+    credential = digest(os.environ.get("EKA_VERTEX_ACCESS_TOKEN", ""))
+    credential_handle(original.model_copy(update={"credential_binding": credential}))
+    begin = int(time())
     begin, end = fixed if fixed else (begin, begin + FUNCTIONAL_QA_SECONDS)
     if end > ENGINEERING_END or end <= time():
         raise ValueError("A fixed four-hour campaign does not fit the engineering authorization")
@@ -253,7 +271,7 @@ def activate(session, executable, fingerprint):
             "reference": f"{FUNCTIONAL_QA_CONTINUATION}-{step}",
             "executable": executable,
             "runtime_sha256": fingerprint,
-            "credential_binding": digest(os.environ.get("EKA_VERTEX_ACCESS_TOKEN", "")),
+            "credential_binding": credential,
             "local_state": str(root / "admission"),
             "starts_at": begin,
             "expires_at": end,

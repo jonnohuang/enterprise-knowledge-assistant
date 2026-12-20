@@ -145,6 +145,12 @@ class Recording:
                     text = sources[reference["source"]]
                     start = reference["start"]
                     assert 0 <= start < start + reference["length"] <= len(text)
+                    if self.mode == "short_tracking_quote":
+                        exact = text[start : start + reference["length"]]
+                        assert "If you send your customer a shipping confirmation email" in exact
+                        assert "can use it to track" in exact
+                    if self.mode == "presentation_whitespace":
+                        assert "\n" in text[start : start + reference["length"]]
             if self.mode == "revoke":
                 self.entered.set()
                 assert self.resume.wait(4)
@@ -221,6 +227,10 @@ class Recording:
         else:
             citation = anchor(payload, self.snippet)
             text = "Wix offers tools to build and manage a website online."
+        if self.mode == "short_tracking_quote":
+            citation["quote"] = "they receive  the tracking number as well"
+        if self.mode == "presentation_whitespace":
+            citation["quote"] = " ".join(citation["quote"].split())
         if self.mode == "personal_assertion":
             text = "Your order has shipped."
         if self.mode == "foreign_anchor":
@@ -428,7 +438,7 @@ def test_rejects_or_withholds_nonverifiable_claims(engine_factory, mode, status,
     assert len(attempts) == calls and all(row[1] == row[2] == 1 for row in attempts)
     expected_rule = {
         "foreign_anchor": "draft_unknown_source",
-        "wrong_quote": "draft_quote_not_unique_or_safe",
+        "wrong_quote": "draft_quote_missing",
         "wrong_binding": "verifier_binding_mismatch",
         "invalid_anchors": "verifier_anchor_sequence",
         "invalid_parts": "verifier_part_coverage",
@@ -503,6 +513,26 @@ def test_approved_policy_question_reaches_hosted_shape_guard_without_leaking_val
         )
         assert denied.status_code == 403
     assert recording.stages == ["embedding", "generation"]
+
+
+@pytest.mark.parametrize(
+    ("profile", "question", "snippet", "mode", "outcome"),
+    [
+        (WIX, ARRIVAL, TRACKING, "short_tracking_quote", "partial"),
+        (EMPLOYEE, FIRST_WEEK, "Day 1: Getting Started", "presentation_whitespace", "answered"),
+    ],
+)
+def test_grounded_verifier_receives_exact_source_bytes_after_quote_resolution(
+    engine_factory, profile, question, snippet, mode, outcome
+):
+    app, engine, recording = engine_factory(profile, question, snippet)
+    recording.mode = mode
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine, profile=profile)
+        response = client.post("/demo/query", headers=headers, json={"question": question})
+        assert response.status_code == 200 and response.json()["outcome"] == outcome
+        assert response.json()["evidence"]
+    assert recording.stages == ["embedding", "generation", "verification"]
 
 
 def test_account_answer_rejects_personal_state_claim_before_verification(engine_factory):
