@@ -18,6 +18,7 @@ from .framework_grounded import (
     GroundedProtocolError,
     checked_claims,
     grounded_result,
+    incident_source_applies,
     question_parts,
 )
 from .framework_pipeline import (
@@ -63,7 +64,7 @@ from .knowledge_grounding import (
 from .knowledge_profiles import SCENARIOS
 from .query import Claim, InvalidGeneration, QueryResult, evidence_payload
 from .retrieval import EvidenceUnavailable, IndexUnavailable, VectorStore, query_inputs
-from .safety import evidence_is_safe, screen
+from .safety import evidence_is_safe, is_public_incident_question, screen
 from .sufficiency import terms
 from .telemetry import stage
 
@@ -563,10 +564,14 @@ class FrameworkRecovery:
                 policy.message,
             )
 
+        incident_policy = self.grounded and is_public_incident_question(question)
+
         def eligible(row):
             profile = self.profiles[name]
-            return policy.permits(profile, question, row) and (
-                not self.hosted_index or provider_eligible(profile, row)
+            return (
+                policy.permits(profile, question, row)
+                and (not incident_policy or incident_source_applies(row, question))
+                and (not self.hosted_index or provider_eligible(profile, row))
             )
 
         token = _request.set(flight)

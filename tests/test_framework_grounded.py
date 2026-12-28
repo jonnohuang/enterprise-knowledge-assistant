@@ -20,6 +20,7 @@ from src.eka.framework_grounded import (
     SYNTHESIS_SCHEMA,
     VERIFICATION_SCHEMA,
     anchor_applicability,
+    incident_source_applies,
     question_parts,
 )
 from src.eka.framework_pipeline import ApplicabilityFilter, strict_json
@@ -207,6 +208,8 @@ class Recording:
         assert [item["source"] for item in payload["evidence"]] == flight.evidence.trace[
             "rendered_ids"
         ]
+        if self.mode == "incident_policy_only":
+            assert all("Reclaim" not in row["text"] for row in payload["evidence"])
         if self.mode == "insufficient":
             return reply({"outcome": "insufficient", "claims": []})
         if self.question == FIRST_WEEK:
@@ -630,13 +633,6 @@ def test_only_offered_quote_aliases_bind_exact_reviewed_evidence(
     [
         (WIX, ARRIVAL, TRACKING, "generalized_tracking", "draft_order_condition"),
         (WIX, ARRIVAL, TRACKING, "merchant_tracking", "draft_order_audience"),
-        (
-            EMPLOYEE,
-            PUBLIC_POLICY,
-            "If you suspect a security incident involving Reclaim.ai",
-            "tool_specific_incident",
-            "draft_incident_scope",
-        ),
     ],
 )
 def test_general_answers_retain_the_cited_policy_conditions(
@@ -650,6 +646,27 @@ def test_general_answers_retain_the_cited_policy_conditions(
         assert response.status_code == 502
     assert recording.stages == ["embedding", "generation"]
     assert ledger(engine)[1][0]["failure_rule"] == rule
+
+
+def test_incident_policy_filters_product_continuations_before_native_retrieval(engine_factory):
+    product_continuation = {
+        "document_id": "gitlab-b137cd56682dfd7caf4d",
+        "title": "Reclaim.ai",
+        "section": ["Security Incident Reporting", "Information to Include in Reports"],
+        "excerpt": "Give the date and time of the suspected incident.",
+    }
+    assert not incident_source_applies(product_continuation, PUBLIC_POLICY)
+    assert incident_source_applies(
+        product_continuation, "How do I report a suspected security incident involving Reclaim?"
+    )
+    snippet = "If an urgent security incident has been identified"
+    app, engine, recording = engine_factory(EMPLOYEE, PUBLIC_POLICY, snippet)
+    recording.mode = "incident_policy_only"
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine)
+        response = client.post("/demo/query", headers=headers, json={"question": PUBLIC_POLICY})
+        assert response.status_code == 200 and response.json()["outcome"] == "answered"
+    assert recording.stages == ["embedding", "generation", "verification"]
 
 
 def test_account_answer_rejects_personal_state_claim_before_verification(engine_factory):

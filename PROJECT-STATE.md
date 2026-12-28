@@ -1,6 +1,14 @@
 # EKA project state
 
-## Current recovery checkpoint · F1–F5 live window open, exact candidate corrected
+## Current recovery checkpoint · Slice 8 fenced for incident QA correction
+
+Slice 8 closed with consent withdrawn and the guest and private relay stopped. The controller is paused with the original expiry **2026-12-28 22:19:46 UTC**. Cumulative totals are **37 admissions, 82 provider starts and $0.321594150 accounted**, with the full **$0.223566750** historical hold retained. Slice 8 had 10 admissions (including two zero-start denials) and 24 settled starts. No query or current reservation is unresolved. Remaining ceilings are **10 admissions, 36 starts and $14.678405850**.
+
+Verified through private Chromium on source `38ba7528643ab4292ea2b6e0298c016451d00277`: five-day onboarding, two successive Git-focused follow-ups, reset with a stale reference rejected, manager-aware PTO, PTO submission plus unsupported balance, conditional Wix shopper tracking, citation reopening and visible sensitive-input denial. The exact historical incident question returned an incomplete partial. The paraphrase failed semantic verification at `verifier_anchor_sequence` after all three successful provider replies. Native context omitted general incident reporting for the paraphrase and included product-specific and unrelated text. Apply the scoped source-metadata filter and exact verifier anchor-copy clarification in this candidate. Focused isolated native integration passed 10 selected checks. Continue by staging the exact candidate and reusing the paused controller under the same original window. Retest the two security questions, then verify both bearer profiles, including Wix compound coverage and source applicability.
+
+Private first attempts and the fenced admission and scope are under `var/eka-functional-recovery-7863437258/live-f1-f5-8`. Slice-8 scoped admission SHA-256 `15f670e1debf04b95ee1f927d886cac9162aa52687f4919cdff9d4b757ead647`. Session and eligibility constraints below still apply. Gate 2 readiness remains unverified.
+
+## Prior recovery checkpoint · F1–F5 live window open, exact candidate corrected
 
 On December 28, 2026, the Mac launched slice 7 with superseded source `2f72bc2098dd336d9fd0380e69b6896c47affec1`. The existing private controller stopped and fenced slice 7 and registered slice 8 in the same `/tmp/eka-vertex-owner.IWhsIvHD` session using the same renewable binding. The fixed UTC window is **18:19:46–22:19:46** (epochs **1798481986–1798496386**). Both scopes match the authoritative ledger and each has **zero admissions, attempts, starts, spend links or unresolved reservations**. The carry-forward is **27 admissions, 58 starts and $0.291700300 accounted**, retaining the full **$0.223566750** unknown hold. Remaining capacity is **20 admissions, 60 starts and $14.708299700**. Post-registration ledger SHA-256 `25c70b2e808891aaa11570e73356a33b6cca1f2241b35ab0eeb86ace1087e04d`.
 

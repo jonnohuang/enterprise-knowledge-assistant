@@ -40,8 +40,11 @@ VERIFICATION_INSTRUCTION = (
     "wrong populations, unrelated lexical matches, unsafe advice and personalized state claims. "
     "For self_service, reject anything other than grounded read-only verification steps. "
     "Assess coverage of every part of the original question using only accepted claims. "
-    "For each supported claim confirm the exact numbered anchors and the material part numbers "
-    "it answers, in increasing order. For a claim with any false check, return empty anchors and parts lists. For an accepted claim, include all its anchor numbers. Return the supplied binding value. "
+    "For an accepted claim, copy every anchor number from that claim's anchors array, in order: "
+    "[1], [1,2], or [1,2,3]. Do not choose a subset or use source IDs or character positions. "
+    "If any cited anchor cannot be confirmed, reject the claim. For a rejected claim return "
+    "empty anchors and parts lists. For an accepted claim return the material part numbers it "
+    "answers in increasing order. Return the supplied binding value. "
     "Return part_results in the original part order with a status of supported, partial, unsupported, "
     "uncertain, or conflict for every question part. Mark supported only when accepted claims answer that part fully. "
     "Return no answer text. Set coverage to conflict if relevant evidence materially conflicts."
@@ -52,6 +55,17 @@ _INCIDENT_PRODUCT_SCOPE = re.compile(
     r"\b(?:security incident|data breach) (?:involving|specific to|affecting) "
     r"(?!(?:the|a|an|any|potential|confidential|sensitive|company|customer|your|personal)\b)"
     r"([A-Z][\w.-]+(?: [A-Z][\w.-]+){0,3})(?=[:\s.,]|$)"
+)
+# Scope attaches to the reviewed document, including continuation chunks that
+# do not repeat the product name or audience in their text.
+_INCIDENT_DOCUMENT_PRODUCTS = {
+    "gitlab-038dc2657a5cc6749aa0": "Okta",
+    "gitlab-b137cd56682dfd7caf4d": "Reclaim.ai",
+}
+_INCIDENT_POLICY_SECTION = re.compile(
+    r"\b(?:report(?:ing)? (?:an? |the )?(?:security )?incidents?|"
+    r"(?:security )?incident (?:reporting|response|communications?))\b",
+    re.I,
 )
 _NOTICE = re.compile(
     r"\b(?:shipping|shipment|dispatch) (?:confirmation |notification )?(?:e-mail|email|notice|message)\b",
@@ -77,6 +91,8 @@ _ORDER_CAPABILITY_ASSERTION = re.compile(
 
 def _incident_product(row):
     # The classification comes from the authoritative source, never the reply.
+    if product := _INCIDENT_DOCUMENT_PRODUCTS.get(row.get("document_id")):
+        return product
     text = " ".join((row["title"], *row["section"], row["excerpt"]))
     if match := _INCIDENT_PRODUCT_SCOPE.search(text):
         return match[1]
@@ -109,6 +125,13 @@ def _different_incident_scope(row, question):
     return not re.search(r"(?<![\w-])" + re.escape(short) + r"(?![\w-])", question, re.I)
 
 
+def incident_source_applies(row, question):
+    """Admit incident procedures for the requested product or general reporting."""
+    if _incident_product(row):
+        return not _different_incident_scope(row, question)
+    return any(_INCIDENT_POLICY_SECTION.search(label) for label in (row["title"], *row["section"]))
+
+
 def anchor_applicability(row, quote):
     detail = {}
     if product := _incident_product(row):
@@ -138,8 +161,11 @@ def synthesis_instruction(question, self_service):
         )
     if is_public_incident_question(question):
         return SYNTHESIS_INSTRUCTION + (
-            " For general incidents use the general incident procedure. Use a named product's "
-            "playbook or contacts only when the question is about that product."
+            " For general incidents use the general incident procedure and preserve its reporting "
+            "trigger and urgency. Explain whether the same procedure covers each situation asked "
+            "about. Use answered when the cited policy answers the requested action fully, even "
+            "if that action has several steps or conditions. Use partial if a requested action "
+            "or situation remains unsupported. Use a named product's playbook only for that product."
         )
     return SYNTHESIS_INSTRUCTION
 
