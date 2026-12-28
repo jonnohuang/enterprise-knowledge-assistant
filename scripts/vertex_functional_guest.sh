@@ -40,7 +40,12 @@ activate() {
     case "$2" in *[!a-f0-9]*|"") return 1 ;; esac
     [ "${#1}" -eq 40 ] && [ "${#2}" -eq 64 ]
     cd "/tmp/eka-functional-renewal-$1"
-    [ -z "$(ss -H -ltn 'sport = :18971')" ]
+    listeners=$(ss -H -ltn 'sport = :18971')
+    if [ -n "$listeners" ] || [ -e "$session/active-grant" ] || [ -e "$session/worker" ] ||
+       [ -e "$session/ui.sock" ] || [ -e "$session/access" ] || [ -e "$session/engineering-next" ]; then
+        printf '%s\n' "Stop the previous private guest before registering the successor." >&2
+        return 1
+    fi
     prepare activate "$1" "$2"
     grant=$(cat "$session/active-grant")
     window=$("$python" -B -c '

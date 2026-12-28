@@ -1,4 +1,4 @@
-"""Fence and register exact Vertex runtime slices under EAEP 7878057010."""
+"""Fence and register exact Vertex runtime slices under EAEP 7878057010 and 8166572411."""
 
 import argparse
 import os
@@ -27,7 +27,10 @@ from src.eka.ingest import digest
 
 PRIOR_ENGINEERING_START = 1_797_726_734  # 2026-12-20 00:32:14 UTC
 PRIOR_ENGINEERING_END = PRIOR_ENGINEERING_START + 8 * 3600
-RENEWAL_SLICE = 7
+F1_F5_SLICE = 7
+RENEWED_SLICE = 9  # EAEP Issue #1, comment 8166572411
+EXPIRED_F1_F5_WINDOW = (1_798_481_986, 1_798_496_386)
+RENEWAL_ACCOUNTING_FLOOR = (37, 82, 321_594_150)
 CAMPAIGN_QUERY_CAP = 47
 CAMPAIGN_START_CAP = 118
 ORIGINAL = Path("/tmp/eka-vertex-owner.LpFI0Geu")
@@ -154,6 +157,16 @@ def closed_grant(db, root, reference, expected_sha):
     return scope, queries, len(starts), sum(row[6] for row in links)
 
 
+def activation_window(step, prior_window, now):
+    if step == RENEWED_SLICE:
+        if prior_window != EXPIRED_F1_F5_WINDOW or now < EXPIRED_F1_F5_WINDOW[1]:
+            raise ValueError("The renewal requires the exact expired F1–F5 window")
+        return now, now + FUNCTIONAL_QA_SECONDS
+    if step < RENEWED_SLICE or prior_window is None or not prior_window[0] <= now < prior_window[1]:
+        raise ValueError("The renewed F1–F5 authorization is unavailable or has expired")
+    return prior_window
+
+
 def chain(db, session):
     original, queries, starts, accounted = closed_grant(
         db, ORIGINAL, FUNCTIONAL_QA_REFERENCE, ORIGINAL_SCOPE
@@ -172,16 +185,18 @@ def chain(db, session):
     fixed = None
     for sequence, record in enumerate(rows, 1):
         number, ref, stored_session, scope_hash, begin, end, q, calls, usd = record
-        if number in (3, RENEWAL_SLICE):
+        if number in (3, F1_F5_SLICE):
             fixed = None
         if number == 3 and not PRIOR_ENGINEERING_START <= begin < end <= PRIOR_ENGINEERING_END:
             raise ValueError("The historical live window exceeds its engineering authority")
-        if number == RENEWAL_SLICE and (
+        if number == F1_F5_SLICE and (
             begin < PRIOR_ENGINEERING_END or end - begin != FUNCTIONAL_QA_SECONDS
         ):
             raise ValueError(
                 "The F1–F5 live window overlaps a prior authority or has an invalid duration"
             )
+        if number == RENEWED_SLICE:
+            fixed = activation_window(number, fixed, begin)
         if (
             number != sequence
             or stored_session != str(session)
@@ -199,6 +214,14 @@ def chain(db, session):
         queries += used_queries
         starts += used_starts
         accounted += cost
+    step = len(rows) + 1
+    if step >= RENEWED_SLICE and any(
+        actual < floor
+        for actual, floor in zip(
+            (queries, starts, accounted), RENEWAL_ACCOUNTING_FLOOR, strict=True
+        )
+    ):
+        raise ValueError("The reconciled campaign totals are below the published renewal baseline")
     headroom = min(
         FUNCTIONAL_QA_INCREMENT - accounted,
         functional_qa_headroom(db),
@@ -214,11 +237,10 @@ def chain(db, session):
     )
     if limit < 1:
         raise ValueError("The reconciled campaign has no funded query capacity")
-    step = len(rows) + 1
     return (
         original,
         step,
-        None if step == RENEWAL_SLICE else fixed,
+        fixed,
         queries,
         starts,
         accounted,
@@ -262,10 +284,7 @@ def activate(session, executable, fingerprint):
     original, step, fixed, queries, starts, accounted, limit = plan
     credential = digest(os.environ.get("EKA_VERTEX_ACCESS_TOKEN", ""))
     credential_handle(original.model_copy(update={"credential_binding": credential}))
-    begin = int(time())
-    begin, end = fixed if fixed else (begin, begin + FUNCTIONAL_QA_SECONDS)
-    if step < RENEWAL_SLICE or end <= time():
-        raise ValueError("Only the F1–F5 window may be opened or continued")
+    begin, end = activation_window(step, fixed, int(time()))
     root = session / f"grant-{step}"
     root.mkdir(mode=0o700)
     scope_file = root / "scope.json"

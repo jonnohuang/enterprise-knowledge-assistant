@@ -284,3 +284,76 @@ def test_functional_qa_window_never_extends_engineering_authority():
     assert functional_qa_duration(FUNCTIONAL_ENGINEERING_END - 53) == 53
     with pytest.raises(ValueError, match="authorization has expired"):
         functional_qa_duration(FUNCTIONAL_ENGINEERING_END)
+
+
+def test_functional_continuation_renews_only_the_expired_f1_f5_window():
+    from scripts.prepare_vertex_functional_continuation import activation_window
+
+    expired = (1_798_481_986, 1_798_496_386)
+    now = expired[1] + 300
+    renewed = (now, now + 14_400)
+
+    with pytest.raises(ValueError, match="exact expired"):
+        activation_window(9, expired, expired[1] - 1)
+    with pytest.raises(ValueError, match="exact expired"):
+        activation_window(9, (expired[0] - 1, expired[1] - 1), now)
+    with pytest.raises(ValueError, match="unavailable"):
+        activation_window(8, expired, now)
+    assert activation_window(9, expired, now) == renewed
+    assert activation_window(10, renewed, now + 5) == renewed
+    with pytest.raises(ValueError, match="has expired"):
+        activation_window(10, renewed, renewed[1])
+
+
+def test_functional_continuation_reconciles_before_and_after_renewal(monkeypatch, tmp_path):
+    from scripts import prepare_vertex_functional_continuation as continuation
+
+    original = SimpleNamespace(cumulative_nano_usd=40_000_000_000, billed_output_limit=65_536)
+    history = {
+        continuation.FUNCTIONAL_QA_REFERENCE: (original, 7, 12, 15_684_300),
+    }
+    monkeypatch.setattr(
+        continuation, "closed_grant", lambda _db, _root, reference, _sha: history[reference]
+    )
+    monkeypatch.setattr(continuation, "functional_qa_headroom", lambda _db: 15_000_000_000)
+
+    windows = (
+        (1_797_500_000, 1_797_514_400),
+        (continuation.PRIOR_ENGINEERING_START, continuation.PRIOR_ENGINEERING_START + 14_400),
+        (1_798_481_986, 1_798_496_386),
+        (1_798_500_000, 1_798_514_400),
+    )
+
+    def add_slice(db, number, window, prior, used=(0, 0, 0)):
+        reference = f"{continuation.FUNCTIONAL_QA_CONTINUATION}-{number}"
+        scope = SimpleNamespace(starts_at=window[0], expires_at=window[1])
+        history[reference] = (scope, *used)
+        db.execute(
+            "INSERT INTO framework_functional_continuation VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (number, reference, str(tmp_path), str(number), "source", "runtime", *window, *prior),
+        )
+
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute(continuation.TABLE)
+        db.execute("CREATE TABLE development_spend (accounted)")
+        before_slice_8 = (27, 58, 291_700_300)
+        before_renewal = (37, 82, 321_594_150)
+        before_first = (7, 12, 15_684_300)
+        for number in (1, 2, 3, 4, 5, 6, 7):
+            window = windows[0 if number < 3 else 1 if number < 7 else 2]
+            prior = before_first if number == 1 else before_slice_8
+            usage = (20, 46, 276_016_000) if number == 1 else (0, 0, 0)
+            add_slice(db, number, window, prior, usage)
+        add_slice(db, 8, windows[2], before_slice_8, (10, 24, 29_893_850))
+        assert continuation.chain(db, tmp_path)[1:] == (9, windows[2], *before_renewal, 10)
+        add_slice(db, 9, windows[3], before_renewal, (1, 3, 5_100_000))
+        next_totals = (38, 85, 326_694_150)
+        assert continuation.chain(db, tmp_path)[1:] == (10, windows[3], *next_totals, 9)
+        add_slice(db, 10, (windows[3][0] + 1, windows[3][1] + 1), next_totals)
+        with pytest.raises(ValueError, match="fixed expiry"):
+            continuation.chain(db, tmp_path)
+        db.execute("DELETE FROM framework_functional_continuation WHERE sequence >= 9")
+        reference = f"{continuation.FUNCTIONAL_QA_CONTINUATION}-8"
+        history[reference] = (history[reference][0], 9, 24, 29_893_850)
+        with pytest.raises(ValueError, match="published renewal baseline"):
+            continuation.chain(db, tmp_path)

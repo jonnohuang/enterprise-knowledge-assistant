@@ -1,6 +1,31 @@
 # EKA project state
 
-## Current recovery checkpoint · Slice 8 fenced for incident QA correction
+## Current recovery checkpoint · F1–F5 renewed live window prepared
+
+[EAEP #8166572411](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8166572411) grants one four-hour live QA window at ready paid activation. Direct EAEP comment and Issue #1 access returned HTTP 404. The EKA Cloud decision independently read back the comment and verified the four-hour renewal, existing limits, and unchanged acceptance scope. The old controller and window expired at **2026-12-28 22:19:46 UTC**. The guest is stopped, all eight historical slices are fenced, and slice 9 is unregistered.
+
+Reconciled the authoritative ledger and private manifest, verified the Vertex index provenance and both index hashes, and matched app runtime `601d05dcb1814aa809a47aeda5ce67e89c3cf39b457bb6b5461d5b0e51f8873e` to the preserved incident correction. Locked-quality, Windows recorded demo and secret scan passed on checkpoint `2c3a8e11093ae4db98105942d9d78fdc26d777ca` in [Readiness run 52359272384](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/52359272384). The registrar and controller changes in this checkpoint require their own exact-tip Readiness results before activation. All 18 affected preparation tests passed credential-free in a loopback-only namespace. The registrar opens the renewal only after the exact slice-8 window has expired, fences stale guest state, and preserves the renewed start and expiry on later slices. No application runtime bytes changed.
+
+Campaign accounting remains **37 admissions, 82 starts, and $0.321594150 accounted**, including the full **$0.223566750** retained hold. No query or reservation remains unresolved. Balance is **10 admissions, 36 starts, and $14.678405850**, controlled by the actual ledger and at most three stages per eligible query. The registrar read-only plan is `(9, (1798481986, 1798496386), 37, 82, 321594150, 10)`. Ten worst-case query slots require a $4.553792000 reservation bound. Private recovery assets and ledger hashes below still match.
+
+**Continue under the renewal only.** Stage the exact CI-passed executable in `/tmp/eka-functional-renewal-<SHA>` inside `eka-dev` and verify its Git identity and runtime. The expired Mac controller must be replaced. Start the renewed guest in Mac Terminal with the same owner-only session and binding, after CI passes. Keep Terminal open. In the command below, resolve the candidate only from the clean, verified CI-passed development checkout:
+
+~~~sh
+(
+  candidate=$(sbx exec -w /tmp/eka-functional-corrective-7860027353 eka-dev git rev-parse HEAD) || exit 1
+  checkout="/tmp/eka-functional-renewal-$candidate"
+  indexes=/Users/jonathanhuang/Developer/portfolio/enterprise-knowledge-assistant/var/corrective-vertex-7832543330
+  bound_handle=$(sbx secret ls --sandbox eka-dev --env-name EKA_VERTEX_ACCESS_TOKEN --quiet) &&
+  test -n "$bound_handle" &&
+  sbx exec -w "$checkout" --env "EKA_VERTEX_ACCESS_TOKEN=$bound_handle" eka-dev \
+    sh scripts/vertex_functional_guest.sh /tmp/eka-vertex-owner.IWhsIvHD \
+    "$candidate" 601d05dcb1814aa809a47aeda5ce67e89c3cf39b457bb6b5461d5b0e51f8873e "$indexes"
+)
+~~~
+
+At ready activation, record the newly registered UTC start and expiry and verify slice 9, the exact source, app runtime, approval pins, ledger, and private loopback before dispatch. Retest the historical incident question and benign paraphrase, then both bearer profiles with Wix compound coverage and reopened citations. Preserve earlier verified workflows and first-attempt evidence. Close consent, fence and reconcile after QA. No Gate 2 closure claim until live functional verification is complete. Owner acceptance and deployment remain outside this authorization.
+
+## Prior recovery checkpoint · Slice 8 fenced for incident QA correction
 
 Slice 8 closed with consent withdrawn and the guest and private relay stopped. The controller is paused with the original expiry **2026-12-28 22:19:46 UTC**. Cumulative totals are **37 admissions, 82 provider starts and $0.321594150 accounted**, with the full **$0.223566750** historical hold retained. Slice 8 had 10 admissions (including two zero-start denials) and 24 settled starts. No query or current reservation is unresolved. Remaining ceilings are **10 admissions, 36 starts and $14.678405850**.
 
