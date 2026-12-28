@@ -1,0 +1,292 @@
+{
+  "base": "d2cfd7c3249da8a0b8be7b76962470a30cf8c8d2",
+  "candidate": "5276dfb331be117dfaef55807dfe9b8143a291e2",
+  "profile_comparisons": [
+    {
+      "authorized_candidates": 3673,
+      "generation_wire_bytes": 6721,
+      "offered": {
+        "document_ids": [
+          "gitlab-9f9b09333b3b66de1c80",
+          "gitlab-51a55a7e58fe918c16ef",
+          "gitlab-65ab82e6b0c1e257584f",
+          "gitlab-743cabcc48e006791d18"
+        ],
+        "evidence_ids": [
+          "2eb8c4631d43f380f7fb2505da33a8cac92a303f77633f687bed6448901bf8a4",
+          "75c5a42ed7493eedcce5a348ed450c7c0b42b8de728d2cfc32622ae19be26656",
+          "348ad9e328122832818e6a0e55e98c401b5203266a3041c98aa3caccc92d05ec",
+          "2d25670b898d92e4f89099fd71d1ea44f39e25f98e1e0dfa6bf652b01dbdf9d1",
+          "c0cd9c9db08f1f854d805d030538bc282e404a212a76618a091f3b7212b4d653",
+          "37693e2102f92e60b56e627104c9104b406def2b35d0895a040dcfb5e97ce888"
+        ]
+      },
+      "outcome": "answered",
+      "preflight_wire_bytes": {
+        "synthesis": 6721,
+        "verification_empty": 7316
+      },
+      "profile": "employee-knowledge",
+      "recalled": {
+        "document_ids": [
+          "gitlab-9f9b09333b3b66de1c80",
+          "gitlab-51a55a7e58fe918c16ef",
+          "gitlab-743cabcc48e006791d18",
+          "gitlab-dd6f16452921ac815b83",
+          "gitlab-65ab82e6b0c1e257584f",
+          "gitlab-93e35b8dec9fb46b1d31"
+        ],
+        "evidence_ids": [
+          "2eb8c4631d43f380f7fb2505da33a8cac92a303f77633f687bed6448901bf8a4",
+          "348ad9e328122832818e6a0e55e98c401b5203266a3041c98aa3caccc92d05ec",
+          "75c5a42ed7493eedcce5a348ed450c7c0b42b8de728d2cfc32622ae19be26656",
+          "2d25670b898d92e4f89099fd71d1ea44f39e25f98e1e0dfa6bf652b01dbdf9d1",
+          "37693e2102f92e60b56e627104c9104b406def2b35d0895a040dcfb5e97ce888",
+          "e01c912bb93abee0265323f233b118285908fdded215fdb57e7190124f155f98",
+          "c0cd9c9db08f1f854d805d030538bc282e404a212a76618a091f3b7212b4d653",
+          "78c8042fc71b6eaa4f67bae6fc5ee6cdfade6d782733f408c84a2ff290f744ed",
+          "64db7f23e1f58cb46d5d3ed2f130457d48bc7a191a0e4b7858662f0364038452"
+        ]
+      },
+      "retrieval_depth": 6,
+      "verification_wire_bytes": 7723,
+      "verified": {
+        "document_ids": [
+          "gitlab-9f9b09333b3b66de1c80"
+        ],
+        "evidence_ids": [
+          "2eb8c4631d43f380f7fb2505da33a8cac92a303f77633f687bed6448901bf8a4"
+        ]
+      }
+    },
+    {
+      "authorized_candidates": 3673,
+      "generation_wire_bytes": 7761,
+      "offered": {
+        "document_ids": [
+          "gitlab-9f9b09333b3b66de1c80",
+          "gitlab-51a55a7e58fe918c16ef",
+          "gitlab-65ab82e6b0c1e257584f",
+          "gitlab-743cabcc48e006791d18",
+          "gitlab-dd6f16452921ac815b83"
+        ],
+        "evidence_ids": [
+          "2eb8c4631d43f380f7fb2505da33a8cac92a303f77633f687bed6448901bf8a4",
+          "75c5a42ed7493eedcce5a348ed450c7c0b42b8de728d2cfc32622ae19be26656",
+          "348ad9e328122832818e6a0e55e98c401b5203266a3041c98aa3caccc92d05ec",
+          "2d25670b898d92e4f89099fd71d1ea44f39e25f98e1e0dfa6bf652b01dbdf9d1",
+          "c0cd9c9db08f1f854d805d030538bc282e404a212a76618a091f3b7212b4d653",
+          "37693e2102f92e60b56e627104c9104b406def2b35d0895a040dcfb5e97ce888",
+          "78c8042fc71b6eaa4f67bae6fc5ee6cdfade6d782733f408c84a2ff290f744ed",
+          "e01c912bb93abee0265323f233b118285908fdded215fdb57e7190124f155f98"
+        ]
+      },
+      "outcome": "answered",
+      "preflight_wire_bytes": {
+        "synthesis": 7761,
+        "verification_empty": 8356
+      },
+      "profile": "employee-knowledge",
+      "recalled": {
+        "document_ids": [
+          "gitlab-9f9b09333b3b66de1c80",
+          "gitlab-51a55a7e58fe918c16ef",
+          "gitlab-743cabcc48e006791d18",
+          "gitlab-dd6f16452921ac815b83",
+          "gitlab-2652d1180e3f6d42e8ce",
+          "gitlab-65ab82e6b0c1e257584f",
+          "gitlab-93e35b8dec9fb46b1d31",
+          "gitlab-4621b6a921fd250bfb7c"
+        ],
+        "evidence_ids": [
+          "2eb8c4631d43f380f7fb2505da33a8cac92a303f77633f687bed6448901bf8a4",
+          "348ad9e328122832818e6a0e55e98c401b5203266a3041c98aa3caccc92d05ec",
+          "75c5a42ed7493eedcce5a348ed450c7c0b42b8de728d2cfc32622ae19be26656",
+          "2d25670b898d92e4f89099fd71d1ea44f39e25f98e1e0dfa6bf652b01dbdf9d1",
+          "37693e2102f92e60b56e627104c9104b406def2b35d0895a040dcfb5e97ce888",
+          "e01c912bb93abee0265323f233b118285908fdded215fdb57e7190124f155f98",
+          "4021ac6364f268aceff3a0f35e7d0ce89999d15adf242d957138f4fdaaf5a751",
+          "25b9ea87e2002c1dc047dd405efebcec0ee3d96d278213f4915a210cf3ea9325",
+          "c0cd9c9db08f1f854d805d030538bc282e404a212a76618a091f3b7212b4d653",
+          "78c8042fc71b6eaa4f67bae6fc5ee6cdfade6d782733f408c84a2ff290f744ed",
+          "64db7f23e1f58cb46d5d3ed2f130457d48bc7a191a0e4b7858662f0364038452",
+          "5af901af86d00720d13e27e1085c7c2d3dbebc32713336d6939f2e75c9dd67a5"
+        ]
+      },
+      "retrieval_depth": 8,
+      "verification_wire_bytes": 8763,
+      "verified": {
+        "document_ids": [
+          "gitlab-9f9b09333b3b66de1c80"
+        ],
+        "evidence_ids": [
+          "2eb8c4631d43f380f7fb2505da33a8cac92a303f77633f687bed6448901bf8a4"
+        ]
+      }
+    },
+    {
+      "authorized_candidates": 459,
+      "generation_wire_bytes": 7546,
+      "offered": {
+        "document_ids": [
+          "wix-propagation",
+          "wixqa-wix-domain-renewal-payment-failure",
+          "wix-dns-check",
+          "wixqa-wix-retail-pos-about-the-retail-pos-pro-plan",
+          "wixqa-transferring-vs-connecting-your-domain-to-wix",
+          "wixqa-monthly-app-subscription-instead-of-yearly-when-537bcfd323"
+        ],
+        "evidence_ids": [
+          "61f7fe1756c6eed3c4542f2ea2dbd524d371b54e8dffcf37046f9c42a68c3434",
+          "2c983e8347a7a029aa450b147a9ca20a4739068e8845537b8673349b539b755c",
+          "30fc20f45c7010c409e00b87f9fe8bf5615e879a61f0270519ac372b1d812c02",
+          "c9a9afced5c6c2750eac0d582143f7c73e9058f8fb03de320642b5e230f8088b",
+          "3c8e63b2163e5afdee6b9f8c72c3c3bf25c069846122fd4ae3b5c960b13764a3",
+          "2d8aac39bea931628104c8b5c96ad59f3d38b3c6657a496fb3416f678e540250"
+        ]
+      },
+      "outcome": "partial",
+      "preflight_wire_bytes": {
+        "synthesis": 7546,
+        "verification_empty": 8141
+      },
+      "profile": "wix-support",
+      "recalled": {
+        "document_ids": [
+          "wix-propagation",
+          "wix-dns-check",
+          "wixqa-transferring-vs-connecting-your-domain-to-wix",
+          "wixqa-transferring-your-wix-domain-away-from-wix-2477749",
+          "wix-pointing",
+          "wix-nameservers",
+          "wixqa-wix-domain-renewal-payment-failure",
+          "wixqa-wix-retail-pos-about-the-retail-pos-pro-plan",
+          "wixqa-monthly-app-subscription-instead-of-yearly-when-537bcfd323",
+          "wixqa-understanding-wix-analytics-members-app-reports",
+          "wixqa-branded-app-purchasing-a-branded-app-plan",
+          "wixqa-about-reserve-funds-in-your-wix-payments-account"
+        ],
+        "evidence_ids": [
+          "61f7fe1756c6eed3c4542f2ea2dbd524d371b54e8dffcf37046f9c42a68c3434",
+          "30fc20f45c7010c409e00b87f9fe8bf5615e879a61f0270519ac372b1d812c02",
+          "3c8e63b2163e5afdee6b9f8c72c3c3bf25c069846122fd4ae3b5c960b13764a3",
+          "e6fa53759da2fa9a064c8c458e1affd43d48530efb72b01443649e7cf1d029c3",
+          "2c23fee2498354e97cfdf895f0c31f5137e41e84ab6680ff097c62081089dda7",
+          "9deedf51ffa50d555779ce0d618a544850a89435c1c0a24a189a97b39d859cc1",
+          "2c983e8347a7a029aa450b147a9ca20a4739068e8845537b8673349b539b755c",
+          "c9a9afced5c6c2750eac0d582143f7c73e9058f8fb03de320642b5e230f8088b",
+          "2d8aac39bea931628104c8b5c96ad59f3d38b3c6657a496fb3416f678e540250",
+          "b69060c9178027eccbfa760979f44825d486b497930668eec075f6b2dd0b8acf",
+          "1ad316931a2aebcc706603b41d21ba38aba5fb6675e9eca3f6c97543d954ddd8",
+          "9bb1a4f449a1af34bb5622985bbc9980b294470b52207ebd4d9a413e980ede79"
+        ]
+      },
+      "retrieval_depth": 6,
+      "verification_wire_bytes": 8672,
+      "verified": {
+        "document_ids": [
+          "wix-propagation"
+        ],
+        "evidence_ids": [
+          "61f7fe1756c6eed3c4542f2ea2dbd524d371b54e8dffcf37046f9c42a68c3434"
+        ]
+      }
+    },
+    {
+      "authorized_candidates": 459,
+      "generation_wire_bytes": 10268,
+      "offered": {
+        "document_ids": [
+          "wix-propagation",
+          "wixqa-wix-domain-renewal-payment-failure",
+          "wix-dns-check",
+          "wixqa-wix-retail-pos-about-the-retail-pos-pro-plan",
+          "wixqa-transferring-vs-connecting-your-domain-to-wix",
+          "wixqa-monthly-app-subscription-instead-of-yearly-when-537bcfd323",
+          "wixqa-transferring-your-wix-domain-away-from-wix-2477749",
+          "wixqa-understanding-wix-analytics-members-app-reports"
+        ],
+        "evidence_ids": [
+          "61f7fe1756c6eed3c4542f2ea2dbd524d371b54e8dffcf37046f9c42a68c3434",
+          "2c983e8347a7a029aa450b147a9ca20a4739068e8845537b8673349b539b755c",
+          "30fc20f45c7010c409e00b87f9fe8bf5615e879a61f0270519ac372b1d812c02",
+          "c9a9afced5c6c2750eac0d582143f7c73e9058f8fb03de320642b5e230f8088b",
+          "3c8e63b2163e5afdee6b9f8c72c3c3bf25c069846122fd4ae3b5c960b13764a3",
+          "2d8aac39bea931628104c8b5c96ad59f3d38b3c6657a496fb3416f678e540250",
+          "e6fa53759da2fa9a064c8c458e1affd43d48530efb72b01443649e7cf1d029c3",
+          "b69060c9178027eccbfa760979f44825d486b497930668eec075f6b2dd0b8acf"
+        ]
+      },
+      "outcome": "partial",
+      "preflight_wire_bytes": {
+        "synthesis": 10268,
+        "verification_empty": 10863
+      },
+      "profile": "wix-support",
+      "recalled": {
+        "document_ids": [
+          "wix-propagation",
+          "wix-dns-check",
+          "wixqa-transferring-vs-connecting-your-domain-to-wix",
+          "wixqa-transferring-your-wix-domain-away-from-wix-2477749",
+          "wix-pointing",
+          "wix-nameservers",
+          "wix-https",
+          "wixqa-connecting-your-godaddy-domain-to-wix-via-pointing-9528059",
+          "wixqa-wix-domain-renewal-payment-failure",
+          "wixqa-wix-retail-pos-about-the-retail-pos-pro-plan",
+          "wixqa-monthly-app-subscription-instead-of-yearly-when-537bcfd323",
+          "wixqa-understanding-wix-analytics-members-app-reports",
+          "wixqa-branded-app-purchasing-a-branded-app-plan",
+          "wixqa-about-reserve-funds-in-your-wix-payments-account"
+        ],
+        "evidence_ids": [
+          "61f7fe1756c6eed3c4542f2ea2dbd524d371b54e8dffcf37046f9c42a68c3434",
+          "30fc20f45c7010c409e00b87f9fe8bf5615e879a61f0270519ac372b1d812c02",
+          "3c8e63b2163e5afdee6b9f8c72c3c3bf25c069846122fd4ae3b5c960b13764a3",
+          "e6fa53759da2fa9a064c8c458e1affd43d48530efb72b01443649e7cf1d029c3",
+          "2c23fee2498354e97cfdf895f0c31f5137e41e84ab6680ff097c62081089dda7",
+          "9deedf51ffa50d555779ce0d618a544850a89435c1c0a24a189a97b39d859cc1",
+          "ec55bcea0584970589032d0384de441de7b005d9316380a74f48aab36d6df676",
+          "9e2ef8569c7de57e2e392aa8075f17564a9306a638f750436569bf95c9f97453",
+          "2c983e8347a7a029aa450b147a9ca20a4739068e8845537b8673349b539b755c",
+          "c9a9afced5c6c2750eac0d582143f7c73e9058f8fb03de320642b5e230f8088b",
+          "2d8aac39bea931628104c8b5c96ad59f3d38b3c6657a496fb3416f678e540250",
+          "b69060c9178027eccbfa760979f44825d486b497930668eec075f6b2dd0b8acf",
+          "1ad316931a2aebcc706603b41d21ba38aba5fb6675e9eca3f6c97543d954ddd8",
+          "9bb1a4f449a1af34bb5622985bbc9980b294470b52207ebd4d9a413e980ede79",
+          "3185ccacef61408112694bdcc232199e505bc9ea3ae99d56bdb9dffa1ac44fa3",
+          "b5ee5c1a2ae1a55ff8362200d1e4294601f8556baf27b6cdd32e8624d8a4d0ef"
+        ]
+      },
+      "retrieval_depth": 8,
+      "verification_wire_bytes": 11394,
+      "verified": {
+        "document_ids": [
+          "wix-propagation"
+        ],
+        "evidence_ids": [
+          "61f7fe1756c6eed3c4542f2ea2dbd524d371b54e8dffcf37046f9c42a68c3434"
+        ]
+      }
+    }
+  ],
+  "selected_depth": 6,
+  "tested_runtime_sha256": "546e75ad6cd186c16b65b91f7938d2b62fba65eb146a04bb899a02e90fef6de0",
+  "tests": {
+    "additional_contrasts": "12 passed",
+    "affected_and_two_ci_defects": "44 passed",
+    "final_depth_measurements": "4 passed",
+    "final_reset_race": "1 passed after synchronizing test with retrieval latency"
+  },
+  "unicode_encoded_boundaries": {
+    "synthesis": {
+      "last_accepted_bytes": 12254,
+      "next_fragment_rejected": true
+    },
+    "verification": {
+      "last_accepted_bytes": 12246,
+      "next_fragment_rejected": true
+    }
+  }
+}
