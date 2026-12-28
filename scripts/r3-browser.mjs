@@ -72,7 +72,7 @@ export async function checkR3({ call, evaluate, until, token }) {
     await type(text);
     await clickAsk();
     await until(() => evaluate(`!document.querySelector("#ask").disabled
-      && document.querySelector("#status").textContent.includes(${JSON.stringify(message)})`));
+      && document.querySelector("#result [role=alert]")?.textContent.includes(${JSON.stringify(message)})`));
     await usageIs(4);
   }
   // Intercept both paths in the page and shorten only the app's deadlines.
@@ -107,7 +107,7 @@ export async function checkR3({ call, evaluate, until, token }) {
   await type("Recording fixture for a stalled query");
   await clickAsk();
   await until(() => evaluate(`!document.querySelector("#ask").disabled
-    && document.querySelector("#status").textContent.includes("timed out")`));
+    && document.querySelector("#result [role=alert]")?.textContent.includes("timed out")`));
   await usageIs(4);
   await evaluate('window.stalled = "/demo/usage"');
   await type("Recording fixture for a stalled usage refresh");
