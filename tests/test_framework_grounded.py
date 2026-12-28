@@ -910,12 +910,14 @@ def test_exhausted_question_admissions_preserve_independent_start_counter(engine
         )
     with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
         headers = sign_in(client, engine)
-        assert (
-            client.post(
+
+        def screened_request():
+            return client.post(
                 "/demo/query", headers=headers, json={"question": "Client secret: fixture-actual"}
             ).status_code
-            == 403
-        )
+
+        with ThreadPoolExecutor(max_workers=2) as tasks:
+            assert sorted(tasks.map(lambda _: screened_request(), range(2))) == [403, 429]
         usage = client.get("/demo/usage", headers=headers).json()
         assert (usage["remaining_queries"], usage["remaining_attempts"]) == (0, 72)
         assert (
@@ -925,9 +927,12 @@ def test_exhausted_question_admissions_preserve_independent_start_counter(engine
     assert recording.stages == []
 
 
-@pytest.mark.parametrize("reject_first_synthesis", [False, True])
+@pytest.mark.parametrize(
+    ("reject_first_synthesis", "fence_during_verification"),
+    [(False, False), (True, False), (False, True)],
+)
 def test_functional_paid_path_reserves_starts_and_settles_three_stages(
-    engine_factory, tmp_path, monkeypatch, reject_first_synthesis
+    engine_factory, tmp_path, monkeypatch, reject_first_synthesis, fence_during_verification
 ):
     from hashlib import sha256
     from time import time
@@ -936,6 +941,7 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
     from scripts.prepare_vertex_owner_activation import local_ledger, worst_case
     from src.eka import development_spend as spend
     from src.eka.development import DevelopmentUsage
+    from src.eka.egress import CampaignFailure
     from src.eka.framework_gemini import PAID_LINK_SCHEMA, runtime_sha256
     from src.eka.framework_profiles import LOCK_SHA256
     from src.eka.framework_recording import _request
@@ -1056,7 +1062,13 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
                 )
                 return SimpleNamespace(finish=lambda: wire_response)
             wire_response = recording(url, encoded, deadline, _request.get())
-            return SimpleNamespace(finish=lambda: wire_response)
+
+            def finish():
+                if fence_during_verification and _request.get().stage == "verification":
+                    scope_path.rename(scope_path.with_suffix(".json.closed"))
+                return wire_response
+
+            return SimpleNamespace(finish=finish)
 
         return dispatch(performed)
 
@@ -1095,7 +1107,12 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
                 }
                 assert "fixture-token" not in json.dumps(trace)
             response = client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK})
-            assert response.status_code == 200 and response.json()["status"] == "answered"
+            if fence_during_verification:
+                assert response.status_code == 403 and not response.json().get("claims")
+                stale = client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK})
+                assert stale.status_code == 403
+            else:
+                assert response.status_code == 200 and response.json()["status"] == "answered"
         with closing(paid.connect()) as db:
             assert db.execute("SELECT count(*) FROM framework_paid_link").fetchone() == (0,)
             rows = db.execute("""SELECT l.stage,l.launch_state,a.outcome,s.reported_input,
@@ -1115,6 +1132,13 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
             ("verification", "started", "ok", 32, 30),
         ]
         assert all(0 < row[5] < row[6] for row in rows)
-        assert wire.remaining() == (1 if reject_first_synthesis else 3)
+        if fence_during_verification:
+            with pytest.raises(CampaignFailure):
+                wire.remaining()
+        else:
+            assert wire.remaining() == (1 if reject_first_synthesis else 3)
+            monkeypatch.setattr("src.eka.framework_gemini.time", lambda: scope.expires_at)
+            with pytest.raises(CampaignFailure):
+                wire.remaining()
     finally:
         engine.close()

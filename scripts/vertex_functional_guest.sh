@@ -73,6 +73,11 @@ while [ "$(date +%s)" -lt "$expires" ]; do
         case "$action" in
             pause) [ -z "$next_id$next_fingerprint" ] ;;
             stop) [ -z "$next_id$next_fingerprint" ]; exit 0 ;;
+            revoke)
+                [ -z "$next_id$next_fingerprint" ]
+                (cd "$controller" && prepare revoke)
+                exit 0
+                ;;
             activate) activate "$next_id" "$next_fingerprint" ;;
             *) exit 2 ;;
         esac

@@ -1,4 +1,4 @@
-"""Fence and register exact Vertex runtime slices under EAEP 7878057010 and 8166572411."""
+"""Fence and register exact Vertex runtimes under the capacity authority in EAEP 8166699934."""
 
 import argparse
 import os
@@ -28,9 +28,9 @@ from src.eka.ingest import digest
 PRIOR_ENGINEERING_START = 1_797_726_734  # 2026-12-20 00:32:14 UTC
 PRIOR_ENGINEERING_END = PRIOR_ENGINEERING_START + 8 * 3600
 F1_F5_SLICE = 7
-RENEWED_SLICE = 9  # EAEP Issue #1, comment 8166572411
-EXPIRED_F1_F5_WINDOW = (1_798_481_986, 1_798_496_386)
-RENEWAL_ACCOUNTING_FLOOR = (37, 82, 321_594_150)
+CAPACITY_SLICE = 9
+AUTHORITY_REVISION = "eaep-issue-1-8166699934"
+CAPACITY_ACCOUNTING_FLOOR = (37, 82, 321_594_150)
 CAMPAIGN_QUERY_CAP = 47
 CAMPAIGN_START_CAP = 118
 ORIGINAL = Path("/tmp/eka-vertex-owner.LpFI0Geu")
@@ -157,14 +157,72 @@ def closed_grant(db, root, reference, expected_sha):
     return scope, queries, len(starts), sum(row[6] for row in links)
 
 
-def activation_window(step, prior_window, now):
-    if step == RENEWED_SLICE:
-        if prior_window != EXPIRED_F1_F5_WINDOW or now < EXPIRED_F1_F5_WINDOW[1]:
-            raise ValueError("The renewal requires the exact expired F1–F5 window")
-        return now, now + FUNCTIONAL_QA_SECONDS
-    if step < RENEWED_SLICE or prior_window is None or not prior_window[0] <= now < prior_window[1]:
-        raise ValueError("The renewed F1–F5 authorization is unavailable or has expired")
-    return prior_window
+AUTHORITY_TABLE = """
+CREATE TABLE IF NOT EXISTS framework_functional_authority (
+    singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+    revision TEXT NOT NULL,
+    session TEXT NOT NULL,
+    revoked INTEGER NOT NULL CHECK (revoked IN (0, 1))
+)
+"""
+
+
+def authority(db, session, *, required=False):
+    row = None
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='framework_functional_authority'"
+    ).fetchone():
+        row = db.execute(
+            "SELECT revision,session,revoked FROM framework_functional_authority WHERE singleton=1"
+        ).fetchone()
+    if row is None and not required:
+        return
+    if row != (AUTHORITY_REVISION, str(session), 0):
+        raise ValueError("Capacity authority is missing, revoked or belongs to another session")
+
+
+def activation_window(step, previous_runtime, now):
+    if step < CAPACITY_SLICE or previous_runtime is None or now < previous_runtime[0]:
+        raise ValueError("The prior runtime history must be reconciled before activation")
+    return now, now + FUNCTIONAL_QA_SECONDS
+
+
+def revoke(session):
+    shared = private(
+        Path.home() / ".local/share/eka/eka23-development/development-usage.sqlite3", 0o600
+    )
+    with (
+        shared.open("rb") as lock,
+        closing(sqlite3.connect(shared.as_uri() + "?mode=rw", uri=True)) as db,
+        db,
+    ):
+        flock(lock, LOCK_EX | LOCK_NB)
+        db.execute("BEGIN IMMEDIATE")
+        latest = db.execute(
+            "SELECT sequence,session FROM framework_functional_continuation ORDER BY sequence DESC LIMIT 1"
+        ).fetchone()
+        if latest is None or latest[1] != str(session):
+            raise ValueError("Revocation requires the exact campaign session")
+        root = session / f"grant-{latest[0]}"
+        if (
+            any(
+                (session / name).exists()
+                for name in ("active-grant", "worker", "access", "ui.sock")
+            )
+            or not (root / "scope.json.closed").is_file()
+            or not (root / "admission.closed").is_dir()
+            or (root / "scope.json").exists()
+            or (root / "admission").exists()
+        ):
+            raise ValueError("Stop and fence the active grant before recording revocation")
+        authority(db, session, required=latest[0] >= CAPACITY_SLICE)
+        db.execute(AUTHORITY_TABLE)
+        db.execute(
+            """INSERT INTO framework_functional_authority VALUES (1, ?, ?, 1)
+               ON CONFLICT(singleton) DO UPDATE SET revoked=1""",
+            (AUTHORITY_REVISION, str(session)),
+        )
+    print(f"Revoked {AUTHORITY_REVISION}; archived scopes and accounting retained", flush=True)
 
 
 def chain(db, session):
@@ -195,7 +253,9 @@ def chain(db, session):
             raise ValueError(
                 "The F1–F5 live window overlaps a prior authority or has an invalid duration"
             )
-        if number == RENEWED_SLICE:
+        if number >= CAPACITY_SLICE:
+            # Every capacity grant has its own finite runtime lease. The closed-grant
+            # check below still requires the prior worker to be fenced and reconciled.
             fixed = activation_window(number, fixed, begin)
         if (
             number != sequence
@@ -215,13 +275,14 @@ def chain(db, session):
         starts += used_starts
         accounted += cost
     step = len(rows) + 1
-    if step >= RENEWED_SLICE and any(
+    authority(db, session, required=step > CAPACITY_SLICE)
+    if step >= CAPACITY_SLICE and any(
         actual < floor
         for actual, floor in zip(
-            (queries, starts, accounted), RENEWAL_ACCOUNTING_FLOOR, strict=True
+            (queries, starts, accounted), CAPACITY_ACCOUNTING_FLOOR, strict=True
         )
     ):
-        raise ValueError("The reconciled campaign totals are below the published renewal baseline")
+        raise ValueError("The reconciled campaign totals are below the published capacity baseline")
     headroom = min(
         FUNCTIONAL_QA_INCREMENT - accounted,
         functional_qa_headroom(db),
@@ -317,6 +378,12 @@ def activate(session, executable, fingerprint):
         db.execute(TABLE)
         if chain(db, session) != plan:
             raise ValueError("Campaign accounting changed during registration")
+        db.execute(AUTHORITY_TABLE)
+        db.execute(
+            "INSERT OR IGNORE INTO framework_functional_authority VALUES (1, ?, ?, 0)",
+            (AUTHORITY_REVISION, str(session)),
+        )
+        authority(db, session, required=True)
         db.execute(
             "INSERT INTO framework_functional_continuation VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             (
@@ -348,12 +415,15 @@ def main():
     start.add_argument("fingerprint")
     stop = commands.add_parser("fence")
     stop.add_argument("grant", type=Path)
+    commands.add_parser("revoke")
     args = parser.parse_args()
     if os.environ.get("SANDBOX_NAME") != "eka-dev":
         raise ValueError("Use only the authorized eka-dev sandbox")
     session = private_session(args.session)
     if args.command == "activate":
         activate(session, args.executable, args.fingerprint)
+    elif args.command == "revoke":
+        revoke(session)
     else:
         if args.grant.parent != session or not re.fullmatch(r"grant-[1-9][0-9]*", args.grant.name):
             raise ValueError("Fence only a grant of this engineering session")

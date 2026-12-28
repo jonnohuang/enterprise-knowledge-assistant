@@ -286,26 +286,29 @@ def test_functional_qa_window_never_extends_engineering_authority():
         functional_qa_duration(FUNCTIONAL_ENGINEERING_END)
 
 
-def test_functional_continuation_renews_only_the_expired_f1_f5_window():
+def test_functional_capacity_outlives_a_fenced_runtime():
     from scripts.prepare_vertex_functional_continuation import activation_window
 
     expired = (1_798_481_986, 1_798_496_386)
     now = expired[1] + 300
     renewed = (now, now + 14_400)
 
-    with pytest.raises(ValueError, match="exact expired"):
-        activation_window(9, expired, expired[1] - 1)
-    with pytest.raises(ValueError, match="exact expired"):
-        activation_window(9, (expired[0] - 1, expired[1] - 1), now)
-    with pytest.raises(ValueError, match="unavailable"):
+    with pytest.raises(ValueError, match="prior runtime history"):
+        activation_window(9, None, now)
+    with pytest.raises(ValueError, match="prior runtime history"):
+        activation_window(9, expired, expired[0] - 1)
+    with pytest.raises(ValueError, match="prior runtime history"):
         activation_window(8, expired, now)
     assert activation_window(9, expired, now) == renewed
-    assert activation_window(10, renewed, now + 5) == renewed
-    with pytest.raises(ValueError, match="has expired"):
-        activation_window(10, renewed, renewed[1])
+    assert activation_window(10, renewed, renewed[1] + 1) == (
+        renewed[1] + 1,
+        renewed[1] + 14_401,
+    )
 
 
-def test_functional_continuation_reconciles_before_and_after_renewal(monkeypatch, tmp_path):
+def test_functional_continuation_reconciles_before_and_after_capacity_activation(
+    monkeypatch, tmp_path
+):
     from scripts import prepare_vertex_functional_continuation as continuation
 
     original = SimpleNamespace(cumulative_nano_usd=40_000_000_000, billed_output_limit=65_536)
@@ -347,13 +350,60 @@ def test_functional_continuation_reconciles_before_and_after_renewal(monkeypatch
         add_slice(db, 8, windows[2], before_slice_8, (10, 24, 29_893_850))
         assert continuation.chain(db, tmp_path)[1:] == (9, windows[2], *before_renewal, 10)
         add_slice(db, 9, windows[3], before_renewal, (1, 3, 5_100_000))
+        with pytest.raises(ValueError, match="authority is missing"):
+            continuation.chain(db, tmp_path)
+        db.execute(continuation.AUTHORITY_TABLE)
+        db.execute(
+            "INSERT INTO framework_functional_authority VALUES (1, ?, ?, 0)",
+            (continuation.AUTHORITY_REVISION, str(tmp_path)),
+        )
         next_totals = (38, 85, 326_694_150)
         assert continuation.chain(db, tmp_path)[1:] == (10, windows[3], *next_totals, 9)
-        add_slice(db, 10, (windows[3][0] + 1, windows[3][1] + 1), next_totals)
-        with pytest.raises(ValueError, match="fixed expiry"):
+        add_slice(db, 10, (windows[3][1], windows[3][1] + 14_400), next_totals)
+        assert continuation.chain(db, tmp_path)[1:] == (
+            11,
+            (windows[3][1], windows[3][1] + 14_400),
+            *next_totals,
+            9,
+        )
+        db.execute("UPDATE framework_functional_authority SET revoked=1")
+        with pytest.raises(ValueError, match="revoked"):
             continuation.chain(db, tmp_path)
+        db.execute("DELETE FROM framework_functional_authority")
         db.execute("DELETE FROM framework_functional_continuation WHERE sequence >= 9")
         reference = f"{continuation.FUNCTIONAL_QA_CONTINUATION}-8"
         history[reference] = (history[reference][0], 9, 24, 29_893_850)
-        with pytest.raises(ValueError, match="published renewal baseline"):
+        with pytest.raises(ValueError, match="published capacity baseline"):
             continuation.chain(db, tmp_path)
+
+
+def test_functional_revocation_requires_fencing_and_persists(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from scripts import prepare_vertex_functional_continuation as continuation
+
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    paid = tmp_path / ".local/share/eka/eka23-development"
+    paid.mkdir(parents=True)
+    ledger = paid / "development-usage.sqlite3"
+    session = tmp_path / "engineering-session"
+    grant = session / "grant-9"
+    grant.mkdir(parents=True)
+    with closing(sqlite3.connect(ledger)) as db, db:
+        db.execute("CREATE TABLE framework_functional_continuation(sequence INTEGER,session TEXT)")
+        db.execute("INSERT INTO framework_functional_continuation VALUES (9, ?)", (str(session),))
+        db.execute(continuation.AUTHORITY_TABLE)
+        db.execute(
+            "INSERT INTO framework_functional_authority VALUES (1, ?, ?, 0)",
+            (continuation.AUTHORITY_REVISION, str(session)),
+        )
+    ledger.chmod(0o600)
+    (grant / "scope.json").touch()
+    with pytest.raises(ValueError, match="Stop and fence"):
+        continuation.revoke(session)
+    (grant / "scope.json").rename(grant / "scope.json.closed")
+    (grant / "admission.closed").mkdir()
+    continuation.revoke(session)
+    with closing(sqlite3.connect(ledger)) as db:
+        with pytest.raises(ValueError, match="revoked"):
+            continuation.authority(db, session, required=True)
