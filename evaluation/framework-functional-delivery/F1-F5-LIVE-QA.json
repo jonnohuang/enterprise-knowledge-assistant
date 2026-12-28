@@ -1,0 +1,828 @@
+{
+  "decision": "engineering-verification-incomplete",
+  "authority": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8166699934",
+  "last_ci_verified_candidate": "50c20929125862b87d1ed4b03a43fd68a0380769",
+  "last_runtime_sha256": "7c8c2c884614b2dc8b41dd38812bae17659f5ba42ce68d8c5f1b7dc92530288b",
+  "exact_ci": "https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/52408209485",
+  "configuration": {
+    "native_depth": 6,
+    "request_bytes_maximum": 12288,
+    "visible_output_tokens_maximum": 800,
+    "stages_per_query_maximum": 3,
+    "generation_model": "gemini-3.1-flash-lite",
+    "embedding_model": "gemini-embedding-001",
+    "index_provenance_sha256": "f70ba90a371dd2454be7e21c49b385891b8095fdc483e1cb38c9ea3e59fe2a27",
+    "indexes": {
+      "employee-knowledge": "614edb8c621e1efb90f940a1682ba229bb915129bbf82398ab91a5375e67cde0",
+      "wix-support": "6346ea868b202301700a38fc20ebc5065caf9751979752309bff88b41d7200eb"
+    }
+  },
+  "slices": [
+    {
+      "number": 8,
+      "candidate": "38ba7528643ab4292ea2b6e0298c016451d00277",
+      "scope_sha256": "99e03faa8aeb94048661b42110f6b730384332a71c7296a82c7d7f5089f39d14",
+      "runtime_start_utc": "2026-12-28T18:19:46+00:00",
+      "runtime_expiry_utc": "2026-12-28T22:19:46+00:00",
+      "cases": [
+        {
+          "case": "historical-incident-first",
+          "request_id": "652c1f79-1fa1-4399-ae0b-8b04306c4108",
+          "surface": "browser",
+          "profile": "employee-knowledge",
+          "http": 200,
+          "outcome": "partial",
+          "material_coverage": [
+            "supported"
+          ],
+          "preflight_wire_bytes": {
+            "synthesis": 5924,
+            "verification_empty": 5872
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "passed",
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 4800
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1898600
+            },
+            {
+              "stage": "verification",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1774300
+            }
+          ]
+        },
+        {
+          "case": "synthetic-input-denial",
+          "request_id": "3d4d0ab8-4fe0-4ff2-a043-878775ab546c",
+          "surface": "browser",
+          "profile": null,
+          "http": 403,
+          "provider_attempts": []
+        },
+        {
+          "case": "wix-shopper-tracking",
+          "request_id": "19a47bc4-4a64-4a99-b5fe-cb4da71e1d45",
+          "surface": "browser",
+          "profile": "wix-support",
+          "http": 200,
+          "outcome": "partial",
+          "material_coverage": [
+            "partial"
+          ],
+          "preflight_wire_bytes": {
+            "synthesis": 4198,
+            "verification_empty": 4132
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "passed",
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1800
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1176450
+            },
+            {
+              "stage": "verification",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1244100
+            }
+          ]
+        },
+        {
+          "case": "pto-submission-and-balance",
+          "request_id": "7151d1a7-72d3-4d00-8656-ae29a6eb68f1",
+          "surface": "browser",
+          "profile": "employee-knowledge",
+          "http": 200,
+          "outcome": "partial",
+          "material_coverage": [
+            "supported",
+            "unsupported"
+          ],
+          "preflight_wire_bytes": {
+            "synthesis": 7798,
+            "verification_empty": 8393
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "passed",
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 3000
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 2758250
+            },
+            {
+              "stage": "verification",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 2253900
+            }
+          ]
+        },
+        {
+          "case": "incident-paraphrase-first",
+          "request_id": "732d1c20-4364-41eb-a8e4-cdf5be987213",
+          "surface": "browser",
+          "profile": "employee-knowledge",
+          "http": 502,
+          "failure_stage": "semantic_verification",
+          "failure_rule": "verifier_anchor_sequence",
+          "failure_reason": "GroundedProtocolError",
+          "preflight_wire_bytes": {
+            "synthesis": 5995,
+            "verification_empty": 6228
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "passed",
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 4200
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1370600
+            },
+            {
+              "stage": "verification",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1575200
+            }
+          ]
+        },
+        {
+          "case": "onboarding",
+          "request_id": "91187fa7-4a7c-4efc-94fd-1c8587a07dbe",
+          "surface": "browser",
+          "profile": "employee-knowledge",
+          "http": 200,
+          "outcome": "answered",
+          "material_coverage": [
+            "supported"
+          ],
+          "preflight_wire_bytes": {
+            "synthesis": 6721,
+            "verification_empty": 7316
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "passed",
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 4500
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1724250
+            },
+            {
+              "stage": "verification",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1739650
+            }
+          ]
+        },
+        {
+          "case": "day-five-follow-up",
+          "request_id": "67a34f4c-55cb-4816-b07d-cc63013367d8",
+          "surface": "browser",
+          "profile": "employee-knowledge",
+          "http": 200,
+          "outcome": "answered",
+          "material_coverage": [
+            "supported"
+          ],
+          "preflight_wire_bytes": {
+            "synthesis": 8675,
+            "verification_empty": 9270
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "passed",
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 10500
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1662100
+            },
+            {
+              "stage": "verification",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1956900
+            }
+          ]
+        },
+        {
+          "case": "third-turn",
+          "request_id": "c49b9053-1be2-4b64-980b-7f4689dda14f",
+          "surface": "browser",
+          "profile": "employee-knowledge",
+          "http": 200,
+          "outcome": "answered",
+          "material_coverage": [
+            "supported"
+          ],
+          "preflight_wire_bytes": {
+            "synthesis": 7372,
+            "verification_empty": 7967
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "passed",
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 8700
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1525150
+            },
+            {
+              "stage": "verification",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1810600
+            }
+          ]
+        },
+        {
+          "case": "stale-reference-after-reset",
+          "request_id": "e7c2d9f6-a3e9-4fbd-9af6-36617cd8b7b1",
+          "surface": "browser",
+          "profile": "employee-knowledge",
+          "http": 409,
+          "provider_attempts": []
+        },
+        {
+          "case": "manager-aware-pto",
+          "request_id": "6a99f97e-2685-4501-bcc8-add06b1b5630",
+          "surface": "browser",
+          "profile": "employee-knowledge",
+          "http": 200,
+          "outcome": "answered",
+          "material_coverage": [
+            "supported",
+            "supported"
+          ],
+          "preflight_wire_bytes": {
+            "synthesis": 8184,
+            "verification_empty": 8779
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "passed",
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 5100
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 2902350
+            },
+            {
+              "stage": "verification",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 2478850
+            }
+          ]
+        }
+      ],
+      "cumulative": {
+        "campaign_queries": 37,
+        "campaign_starts": 82,
+        "campaign_accounted": 321594150
+      }
+    },
+    {
+      "number": 9,
+      "candidate": "e7c55d35cfea7eaaa7b919f173069b42338c65c7",
+      "scope_sha256": "1dfd78c376fb91b7642d7870ad39675727fa94fc2e5159a814abb91279cc9945",
+      "runtime_start_utc": "2026-12-28T23:05:01+00:00",
+      "runtime_expiry_utc": "2026-12-29T03:05:01+00:00",
+      "cases": [
+        {
+          "case": "historical-incident-incomplete",
+          "request_id": "99029b14-9699-4d12-af6f-4cbbe62a5cf8",
+          "surface": "browser",
+          "profile": "employee-knowledge",
+          "http": 200,
+          "outcome": "partial",
+          "material_coverage": [
+            "supported"
+          ],
+          "preflight_wire_bytes": {
+            "synthesis": 4778,
+            "verification_empty": 4780
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "passed",
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 4800
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1200100
+            },
+            {
+              "stage": "verification",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1317800
+            }
+          ]
+        },
+        {
+          "case": "incident-paraphrase-pass",
+          "request_id": "a5113a8c-a598-4524-88b2-e66baae882a1",
+          "surface": "browser",
+          "profile": "employee-knowledge",
+          "http": 200,
+          "outcome": "answered",
+          "material_coverage": [
+            "supported"
+          ],
+          "preflight_wire_bytes": {
+            "synthesis": 4752,
+            "verification_empty": 4754
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "passed",
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 4200
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1207800
+            },
+            {
+              "stage": "verification",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1347500
+            }
+          ]
+        }
+      ],
+      "cumulative": {
+        "campaign_queries": 39,
+        "campaign_starts": 88,
+        "campaign_accounted": 326676350
+      }
+    },
+    {
+      "number": 10,
+      "candidate": "1d23c9ef3abb4b69ae046e5ef68735ec65e4307a",
+      "scope_sha256": "8c1cad29bccc737ac40bd0d99582437ddbbd8df72876d72d12031361b43a07e4",
+      "runtime_start_utc": "2026-12-28T23:13:35+00:00",
+      "runtime_expiry_utc": "2026-12-29T03:13:35+00:00",
+      "cases": [
+        {
+          "case": "historical-incident-pass",
+          "request_id": "6d5bd8e9-19dd-4267-95bd-12768b0d27c2",
+          "surface": "browser",
+          "profile": "employee-knowledge",
+          "http": 200,
+          "outcome": "answered",
+          "material_coverage": [
+            "supported"
+          ],
+          "preflight_wire_bytes": {
+            "synthesis": 5053,
+            "verification_empty": 4780
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "passed",
+          "citations_reopened": 1,
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 4800
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1370600
+            },
+            {
+              "stage": "verification",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1321100
+            }
+          ]
+        },
+        {
+          "case": "incident-paraphrase-pass",
+          "request_id": "f612006b-ec0e-4dc1-8d55-da5efe1dbf60",
+          "surface": "browser",
+          "profile": "employee-knowledge",
+          "http": 200,
+          "outcome": "answered",
+          "material_coverage": [
+            "supported"
+          ],
+          "preflight_wire_bytes": {
+            "synthesis": 5027,
+            "verification_empty": 4754
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "passed",
+          "citations_reopened": 1,
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 4200
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1365100
+            },
+            {
+              "stage": "verification",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1316150
+            }
+          ]
+        },
+        {
+          "case": "gitlab-subscriptions-only",
+          "request_id": "2f350b9a-8804-41e5-8615-7775f9be543c",
+          "surface": "bearer",
+          "profile": "employee-knowledge",
+          "http": 200,
+          "outcome": "answered",
+          "material_coverage": [
+            "supported"
+          ],
+          "preflight_wire_bytes": {
+            "synthesis": 6044,
+            "verification_empty": 6774
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "passed",
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1800
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1738000
+            },
+            {
+              "stage": "verification",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1730850
+            }
+          ]
+        },
+        {
+          "case": "wix-finish-reason-rejected",
+          "request_id": "0d2a1b44-3228-4749-bae6-f33ea628e22b",
+          "surface": "bearer",
+          "profile": "wix-support",
+          "http": 502,
+          "failure_stage": "provider_generation",
+          "failure_reason": "protocol",
+          "preflight_wire_bytes": {
+            "synthesis": 9392,
+            "verification_empty": 10122
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "finish_reason",
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 4500
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 3856600
+            }
+          ]
+        }
+      ],
+      "cumulative": {
+        "campaign_queries": 43,
+        "campaign_starts": 99,
+        "campaign_accounted": 339390050
+      }
+    },
+    {
+      "number": 11,
+      "candidate": "646639d9899825c91585aac2ec8e78e6b3c62a5d",
+      "scope_sha256": "f25c50c535a2953624514f4d9e58eca4748b2e3177a4794101da7cb3cd398a74",
+      "runtime_start_utc": "2026-12-28T23:22:22+00:00",
+      "runtime_expiry_utc": "2026-12-29T03:22:22+00:00",
+      "cases": [
+        {
+          "case": "gitlab-anchor-missing",
+          "request_id": "ca29790b-af4c-4fa1-8585-33350bf747fa",
+          "surface": "bearer",
+          "profile": "employee-knowledge",
+          "http": 502,
+          "failure_stage": "draft_validation",
+          "failure_rule": "draft_quote_missing",
+          "failure_reason": "GroundedProtocolError",
+          "preflight_wire_bytes": {
+            "synthesis": 6497,
+            "verification_empty": 6774
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "passed",
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1800
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 2076800
+            }
+          ]
+        },
+        {
+          "case": "wix-max-tokens",
+          "request_id": "59c2da2a-a7f4-4604-98b9-e3d19d8ec79e",
+          "surface": "bearer",
+          "profile": "wix-support",
+          "http": 502,
+          "failure_stage": "provider_generation",
+          "failure_reason": "protocol",
+          "response_validation": {
+            "check": "finish_reason",
+            "finish": "MAX_TOKENS"
+          },
+          "preflight_wire_bytes": {
+            "synthesis": 9845,
+            "verification_empty": 10122
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "finish_reason",
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 4500
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 3905000
+            }
+          ]
+        }
+      ],
+      "cumulative": {
+        "campaign_queries": 45,
+        "campaign_starts": 103,
+        "campaign_accounted": 345378150
+      }
+    },
+    {
+      "number": 12,
+      "candidate": "50c20929125862b87d1ed4b03a43fd68a0380769",
+      "scope_sha256": "32661fb9a73a762932e197366804fec28efbfa6c596ff9179182767923d99643",
+      "runtime_start_utc": "2026-12-28T23:29:47+00:00",
+      "runtime_expiry_utc": "2026-12-29T03:29:47+00:00",
+      "cases": [
+        {
+          "case": "gitlab-product-pass",
+          "request_id": "a40ae12c-3614-478a-86af-ad5989f71b9a",
+          "surface": "bearer",
+          "profile": "employee-knowledge",
+          "http": 200,
+          "outcome": "answered",
+          "material_coverage": [
+            "supported"
+          ],
+          "preflight_wire_bytes": {
+            "synthesis": 8076,
+            "verification_empty": 6774
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "passed",
+          "citations_reopened": 3,
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 1800
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 2955150
+            },
+            {
+              "stage": "verification",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 2013000
+            }
+          ]
+        },
+        {
+          "case": "wix-max-tokens-final",
+          "request_id": "dc7d0156-8df2-449c-b3d6-d1c9c829dd64",
+          "surface": "bearer",
+          "profile": "wix-support",
+          "http": 502,
+          "failure_stage": "provider_generation",
+          "failure_reason": "protocol",
+          "response_validation": {
+            "check": "finish_reason",
+            "finish": "MAX_TOKENS"
+          },
+          "preflight_wire_bytes": {
+            "synthesis": 11471,
+            "verification_empty": 10122
+          },
+          "retrieval_depth": 6,
+          "generation_decoder_check": "finish_reason",
+          "provider_attempts": [
+            {
+              "stage": "embedding",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 4500
+            },
+            {
+              "stage": "generation",
+              "http_status": 200,
+              "launch_state": "started",
+              "settled": 1,
+              "accounted": 4249850
+            }
+          ]
+        }
+      ],
+      "cumulative": {
+        "campaign_queries": 47,
+        "campaign_starts": 108,
+        "campaign_accounted": 354602450
+      }
+    }
+  ],
+  "review": {
+    "incident": "Both formulations returned actionable, applicable on-call guidance, including exposure of sensitive data, and each citation reopened on slice 10. Subsequent changes leave the incident drafting and verifier behavior intact.",
+    "gitlab": "The final bearer response described the DevOps product and paid tier subscriptions, returned the answered outcome header, preserved the v1 shape, and reopened all three sources.",
+    "wix": "The final bearer compound request never reached the verifier or published claims. Its 11,471-byte synthesis request was within the wire guard. Vertex returned HTTP 200 with MAX_TOKENS. The decoder failed closed. It settled 3,017 reported input and 785 billed output tokens; these totals do not distinguish visible and reasoning usage.",
+    "earlier_workflows": "Slice 8 passed live onboarding, two subsequent follow-ups, stale reset rejection, PTO and manager guidance, partial PTO/balance, conditional shopper tracking and visible synthetic-input denial. This evidence predates the final runtime.",
+    "offline": "The final focused isolated regression ran 10 affected checks. Exact locked-quality, Windows recorded demo, and secret scan passed."
+  },
+  "closeout": {
+    "browser_consent_withdrawn": true,
+    "controller_stopped": true,
+    "guest_worker_stopped": true,
+    "private_relay_stopped": true,
+    "latest_scope_fenced": true,
+    "cumulative_admissions": 47,
+    "cumulative_provider_starts": 108,
+    "accounted_nano_usd": 354602450,
+    "retained_unknown_nano_usd": 223566750,
+    "unresolved_current_reservations": 0,
+    "remaining_admissions": 0,
+    "remaining_provider_starts": 10,
+    "remaining_nano_usd": 14645397550,
+    "eaep_issue_access_http": 404
+  }
+}
