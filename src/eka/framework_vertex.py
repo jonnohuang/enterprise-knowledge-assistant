@@ -45,6 +45,9 @@ OWNER_PRODUCT_CUMULATIVE = 25_000_000_000
 
 FUNCTIONAL_QA_REFERENCE = "customer-framework-vertex-engineering-7860027353"
 FUNCTIONAL_QA_CONTINUATION = "customer-framework-vertex-engineering-7863202477"
+# EAEP #8168001192 grants the successor slices only the approved Wix retest.
+WIX_RETEST_FIRST_SLICE = 13
+WIX_RETEST_QUESTION = "What is Wix, what does it cost, and how do cancellations work?"
 FUNCTIONAL_QA_SECONDS = 14_400
 FUNCTIONAL_QA_QUERIES = 30
 FUNCTIONAL_QA_STARTS = 90
@@ -131,13 +134,16 @@ class VertexScope(FrameworkGeminiScope):
     @model_validator(mode="after")
     def validate_owner_product(self):
         if self.grounded_qa:
+            prompts = [(p.surface, p.profile, p.question) for p in self.prompts]
+            expected_prompts = [("bearer", WIX, WIX_RETEST_QUESTION)] if self.wix_retest else []
             if (
                 self.owner_product is not None
                 or self.principal != "aster-operator"
                 or self.model_version != ROUTINE
                 or set(self.profiles) != {EMPLOYEE, WIX}
                 or len(self.profiles) != 2
-                or self.prompts
+                or prompts != expected_prompts
+                or (self.wix_retest and self.max_queries > 3)
                 or not self.valid_admission()
             ):
                 raise ValueError("Invalid functional QA authorization")
@@ -175,6 +181,13 @@ class VertexScope(FrameworkGeminiScope):
         return bool(re.fullmatch(rf"{FUNCTIONAL_QA_CONTINUATION}-[1-9][0-9]*", self.reference))
 
     @property
+    def wix_retest(self):
+        return (
+            self.retains_completed_unknown
+            and int(self.reference.rsplit("-", 1)[1]) >= WIX_RETEST_FIRST_SLICE
+        )
+
+    @property
     def allow_repeats(self):
         return self.owner_product is not None or self.grounded_qa
 
@@ -184,6 +197,8 @@ class VertexScope(FrameworkGeminiScope):
         return OwnerProductBudget if self.owner_product is not None else super().budget_type()
 
     def allows_surface(self, surface):
+        if self.wix_retest:
+            return super().allows_surface(surface)
         if self.grounded_qa:
             return surface in {"browser", "bearer"}
         if self.owner_product is not None:
@@ -371,7 +386,7 @@ class PaidVertexWire(PaidGeminiWire):
             raise CampaignFailure("forbidden")
 
     def allow(self, surface, profile, principal, question):
-        if not self.scope.allow_repeats:
+        if self.scope.wix_retest or not self.scope.allow_repeats:
             return super().allow(surface, profile, principal, question)
         self.active()
         if (

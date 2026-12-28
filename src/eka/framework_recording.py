@@ -20,13 +20,12 @@ from .development_quota import REQUEST_BYTES
 from .egress import CampaignFailure
 from .embeddings import EmbeddingProfile, OfflineEmbedding
 from .framework_grounded import (
-    SYNTHESIS_SCHEMA,
     VERIFICATION_INSTRUCTION,
     VERIFICATION_SCHEMA,
     anchor_applicability,
     question_parts,
     quote_options,
-    synthesis_instruction,
+    synthesis_protocol,
 )
 from .framework_pipeline import ContextOverflow, frame_json, strict_json
 from .framework_profiles import question_policy, shipping_verification
@@ -707,7 +706,7 @@ class RecordingTransport(GeminiStructuredTransport):
             flight = _request.get()
             if flight.verification_payload is not None:
                 return VERIFICATION_INSTRUCTION, VERIFICATION_SCHEMA
-            return synthesis_instruction(flight.rendered[0], flight.self_service), SYNTHESIS_SCHEMA
+            return synthesis_protocol(flight.payload)
         if not self.customer:
             return ANSWER_INSTRUCTION, ANSWER_SCHEMA
         if self.paid_wire is None or self.paid_wire.usage_provider != "vertex-ai":
@@ -1130,13 +1129,9 @@ class GeminiFrameworkBinding:
     def fits_synthesis(self, question, rows):
         # Encode both actual protocol envelopes without reserving or invoking a model.
         payload = self._payload(question, rows)
+        instruction, schema = synthesis_protocol(payload)
         synthesis = StructuredRequest(
-            ROUTINE,
-            synthesis_instruction(question, self.flight.self_service),
-            GenerationInput(question, None, ()),
-            MAX_OUTPUT,
-            SYNTHESIS_SCHEMA,
-            payload,
+            ROUTINE, instruction, GenerationInput(question, None, ()), MAX_OUTPUT, schema, payload
         )
         verification = StructuredRequest(
             ROUTINE,

@@ -53,13 +53,13 @@ import json
 import sys
 from pathlib import Path
 scope = json.loads(Path(sys.argv[1]).read_text())
-print(scope["starts_at"], scope["expires_at"])
+print(scope["starts_at"], scope["expires_at"], "wix-support" if scope["prompts"] else "")
 ' "$grant/scope.json")
     set -- $window
     start=$1
     expires=$2
     while [ "$(date +%s)" -lt "$start" ]; do sleep 0.25; done
-    sh scripts/vertex_engineering_guest.sh "$session" "$grant/admission" "$grant/scope.json" "$indexes" "$expires" &
+    sh scripts/vertex_engineering_guest.sh "$session" "$grant/admission" "$grant/scope.json" "$indexes" "$expires" "${3:-}" &
     worker=$!
 }
 

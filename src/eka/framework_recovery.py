@@ -14,11 +14,11 @@ from .egress import CampaignFailure
 from .framework_gemini import GeminiIndexEmbedding, PaidGeminiWire
 from .framework_grounded import (
     MAX_MATERIAL_PARTS,
-    GroundedDraft,
     GroundedProtocolError,
     checked_claims,
     grounded_result,
     incident_source_applies,
+    parse_grounded_draft,
     question_parts,
 )
 from .framework_pipeline import (
@@ -293,7 +293,7 @@ class FrameworkRecovery:
         if (
             self.live
             and surface == "bearer"
-            and not paid_wire.scope.grounded_qa
+            and (not paid_wire.scope.grounded_qa or paid_wire.scope.prompts)
             and not any(
                 item.surface == surface and item.profile == bearer_profile
                 for item in paid_wire.scope.prompts
@@ -621,7 +621,7 @@ class FrameworkRecovery:
                         raw = strict_json(str(response))
                         phase = "draft_validation"
                         if self.grounded:
-                            draft = GroundedDraft.model_validate(raw)
+                            draft = parse_grounded_draft(raw, flight.payload)
                             parts = flight.material_parts
                             draft, candidates = checked_claims(
                                 draft,

@@ -19,6 +19,8 @@ from src.eka.framework_vertex import (
     FUNCTIONAL_QA_INCREMENT,
     FUNCTIONAL_QA_REFERENCE,
     FUNCTIONAL_QA_SECONDS,
+    WIX_RETEST_FIRST_SLICE,
+    WIX_RETEST_QUESTION,
     VertexScope,
     credential_handle,
     functional_qa_headroom,
@@ -32,6 +34,8 @@ CAPACITY_SLICE = 9
 AUTHORITY_REVISION = "eaep-issue-1-8166699934"
 CAPACITY_ACCOUNTING_FLOOR = (37, 82, 321_594_150)
 CAMPAIGN_QUERY_CAP = 47
+WIX_RETEST_QUERY_CAP = 50  # EAEP Issue #1, comment 8168001192
+WIX_RETEST_ACCOUNTING_FLOOR = (47, 108, 354_602_450)
 CAMPAIGN_START_CAP = 118
 ORIGINAL = Path("/tmp/eka-vertex-owner.LpFI0Geu")
 ORIGINAL_SCOPE = "ca57e8f57e88acc212bde25b8d63d84fa0fe2658773a9f5510bd8ef52e147a63"
@@ -289,9 +293,19 @@ def chain(db, session):
         original.cumulative_nano_usd
         - db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0],
     )
+    query_cap = CAMPAIGN_QUERY_CAP
+    if step >= WIX_RETEST_FIRST_SLICE:
+        if any(
+            actual < floor
+            for actual, floor in zip(
+                (queries, starts, accounted), WIX_RETEST_ACCOUNTING_FLOOR, strict=True
+            )
+        ):
+            raise ValueError("Campaign totals are below the targeted Wix amendment baseline")
+        query_cap = WIX_RETEST_QUERY_CAP
     # Grant only complete worst-case query slots. A separate start limit still applies.
     limit = min(
-        CAMPAIGN_QUERY_CAP - queries,
+        query_cap - queries,
         (CAMPAIGN_START_CAP - starts) // 3,
         headroom
         // prepare.worst_case(prepare.RATES, original.billed_output_limit, 1, generations=2),
@@ -360,6 +374,11 @@ def activate(session, executable, fingerprint):
             "starts_at": begin,
             "expires_at": end,
             "max_queries": limit,
+            "prompts": (
+                [{"surface": "bearer", "profile": "wix-support", "question": WIX_RETEST_QUESTION}]
+                if step >= WIX_RETEST_FIRST_SLICE
+                else []
+            ),
             "max_attempts": limit * 3,
             "max_wire_starts": limit * 3,
             "incremental_nano_usd": FUNCTIONAL_QA_INCREMENT - accounted,

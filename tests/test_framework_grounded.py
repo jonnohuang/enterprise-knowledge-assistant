@@ -17,14 +17,17 @@ from llama_index.core.retrievers import QueryFusionRetriever
 from scripts.check_paid_framework import ORIGIN, browser
 from src.eka.api import DemoConfig, create_app
 from src.eka.framework_grounded import (
+    COMPACT_SYNTHESIS_SCHEMA,
     SYNTHESIS_SCHEMA,
     VERIFICATION_SCHEMA,
     anchor_applicability,
+    compact_wix_draft,
     incident_source_applies,
     question_parts,
 )
 from src.eka.framework_pipeline import ApplicabilityFilter, strict_json
 from src.eka.framework_recovery import FrameworkRecovery, _require_isolation
+from src.eka.framework_vertex import WIX_RETEST_QUESTION
 from src.eka.knowledge import EMPLOYEE, ROUTINE, WIX
 from src.eka.knowledge_gemini import _schema
 from src.eka.safety import screen_question
@@ -205,7 +208,8 @@ class Recording:
                 }
             )
 
-        assert schema == _schema(SYNTHESIS_SCHEMA)
+        compact = compact_wix_draft(payload)
+        assert schema == _schema(COMPACT_SYNTHESIS_SCHEMA if compact else SYNTHESIS_SCHEMA)
         assert (
             "support_options" not in payload
             and "message" not in wire["generationConfig"]["responseJsonSchema"]["properties"]
@@ -288,7 +292,7 @@ class Recording:
             claims.append(
                 {"text": "Your PTO balance is 10 days.", "anchors": [citation], "parts": [2]}
             )
-        if self.question == WIX_PARTS:
+        if self.question in {WIX_PARTS, WIX_RETEST_QUESTION}:
             claims.append(
                 {
                     "text": "A premium Wix plan costs five dollars per year.",
@@ -307,6 +311,21 @@ class Recording:
             ]
         if self.mode == "expired_before_verification":
             flight.deadline = 0
+        if compact:
+            anchor_number = next(
+                number
+                for number, option in enumerate(payload["anchor_options"], 1)
+                if option["source"] == citation["source"] and self.snippet in option["quote"]
+            )
+            if self.mode == "invalid_compact_anchor":
+                anchor_number = len(payload["anchor_options"]) + 1
+            compact_claims = [
+                {"part": claim["parts"][0], "text": claim["text"], "anchors": [anchor_number]}
+                for claim in claims
+            ]
+            draft = {"outcome": "partial", "claims": compact_claims}
+            assert len(json.dumps(draft, separators=(",", ":")).encode()) < 240
+            return reply(draft)
         return reply({"outcome": "answered", "claims": claims})
 
 
@@ -432,17 +451,23 @@ def test_browser_synthesizes_and_reopens_native_source(engine_factory, monkeypat
     assert traces[0]["intended_ids"] == traces[0]["rendered_ids"] == traces[0]["offered_ids"]
 
 
-def test_bearer_partial_keeps_v1_body_and_reopens_citation(engine_factory):
+@pytest.mark.parametrize("invalid_anchor", [False, True])
+def test_bearer_partial_keeps_v1_body_and_reopens_citation(engine_factory, invalid_anchor):
     app, engine, recording = engine_factory(
         WIX,
-        WIX_PARTS,
+        WIX_RETEST_QUESTION,
         "Wix provides a website builder",
         surface="bearer",
     )
-    recording.mode = "reviewed_alias"
+    recording.mode = "invalid_compact_anchor" if invalid_anchor else "reviewed_alias"
     headers = {"Authorization": f"Bearer {TOKEN}"}
     with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
-        response = client.post("/v1/query", headers=headers, json={"question": WIX_PARTS})
+        response = client.post("/v1/query", headers=headers, json={"question": WIX_RETEST_QUESTION})
+        if invalid_anchor:
+            assert response.status_code == 502 and not response.json().get("claims")
+            assert recording.stages == ["embedding", "generation"]
+            assert ledger(engine)[1][0]["failure_rule"] == "draft_anchor_number"
+            return
         assert response.status_code == 200
         assert response.headers["X-EKA-Answer-Outcome"] == "partial"
         data = response.json()
@@ -452,7 +477,9 @@ def test_bearer_partial_keeps_v1_body_and_reopens_citation(engine_factory):
         assert client.get(cited["url"], headers=headers).json() == cited
         assert client.get(cited["url"]).status_code == 401
     assert recording.stages == ["embedding", "generation", "verification"]
-    assert ledger(engine)[1][0]["outcome"] == "partial"
+    trace = ledger(engine)[1][0]
+    assert trace["outcome"] == "partial"
+    assert trace["material_coverage"] == ["supported", "unsupported", "unsupported"]
 
 
 @pytest.mark.parametrize(

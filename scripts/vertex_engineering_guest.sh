@@ -8,7 +8,7 @@ scope=$3
 indexes=$4
 expires=$5
 profile=${6:-}
-case "$profile" in ""|employee-knowledge) ;; *) exit 2 ;; esac
+case "$profile" in ""|employee-knowledge|wix-support) ;; *) exit 2 ;; esac
 worker=
 stop_worker() {
     if [ -n "$worker" ]; then
