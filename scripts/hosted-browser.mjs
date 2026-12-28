@@ -356,7 +356,10 @@ try {
     `);
     if (!offline) {
       await submit("Unapproved browser question");
-      await until(() => evaluate('document.querySelector("#status").textContent === "Access is denied."'));
+      await until(() => evaluate(`
+        document.querySelector("#result").dataset.state === "error"
+          && document.querySelector("#result [role='alert']")?.textContent === "Access is denied."
+      `));
     }
     await submit(caseData.question, caseData.firmware);
     const outcome = () => until(() => evaluate(`
