@@ -174,7 +174,13 @@ def synthesis_instruction(question, self_service):
             "asked about, and partial only when one remains unsupported. Use a named product's "
             "playbook only for that product."
         )
-    return SYNTHESIS_INSTRUCTION
+    return SYNTHESIS_INSTRUCTION + (
+        " Name the product, service, or action the question asks about when the passages identify it. "
+        "Connect details such as subscriptions or pricing to the thing they apply to. Do not generalize "
+        "a price, term, or procedure for one product or plan to a broader offering. Keep each claim "
+        "to one or two short sentences, with the shortest unique exact anchor that supports it. "
+        "One anchor suffices when it covers the claim. Avoid repeating evidence or the question."
+    )
 
 
 class GroundedProtocolError(InvalidGeneration):

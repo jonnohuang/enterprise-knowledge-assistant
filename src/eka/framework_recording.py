@@ -981,10 +981,25 @@ class RecordingTransport(GeminiStructuredTransport):
             return self._respond_customer(url, encoded)
         return self._respond(url, encoded)
 
-    def observe(self, *args):
-        # Reported synthetic usage is stored by the recorder, including late responses.
-        # The production Gemini observer expects a billed spending row.
-        return None
+    def observe(self, _attempt, request, outcome, diagnostics, _version):
+        # The recorder has already settled usage. Retain only fixed decoder codes.
+        if not self.grounded or not isinstance(request, StructuredRequest) or outcome != "protocol":
+            return
+        flight = _request.get()
+        check = diagnostics.get("check")
+        if flight.evidence is None or check not in {
+            "response_json",
+            "model_version",
+            "candidate_envelope",
+            "finish_reason",
+            "content_part",
+            "thought_signature",
+        }:
+            return
+        result = {"check": check}
+        if check == "finish_reason":
+            result["finish"] = diagnostics.get("finish", "unrecognized")
+        flight.evidence.trace["response_validation"] = result
 
     def _respond_customer(self, url, encoded):
         data = strict_json(encoded)

@@ -60,7 +60,7 @@ def index_vector(profile, snippet):
         )
 
 
-def reply(data):
+def reply(data, *, finish="STOP"):
     return 200, json.dumps(
         {
             "modelVersion": ROUTINE,
@@ -71,7 +71,7 @@ def reply(data):
                 "totalTokenCount": 62,
             },
             "candidates": [
-                {"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(data)}]}}
+                {"finishReason": finish, "content": {"parts": [{"text": json.dumps(data)}]}}
             ],
         }
     )
@@ -215,6 +215,8 @@ class Recording:
         ]
         if self.mode == "incident_policy_only":
             assert all("Reclaim" not in row["text"] for row in payload["evidence"])
+        if self.mode in {"MAX_TOKENS", "RECITATION"}:
+            return reply({"outcome": "insufficient", "claims": []}, finish=self.mode)
         if self.mode == "insufficient":
             return reply({"outcome": "insufficient", "claims": []})
         if self.question == FIRST_WEEK:
@@ -510,6 +512,21 @@ def test_rejects_or_withholds_nonverifiable_claims(
     }.get(mode)
     if expected_rule:
         assert traces[0]["failure_rule"] == expected_rule
+
+
+@pytest.mark.parametrize("finish", ["MAX_TOKENS", "RECITATION"])
+def test_unsuccessful_generation_finish_has_sanitized_diagnostics(engine_factory, finish):
+    app, engine, recording = engine_factory(WIX, WIX_PARTS, "website builder", surface="bearer")
+    recording.mode = finish
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = {"Authorization": f"Bearer {TOKEN}"}
+        response = client.post("/v1/query", headers=headers, json={"question": WIX_PARTS})
+        assert response.status_code == 502
+        assert not response.json().get("claims")
+    assert recording.stages == ["embedding", "generation"]
+    attempts, traces = ledger(engine)
+    assert len(attempts) == 2
+    assert traces[0]["response_validation"] == {"check": "finish_reason", "finish": finish}
 
 
 def test_profile_consent_revoke_during_verification(engine_factory):
