@@ -17,6 +17,7 @@ from urllib.parse import quote
 from uuid import UUID, uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
@@ -1098,9 +1099,14 @@ def create_app(
             ):
                 with service_errors():
                     if recovery_browser:
-                        return recovery.control.summary(
-                            recovery_session(request)[0], recovery_profile(request, optional=True)
+                        session = recovery_session(request)[0]
+                        before = recovery.control.epoch
+                        result = recovery.control.summary(
+                            session, recovery_profile(request, optional=True)
                         )
+                        if recovery.grounded and recovery.control.epoch != before:
+                            recovery.reset_conversation(session)
+                        return result
                     return private_runtime.usage_summary()
 
             if recovery_browser and recovery.grounded:
@@ -1113,6 +1119,17 @@ def create_app(
                     with service_errors():
                         recovery.reset_conversation(recovery_session(request)[0])
                     return {"reset": True}
+
+                @app.post("/demo/logout", include_in_schema=False)
+                def logout_recovery(
+                    request: Request,
+                    account: Annotated[str, Depends(cloud_browser_principal)],
+                ):
+                    with service_errors():
+                        recovery.reset_conversation(recovery_session(request)[0], logout=True)
+                    response = JSONResponse({"signed_out": True})
+                    response.delete_cookie(COOKIE, path="/demo")
+                    return response
 
             if recovery_browser:
                 # The usage route is also the browser's server-owned consent status endpoint.
@@ -1138,11 +1155,26 @@ def create_app(
                             recovery.reset_conversation(session)
                         return recovery.control.summary(session, name)
 
+        async def read_browser_query(
+            request: Request,
+            account: Annotated[str, Depends(cloud_browser_principal)],
+        ) -> QueryBody:
+            if (
+                recovery_browser
+                and recovery.grounded
+                and not request.headers.getlist("x-eka-follow-up")
+            ):
+                with service_errors():
+                    await run_in_threadpool(
+                        recovery.reset_conversation, recovery_session(request)[0]
+                    )
+            return await read_query(request)
+
         @app.post("/demo/query", include_in_schema=False)
         def cloud_browser_query(
             request: Request,
             account: Annotated[str, Depends(cloud_browser_principal)],
-            body: Annotated[QueryBody, Depends(read_query)],
+            body: Annotated[QueryBody, Depends(read_browser_query)],
         ):
             return run_query(request, account, body)
 

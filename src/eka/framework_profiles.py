@@ -175,6 +175,12 @@ def question_policy(name, question, *, guidance=False, grounded=False):
     return QuestionPolicy(applicability)
 
 
+def record_question(name, question):
+    if name == EMPLOYEE:
+        return bool(_SYSTEM_RECORD.search(question))
+    return bool(_RECORD_STATE.search(question))
+
+
 def shipping_verification(text):
     """Accept an evidence-backed verification action, never a store or order status."""
     return any(

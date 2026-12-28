@@ -13,6 +13,7 @@ from .corpus import _evidence_payload, _prepare, _principal_params
 from .egress import CampaignFailure
 from .framework_gemini import GeminiIndexEmbedding, PaidGeminiWire
 from .framework_grounded import (
+    MAX_MATERIAL_PARTS,
     GroundedDraft,
     GroundedProtocolError,
     checked_claims,
@@ -21,6 +22,7 @@ from .framework_grounded import (
 )
 from .framework_pipeline import (
     DEPTH,
+    GROUNDED_DEPTH,
     ContextOverflow,
     RequestEvidence,
     frame_json,
@@ -30,6 +32,7 @@ from .framework_pipeline import (
 from .framework_profiles import (
     load_customer_release,
     question_policy,
+    record_question,
     shipping_verification,
 )
 from .framework_recording import (
@@ -178,11 +181,13 @@ class FrameworkRecovery:
         gemini_fixture=None,
         paid_fixture=None,
         grounded=False,
-        recording_depth=DEPTH,
+        recording_depth=None,
     ):
-        if recording_depth != DEPTH and (not grounded or recording_depth not in {8, 12, 16}):
+        if recording_depth is not None and (
+            recording_depth != DEPTH and (not grounded or recording_depth != 6)
+        ):
             raise ValueError("Alternate retrieval depth is limited to the fixed offline comparison")
-        self.retrieval_depth = recording_depth
+        self.retrieval_depth = recording_depth or (GROUNDED_DEPTH if grounded else DEPTH)
         self.grounded = grounded
         self._previous_answer: PreviousAnswer | None = None
         self._conversation_request: str | None = None
@@ -248,6 +253,8 @@ class FrameworkRecovery:
         self.live = paid_wire is not None
         if self.live and paid_wire.scope.grounded_qa:
             self.grounded = True
+        if self.grounded and recording_depth is None:
+            self.retrieval_depth = GROUNDED_DEPTH
         self.execution = (
             "framework-grounded-recording"
             if self.grounded and paid_fixture is not None
@@ -336,6 +343,7 @@ class FrameworkRecovery:
 
     def close(self):
         self._previous_answer = None
+        self._conversation_request = None
         self.control.close()
 
     def _fixture_snapshot(self):
@@ -427,9 +435,13 @@ class FrameworkRecovery:
     def _binding(self, flight, guard):
         return RecordingBinding(self.transport, flight, guard)
 
-    def reset_conversation(self, session):
+    def reset_conversation(self, session, *, logout=False):
         with self.control.gate:
             self.control._check_session(session, None)
+            if logout:
+                self.control.epoch += 1
+                self.control.session = None
+                self.control.consent_until = 0
             self._previous_answer = None
             self._conversation_request = None
 
@@ -437,14 +449,13 @@ class FrameworkRecovery:
         with self.control.gate:
             self.control.check(admission, deadline)
             previous = self._previous_answer
+            if previous is not None and (
+                previous.admission != admission or monotonic() >= previous.expires
+            ):
+                self._previous_answer = None
+                previous = None
             if reference is not None:
-                if (
-                    previous is None
-                    or previous.request_id != reference
-                    or previous.admission != admission
-                    or previous.depth >= 2
-                    or monotonic() >= previous.expires
-                ):
+                if previous is None or previous.request_id != reference or previous.depth >= 2:
                     raise CampaignFailure("follow_up_unavailable")
                 with self._store(admission.profile) as current:
                     if not current.revalidate(
@@ -491,6 +502,15 @@ class FrameworkRecovery:
             raise CampaignFailure("forbidden")
         if not self.customer and (question != QUESTION or firmware is not None):
             raise CampaignFailure("forbidden")
+        parts = question_parts(original_question) if self.grounded else ()
+        if len(parts) > MAX_MATERIAL_PARTS:
+            return RecoveryAnswer(
+                QueryResult(request_id, "abstained", (), (), "insufficient_evidence"),
+                {"execution": self.execution},
+                lambda: self.control.check(admission, deadline),
+                "clarified",
+                "Ask about at most four topics at a time.",
+            )
         policy = (
             question_policy(
                 name, question, guidance=self.surface == "browser", grounded=self.grounded
@@ -498,13 +518,24 @@ class FrameworkRecovery:
             if self.customer
             else None
         )
+        record_parts = tuple(
+            number
+            for number, part in enumerate(parts, 1)
+            if len(parts) > 1 and record_question(name, part)
+        )
+        if len(parts) > 1 and policy is not None and policy.self_service:
+            # A personal-record clause must not suppress ordinary policy in a
+            # different clause. Ground each part and withhold its record state.
+            policy = type(policy)(policy.applicability)
         flight = WireRequest(
             request_id,
             deadline,
             admission,
             guidance=bool(policy and policy.guidance),
             self_service=policy.self_service if policy else "",
-            material_parts=question_parts(original_question) if self.grounded else (),
+            material_parts=parts,
+            original_question=original_question if self.grounded else "",
+            record_parts=record_parts,
         )
 
         def guard():
@@ -574,6 +605,7 @@ class FrameworkRecovery:
 
                 engine = query_engine(evidence, generate)
                 claims = rows = ()
+                coverage = ("unsupported",) * len(parts)
                 outcome, reason, message = "abstained", "insufficient_evidence", None
                 try:
                     response = engine.query(question)
@@ -593,17 +625,18 @@ class FrameworkRecovery:
                                 question=question,
                                 self_service=flight.self_service,
                                 options=flight.payload.get("anchor_options", ()),
+                                record_parts=record_parts,
                             )
                             evidence.trace.update(
                                 draft_outcome=draft.outcome, draft_claims=len(candidates)
                             )
                             phase = "semantic_verification"
                             verification, verdict_binding = (
-                                binding.verify(draft) if candidates else (None, None)
+                                binding.verify(draft, rows) if candidates else (None, None)
                             )
                             if verdict_binding:
                                 evidence.trace["verification_binding"] = verdict_binding
-                            claims, outcome, reason, message = grounded_result(
+                            claims, outcome, reason, message, coverage = grounded_result(
                                 draft,
                                 candidates,
                                 verification,
@@ -629,8 +662,9 @@ class FrameworkRecovery:
                     evidence.trace["context_overflow"] = True
                     if self.grounded:
                         evidence.trace["context_overflow_stage"] = phase
-                        if phase == "semantic_verification":
-                            reason = "unverified_grounding"
+                        outcome = "context_limited"
+                        coverage = ("uncertain",) * len(parts)
+                        message = "The applicable material exceeds the context limit. Ask about one part at a time."
                 except ValidationError as exc:
                     evidence.trace["schema_violations"] = _schema_violations(exc)
                     raise InvalidGeneration("Structured draft failed validation") from exc
@@ -640,8 +674,9 @@ class FrameworkRecovery:
                 if reason == "unverified_grounding":
                     evidence.trace["withheld_reason"] = reason
                 if policy is not None and (policy.guidance or policy.self_service):
-                    message = policy.message
-                    outcome = "partial" if claims else "abstained"
+                    if outcome != "context_limited":
+                        message = policy.message
+                        outcome = "partial" if claims else "abstained"
                 guard()
                 build = evidence.build
                 used = {key for claim in claims for key in claim.evidence_ids}
@@ -667,13 +702,20 @@ class FrameworkRecovery:
                 details = {
                     "execution": self.execution,
                     "citation_integrity": bool(claims),
-                    "passages_used": len(evidence.offered),
+                    "passages_used": len(evidence.trace["offered_ids"])
+                    if self.grounded
+                    else len(evidence.offered),
                     "accounting": "Synthetic recording" if self.recorded else "Provider accounting",
                 }
 
             if self.grounded:
                 trace = evidence.trace
+                trace["material_coverage"] = list(coverage)
                 details.update(
+                    material_coverage=list(coverage) if len(parts) > 1 else None,
+                    material_parts=[part if not screen(part) else "" for part in parts]
+                    if len(parts) > 1
+                    else None,
                     answer_style="Verified synthesis",
                     checked_statements=len(claims),
                     generation_model=self.transport.model,

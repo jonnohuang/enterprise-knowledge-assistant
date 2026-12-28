@@ -29,6 +29,7 @@ from .safety import evidence_is_safe
 FRAME = "EKA_RENDER_V1\nQUESTION {query_str}\nEVIDENCE_BEGIN\n{context_str}\nEVIDENCE_END\n"
 IDENTITY = "eka_identity_v1"
 DEPTH = 8
+GROUNDED_DEPTH = 6
 MAX_OUTPUT = 800
 
 
@@ -226,27 +227,6 @@ class RequestEvidence:
                 raise EvidenceUnavailable("Fused node does not match indexed identity")
             if segment_applicable(intent, self.question, row, row["excerpt"]):
                 accepted.append(item)
-        if self.fits_context is not None:
-            # LlamaIndex owns fusion, this postprocessor, and the subsequent render.
-            # Keep whole nodes in framework order, dropping those that do not fit the wire.
-            fit = []
-            context = []
-            for item in accepted:
-                row = strict_json(item.node.text)
-                candidate = [*context, row]
-                frame_bytes = len(
-                    FRAME.format(
-                        query_str=frame_json(self.question),
-                        context_str="\n".join(frame_json(value) for value in candidate),
-                    ).encode("ascii")
-                )
-                if frame_bytes <= REQUEST_BYTES - MAX_OUTPUT and self.fits_context(
-                    self.question, candidate
-                ):
-                    fit.append(item)
-                    context = candidate
-            self.trace["context_budget_omitted"] = len(accepted) - len(fit)
-            accepted = fit
         self.offered = tuple(item.node.node_id for item in accepted)
         self.trace["fused"] = len(nodes)
         if self.eligible is None:
@@ -255,6 +235,16 @@ class RequestEvidence:
             if not set(ids) <= set(self.trace["recalled_ids"]):
                 raise EvidenceUnavailable("Fused identity was absent from both authorized arms")
             self.trace.update(fused_ids=list(ids), intended_ids=list(self.offered))
+        if self.fits_context is not None and accepted:
+            frame = FRAME.format(
+                query_str=frame_json(self.question),
+                context_str="\n".join(item.node.text for item in accepted),
+            )
+            rows = [strict_json(item.node.text) for item in accepted]
+            if len(frame.encode("ascii")) > REQUEST_BYTES - MAX_OUTPUT or not self.fits_context(
+                self.question, rows
+            ):
+                raise ContextOverflow("Complete applicable context exceeds the wire budget")
         return accepted
 
     def decode_render(self, prompt):

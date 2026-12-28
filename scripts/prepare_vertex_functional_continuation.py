@@ -1,4 +1,4 @@
-"""Fence and register exact Vertex runtime slices under EAEP 7877516341."""
+"""Fence and register exact Vertex runtime slices under EAEP 7878057010."""
 
 import argparse
 import os
@@ -17,19 +17,19 @@ from src.eka.framework_gemini import FULLY_RETAINED_UNKNOWN, runtime_sha256
 from src.eka.framework_vertex import (
     FUNCTIONAL_QA_CONTINUATION,
     FUNCTIONAL_QA_INCREMENT,
-    FUNCTIONAL_QA_QUERIES,
     FUNCTIONAL_QA_REFERENCE,
     FUNCTIONAL_QA_SECONDS,
-    FUNCTIONAL_QA_STARTS,
     VertexScope,
     credential_handle,
     functional_qa_headroom,
 )
 from src.eka.ingest import digest
 
-ENGINEERING_START = 1_797_726_734  # 2026-12-20 00:32:14 UTC
-RENEWAL_SLICE = 3
-ENGINEERING_END = ENGINEERING_START + 8 * 3600
+PRIOR_ENGINEERING_START = 1_797_726_734  # 2026-12-20 00:32:14 UTC
+PRIOR_ENGINEERING_END = PRIOR_ENGINEERING_START + 8 * 3600
+RENEWAL_SLICE = 7
+CAMPAIGN_QUERY_CAP = 47
+CAMPAIGN_START_CAP = 118
 ORIGINAL = Path("/tmp/eka-vertex-owner.LpFI0Geu")
 ORIGINAL_SCOPE = "ca57e8f57e88acc212bde25b8d63d84fa0fe2658773a9f5510bd8ef52e147a63"
 ORIGINAL_ADMISSION = "4fa7256e7052b2642f5f340e97942dbce4e6d93bf619fcdcc82113c73b4b48e7"
@@ -172,10 +172,16 @@ def chain(db, session):
     fixed = None
     for sequence, record in enumerate(rows, 1):
         number, ref, stored_session, scope_hash, begin, end, q, calls, usd = record
-        if number == RENEWAL_SLICE:
+        if number in (3, RENEWAL_SLICE):
             fixed = None
-            if not ENGINEERING_START <= begin < end <= ENGINEERING_END:
-                raise ValueError("The renewed live window exceeds engineering authority")
+        if number == 3 and not PRIOR_ENGINEERING_START <= begin < end <= PRIOR_ENGINEERING_END:
+            raise ValueError("The historical live window exceeds its engineering authority")
+        if number == RENEWAL_SLICE and (
+            begin < PRIOR_ENGINEERING_END or end - begin != FUNCTIONAL_QA_SECONDS
+        ):
+            raise ValueError(
+                "The F1–F5 live window overlaps a prior authority or has an invalid duration"
+            )
         if (
             number != sequence
             or stored_session != str(session)
@@ -201,8 +207,8 @@ def chain(db, session):
     )
     # Grant only complete worst-case query slots. A separate start limit still applies.
     limit = min(
-        FUNCTIONAL_QA_QUERIES - queries,
-        (FUNCTIONAL_QA_STARTS - starts) // 3,
+        CAMPAIGN_QUERY_CAP - queries,
+        (CAMPAIGN_START_CAP - starts) // 3,
         headroom
         // prepare.worst_case(prepare.RATES, original.billed_output_limit, 1, generations=2),
     )
@@ -235,8 +241,6 @@ def pin(scope_hash):
 
 
 def activate(session, executable, fingerprint):
-    if not ENGINEERING_START <= int(time()) < ENGINEERING_END:
-        raise ValueError("The renewed eight-hour engineering authority is unavailable")
     if (
         subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() != executable
         or (
@@ -260,8 +264,8 @@ def activate(session, executable, fingerprint):
     credential_handle(original.model_copy(update={"credential_binding": credential}))
     begin = int(time())
     begin, end = fixed if fixed else (begin, begin + FUNCTIONAL_QA_SECONDS)
-    if end > ENGINEERING_END or end <= time():
-        raise ValueError("A fixed four-hour campaign does not fit the engineering authorization")
+    if step < RENEWAL_SLICE or end <= time():
+        raise ValueError("Only the F1–F5 window may be opened or continued")
     root = session / f"grant-{step}"
     root.mkdir(mode=0o700)
     scope_file = root / "scope.json"

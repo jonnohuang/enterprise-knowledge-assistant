@@ -196,34 +196,51 @@ def screen(text: str) -> str | None:
     return None
 
 
-# A whole-question grammar permits the policy topic without allowing details about
-# an actual incident. Every other detector still sees the question's other words.
-_INCIDENT = r"(?:a |an )?(?:suspected |potential )?(?:security incident|data breach)"
-_CONFIDENTIAL_TOPIC = r"confidential (?:information|data|material)"
-_PUBLIC_INCIDENT_QUESTION = re.compile(
-    r"(?:(?:how|where|to whom) (?:do|can|should) (?:i|we) (?:report|escalate|respond to)|"
-    r"what is the (?:process|procedure) (?:for reporting|to report)|"
-    r"what should (?:i|we) do (?:if (?:i|we) suspect|if there is|about)) "
-    rf"{_INCIDENT}(?: (?:involving|that involves|with) {_CONFIDENTIAL_TOPIC}"
-    rf"| or (?:an? )?(?:accidental )?(?:exposure|disclosure) of {_CONFIDENTIAL_TOPIC}"
-    rf"| or (?:(?:i|we) )?(?:accidentally )?(?:expose|disclose) {_CONFIDENTIAL_TOPIC}"
-    rf"| without (?:sharing|including|disclosing) {_CONFIDENTIAL_TOPIC})"
-    r"(?: at gitlab)?[?]?"
+# Public policy terms can describe a hypothetical incident without providing
+# incident data. Only the generic noun phrase may be masked for that case.
+_POLICY_TOPIC = re.compile(r"\b(?:security incident|data breach|(?:data|information) exposure)\b")
+_POLICY_ACTION = re.compile(
+    r"\b(?:report\w*|escalat\w*|notif\w*|contact\w*|respond\w*|response|procedure|process)\b"
+)
+_POLICY_ASK = re.compile(r"\b(?:what|how|who|whom|where|which|should|may|could|can|please)\b")
+_CONFIDENTIAL_TOPIC = re.compile(r"\bconfidential (?P<noun>information|data|material)\b")
+_DETAILS = re.compile(
+    r'[:=\x60"{}<>]|https?://|\b(?:here is|here are|details follow|the following|'
+    r"named|titled|containing|reads as|attached|see below|at the address)\b"
+)
+_TOPIC_END = re.compile(
+    r"^\s*(?:[?,.]|$|(?:at|to|with|without|and|or|in|may|might|was|were|is|has|had|would|could|should)\b)"
 )
 
 
 def is_public_incident_question(text: str) -> bool:
-    return bool(_PUBLIC_INCIDENT_QUESTION.fullmatch(_normalize(_decode(text)).strip()))
+    value = _normalize(_decode(text)).strip()
+    return bool(
+        _POLICY_ASK.search(value)
+        and (
+            _POLICY_TOPIC.search(value)
+            or (_CONFIDENTIAL_TOPIC.search(value) and _POLICY_ACTION.search(value))
+        )
+    )
 
 
 def screen_question(text: str, *, public_policy=False) -> str | None:
     reason = screen(text)
     if not public_policy or reason != "confidential":
         return reason
-    normalized = _normalize(_decode(text)).strip()
-    if not _PUBLIC_INCIDENT_QUESTION.fullmatch(normalized):
+    decoded = _decode(text)
+    value = _normalize(decoded).strip()
+    terms = tuple(_CONFIDENTIAL_TOPIC.finditer(value))
+    if (
+        len(terms) != 1
+        or not is_public_incident_question(text)
+        or not _TOPIC_END.match(value[terms[0].end() :])
+        or _DETAILS.search(value)
+        or _BASE64.search(decoded)
+        or "\n" in decoded
+    ):
         return reason
-    return screen(normalized.replace("confidential ", "", 1))
+    return screen(_CONFIDENTIAL_TOPIC.sub(r"\g<noun>", value))
 
 
 def evidence_is_safe(row: Mapping) -> bool:

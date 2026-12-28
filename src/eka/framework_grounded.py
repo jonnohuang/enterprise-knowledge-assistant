@@ -22,7 +22,8 @@ SYNTHESIS_INSTRUCTION = (
     "When anchor_options contains a supporting excerpt, copy its alias into quote and its source into source. "
     "Use plain text for claims. "
     "Identify the numbered question parts answered. Preserve qualifications, scope, sequence, and exceptions. "
-    "Use partial for supported subquestions and do not guess missing details. Use insufficient "
+    "Keep distinct material parts in separate claims. Treat record_parts as personal information that "
+    "cannot be determined from documentation. Use partial for supported subquestions and do not guess missing details. Use insufficient "
     "if no part can be answered, and conflict if relevant authoritative sources disagree. "
     "Use clarified with no claims when the question needs more detail. "
     "For self_service, answer with partial and a claim about the documented check when an offered "
@@ -41,23 +42,90 @@ VERIFICATION_INSTRUCTION = (
     "Assess coverage of every part of the original question using only accepted claims. "
     "For each supported claim confirm the exact numbered anchors and the material part numbers "
     "it answers, in increasing order. For a claim with any false check, return empty anchors and parts lists. For an accepted claim, include all its anchor numbers. Return the supplied binding value. "
-    "Do not mark full coverage unless the accepted claims answer every material part. "
+    "Return part_results in the original part order with a status of supported, partial, unsupported, "
+    "uncertain, or conflict for every question part. Mark supported only when accepted claims answer that part fully. "
     "Return no answer text. Set coverage to conflict if relevant evidence materially conflicts."
 )
 
 
 _INCIDENT_PRODUCT_SCOPE = re.compile(
     r"\b(?:security incident|data breach) (?:involving|specific to|affecting) "
-    r"[a-z0-9][\w.-]*\.[a-z]{2,}(?=[:\s.,]|$)",
+    r"(?!(?:the|a|an|any|potential|confidential|sensitive|company|customer|your|personal)\b)"
+    r"([A-Z][\w.-]+(?: [A-Z][\w.-]+){0,3})(?=[:\s.,]|$)"
+)
+_NOTICE = re.compile(
+    r"\b(?:shipping|shipment|dispatch) (?:confirmation |notification )?(?:e-mail|email|notice|message)\b",
     re.I,
 )
-_TRACKING_CONDITION = re.compile(r"\bif\b[^.]{0,220}\bshipping confirmation email\b", re.I)
-_MERCHANT_PERSPECTIVE = re.compile(r"\byour (?:customers?|shoppers?|buyers?)\b", re.I)
+_CONDITION = re.compile(
+    r"\b(?:if|when|provided|only after|once|unless|depends on|subject to)\b", re.I
+)
+_NEGATION = re.compile(r"\b(?:not|never|no|cannot|without|unless|doesn't|don't|can't)\b", re.I)
+_MERCHANT_PERSPECTIVE = re.compile(
+    r"\byour (?:customers?|shoppers?|buyers?)\b|"
+    r"(?:^|[.!?]\s*)(?:send|email|provide|notify|fulfill)\b|"
+    r"\b(?:you (?:send|email|notify|fulfill)|(?:buyer|shopper) (?:sends|emails|notifies|fulfills))\b",
+    re.I,
+)
 _ORDER_CAPABILITY_ASSERTION = re.compile(
     r"\b(?:wix|the seller|the store|the platform) (?:does not|doesn't|cannot|can’t|never) "
-    r"(?:provide|show|offer|give|display|verify)\b",
+    r"(?:provide|show|offer|give|display|verify)\b|"
+    r"\b(?:no|never any) (?:estimated |specific )?(?:delivery|arrival) date(?:s)? (?:is|are) (?:available|provided)",
     re.I,
 )
+
+
+def _incident_product(row):
+    # The classification comes from the authoritative source, never the reply.
+    text = " ".join((row["title"], *row["section"], row["excerpt"]))
+    if match := _INCIDENT_PRODUCT_SCOPE.search(text):
+        return match[1]
+    return None
+
+
+def _tracking_condition(text):
+    notice = _NOTICE.search(text)
+    condition = _CONDITION.search(text)
+    if notice is None or condition is None:
+        return None
+    if condition.start() > notice.start():
+        action, antecedent = text[: condition.start()], text[condition.start() :]
+    else:
+        boundary = re.search(r"[,;.]|\b(?:can|may|could|cannot)\b", text[notice.end() :], re.I)
+        split = notice.end() + boundary.start() if boundary else len(text)
+        antecedent, action = text[:split], text[split:]
+    return (
+        "negative" if _NEGATION.search(antecedent) else "required",
+        "unavailable" if _NEGATION.search(action) else "available",
+    )
+
+
+def _different_incident_scope(row, question):
+    product = _incident_product(row)
+    if not product:
+        return False
+    name = product.rstrip(".")
+    short = name.split(".", 1)[0]
+    return not re.search(r"(?<![\w-])" + re.escape(short) + r"(?![\w-])", question, re.I)
+
+
+def anchor_applicability(row, quote):
+    detail = {}
+    if product := _incident_product(row):
+        detail["incident_product"] = product
+    if condition := _tracking_condition(quote):
+        detail["tracking_condition"], detail["tracking_action"] = condition
+        detail["tracking_audience"] = "buyer_receives_notice"
+    headings = " ".join((row["title"], *row["section"]))
+    if re.search(
+        r"\b(?:for (?:merchants|store owners)|fulfill(?:ing|ment)|shipping labels)\b",
+        headings,
+        re.I,
+    ):
+        detail["document_audience"] = "merchant"
+    elif re.search(r"\bfor (?:buyers|shoppers|customers)\b", headings, re.I):
+        detail["document_audience"] = "buyer"
+    return detail
 
 
 def synthesis_instruction(question, self_service):
@@ -70,8 +138,8 @@ def synthesis_instruction(question, self_service):
         )
     if is_public_incident_question(question):
         return SYNTHESIS_INSTRUCTION + (
-            " Answer from the general incident procedure. Do not use a named product's incident "
-            "playbook or contact details to answer a general incident question."
+            " For general incidents use the general incident procedure. Use a named product's "
+            "playbook or contacts only when the question is about that product."
         )
     return SYNTHESIS_INSTRUCTION
 
@@ -93,8 +161,11 @@ class Anchor(WireModel):
     quote: str = Field(min_length=12, max_length=480)
 
 
+MAX_MATERIAL_PARTS = 4
+
+
 class SupportedClaim(WireModel):
-    parts: list[int] = Field(min_length=1, max_length=6)
+    parts: list[int] = Field(min_length=1, max_length=MAX_MATERIAL_PARTS)
     text: str = Field(min_length=12, max_length=700)
     anchors: list[Anchor] = Field(min_length=1, max_length=3)
 
@@ -117,12 +188,18 @@ class ClaimDecision(WireModel):
     relevant: bool
     applicable: bool
     anchors: list[int] = Field(max_length=3)
-    parts: list[int] = Field(max_length=6)
+    parts: list[int] = Field(max_length=MAX_MATERIAL_PARTS)
+
+
+class PartDecision(WireModel):
+    part: int = Field(ge=1, le=MAX_MATERIAL_PARTS)
+    status: Literal["supported", "partial", "unsupported", "uncertain", "conflict"]
 
 
 class Verification(WireModel):
     coverage: Literal["full", "partial", "none", "conflict"]
     decisions: list[ClaimDecision] = Field(min_length=1, max_length=5)
+    part_results: list[PartDecision] = Field(min_length=1, max_length=MAX_MATERIAL_PARTS)
     binding: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
@@ -130,9 +207,6 @@ SYNTHESIS_SCHEMA = GroundedDraft.model_json_schema()
 VERIFICATION_SCHEMA = Verification.model_json_schema()
 
 
-# Maximum growth in encoded wire bytes between the empty verifier envelope
-# and its complete form. Both are encoded by the actual transport.
-VERIFICATION_DRAFT_HEADROOM = 3_200
 _LIMITED = "The available evidence supports only part of your question."
 _PERSONAL_STATUS = re.compile(
     r"\byour (?:order|package|shipment|request|refund) (?:has|will|was|is) "
@@ -151,20 +225,32 @@ def _plain_safe(value):
     )
 
 
+_START_OF_INTENT = (
+    r"(?:how|what|where|when|who|whom|which|why|can|does|is|are|explain|list|compare|"
+    r"describe|check|view|find|see|submit|track|cancel|renew|change|update|get|report)\b"
+)
+_INTENT_BREAK = re.compile(
+    r"(?<=[?])\s+|\s*;\s*|(?:,?\s+(?:and|also|plus|as well as)|,)\s+(?=" + _START_OF_INTENT + ")",
+    re.I,
+)
+_TOPIC_ENUMERATION = re.compile(
+    r"\b(?:pricing|costs?|prices?|billing|cancellation|refunds?|eligibility|requirements?|"
+    r"deadlines?|availability|enrollment|policies|options|steps)\b",
+    re.I,
+)
+
+
 def question_parts(question):
-    parts = tuple(
-        part.strip()
-        for part in re.split(
-            r"(?<=[?])\s+|\s*;\s*|(?:[ ,]+and|,)\s+(?="
-            r"(?:how|what|where|when|who|which|why|can|does|explain|list|compare|describe)\b)",
-            question,
-            flags=re.I,
-        )
-        if part.strip()
-    )
-    # The final bucket retains all remaining material when the item exceeds
-    # the structured schema's part count.
-    return (*parts[:5], " ".join(parts[5:])) if len(parts) > 6 else parts
+    """Keep ordered, literal material parts. The caller refuses over-bound questions."""
+    parts = []
+    for clause in _INTENT_BREAK.split(question):
+        first, comma, rest = clause.partition(",")
+        items = re.split(r",\s*(?:and\s+)?|\s+and\s+", rest.strip(), flags=re.I)
+        if comma and items and all(_TOPIC_ENUMERATION.search(item) for item in items):
+            parts.extend([first, *items])
+        else:
+            parts.append(clause)
+    return tuple(part.strip() for part in parts if part.strip())
 
 
 def _exact_quote(quote, source):
@@ -194,7 +280,9 @@ def quote_options(question, rows, self_service):
         return []
     options = []
     for row in rows:
-        if not self_service and _INCIDENT_PRODUCT_SCOPE.search(row["text"]):
+        if not self_service and _different_incident_scope(
+            {"title": "", "section": [], "excerpt": row["text"]}, question
+        ):
             continue
         for unit in _source_units(row["text"]):
             if not 12 <= len(unit) <= 300:
@@ -235,9 +323,11 @@ def _self_service_quote(kind, quote, source):
     return quote
 
 
-def checked_claims(draft, rows, *, parts, question="", self_service=None, options=()):
+def checked_claims(
+    draft, rows, *, parts, question="", self_service=None, options=(), record_parts=()
+):
     """Resolve authoritative spans before semantic verification."""
-    sources = {row["evidence_id"]: row["excerpt"] for row in rows}
+    sources = {row["evidence_id"]: row for row in rows}
     aliases = {(option["source"], option["alias"]): option["quote"] for option in options}
     general_incident = is_public_incident_question(question)
     claims = []
@@ -255,13 +345,13 @@ def checked_claims(draft, rows, *, parts, question="", self_service=None, option
         for anchor in claim.anchors:
             if anchor.source not in sources:
                 raise GroundedProtocolError("draft_unknown_source")
-            source = sources[anchor.source]
-            if general_incident and _INCIDENT_PRODUCT_SCOPE.search(source):
+            row = sources[anchor.source]
+            if general_incident and _different_incident_scope(row, question):
                 raise GroundedProtocolError("draft_incident_scope")
             quote = aliases.get((anchor.source, anchor.quote), anchor.quote)
-            exact = _exact_quote(quote, source)
+            exact = _exact_quote(quote, row["excerpt"])
             if self_service:
-                exact = _self_service_quote(self_service, exact, source)
+                exact = _self_service_quote(self_service, exact, row["excerpt"])
             anchors.append(anchor.model_copy(update={"quote": exact}))
         if len({(anchor.source, anchor.quote) for anchor in anchors}) != len(anchors):
             raise GroundedProtocolError("draft_duplicate_anchor")
@@ -271,19 +361,27 @@ def checked_claims(draft, rows, *, parts, question="", self_service=None, option
             raise GroundedProtocolError("draft_self_service_action")
         if self_service == "order" and _MERCHANT_PERSPECTIVE.search(claim.text):
             raise GroundedProtocolError("draft_order_audience")
-        if self_service == "order" and (
-            _ORDER_CAPABILITY_ASSERTION.search(claim.text)
-            or (
-                any(_TRACKING_CONDITION.search(anchor.quote) for anchor in anchors)
-                and not _TRACKING_CONDITION.match(claim.text)
-            )
-        ):
-            raise GroundedProtocolError("draft_order_condition")
+        if self_service == "order":
+            conditions = {
+                condition for anchor in anchors if (condition := _tracking_condition(anchor.quote))
+            }
+            if _ORDER_CAPABILITY_ASSERTION.search(claim.text) or (
+                conditions
+                and (len(conditions) != 1 or _tracking_condition(claim.text) not in conditions)
+            ):
+                raise GroundedProtocolError("draft_order_condition")
+        if set(claim.parts).intersection(record_parts):
+            # Compound policy and record questions can still return the
+            # documented parts. No claim about personal state survives.
+            continue
         resolved.append(claim.model_copy(update={"anchors": anchors}))
         claims.append(Claim(claim.text, tuple(dict.fromkeys(a.source for a in anchors))))
     if len({claim.text.casefold() for claim in claims}) != len(claims):
         raise GroundedProtocolError("draft_duplicate_claim")
-    return draft.model_copy(update={"claims": resolved}), tuple(claims)
+    outcome = draft.outcome
+    if len(resolved) != len(draft.claims):
+        outcome = "partial" if resolved else "insufficient"
+    return draft.model_copy(update={"claims": resolved, "outcome": outcome}), tuple(claims)
 
 
 def grounded_result(
@@ -296,14 +394,25 @@ def grounded_result(
                 "clarified",
                 "insufficient_evidence",
                 "Which part of this topic should I look up?",
+                ("uncertain",) * len(parts),
             )
-        reason = "conflicting_evidence" if draft.outcome == "conflict" else "insufficient_evidence"
-        return (), "abstained", reason, None
+        conflict = draft.outcome == "conflict"
+        reason = "conflicting_evidence" if conflict else "insufficient_evidence"
+        return (
+            (),
+            "abstained",
+            reason,
+            None,
+            ("conflict" if conflict else "unsupported",) * len(parts),
+        )
     verdict = Verification.model_validate(verification)
     if verdict.binding != binding:
         raise GroundedProtocolError("verifier_binding_mismatch")
     if [item.claim for item in verdict.decisions] != list(range(1, len(candidates) + 1)):
         raise GroundedProtocolError("verifier_claim_sequence")
+    if [item.part for item in verdict.part_results] != list(range(1, len(parts) + 1)):
+        raise GroundedProtocolError("verifier_part_sequence")
+    statuses = [item.status for item in verdict.part_results]
     accepted = []
     covered = set()
     for claim, proposed, check in zip(candidates, draft.claims, verdict.decisions, strict=True):
@@ -319,25 +428,31 @@ def grounded_result(
             or not set(check.parts) <= set(proposed.parts)
         ):
             raise GroundedProtocolError("verifier_part_coverage")
+        if any(statuses[part - 1] == "conflict" for part in check.parts):
+            continue
         accepted.append(claim)
         covered.update(check.parts)
     if verdict.coverage == "conflict":
-        return (), "abstained", "conflicting_evidence", None
+        return (), "abstained", "conflicting_evidence", None, ("conflict",) * len(parts)
+    for number, status in enumerate(statuses, 1):
+        if number not in covered and status in {"supported", "partial"}:
+            statuses[number - 1] = "uncertain"
+        elif number in covered and status not in {"supported", "partial"}:
+            statuses[number - 1] = "partial"
     if not accepted or verdict.coverage == "none":
-        return (), "abstained", "unverified_grounding", None
-    missing = [part for number, part in enumerate(parts, 1) if number not in covered]
+        statuses = tuple(
+            "uncertain" if status in {"supported", "partial"} else status for status in statuses
+        )
+        return (), "abstained", "unverified_grounding", None, statuses
     if (
         not self_service
         and draft.outcome == "answered"
         and verdict.coverage == "full"
         and len(accepted) == len(candidates)
-        and not missing
+        and all(status == "supported" for status in statuses)
     ):
-        return tuple(accepted), "answered", None, None
-    limitation = _LIMITED
-    if len(parts) > 1 and missing and all(_plain_safe(part) for part in missing):
-        limitation = "The reviewed sources did not verify these parts. " + " ".join(missing)
-    return tuple(accepted), "partial", None, limitation
+        return tuple(accepted), "answered", None, None, tuple(statuses)
+    return tuple(accepted), "partial", None, _LIMITED, tuple(statuses)
 
 
 def recorded_responses(path):

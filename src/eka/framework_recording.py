@@ -21,9 +21,9 @@ from .egress import CampaignFailure
 from .embeddings import EmbeddingProfile, OfflineEmbedding
 from .framework_grounded import (
     SYNTHESIS_SCHEMA,
-    VERIFICATION_DRAFT_HEADROOM,
     VERIFICATION_INSTRUCTION,
     VERIFICATION_SCHEMA,
+    anchor_applicability,
     question_parts,
     quote_options,
     synthesis_instruction,
@@ -211,6 +211,8 @@ class WireRequest:
     guidance: bool = False
     self_service: str = ""
     material_parts: tuple[str, ...] = ()
+    original_question: str = ""
+    record_parts: tuple[int, ...] = ()
     verification_payload: dict | None = None
     support_options: tuple[CustomerSupport, ...] | None = None
 
@@ -825,6 +827,8 @@ class RecordingTransport(GeminiStructuredTransport):
             if self.grounded:
                 mode = base.pop("self_service", None)
                 base.pop("question_parts", None)
+                base.pop("original_question", None)
+                base.pop("record_parts", None)
                 base.pop("anchor_options", None)
                 if mode != flight.self_service:
                     raise CampaignFailure("forbidden")
@@ -1098,6 +1102,10 @@ class GeminiFrameworkBinding:
         if self.transport.grounded:
             payload["self_service"] = self.flight.self_service
             payload["question_parts"] = list(self.flight.material_parts or question_parts(question))
+            if self.flight.record_parts:
+                payload["record_parts"] = list(self.flight.record_parts)
+            if self.flight.original_question and self.flight.original_question != question:
+                payload["original_question"] = self.flight.original_question
             if include_options and (
                 options := quote_options(question, rows, self.flight.self_service)
             ):
@@ -1128,16 +1136,19 @@ class GeminiFrameworkBinding:
             },
         )
         try:
-            self.transport.encode(synthesis)
+            _, generation = self.transport.encode(synthesis)
             _, base = self.transport.encode(verification)
         except ContextOverflow:
             return False
-        return len(json.dumps(base, separators=(",", ":")).encode("utf-8")) <= (
-            REQUEST_BYTES - VERIFICATION_DRAFT_HEADROOM
-        )
+        self.flight.evidence.trace["preflight_wire_bytes"] = {
+            "synthesis": len(frame_json(generation).encode("utf-8")),
+            "verification_empty": len(frame_json(base).encode("utf-8")),
+        }
+        return True
 
-    def verify(self, draft):
+    def verify(self, draft, current_rows):
         question, rows = self.flight.rendered
+        authoritative = {row["evidence_id"]: row for row in current_rows}
         sources = {row["id"]: row["text"] for row in rows}
         claims = []
         for number, claim in enumerate(draft.claims, 1):
@@ -1147,6 +1158,9 @@ class GeminiFrameworkBinding:
                     "source": anchor.source,
                     "start": sources[anchor.source].index(anchor.quote),
                     "length": len(anchor.quote),
+                    "applicability": anchor_applicability(
+                        authoritative[anchor.source], anchor.quote
+                    ),
                 }
                 for position, anchor in enumerate(claim.anchors, 1)
             ]
@@ -1159,27 +1173,29 @@ class GeminiFrameworkBinding:
                 }
             )
         payload = {**self._payload(question, rows, include_options=False), "claims": claims}
-        binding = sha256(frame_json(payload).encode("utf-8")).hexdigest()
+        binding = sha256(
+            frame_json(
+                {
+                    "verification": payload,
+                    "original_question": self.flight.original_question,
+                    "synthesis_wire": self.flight.evidence.trace["generation_wire_sha256"],
+                    "instructions": VERIFICATION_INSTRUCTION,
+                    "schema": VERIFICATION_SCHEMA,
+                }
+            ).encode("utf-8")
+        ).hexdigest()
         self.flight.verification_payload = {**payload, "binding": binding}
 
-        def size(data):
-            request = StructuredRequest(
+        self.transport.encode(
+            StructuredRequest(
                 ROUTINE,
                 VERIFICATION_INSTRUCTION,
                 GenerationInput(question, None, ()),
                 MAX_OUTPUT,
                 VERIFICATION_SCHEMA,
-                data,
+                self.flight.verification_payload,
             )
-            _, wire = self.transport.encode(request)
-            return len(json.dumps(wire, separators=(",", ":")).encode("utf-8"))
-
-        if (
-            size(self.flight.verification_payload)
-            - size({**self.flight.verification_payload, "claims": []})
-            > VERIFICATION_DRAFT_HEADROOM
-        ):
-            raise ContextOverflow("Verified claim envelope exceeds its reserved wire growth")
+        )
         return self._generate(self.flight.verification_payload), binding
 
     def complete(self, question, rows):

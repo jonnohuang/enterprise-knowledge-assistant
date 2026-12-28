@@ -10,6 +10,7 @@ const source = document.querySelector("#source");
 const button = document.querySelector("#ask");
 const clearQuestion = document.querySelector("#clear-question");
 const newConversation = document.querySelector("#new-conversation");
+const signOut = document.querySelector("#sign-out");
 const role = document.querySelector("#demo-role");
 const sample = document.querySelector("#sample");
 const scenarios = document.querySelector("#scenarios");
@@ -69,6 +70,8 @@ function updateAsk() {
   clearQuestion.disabled = busy || !question.value;
   newConversation.hidden = !conversationReset;
   newConversation.disabled = busy || !liveAccess;
+  signOut.hidden = !conversationReset || !liveAccess;
+  signOut.disabled = busy;
   if (scopedConsent) {
     button.disabled = busy || !liveAccess?.consent || liveAccess.remaining < liveAccess.typical_attempts;
     return;
@@ -439,6 +442,22 @@ function renderAnswer(body) {
   const groundedRecording = values.execution === "framework-grounded-recording";
   const groundedExecution = groundedRecording || values.execution === "framework-grounded-vertex-live";
   const stageLabel = groundedRecording ? "Recorded" : "Provider";
+  if (body.outcome === "partial" || body.status === "abstained") {
+    const coverage = values.material_coverage;
+    if (Array.isArray(coverage)) {
+      const labels = {
+        supported: "supported", partial: "partly supported", unsupported: "no support in the reviewed sources",
+        uncertain: "could not verify", conflict: "sources conflict",
+      };
+      node("h3", "Question coverage", result);
+      const list = node("ol", "", result);
+      for (const [index, item] of coverage.entries()) {
+        const label = values.material_parts?.[index] || "Part " + (index + 1);
+        const state = Object.hasOwn(labels, item) ? labels[item] : labels.uncertain;
+        node("li", label + " — " + state, list);
+      }
+    }
+  }
   const fields = [
     ["Execution", values.execution], ["Outcome", body.outcome],
     ["Embedding model", values.embedding_model], ["Generation model", values.generation_model],
@@ -619,6 +638,22 @@ newConversation.addEventListener("click", async () => {
     idleAnswer();
     status.textContent = "Started a new conversation.";
     question.focus();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    setBusy(false);
+  }
+});
+
+signOut.addEventListener("click", async () => {
+  setBusy(true);
+  try {
+    await request("/demo/logout", { method: "POST" });
+    followUp = undefined;
+    question.value = "";
+    idleAnswer();
+    showUsage(null);
+    status.textContent = "Signed out.";
   } catch (error) {
     status.textContent = error.message;
   } finally {
