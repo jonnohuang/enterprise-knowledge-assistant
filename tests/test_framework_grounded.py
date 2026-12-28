@@ -156,6 +156,11 @@ class Recording:
                         exact = text[start : start + reference["length"]]
                         assert "If you send your customer a shipping confirmation email" in exact
                         assert "can use it to track" in exact
+                    if self.mode == "incident_example_alias":
+                        exact = text[start : start + reference["length"]]
+                        assert "Engaging the Security Engineer On-Call" in exact
+                        assert "Exposure of sensitive GitLab data" in exact
+                        assert "GitLab provides" not in exact
                     if self.mode == "presentation_whitespace":
                         assert "\n" in text[start : start + reference["length"]]
             if self.mode == "revoke":
@@ -254,13 +259,13 @@ class Recording:
         else:
             citation = anchor(payload, self.snippet)
             text = "Wix offers tools to build and manage a website online."
-        if self.mode in {"reviewed_alias", "forged_alias"}:
+        if self.mode in {"reviewed_alias", "forged_alias", "incident_example_alias"}:
             option = next(
                 item for item in payload["anchor_options"] if self.snippet in item["quote"]
             )
             citation = {
                 "source": option["source"],
-                "quote": option["alias"] if self.mode == "reviewed_alias" else "Anchor option 99",
+                "quote": "Anchor option 99" if self.mode == "forged_alias" else option["alias"],
             }
         if self.mode == "short_tracking_quote":
             citation["quote"] = "they receive  the tracking number as well"
@@ -604,7 +609,7 @@ def test_grounded_verifier_receives_exact_source_bytes_after_quote_resolution(
             EMPLOYEE,
             PUBLIC_POLICY,
             "Engaging the Security Engineer On-Call",
-            "reviewed_alias",
+            "incident_example_alias",
             200,
             "answered",
         ),

@@ -67,6 +67,11 @@ _INCIDENT_POLICY_SECTION = re.compile(
     r"(?:security )?incident (?:reporting|response|communications?))\b",
     re.I,
 )
+_POLICY_EXAMPLES = re.compile(
+    r"[ \t]+examples (?:include|are)\b[^.\n:]*:[ \t]*\n(?:[ \t]*\n)*"
+    r"(?:[ \t]*(?:[-*+]|\d+[.)])[ \t]+[^\n]+\n?)+",
+    re.I,
+)
 _NOTICE = re.compile(
     r"\b(?:shipping|shipment|dispatch) (?:confirmation |notification )?(?:e-mail|email|notice|message)\b",
     re.I,
@@ -162,10 +167,12 @@ def synthesis_instruction(question, self_service):
     if is_public_incident_question(question):
         return SYNTHESIS_INSTRUCTION + (
             " For general incidents use the general incident procedure and preserve its reporting "
-            "trigger and urgency. Explain whether the same procedure covers each situation asked "
-            "about. Use answered when the cited policy answers the requested action fully, even "
-            "if that action has several steps or conditions. Use partial if a requested action "
-            "or situation remains unsupported. Use a named product's playbook only for that product."
+            "trigger and urgency. If the procedure lists examples that apply to the situations "
+            "asked about, use an anchor covering both the action and examples. Explain how the "
+            "same reporting step applies to each supported situation even when the policy uses "
+            "different wording. Use answered if the supported action addresses all situations "
+            "asked about, and partial only when one remains unsupported. Use a named product's "
+            "playbook only for that product."
         )
     return SYNTHESIS_INSTRUCTION
 
@@ -327,6 +334,16 @@ def quote_options(question, rows, self_service):
                 continue
             if len(exact) > 300:
                 continue
+            if not self_service:
+                # Keep a reporting trigger and its attached examples in one exact span.
+                end = row["text"].index(exact) + len(exact)
+                if examples := _POLICY_EXAMPLES.match(row["text"], end):
+                    expanded = (exact + examples[0]).rstrip()
+                    if len(expanded) <= 480:
+                        try:
+                            exact = _exact_quote(expanded, row["text"])
+                        except GroundedProtocolError:
+                            pass
             options.append(
                 {"alias": f"Anchor option {len(options) + 1}", "source": row["id"], "quote": exact}
             )
