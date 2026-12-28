@@ -1,0 +1,108 @@
+{
+  "disposition": "targeted-engineering-verification-passed",
+  "independent_gate_2": "closure requested in published EKA handoff; EAEP Issue #1 direct access returned HTTP 404",
+  "amendment": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8168001192",
+  "campaign_authority": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8166699934",
+  "executable": "fae8dc11f54902fc93141812d2f1ef0f6a9c1f6a",
+  "runtime_sha256": "8d503b9f5e8b0f321bf3363fa1496c03a27ada13511a1164da5f0df8ab184d60",
+  "exact_ci": "https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/52411639559",
+  "ci_passed": [
+    "locked-quality",
+    "windows-recorded-demo",
+    "secret-scan"
+  ],
+  "scope_sha256": "54679ebffc448a0795c76f3d1c2c91c8cdf31fcbec24c8975123760d35e968eb",
+  "runtime_start_utc": "2026-12-28T23:54:03+00:00",
+  "scheduled_runtime_expiry_utc": "2026-12-29T03:54:03+00:00",
+  "configuration": {
+    "retrieval_depth": 6,
+    "request_bytes_maximum": 12288,
+    "visible_output_tokens_maximum": 800,
+    "stages_per_query_maximum": 3,
+    "generation_model": "gemini-3.1-flash-lite",
+    "embedding_model": "gemini-embedding-001",
+    "index_provenance_sha256": "f70ba90a371dd2454be7e21c49b385891b8095fdc483e1cb38c9ea3e59fe2a27",
+    "indexes": {
+      "employee-knowledge": "614edb8c621e1efb90f940a1682ba229bb915129bbf82398ab91a5375e67cde0",
+      "wix-support": "6346ea868b202301700a38fc20ebc5065caf9751979752309bff88b41d7200eb"
+    }
+  },
+  "wix_bearer": {
+    "request_id": "696bfd00-d2f1-4a81-b47c-aa947f82f897",
+    "http_status": 200,
+    "outcome_header": "partial",
+    "http_v1_body_shape_preserved": true,
+    "answer_sha256": "b1843fbb01fbcd1a920899e9aa68525d0bb0f5dcc0e9d735b7a4806606f47c11",
+    "coverage": [
+      {
+        "part": "definition",
+        "status": "supported"
+      },
+      {
+        "part": "pricing",
+        "status": "unsupported"
+      },
+      {
+        "part": "cancellation",
+        "status": "partial"
+      }
+    ],
+    "review": "The response identified the website builder and its management tools, supplied account guidance specifically for domains and Ascend plans, and quoted no unsupported price. It did not extend those cancellation rules to other services or infer a refund.",
+    "citations_reopened": 3,
+    "verified_evidence_ids": [
+      "f15f773ff50332a6ee7bd36c6ffdd214721dbb474f642eba9cfde1fc10382fac",
+      "ff41bf6c6387267a4373e48c01050c2044186e431dab3bf659e1d40f4ecd0b84",
+      "76ca6181d5c3766fbca8be098bbace2a07ffc64a6903c63fa4f37515c5993607"
+    ],
+    "wire_bytes": {
+      "synthesis": 10085,
+      "verification": 10873
+    },
+    "wire_sha256": {
+      "embedding": "21dbae390a9f688d26165fc5a48c802368e4c4f6ec81011769204555ff81fd02",
+      "generation": "898ed79949fe0159e60be1a5c3e4b781bcf54f7c7265cba5afa590a77f323215",
+      "verification": "8db9fa634b8c88248ff349b698b214d13688913eef4928107bc656732acb9ace"
+    },
+    "verifier_binding": "fe325af845e141beedaf28d5a43554604efbd46515b48d9e9e8025c11b05069a",
+    "stages": [
+      {
+        "stage": "embedding",
+        "http_status": 200,
+        "launch_state": "started",
+        "accounted": 4500,
+        "settled": 1
+      },
+      {
+        "stage": "generation",
+        "http_status": 200,
+        "launch_state": "started",
+        "accounted": 1893100,
+        "settled": 1
+      },
+      {
+        "stage": "verification",
+        "http_status": 200,
+        "launch_state": "started",
+        "accounted": 2522300,
+        "settled": 1
+      }
+    ]
+  },
+  "proof_reused": "The prior EKA record contains both successful incident Chromium cases on slice 10, the GitLab bearer success on slice 12, and other browser and grounding journeys. This amendment was verified only on the remaining Wix compound workflow.",
+  "closeout": {
+    "controller_stopped": true,
+    "guest_listener_stopped": true,
+    "scope_fenced": true,
+    "browser_relay_used": false,
+    "cumulative_admissions": 48,
+    "cumulative_provider_starts": 111,
+    "accounted_nano_usd": 359022350,
+    "retained_unknown_nano_usd": 223566750,
+    "unresolved_current_reservations": 0,
+    "remaining_wix_admissions": 2,
+    "remaining_provider_starts": 7,
+    "remaining_nano_usd": 14640977650,
+    "successful_retest_increment_nano_usd": 4419900,
+    "eaep_issue_access_http": 404
+  }
+}
