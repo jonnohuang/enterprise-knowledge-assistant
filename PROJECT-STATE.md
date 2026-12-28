@@ -1,6 +1,16 @@
 # EKA project state
 
-## Current recovery checkpoint · Incident verification passed, slice 10 fenced for bearer correction
+## Current recovery checkpoint · Slice 11 fenced, two bearer admissions remain
+
+Slice 11 source `646639d9899825c91585aac2ec8e78e6b3c62a5d` passed all three [exact CI jobs](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/52407037049) with runtime `455e435102c5e2fe8b9cdd513e759f70c70c7f63bec72be9041c088715c3c77a` and scope `f25c50c535a2953624514f4d9e58eca4748b2e3177a4794101da7cb3cd398a74`. Its temporary runtime lease was **2026-12-28 23:22:22 UTC through 2026-12-29 03:22:22 UTC**.
+
+Both bearer corrective first outcomes remain preserved. GitLab `ca29790b-af4c-4fa1-8585-33350bf747fa` failed exact draft span resolution at `draft_quote_missing`. Wix `59c2da2a-a7f4-4604-98b9-e3d19d8ec79e` reached the provider's `MAX_TOKENS` finish condition and safely published no claims. Both had two settled starts and no verification dispatch. The next candidate offers at most six short exact source-bound aliases to ordinary synthesis while retaining all ordered native context, free-text claims and independent verification. The normal encoder measured 8,076 bytes for GitLab and 11,471 for Wix using the actual previously offered source sets. The 12,288-byte request guard and 800 visible-token cap remain in force. Ten focused credential-free checks passed. Runtime SHA-256 `7c8c2c884614b2dc8b41dd38812bae17659f5ba42ce68d8c5f1b7dc92530288b`.
+
+The guest is fenced with the controller paused. Campaign totals **45 admissions, 103 starts, $0.345378150 accounted**, including the full **$0.223566750** hold. Capacity remaining is **2 admissions, 15 starts, and $14.654621850**, with three starts maximum per eligible query. No operation or reservation remains unresolved. Private assets under `var/eka-functional-recovery-7863437258/live-f1-f5-11` have verified manifest SHA-256 `94f2539c9b0699a9c47a5c01b8606c84edfdad1db2232eb3d728bbe8099ed8f0`.
+
+After exact successor CI passes, activate slice 12 through the paused controller, verify the inherited ledger and new runtime, and use the two admissions for one deliberate retest per bearer profile. Require concrete GitLab product and subscription grounding, a supported Wix compound partial with qualifications, HTTP v1 outcome headers and reopened citations. Reuse the successful exact incident workflows from slice 10. Stop, fence and reconcile after those attempts. If either mandatory outcome remains unmet, preserve the evidence and report the exact blocker. Gate 2 handoff remains pending.
+
+## Prior recovery checkpoint · Incident verification passed, slice 10 fenced for bearer correction
 
 Slice 10 ran exact candidate `1d23c9ef3abb4b69ae046e5ef68735ec65e4307a`, runtime `72b032131363791e3c10a1ba78649d0eea67abb6a1192f3e39dec62afa772b28`, scope `8c1cad29bccc737ac40bd0d99582437ddbbd8df72876d72d12031361b43a07e4`. All three [exact CI jobs](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/runs/52405683970) passed. Both security questions received complete, grounded on-call guidance that explicitly covered suspected incidents involving exposure of sensitive data. Each citation reopened. Historical question `6d5bd8e9-19dd-4267-95bd-12768b0d27c2`; paraphrase `f612006b-ec0e-4dc1-8d55-da5efe1dbf60`. Browser consent was withdrawn before transferring to the bearer surface.
 

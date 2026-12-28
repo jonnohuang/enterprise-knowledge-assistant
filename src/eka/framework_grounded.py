@@ -13,6 +13,7 @@ from .framework_profiles import account_guidance
 from .knowledge_grounding import _source_units
 from .query import Claim, InvalidGeneration
 from .safety import is_public_incident_question, screen
+from .sufficiency import terms
 
 SYNTHESIS_INSTRUCTION = (
     "Answer the question in coherent natural language using only the supplied passages. "
@@ -177,9 +178,11 @@ def synthesis_instruction(question, self_service):
     return SYNTHESIS_INSTRUCTION + (
         " Name the product, service, or action the question asks about when the passages identify it. "
         "Connect details such as subscriptions or pricing to the thing they apply to. Do not generalize "
-        "a price, term, or procedure for one product or plan to a broader offering. Keep each claim "
-        "to one or two short sentences, with the shortest unique exact anchor that supports it. "
-        "One anchor suffices when it covers the claim. Avoid repeating evidence or the question."
+        "a price, term, or procedure for one product or plan to a broader offering. Use the offered "
+        "anchor alias and its source ID instead of copying an excerpt when it supports a claim. "
+        "For compound questions, write one concise claim per supported part, with one anchor "
+        "when sufficient. Omit unsupported parts from claims and mark the answer partial. "
+        "Return only the JSON, aiming for fewer than 300 output tokens."
     )
 
 
@@ -315,32 +318,37 @@ def _exact_quote(quote, source):
 
 
 def quote_options(question, rows, self_service):
-    if not self_service and not is_public_incident_question(question):
-        return []
+    incident = not self_service and is_public_incident_question(question)
+    ordinary = not self_service and not incident
+    question_terms = terms(question) if ordinary else set()
+    quote_limit = 180 if ordinary else 300
+    option_limit = 6 if ordinary else 4
     options = []
     for row in rows:
-        if not self_service and _different_incident_scope(
+        if incident and _different_incident_scope(
             {"title": "", "section": [], "excerpt": row["text"]}, question
         ):
             continue
         for unit in _source_units(row["text"]):
-            if not 12 <= len(unit) <= 300:
+            if not 12 <= len(unit) <= quote_limit:
                 continue
-            relevant = (
-                account_guidance(self_service, unit)
-                if self_service
-                else re.search(r"\b(?:security|incident)\b", unit, re.I)
-                and re.search(r"\b(?:report|notify|contact|refer|engag)\w*\b", unit, re.I)
-            )
+            if self_service:
+                relevant = account_guidance(self_service, unit)
+            elif incident:
+                relevant = re.search(r"\b(?:security|incident)\b", unit, re.I) and re.search(
+                    r"\b(?:report|notify|contact|refer|engag)\w*\b", unit, re.I
+                )
+            else:
+                relevant = question_terms & terms(unit)
             if not relevant:
                 continue
             try:
                 exact = _exact_quote(unit, row["text"])
             except GroundedProtocolError:
                 continue
-            if len(exact) > 300:
+            if len(exact) > quote_limit:
                 continue
-            if not self_service:
+            if incident:
                 # Keep a reporting trigger and its attached examples in one exact span.
                 end = row["text"].index(exact) + len(exact)
                 if examples := _POLICY_EXAMPLES.match(row["text"], end):
@@ -354,7 +362,7 @@ def quote_options(question, rows, self_service):
                 {"alias": f"Anchor option {len(options) + 1}", "source": row["id"], "quote": exact}
             )
             break
-        if len(options) == 4:
+        if len(options) == option_limit:
             break
     return options
 

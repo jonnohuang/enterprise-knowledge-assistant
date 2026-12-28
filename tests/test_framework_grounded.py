@@ -439,6 +439,7 @@ def test_bearer_partial_keeps_v1_body_and_reopens_citation(engine_factory):
         "Wix provides a website builder",
         surface="bearer",
     )
+    recording.mode = "reviewed_alias"
     headers = {"Authorization": f"Bearer {TOKEN}"}
     with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
         response = client.post("/v1/query", headers=headers, json={"question": WIX_PARTS})
