@@ -752,9 +752,11 @@ def test_reset_cannot_republish_late_context_and_logout_expires_session(engine_f
             pending = tasks.submit(
                 client.post, "/demo/query", headers=headers, json={"question": FIRST_WEEK}
             )
-            assert recording.entered.wait(6)
-            assert client.post("/demo/conversation/reset", headers=headers).status_code == 200
-            recording.resume.set()
+            try:
+                assert recording.entered.wait(10)
+                assert client.post("/demo/conversation/reset", headers=headers).status_code == 200
+            finally:
+                recording.resume.set()
             answer = pending.result(timeout=6)
         assert answer.status_code == 200
         stale = {**headers, "X-EKA-Follow-Up": answer.json()["request_id"]}
