@@ -6,7 +6,34 @@ Slice 8 closed with consent withdrawn and the guest and private relay stopped. T
 
 Verified through private Chromium on source `38ba7528643ab4292ea2b6e0298c016451d00277`: five-day onboarding, two successive Git-focused follow-ups, reset with a stale reference rejected, manager-aware PTO, PTO submission plus unsupported balance, conditional Wix shopper tracking, citation reopening and visible sensitive-input denial. The exact historical incident question returned an incomplete partial. The paraphrase failed semantic verification at `verifier_anchor_sequence` after all three successful provider replies. Native context omitted general incident reporting for the paraphrase and included product-specific and unrelated text. Apply the scoped source-metadata filter and exact verifier anchor-copy clarification in this candidate. Focused isolated native integration passed 10 selected checks. Continue by staging the exact candidate and reusing the paused controller under the same original window. Retest the two security questions, then verify both bearer profiles, including Wix compound coverage and source applicability.
 
-Private first attempts and the fenced admission and scope are under `var/eka-functional-recovery-7863437258/live-f1-f5-8`. Slice-8 scoped admission SHA-256 `15f670e1debf04b95ee1f927d886cac9162aa52687f4919cdff9d4b757ead647`. Session and eligibility constraints below still apply. Gate 2 readiness remains unverified.
+Owner reported **9%** and ordered checkpoint-only work. No new requests or tests were started after that instruction. The exact tested correction is `8ac0963588c516e0d7c5c3ef919cd847c9740a65`, runtime SHA-256 `601d05dcb1814aa809a47aeda5ce67e89c3cf39b457bb6b5461d5b0e51f8873e`. The development source worktree at `/tmp/eka-functional-corrective-7860027353` was clean after the source commit. Successor slice 9 is unregistered. Exact source-SHA locked CI and corrected live behavior remain to be verified. Gate 2 readiness remains unverified.
+
+Private first attempts, sanitized query traces, focused regression output, the closed scope and admission DB, and a byte-identical shared ledger snapshot are in `var/eka-functional-recovery-7863437258/live-f1-f5-8`. Its verified `SHA256SUMS` digest is `86d67ea6ed13c1cbb3f70f3b537795681580e589ccb232afbac86655a07a8774` and shared snapshot digest is `0a633503a61a53f1dc96a6fc348152457a322ba2584df942ccabb7d0c61baa7f`. Verify this directory with `sha256sum --check SHA256SUMS` from within it. Keep it private. Check the live authoritative ledger rather than overwriting it with the snapshot.
+
+**Exact continuation after usage resumption.** Confirm current UTC is before epoch `1798496386` (22:19:46 UTC), confirm locked-quality CI passed on the exact source SHA, and reverify the manifest and closed scopes. The read-only registrar plan was `(9, (1798481986, 1798496386), 37, 82, 321594150, 10)` using `chain(db, session)[1:]`. If expiry has passed, stop paid work pending a new authorization. In the authorized guest use the published source to stage a clean successor:
+
+~~~sh
+candidate=8ac0963588c516e0d7c5c3ef919cd847c9740a65
+checkout="/tmp/eka-functional-renewal-$candidate"
+git -C /tmp/eka-functional-corrective-7860027353 worktree add --detach "$checkout" "$candidate"
+~~~
+
+Verify the staged SHA and runtime. If the existing Mac controller Terminal is still open, leave it open and atomically place `activate 8ac0963588c516e0d7c5c3ef919cd847c9740a65 601d05dcb1814aa809a47aeda5ce67e89c3cf39b457bb6b5461d5b0e51f8873e` followed by a newline into the owner-only session's `campaign-next` file **only on resumption**. If the existing controller has stopped, the owner must run the following in Mac Terminal after staging and keep it open:
+
+~~~sh
+(
+  candidate=8ac0963588c516e0d7c5c3ef919cd847c9740a65
+  checkout="/tmp/eka-functional-renewal-$candidate"
+  indexes=/Users/jonathanhuang/Developer/portfolio/enterprise-knowledge-assistant/var/corrective-vertex-7832543330
+  bound_handle=$(sbx secret ls --sandbox eka-dev --env-name EKA_VERTEX_ACCESS_TOKEN --quiet) &&
+  test -n "$bound_handle" &&
+  sbx exec -w "$checkout" --env "EKA_VERTEX_ACCESS_TOKEN=$bound_handle" eka-dev \
+    sh scripts/vertex_functional_guest.sh /tmp/eka-vertex-owner.IWhsIvHD \
+    "$candidate" 601d05dcb1814aa809a47aeda5ce67e89c3cf39b457bb6b5461d5b0e51f8873e "$indexes"
+)
+~~~
+
+Verify slice 9 has the original window and exact runtime before any dispatch. Run historical security and the benign paraphrase through Chromium, review applicability and reopen citations, then verify both bearer profiles and the Wix compound question. Reuse unaffected evidence and use remaining capacity for any material corrective retests. The three-stage cap, original expiry and cumulative accounting remain in force under EAEP #7878057010. Never send hidden retries or fallback calls.
 
 ## Prior recovery checkpoint · F1–F5 live window open, exact candidate corrected
 
