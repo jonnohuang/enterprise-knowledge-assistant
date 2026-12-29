@@ -48,6 +48,7 @@ INDEXES = ROOT / "corrective-vertex-7832543330"
 TOKEN = "local-grounded-recording-fixture-0000000000000000"
 FIRST_WEEK = "What activities are part of GitLab's first week of remote onboarding?"
 QUALIFIED_ONBOARDING = "What happens during the first week of onboarding, especially on day one?"
+CONDITIONAL_ONBOARDING = "If I start remotely, what happens in the first week of onboarding?"
 MERCHANT_SHIPPING = "As a Wix store owner how do I offer free shipping?"
 SHIPPING_RULE = "Now that you've selected a region"
 WIX_PARTS = "What is Wix? How much does it cost?"
@@ -148,6 +149,9 @@ class Recording:
         )
         payload = strict_json(wire["contents"][0]["parts"][0]["text"])
         assert payload["question"] == query
+        if self.question == CONDITIONAL_ONBOARDING:
+            assert payload.get("original_question", payload["question"]) == self.question
+            assert payload["question_parts"] == [self.question]
         schema = wire["generationConfig"]["responseJsonSchema"]
         if flight.stage == "verification":
             assert schema == _schema(VERIFICATION_SCHEMA)
@@ -241,7 +245,7 @@ class Recording:
             return reply({"outcome": "insufficient", "claims": []}, finish=self.mode)
         if self.mode == "insufficient":
             return reply({"outcome": "insufficient", "claims": []})
-        if self.question in {FIRST_WEEK, QUALIFIED_ONBOARDING}:
+        if self.question in {FIRST_WEEK, QUALIFIED_ONBOARDING, CONDITIONAL_ONBOARDING}:
             citation = anchor(
                 payload,
                 self.snippet,
@@ -1060,23 +1064,41 @@ def test_complete_compound_verdict_requires_claims_for_each_part():
         QUALIFIED_ONBOARDING,
         "For a new employee, what happens in the first week of onboarding?",
         "Which delivery rules apply, particularly for domestic shipments?",
+        CONDITIONAL_ONBOARDING,
+        "Unless the seller sent a confirmation, how can I track the shipment?",
+        "When an order is eligible, what delivery rules apply?",
+        "Provided that my manager approves, how do I submit PTO?",
     ],
 )
 def test_contextual_qualifiers_keep_the_original_single_part(question):
     assert material_question_parts(question) == ((question,), False)
 
 
-def test_onboarding_qualifier_reaches_native_synthesis(engine_factory):
-    app, engine, recording = engine_factory(
-        EMPLOYEE, QUALIFIED_ONBOARDING, "Day 1: Getting Started"
-    )
+@pytest.mark.parametrize("question", [QUALIFIED_ONBOARDING, CONDITIONAL_ONBOARDING])
+def test_onboarding_qualifier_reaches_native_synthesis(engine_factory, question):
+    app, engine, recording = engine_factory(EMPLOYEE, question, "Day 1: Getting Started")
     with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
         headers = sign_in(client, engine)
-        response = client.post(
-            "/demo/query", headers=headers, json={"question": QUALIFIED_ONBOARDING}
-        )
+        response = client.post("/demo/query", headers=headers, json={"question": question})
     assert response.status_code == 200 and response.json()["outcome"] == "answered"
     assert recording.stages == ["embedding", "generation", "verification"]
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        (
+            "When can I submit PTO, where do I check my balance?",
+            ("When can I submit PTO", "where do I check my balance?"),
+        ),
+        (
+            "If my manager approves, how do I submit PTO, where do I check my balance?",
+            ("If my manager approves", "how do I submit PTO", "where do I check my balance?"),
+        ),
+    ],
+)
+def test_introductory_condition_does_not_merge_independent_requests(question, expected):
+    assert material_question_parts(question) == (expected, False)
 
 
 def test_material_topic_lists_stay_separate_when_identifiable():

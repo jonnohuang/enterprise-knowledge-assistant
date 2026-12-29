@@ -447,6 +447,7 @@ function renderAnswer(body) {
   renderClaims(body);
   if (body.follow_up_available) {
     const follow = node("button", "Ask a follow-up", result);
+    follow.id = "answer-follow-up";
     follow.type = "button";
     follow.className = "secondary";
     follow.addEventListener("click", () => {
@@ -651,17 +652,18 @@ consent.addEventListener("change", async () => {
 });
 
 newConversation.addEventListener("click", async () => {
+  followUp = undefined;
+  result.querySelector("#answer-follow-up")?.remove();
   setBusy(true);
   try {
     await request("/demo/conversation/reset", { method: "POST" });
-    followUp = undefined;
     idleAnswer();
     status.textContent = "Started a new conversation. Your draft is unchanged.";
-    question.focus();
-  } catch (error) {
-    status.textContent = error.message;
+  } catch {
+    status.textContent = "Could not reset the conversation. Your next question will be standalone.";
   } finally {
     setBusy(false);
+    question.focus();
   }
 });
 

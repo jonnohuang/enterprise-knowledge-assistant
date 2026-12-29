@@ -10,7 +10,7 @@ import uvicorn
 from src.eka.api import DemoConfig, create_app
 from src.eka.framework_recovery import FrameworkRecovery
 from src.eka.knowledge import EMPLOYEE
-from tests.test_framework_grounded import FIRST_WEEK, INDEXES, PROFILES, Recording
+from tests.test_framework_grounded import CONDITIONAL_ONBOARDING, INDEXES, PROFILES, Recording
 
 
 def main():
@@ -20,7 +20,7 @@ def main():
         surface="browser",
         release=PROFILES,
         gemini_indexes=INDEXES,
-        gemini_fixture=Recording(EMPLOYEE, FIRST_WEEK, "Day 1: Getting Started"),
+        gemini_fixture=Recording(EMPLOYEE, CONDITIONAL_ONBOARDING, "Day 1: Getting Started"),
         grounded=True,
     )
     try:

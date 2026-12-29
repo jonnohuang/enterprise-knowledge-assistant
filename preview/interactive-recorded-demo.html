@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EKA | Evidence Desk</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-K3bUT5e71qCF+xT4Fv9KvdP14gobRqTDA7RhRzE1jcI='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-FydrkxWqiclJsTgup/YSoc89ivpT0Dgyot4B2Urs/Fg='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-K3bUT5e71qCF+xT4Fv9KvdP14gobRqTDA7RhRzE1jcI='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-EO4pGkozlTE8OokNxC6+FPmHcnOFfB02HkcUUD1qFHY='">
   <style>:root {
   color-scheme: light;
   font: 1rem/1.55 "Inter", system-ui, sans-serif;
@@ -1439,6 +1439,7 @@ function renderAnswer(body) {
   renderClaims(body);
   if (body.follow_up_available) {
     const follow = node("button", "Ask a follow-up", result);
+    follow.id = "answer-follow-up";
     follow.type = "button";
     follow.className = "secondary";
     follow.addEventListener("click", () => {
@@ -1643,17 +1644,18 @@ consent.addEventListener("change", async () => {
 });
 
 newConversation.addEventListener("click", async () => {
+  followUp = undefined;
+  result.querySelector("#answer-follow-up")?.remove();
   setBusy(true);
   try {
     await request("/demo/conversation/reset", { method: "POST" });
-    followUp = undefined;
     idleAnswer();
     status.textContent = "Started a new conversation. Your draft is unchanged.";
-    question.focus();
-  } catch (error) {
-    status.textContent = error.message;
+  } catch {
+    status.textContent = "Could not reset the conversation. Your next question will be standalone.";
   } finally {
     setBusy(false);
+    question.focus();
   }
 });
 

@@ -1,6 +1,14 @@
 # EKA project state
 
-## Current recovery checkpoint · OA1–OA4 owner acceptance remediation
+## Current recovery checkpoint · OA2/OA4 closure amendment
+
+[EAEP #8199693729](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8199693729) authorizes the two narrow OA2/OA4 corrections from base `5570b68138a73c821dbf04156876f4221c536911` on `codex/eka-4-functional-delivery`. EAEP and EKA Cloud verified publication after the [targeted IEA source disposition](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8199567538). Direct EAEP read still returns 404. Resolve the exact closure commit with `git log -1 --format=%H -- src/eka/framework_grounded.py`. Runtime SHA-256 is `70e7ceca78edbba474414777cfcf6acde3b21236eaa476b4e65d99e192f7087e`. [Closure evidence and owner sequence](evaluation/framework-vertex-migration/OWNER-8197081489.md#oa2oa4-closure-amendment).
+
+Fifteen focused checks and the denied-egress Chromium flow passed. The new conditional qualification reached the guarded three-stage path. Failed reset removed the local reference and follow-up action, while keeping the draft and prior answer visible. The next request was standalone. The 16 KiB envelope and closed accounting are unchanged. Prior scope remains fenced, shared ledger SHA-256 `f9ccb4870c5f624128bd0932c67052999af047309563498bd78a297f1cb41c30`. Read-only preflight found $3 headroom and a $0.459884800 complete-query bound. No new grant, protected credential binding or paid request was initiated.
+
+Verify successful [GitHub Readiness](https://github.com/jonnohuang/enterprise-knowledge-assistant/actions/workflows/readiness.yml) for the exact closure commit and obtain EKA Cloud confirmation. The amendment carries forward the completed targeted independent review. Once confirmed and the owner is ready, stage the exact source in `/tmp/eka-vertex-owner-reconfirmation-8197081489`, rerun the read-only `preflight-grounded --owner-reconfirmation` action and give the owner the pinned saved-file launcher in `owner-reconfirmation` mode. Start the owner journey with the approved synthetic denial, then run at most five positive journeys. Judge within-part qualification with the existing verifier and owner testing. Acceptance remains at least 9/10 with no material failure.
+
+## Prior recovery checkpoint · OA1–OA4 owner acceptance remediation
 
 [EAEP #8197081489](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8197081489) and [EKA Cloud specification #8196967876](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8196967876) govern the scoped development increment from `c3d016aa16a2cbc95e814ec453288c8824e5e450` on `codex/eka-4-functional-delivery`. Direct EAEP API returned 404. Both Cloud handoffs verified the decisions. The exact OA candidate is `a4289782d8a472fcf7dc0f3d41924118b944b783`. Runtime SHA-256 `a4012abb9af8f0d9e88729c03bac53de1fdd7aaa633a4d6229d66e62adfaef05`. [Implementation and verification evidence](evaluation/framework-vertex-migration/OWNER-8197081489.md).
 

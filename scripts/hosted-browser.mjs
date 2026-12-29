@@ -194,11 +194,16 @@ try {
     await action(`
       const fetchNow = window.fetch;
       window.fetch = async (path, options) => {
+        if (path === "/demo/conversation/reset" && window.failReset) {
+          window.failReset = false;
+          return Response.json({ error: { message: "Recorded reset failure" } }, { status: 503 });
+        }
+        if (path === "/demo/query") window.sentFollowUp = new Headers(options.headers).has("X-EKA-Follow-Up");
         const response = await fetchNow(path, options);
         if (path === "/demo/usage") await new Promise(resolve => { window.resumeUsage = resolve; });
         return response;
       };
-      el("question").value = "What activities are part of GitLab's first week of remote onboarding?";
+      el("question").value = "If I start remotely, what happens in the first week of onboarding?";
       el("query").requestSubmit()
     `);
     await until(() => state('window.resumeUsage && el("result").dataset.state === "answered"'));
@@ -210,7 +215,7 @@ try {
     await action('el("result").querySelector("a").click()');
     await until(() => state('!el("source").hidden'));
     await action(`
-      el("result").querySelector("button.secondary").click();
+      el("answer-follow-up").click();
       el("question").value = "Discard this draft";
       el("question").dispatchEvent(new Event("input"));
       el("clear-question").click()
@@ -219,9 +224,10 @@ try {
     assert.equal(await state('el("result").dataset.state === "answered" && !el("source").hidden'), true);
     await action('el("question").value = "Keep this draft"; el("cancel-follow-up").click()');
     assert.equal(await state('el("follow-up-mode").hidden && el("question").value === "Keep this draft"'), true);
-    await action('el("new-conversation").click()');
-    await until(() => state('el("status").textContent.startsWith("Started a new conversation")'));
-    assert.equal(await state('el("result").dataset.state === "idle" && el("source").hidden'), true);
+    await action('el("answer-follow-up").click(); window.failReset = true; el("new-conversation").click()');
+    assert.equal(await state('el("follow-up-mode").hidden && !el("answer-follow-up")'), true);
+    await until(() => state('el("status").textContent.includes("Your next question will be standalone")'));
+    assert.equal(await state('el("result").dataset.state === "answered" && !el("source").hidden'), true);
     assert.equal(await state('el("question").value'), "Keep this draft");
 
     await action(`
@@ -229,6 +235,7 @@ try {
       el("query").requestSubmit()
     `);
     await until(() => state('window.resumeUsage && el("result").dataset.state === "error"'));
+    assert.equal(await state('window.sentFollowUp'), false);
     assert.equal(await state('el("status").textContent'), "");
     await action('window.resumeUsage(); delete window.resumeUsage');
     await until(() => state('el("query-capacity").textContent.startsWith("Question limit reached")'));
@@ -236,7 +243,11 @@ try {
     assert.equal(await state('el("ask").disabled && !el("new-conversation").disabled'), true);
     assert.match(await state('el("result").textContent'), /without personal/);
     assert.match(await state('el("live-usage").textContent'), /0 questions remaining · 69 recorded starts/);
-    console.log("Owner Chromium flow passed delayed usage, exhaustion, draft, follow-up, reset and evidence");
+    await action('el("question").value = "Keep this draft"; el("new-conversation").click()');
+    await until(() => state('el("status").textContent.startsWith("Started a new conversation")'));
+    assert.equal(await state('el("result").dataset.state === "idle" && el("source").hidden'), true);
+    assert.equal(await state('el("question").value'), "Keep this draft");
+    console.log("Owner Chromium passed conditional onboarding, failed and successful reset, standalone request and capacity");
   }
 
   async function checkP2C() {
