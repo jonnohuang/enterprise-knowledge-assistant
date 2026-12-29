@@ -495,12 +495,16 @@ _CONTINUED_TOPIC = re.compile(r"^(?:its|their|our|your|my|the)\s+\S", re.I)
 
 _INTENT_HEAD = re.compile(_START_OF_INTENT, re.I)
 _CONTEXT_PREFIX = re.compile(r"^(?:as|for|during|before|after|in|on|with|given)\s+", re.I)
+_QUESTION_AUXILIARY = (
+    r"(?:am|are|can|could|did|do|does|had|has|have|is|may|might|must|"
+    r"shall|should|was|were|will|would)\b"
+)
 _CONDITION_PREFIX = re.compile(
     r"^(?:if|unless|assuming|provided(?: that)?|as long as)\s+\S"
-    r"|^when\s+(?!(?:am|are|can|could|did|do|does|had|has|have|is|may|might|must|"
-    r"shall|should|was|were|will|would)\b)\S",
+    rf"|^when\s+(?!{_QUESTION_AUXILIARY})\S",
     re.I,
 )
+_CONDITIONAL_REQUEST_HEAD = re.compile(rf"{_START_OF_INTENT}|{_QUESTION_AUXILIARY}", re.I)
 _CONTEXT_FOCUS = re.compile(
     r"^(?:especially|particularly|specifically|in particular|focusing on|with (?:an )?emphasis on)\s+",
     re.I,
@@ -521,10 +525,9 @@ def _single_contextual_question(question):
         )
     # A fronted condition qualifies the main request. An inverted "when"
     # question still has its own intent and must go through compound checks.
-    return bool(
-        _INTENT_HEAD.match(after)
-        and (_CONTEXT_PREFIX.match(before) or _CONDITION_PREFIX.match(before))
-    )
+    if _CONDITION_PREFIX.match(before):
+        return bool(_CONDITIONAL_REQUEST_HEAD.match(after))
+    return bool(_CONTEXT_PREFIX.match(before) and _INTENT_HEAD.match(after))
 
 
 def material_question_parts(question):

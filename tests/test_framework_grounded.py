@@ -1065,6 +1065,7 @@ def test_complete_compound_verdict_requires_claims_for_each_part():
         "For a new employee, what happens in the first week of onboarding?",
         "Which delivery rules apply, particularly for domestic shipments?",
         CONDITIONAL_ONBOARDING,
+        "If I start remotely, should I complete onboarding on day one?",
         "Unless the seller sent a confirmation, how can I track the shipment?",
         "When an order is eligible, what delivery rules apply?",
         "Provided that my manager approves, how do I submit PTO?",
