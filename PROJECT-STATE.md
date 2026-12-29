@@ -1,6 +1,16 @@
 # EKA project state
 
-## Current recovery checkpoint · F2/F4 targeted correction verified credential-free
+## Current recovery checkpoint · Structural F2/F4 correction verified credential-free
+
+[EAEP #8175145177](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8175145177) authorizes the three targeted structural corrections from [the independent disposition](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8175062920). Direct EAEP read returned HTTP 404. The controlling decision and findings were verified through the existing Cloud handoff. Base `2dd3d9e76bac98b47324469ed8484cbe25da3ef3` on `codex/eka-4-functional-delivery`. The correction runtime SHA-256 is `2d200b668b2248b32cf319934f9416b96673bb6abe6573f2fc6cd39de6d8ee9a`. Resolve its published source with `git log -1 --format=%H -- evaluation/framework-functional-delivery/F2-F4-STRUCTURAL.json`.
+
+Unresolved comma lists now require clarification before retrieval, even when none of their items are in the topic vocabulary. Reviewer-confirmed source and claim roles must positively identify the shopper as the primary tracking actor and bind that action to a compatible notice event. Unresolved roles or conditions are withheld. General incident guidance now requires an explicitly reviewed source document and section. An incident heading alone does not establish that scope. The existing compact response, ordered native context, claim bindings, verifier, output and context limits, citation identity and HTTP v1 contract remain intact.
+
+**21 focused credential-free checks passed** with Python 3.14.10 and LlamaIndex Core 0.14.26 in a loopback-only Linux namespace. Recorded browser and bearer checks exercised unrecognized lists, valid compound scope, negative actor and condition cases, the previous valid shopper receipt wording, and unclassified versus reviewed incident sections. [Pinned regression evidence](evaluation/framework-functional-delivery/F2-F4-STRUCTURAL.json). Private logs and the verified checksum manifest are in `var/eka-functional-recovery-7863437258/f2-f4-8175145177`.
+
+No paid dispatch, admission or scope activation occurred. The shared ledger remains byte-identical at SHA-256 `9d150bc7892aeef064e30378d794a30e52199e287223206e51636636d438b20f`; cumulative **48 admissions, 111 starts and $0.359022350** includes the historical **$0.223566750** hold. The prior runtime remains stopped and fenced. Engineering stops at publication for the targeted independent source-level review. Earlier live evidence remains tied to its tested runtime.
+
+## Prior recovery checkpoint · F2/F4 targeted correction verified credential-free
 
 [EAEP #8168951659](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8168951659) authorizes the targeted correction to the [independent Gate 2 findings](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8168884549). Direct EAEP access returned HTTP 404. The controlling decision and findings were recovered through the existing Cloud-verified handoff. Base `22f2a13d455c3f4f74d1bdc4a057ab7997cbaae8` on `codex/eka-4-functional-delivery`; prior live executable `fae8dc11f54902fc93141812d2f1ef0f6a9c1f6a` remains pinned to its own evidence. The correction runtime SHA-256 is `1eeb05aa01613d55bee1e47397fc086711b31e70ddeee1da430dd73c3f7f1553`. Resolve the exact source commit with `git log -1 --format=%H -- evaluation/framework-functional-delivery/F2-F4-CREDENTIAL-FREE.json`.
 

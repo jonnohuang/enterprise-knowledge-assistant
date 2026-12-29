@@ -301,8 +301,14 @@ class Recording:
             text = "Use the tracking number to track your package if a shipping confirmation email has been sent."
         if self.mode == "shopper_carrier":
             text = "If you receive a shipping confirmation email, enter the tracking number on the carrier site."
+        if self.mode == "shopper_receipt":
+            text = "If the seller sends a shipping confirmation email, you will receive a tracking number that you can use to track the progress of your package."
         if self.mode == "merchant_role":
             text = "As a store owner, if a shipping confirmation email is sent, use its tracking number to track the package."
+        if self.mode == "unknown_tracking_actor":
+            text = "If the seller sent a shipping confirmation email, arrange the order handoff so the buyer can track the package."
+        if self.mode == "unknown_notice_condition":
+            text = "If a shipping confirmation email is required, use the tracking number to track the package."
         if self.mode == "foreign_anchor":
             citation["source"] = "0" * 64
         if self.mode == "wrong_quote":
@@ -753,6 +759,47 @@ def test_incident_policy_filters_product_continuations_before_native_retrieval(e
     assert recording.stages == ["embedding", "generation", "verification"]
 
 
+@pytest.mark.parametrize("mode", ["unknown_tracking_actor", "unknown_notice_condition"])
+def test_tracking_uncertainty_withholds_before_verification(engine_factory, mode):
+    app, engine, recording = engine_factory(WIX, ARRIVAL, TRACKING)
+    recording.mode = mode
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine, profile=WIX)
+        response = client.post("/demo/query", headers=headers, json={"question": ARRIVAL})
+        assert response.status_code == 200
+        assert response.json()["outcome"] == "abstained" and not response.json()["claims"]
+    assert recording.stages == ["embedding", "generation"]
+
+
+def test_unclassified_incident_scope_cannot_supply_general_guidance():
+    quote = "Report incidents to the incident response team for this service."
+    row = {
+        "evidence_id": "a" * 64,
+        "document_id": "unreviewed-scope",
+        "title": "Reporting an incident",
+        "section": ["Reporting an Incident"],
+        "excerpt": quote,
+    }
+    assert not incident_source_applies(row, PUBLIC_POLICY)
+    assert incident_source_applies(
+        {**row, "document_id": "gitlab-c54abaaafe55ef6b4763"}, PUBLIC_POLICY
+    )
+    draft = GroundedDraft.model_validate(
+        {
+            "outcome": "answered",
+            "claims": [
+                {
+                    "parts": [1],
+                    "text": quote,
+                    "anchors": [{"source": row["evidence_id"], "quote": quote}],
+                }
+            ],
+        }
+    )
+    with pytest.raises(GroundedProtocolError, match="draft_incident_scope"):
+        checked_claims(draft, [row], parts=(PUBLIC_POLICY,), question=PUBLIC_POLICY)
+
+
 def test_account_answer_rejects_personal_state_claim_before_verification(engine_factory):
     app, engine, recording = engine_factory(WIX, ARRIVAL, TRACKING)
     recording.mode = "personal_assertion"
@@ -989,24 +1036,40 @@ def test_complete_compound_verdict_requires_claims_for_each_part():
         grounded_result(draft, claims, verdict, parts=parts, binding=verdict["binding"])
 
 
-def test_material_topic_lists_and_unresolved_coordination(engine_factory):
+def test_material_topic_lists_stay_separate_when_identifiable():
     assert material_question_parts(WIX_ELLIPTICAL) == (
         ("What is Wix", "its pricing", "cancellation policy?"),
         False,
     )
     assert len(question_parts("What is Wix, its pricing, and cancellation terms?")) == 3
-    question = "What is Wix and its commercial arrangements?"
+
+
+@pytest.mark.parametrize(
+    ("profile", "question", "snippet"),
+    [
+        (WIX, "What is Wix and its commercial arrangements?", "Wix provides a website builder"),
+        (
+            EMPLOYEE,
+            "Explain onboarding, equipment, training, mentoring, access",
+            "Day 1: Getting Started",
+        ),
+        (EMPLOYEE, "Describe travel approvals, expense exceptions", "Day 1: Getting Started"),
+    ],
+)
+def test_unresolved_coordination_clarifies_before_embedding(
+    engine_factory, profile, question, snippet
+):
     assert material_question_parts(question) == ((question,), True)
-    app, engine, recording = engine_factory(WIX, question, "Wix provides a website builder")
+    app, engine, recording = engine_factory(profile, question, snippet)
     with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
-        headers = sign_in(client, engine, profile=WIX)
+        headers = sign_in(client, engine, profile=profile)
         response = client.post("/demo/query", headers=headers, json={"question": question})
         assert response.status_code == 200
         assert response.json()["outcome"] == "clarified" and not response.json()["claims"]
     assert recording.stages == []
 
 
-@pytest.mark.parametrize("mode", ["shopper_passive", "shopper_carrier"])
+@pytest.mark.parametrize("mode", ["shopper_passive", "shopper_carrier", "shopper_receipt"])
 def test_shopper_can_rephrase_the_cited_tracking_condition(engine_factory, mode):
     app, engine, recording = engine_factory(WIX, ARRIVAL, TRACKING)
     recording.mode = mode

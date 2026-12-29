@@ -66,11 +66,12 @@ _INCIDENT_DOCUMENT_PRODUCTS = {
     "gitlab-038dc2657a5cc6749aa0": "Okta",
     "gitlab-b137cd56682dfd7caf4d": "Reclaim.ai",
 }
-_INCIDENT_POLICY_SECTION = re.compile(
-    r"\b(?:report(?:ing)? (?:an? |the )?(?:security )?incidents?|"
-    r"(?:security )?incident (?:reporting|response|communications?))\b",
-    re.I,
-)
+# Reviewed general incident sections in the locked employee corpus. A topical
+# heading by itself says nothing about whether the procedure applies generally.
+_GENERAL_INCIDENT_SECTIONS = {
+    "gitlab-c54abaaafe55ef6b4763": "Reporting an Incident",
+    "gitlab-fbeceafbe0501c151871": "Incident response and communication",
+}
 _POLICY_EXAMPLES = re.compile(
     r"[ \t]+examples (?:include|are)\b[^.\n:]*:[ \t]*\n(?:[ \t]*\n)*"
     r"(?:[ \t]*(?:[-*+]|\d+[.)])[ \t]+[^\n]+\n?)+",
@@ -110,10 +111,32 @@ _REVERSED_NOTICE_ROLE = re.compile(
 )
 _BUYER_TRACKING_ACTION = re.compile(
     r"\b(?:track(?:s|ing)? (?:the |your |their |my )?(?:order|package|shipment|delivery|progress)|"
-    r"(?:use|check|follow|look up|find)\b[^.!?]{0,55}\btracking (?:number|link)|"
+    r"(?:uses?|checks?|follows?|looks? up|finds?)\b[^.!?]{0,55}\btracking (?:number|link)|"
     r"(?:enter|paste)\b[^.!?]{0,35}\btracking number\b[^.!?]{0,40}\bcarrier)\b",
     re.I,
 )
+_SHOPPER_ROLE = r"(?:buyer|customer|shopper|recipient)"
+_SHOPPER_SUBJECT = rf"(?:the\s+)?{_SHOPPER_ROLE}"
+_TRACKING_SUBJECT = re.compile(rf"^(?P<actor>you|they|{_SHOPPER_SUBJECT})\s+", re.I)
+_TRACKING_MODAL = re.compile(r"^(?:can|may|could|should|will|cannot|can't|can not)\s+", re.I)
+_TRACKING_RECEIPT = re.compile(
+    rf"^receives?\s+(?:the |a )?tracking number(?: as well)?\s+"
+    rf"(?:and\s+|(?:that|which)\s+(?P<actor>you|they|{_SHOPPER_SUBJECT})\s+)",
+    re.I,
+)
+_TRACKING_FROM_NUMBER = re.compile(r"^uses?\s+(?:it\s+)?to\s+track\b", re.I)
+_NOTICE_ACTIVE = re.compile(
+    rf"^(?P<actor>you|{_SHOPPER_SUBJECT}|(?:the\s+)?(?:seller|merchant|store|store owner))\s+"
+    r"(?:(?:do|does|did|has|have)\s+)?(?:not\s+)?"
+    r"(?P<event>send|sends|sent|receive|receives|received|get|gets|got)\s+"
+    rf"(?:(?P<recipient>you|(?:the|your)\s+{_SHOPPER_ROLE})\s+)?"
+    r"(?:(?:a|an|the|your|their)\s+)?$",
+    re.I,
+)
+_NOTICE_PASSIVE = re.compile(
+    r"^(?:is|was|has been|has not been)\s+(?:not\s+)?(?:sent|received)$", re.I
+)
+_TRACKING_TOPIC = re.compile(r"\b(?:track|tracks|tracking|tracked)\b", re.I)
 _WIX_PRODUCT_SCOPE = {
     "wixqa-ascend-by-wix-canceling-a-plan": "ascend",
     "wixqa-branded-app-purchasing-a-branded-app-plan": "branded app",
@@ -162,18 +185,37 @@ def _tracking_clauses(text):
     return text[:split], text[split:]
 
 
-def _tracking_condition(text):
-    clauses = _tracking_clauses(text)
-    if clauses is None:
+def _notice_condition(antecedent):
+    """Resolve the condition to a notice event and its identified shopper."""
+    lead = _CONDITION.match(antecedent.strip())
+    if lead is None:
         return None
-    antecedent, action = clauses
-    return (
-        "negative" if _NEGATION.search(antecedent) else "required",
-        "unavailable" if _NEGATION.search(action) else "available",
-    )
+    clause = lead.string[lead.end() :].strip(" ,;.")
+    notice = _NOTICE.search(clause)
+    if notice is None:
+        return None
+    prefix, suffix = clause[: notice.start()], clause[notice.end() :].strip()
+    active = _NOTICE_ACTIVE.fullmatch(prefix)
+    recipient = None
+    if active and not suffix:
+        actor = active["actor"].casefold()
+        if active["event"].casefold() in {"send", "sends", "sent"}:
+            if re.fullmatch(_SHOPPER_SUBJECT, actor, re.I):
+                return None
+            recipient = active["recipient"]
+        elif actor == "you" or re.fullmatch(_SHOPPER_SUBJECT, actor, re.I):
+            recipient = actor
+        else:
+            return None
+    elif not (
+        prefix.strip().casefold() in {"a", "the", "your", ""} and _NOTICE_PASSIVE.fullmatch(suffix)
+    ):
+        return None
+    return ("negative" if _NEGATION.search(antecedent) else "required"), recipient
 
 
-def _tracking_audience(text):
+def _tracking_scope(text, *, buyer_context=False):
+    """Require a buyer as the actor of the primary action and a bound notice event."""
     clauses = _tracking_clauses(text)
     action = text if clauses is None else clauses[1].lstrip(",; .")
     if (
@@ -182,10 +224,38 @@ def _tracking_audience(text):
         or _MERCHANT_TRACKING_ACTION.search(action)
         or _REVERSED_NOTICE_ROLE.search(text)
     ):
-        return "merchant"
-    if _BUYER_TRACKING_ACTION.search(action):
-        return "buyer_receives_notice"
-    return None
+        return "merchant", None
+    if clauses is None or (event := _notice_condition(clauses[0])) is None:
+        return None, None
+    condition, recipient = event
+    # Evaluate the head of the action. A subordinate phrase containing
+    # "track the package" cannot supply a missing actor or primary action.
+    subject = _TRACKING_SUBJECT.match(action)
+    actor = subject["actor"].casefold() if subject else None
+    predicate = action[subject.end() :] if subject else action
+    if actor == "they":
+        buyer = bool(recipient and recipient.casefold() != "you")
+    elif actor in (None, "you"):
+        buyer = buyer_context or bool(recipient and recipient.casefold() == "you")
+    else:
+        buyer = True  # The anchored subject matched an explicit shopper role.
+    if not buyer:
+        return None, None
+    predicate = _TRACKING_MODAL.sub("", predicate, count=1)
+    receipt = _TRACKING_RECEIPT.match(predicate)
+    if receipt:
+        if receipt["actor"] is not None and (receipt["actor"].casefold() != actor):
+            return None, None
+        predicate = _TRACKING_MODAL.sub("", predicate[receipt.end() :], count=1)
+        tracks = _TRACKING_FROM_NUMBER.match(predicate)
+    else:
+        tracks = _BUYER_TRACKING_ACTION.match(predicate)
+    if not tracks:
+        return None, None
+    return "buyer_receives_notice", (
+        condition,
+        "unavailable" if _NEGATION.search(action) else "available",
+    )
 
 
 def _different_incident_scope(row, question):
@@ -201,17 +271,14 @@ def incident_source_applies(row, question):
     """Admit incident procedures for the requested product or general reporting."""
     if _incident_product(row):
         return not _different_incident_scope(row, question)
-    return any(_INCIDENT_POLICY_SECTION.search(label) for label in (row["title"], *row["section"]))
+    section = _GENERAL_INCIDENT_SECTIONS.get(row.get("document_id"))
+    return section is not None and section in row["section"]
 
 
 def anchor_applicability(row, quote):
     detail = {}
     if product := _incident_product(row):
         detail["incident_product"] = product
-    if condition := _tracking_condition(quote):
-        detail["tracking_condition"], detail["tracking_action"] = condition
-    if audience := _tracking_audience(quote):
-        detail["tracking_audience"] = audience
     if product := _WIX_PRODUCT_SCOPE.get(row.get("document_id")):
         detail["wix_product"] = product
     headings = " ".join((row["title"], *row["section"]))
@@ -223,6 +290,13 @@ def anchor_applicability(row, quote):
         detail["document_audience"] = "merchant"
     elif re.search(r"\bfor (?:buyers|shoppers|customers)\b", headings, re.I):
         detail["document_audience"] = "buyer"
+    audience, condition = _tracking_scope(
+        quote, buyer_context=detail.get("document_audience") == "buyer"
+    )
+    if audience is not None:
+        detail["tracking_audience"] = audience
+    if condition is not None:
+        detail["tracking_condition"], detail["tracking_action"] = condition
     return detail
 
 
@@ -429,10 +503,11 @@ def material_question_parts(question):
             parts.extend(items)
         elif clause.strip():
             parts.append(clause.strip())
-            # A comma can simply separate an introductory clause. A pending
-            # list item or conjunction is stronger evidence of another intent.
+            # A residual comma list is ambiguous even when no item matches
+            # the known topic vocabulary.
             uncertain |= len(items) > 1 and (
-                bool(_COORDINATION.search(clause))
+                "," in clause
+                or bool(_COORDINATION.search(clause))
                 or any(
                     _CONTINUED_TOPIC.match(item) or _TOPIC_ENUMERATION.match(item)
                     for item in items[1:]
@@ -553,7 +628,7 @@ def checked_claims(
             if anchor.source not in sources:
                 raise GroundedProtocolError("draft_unknown_source")
             row = sources[anchor.source]
-            if general_incident and _different_incident_scope(row, question):
+            if general_incident and not incident_source_applies(row, question):
                 raise GroundedProtocolError("draft_incident_scope")
             quote = aliases.get((anchor.source, anchor.quote), anchor.quote)
             exact = _exact_quote(quote, row["excerpt"])
@@ -584,7 +659,10 @@ def checked_claims(
                 for scope in applicability
                 if "tracking_condition" in scope
             }
-            claim_audience = _tracking_audience(claim.text)
+            claim_audience, claim_condition = _tracking_scope(claim.text, buyer_context=True)
+            tracking = _TRACKING_TOPIC.search(claim.text) or any(
+                _TRACKING_TOPIC.search(anchor.quote) for anchor in anchors
+            )
             if (
                 _MERCHANT_PERSPECTIVE.search(claim.text)
                 or claim_audience == "merchant"
@@ -594,23 +672,22 @@ def checked_claims(
                     and scope.get("tracking_audience") != "buyer_receives_notice"
                     for scope in applicability
                 )
-                or (
-                    conditions
-                    and (
-                        claim_audience != "buyer_receives_notice"
-                        or not any(
-                            scope.get("tracking_audience") == "buyer_receives_notice"
-                            for scope in applicability
-                        )
-                    )
-                )
             ):
                 raise GroundedProtocolError("draft_order_audience")
-            if _ORDER_CAPABILITY_ASSERTION.search(claim.text) or (
-                conditions
-                and (len(conditions) != 1 or _tracking_condition(claim.text) not in conditions)
-            ):
+            if _ORDER_CAPABILITY_ASSERTION.search(claim.text):
                 raise GroundedProtocolError("draft_order_condition")
+            if tracking:
+                if (
+                    claim_condition is None
+                    or not conditions
+                    or any(
+                        _TRACKING_TOPIC.search(anchor.quote) and "tracking_condition" not in scope
+                        for anchor, scope in zip(anchors, applicability, strict=True)
+                    )
+                ):
+                    continue  # Unresolved applicability cannot reach verification.
+                if conditions != {claim_condition}:
+                    raise GroundedProtocolError("draft_order_condition")
         if set(claim.parts).intersection(record_parts):
             # Compound policy and record questions can still return the
             # documented parts. No claim about personal state survives.
