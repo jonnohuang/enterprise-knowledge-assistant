@@ -41,6 +41,9 @@ from src.eka.framework_vertex import (
     FUNCTIONAL_QA_REFERENCE,
     FUNCTIONAL_QA_SECONDS,
     FUNCTIONAL_QA_STARTS,
+    GROUNDED_OWNER_QUESTIONS,
+    GROUNDED_OWNER_REFERENCE,
+    GROUNDED_OWNER_STARTS,
     OWNER_PRODUCT_CUMULATIVE,
     OWNER_PRODUCT_INCREMENT,
     OWNER_PRODUCT_QUESTIONS,
@@ -109,7 +112,7 @@ PROMPTS = (
 
 
 def prompts_for(reference):
-    if reference in {OWNER_PRODUCT_REFERENCE, FUNCTIONAL_QA_REFERENCE}:
+    if reference in {OWNER_PRODUCT_REFERENCE, GROUNDED_OWNER_REFERENCE, FUNCTIONAL_QA_REFERENCE}:
         return ()
     if reference == ENGINEERING_GUIDANCE:
         return (PROMPTS[1],)
@@ -278,6 +281,35 @@ def verify_functional_qa_history(db):
         raise ValueError("The closed owner product session differs from its published record")
 
 
+def verify_grounded_owner_activation(db):
+    from scripts.prepare_vertex_functional_continuation import chain
+
+    verify_functional_qa_history(db)
+    _, step, _, queries, starts, accounted, _ = chain(db, Path("/tmp/eka-vertex-owner.IWhsIvHD"))
+    if (step, queries, starts, accounted) != (14, 48, 111, 359_022_350):
+        raise ValueError("The last closed engineering slice and cumulative accounting differ")
+    if db.execute(
+        "SELECT 1 FROM framework_paid_lease WHERE reference=?", (GROUNDED_OWNER_REFERENCE,)
+    ).fetchone():
+        raise ValueError("The grounded owner lease has already been registered")
+    if db.execute(
+        "SELECT token_limit FROM development_billed_output_limit WHERE model=?", (ROUTINE,)
+    ).fetchone() != (spend.MAX_MODEL_OUTPUT,) or not spend.active(db):
+        raise ValueError("The shared reservation controls are unavailable")
+    accounted_total = db.execute(
+        "SELECT coalesce(sum(accounted),0) FROM development_spend"
+    ).fetchone()[0]
+    available = min(
+        OWNER_PRODUCT_INCREMENT,
+        OWNER_PRODUCT_CUMULATIVE - accounted_total,
+        OWNER_PRODUCT_LIMITS.remaining(db),
+    )
+    single = worst_case(RATES, spend.MAX_MODEL_OUTPUT, 1, generations=2)
+    if available < single:
+        raise ValueError("At least one complete three-stage query must be affordable")
+    return available, single
+
+
 def register(scope, scope_hash, *, continuation=None):
     path = Path(scope.paid_state) / "development-usage.sqlite3"
     if (
@@ -334,21 +366,28 @@ def register(scope, scope_hash, *, continuation=None):
             raise ValueError("The follow-up grant exceeds the original engineering timebox")
         total = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
         functional = getattr(scope, "grounded_qa", False)
+        grounded_owner = getattr(scope, "grounded_owner", False)
+        # The owner lease admits up to 12 sequential questions. Reserve against
+        # actual starts and settled costs rather than reserving 12 worst cases.
         needed = worst_case(
             RATES,
             scope.billed_output_limit,
-            scope.max_queries,
+            1 if grounded_owner else scope.max_queries,
             generations=2 if functional else 1,
         )
         if functional:
-            verify_functional_qa_history(db)
             db.execute(FUNCTIONAL_QA_LINK_SCHEMA)
-            if needed > functional_qa_headroom(db):
-                raise ValueError("Functional QA aggregate ceiling is unavailable")
-            if continuation is None and scope.expires_at > FUNCTIONAL_ENGINEERING_END:
-                raise ValueError("Functional QA timebox is unavailable")
+            if grounded_owner:
+                verify_grounded_owner_activation(db)
+            else:
+                verify_functional_qa_history(db)
+                if needed > functional_qa_headroom(db):
+                    raise ValueError("Functional QA aggregate ceiling is unavailable")
+                if continuation is None and scope.expires_at > FUNCTIONAL_ENGINEERING_END:
+                    raise ValueError("Functional QA timebox is unavailable")
         if scope.owner_product is not None:
-            verify_owner_product_history(db)
+            if not grounded_owner:
+                verify_owner_product_history(db)
             if needed > scope.owner_product.remaining(db):
                 raise ValueError("The owner reservation exceeds an approved aggregate ceiling")
         if needed > scope.incremental_nano_usd or total + needed > scope.cumulative_nano_usd:
@@ -419,6 +458,9 @@ def main():
         "--owner-product", action="store_true", help="Use owner product authority 7851875327"
     )
     session_type.add_argument(
+        "--grounded-owner", action="store_true", help="Use controlled owner trial 8175583434"
+    )
+    session_type.add_argument(
         "--functional-qa",
         action="store_true",
         help="Use the three-stage engineering authority 7860027353",
@@ -429,12 +471,40 @@ def main():
         "--model-version", help="Exact approved version, when available before dispatch"
     )
     actions.add_parser("register")
+    actions.add_parser("preflight-grounded")
+    actions.add_parser("archive-grounded")
     args = parser.parse_args()
     _sandbox_only()
     if os.environ.get("SANDBOX_NAME") != "eka-dev":
         parser.error("Run in the authorized eka-dev sandbox")
+    if args.action == "archive-grounded":
+        from scripts.prepare_vertex_functional_continuation import (
+            active_or_closed,
+            fence,
+            private,
+            private_session,
+        )
+
+        session = private_session(args.scope.parent)
+        if args.scope != session / "scope.json":
+            raise ValueError("Use the exact owner scope path")
+        saved = private(active_or_closed(session, "scope.json"), 0o600)
+        if not VertexScope.model_validate_json(saved.read_bytes()).grounded_owner:
+            raise ValueError("Expected only the controlled grounded owner trial")
+        fence(session)
+        print(f"Owner trial fenced in {session}", flush=True)
+        return
     manifest = provenance(args.indexes, args.provenance_sha256)
     shared = Path.home().resolve() / ".local/share/eka/eka23-development"
+    if args.action == "preflight-grounded":
+        with closing(
+            sqlite3.connect((shared / "development-usage.sqlite3").as_uri() + "?mode=ro", uri=True)
+        ) as db:
+            available, single = verify_grounded_owner_activation(db)
+        print(
+            f"Grounded owner preflight passed. Headroom {available} nano-USD. One query reserves at most {single} nano-USD."
+        )
+        return
     executable = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     if args.action == "draft":
         if not time() < args.starts_at < time() + 3600:
@@ -444,6 +514,8 @@ def main():
         if args.functional_qa:
             owner_reference, incremental_cap = FUNCTIONAL_QA_REFERENCE, FUNCTIONAL_QA_INCREMENT
             seconds_remaining = functional_qa_duration(args.starts_at)
+        elif args.grounded_owner:
+            owner_reference, incremental_cap = GROUNDED_OWNER_REFERENCE, OWNER_PRODUCT_INCREMENT
         elif args.owner_product:
             owner_reference, incremental_cap = OWNER_PRODUCT_REFERENCE, OWNER_PRODUCT_INCREMENT
         elif args.engineering_api:
@@ -468,7 +540,9 @@ def main():
                     (shared / "development-usage.sqlite3").as_uri() + "?mode=ro", uri=True
                 )
             ) as db:
-                if args.owner_product or args.functional_qa:
+                if args.grounded_owner:
+                    verify_grounded_owner_activation(db)
+                elif args.owner_product or args.functional_qa:
                     if args.functional_qa:
                         verify_functional_qa_history(db)
                     else:
@@ -490,7 +564,14 @@ def main():
             if args.owner_product
             else (3600, len(prompts))
         )
-        if args.functional_qa:
+        if args.grounded_owner:
+            seconds, queries, calls, cumulative = (
+                OWNER_PRODUCT_SECONDS,
+                GROUNDED_OWNER_QUESTIONS,
+                GROUNDED_OWNER_STARTS,
+                OWNER_PRODUCT_CUMULATIVE,
+            )
+        elif args.functional_qa:
             seconds, queries, calls, cumulative = (
                 seconds_remaining,
                 FUNCTIONAL_QA_QUERIES,
@@ -514,7 +595,9 @@ def main():
             max_wire_starts=calls,
             incremental_nano_usd=incremental_cap,
             cumulative_nano_usd=cumulative,
-            owner_product=OWNER_PRODUCT_LIMITS if args.owner_product else None,
+            owner_product=OWNER_PRODUCT_LIMITS
+            if args.owner_product or args.grounded_owner
+            else None,
             embedding_input_rate=RATES[0],
             generation_input_rate=RATES[1],
             generation_output_rate=RATES[2],
@@ -568,14 +651,20 @@ def main():
         expected_sha256=APPROVED_VERTEX_SCOPE_SHA256,
     )
     prompts = prompts_for(scope.reference)
-    product = scope.reference == OWNER_PRODUCT_REFERENCE
+    product = scope.reference in {OWNER_PRODUCT_REFERENCE, GROUNDED_OWNER_REFERENCE}
     queries, starts, seconds = (
         (OWNER_PRODUCT_QUESTIONS, OWNER_PRODUCT_STARTS, OWNER_PRODUCT_SECONDS)
         if product
         else (len(prompts), 2 * len(prompts), 3600)
     )
     cumulative = OWNER_PRODUCT_CUMULATIVE if product else CUMULATIVE_CAP
-    if scope.grounded_qa:
+    if scope.grounded_owner:
+        queries, starts, seconds = (
+            GROUNDED_OWNER_QUESTIONS,
+            GROUNDED_OWNER_STARTS,
+            OWNER_PRODUCT_SECONDS,
+        )
+    elif scope.grounded_qa:
         queries, starts, seconds, cumulative = (
             FUNCTIONAL_QA_QUERIES,
             FUNCTIONAL_QA_STARTS,
@@ -595,7 +684,13 @@ def main():
         or scope.billed_output_limit != spend.MAX_MODEL_OUTPUT
         or scope.reference
         not in (
-            {ORIGINAL_OWNER, FRESH_OWNER, OWNER_PRODUCT_REFERENCE, FUNCTIONAL_QA_REFERENCE}
+            {
+                ORIGINAL_OWNER,
+                FRESH_OWNER,
+                OWNER_PRODUCT_REFERENCE,
+                GROUNDED_OWNER_REFERENCE,
+                FUNCTIONAL_QA_REFERENCE,
+            }
             | ENGINEERING_REFERENCES
         )
         or (
@@ -611,6 +706,7 @@ def main():
             ENGINEERING_GUIDANCE: GUIDANCE_RESERVE,
             ENGINEERING_API: API_RESERVE,
             OWNER_PRODUCT_REFERENCE: OWNER_PRODUCT_INCREMENT,
+            GROUNDED_OWNER_REFERENCE: OWNER_PRODUCT_INCREMENT,
             FUNCTIONAL_QA_REFERENCE: FUNCTIONAL_QA_INCREMENT,
         }.get(scope.reference)
         or scope.cumulative_nano_usd != cumulative

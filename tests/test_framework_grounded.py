@@ -1201,17 +1201,31 @@ def test_exhausted_question_admissions_preserve_independent_start_counter(engine
 
 
 @pytest.mark.parametrize(
-    ("reject_first_synthesis", "fence_during_verification"),
-    [(False, False), (True, False), (False, True)],
+    ("reject_first_synthesis", "fence_during_verification", "grounded_owner"),
+    [
+        (False, False, False),
+        (True, False, False),
+        (False, True, False),
+        pytest.param(False, False, True, id="grounded-owner"),
+    ],
 )
 def test_functional_paid_path_reserves_starts_and_settles_three_stages(
-    engine_factory, tmp_path, monkeypatch, reject_first_synthesis, fence_during_verification
+    engine_factory,
+    tmp_path,
+    monkeypatch,
+    reject_first_synthesis,
+    fence_during_verification,
+    grounded_owner,
 ):
     from hashlib import sha256
     from time import time
     from types import SimpleNamespace
 
-    from scripts.prepare_vertex_owner_activation import local_ledger, worst_case
+    from scripts.prepare_vertex_owner_activation import (
+        OWNER_PRODUCT_LIMITS,
+        local_ledger,
+        worst_case,
+    )
     from src.eka import development_spend as spend
     from src.eka.development import DevelopmentUsage
     from src.eka.egress import CampaignFailure
@@ -1224,6 +1238,9 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
         FUNCTIONAL_QA_INCREMENT,
         FUNCTIONAL_QA_LINK_SCHEMA,
         FUNCTIONAL_QA_REFERENCE,
+        GROUNDED_OWNER_REFERENCE,
+        OWNER_PRODUCT_CUMULATIVE,
+        OWNER_PRODUCT_INCREMENT,
         VERTEX_RESERVATION_FLOORS,
         PaidVertexWire,
         VertexScope,
@@ -1238,22 +1255,26 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
     manifest_bytes = (INDEXES / "vertex-provenance.json").read_bytes()
     manifest = strict_json(manifest_bytes)
     now = int(time()) - 1
+    reference = (
+        f"{FUNCTIONAL_QA_CONTINUATION}-1" if reject_first_synthesis else FUNCTIONAL_QA_REFERENCE
+    )
     scope = VertexScope(
         approval=PaidVertexWire.disclosure,
         workspace="eka-development-original",
         terms="vertex-standard-cloud-reviewed-public",
         profiles=[EMPLOYEE, WIX],
-        reference=f"{FUNCTIONAL_QA_CONTINUATION}-1"
-        if reject_first_synthesis
-        else FUNCTIONAL_QA_REFERENCE,
+        reference=GROUNDED_OWNER_REFERENCE if grounded_owner else reference,
         provider="vertex-ai",
         starts_at=now,
-        expires_at=now + 180,
-        max_queries=2,
-        max_attempts=6,
-        max_wire_starts=6,
-        incremental_nano_usd=FUNCTIONAL_QA_INCREMENT,
-        cumulative_nano_usd=FUNCTIONAL_QA_CUMULATIVE,
+        expires_at=now + (7200 if grounded_owner else 180),
+        max_queries=12 if grounded_owner else 2,
+        max_attempts=36 if grounded_owner else 6,
+        max_wire_starts=36 if grounded_owner else 6,
+        incremental_nano_usd=OWNER_PRODUCT_INCREMENT if grounded_owner else FUNCTIONAL_QA_INCREMENT,
+        cumulative_nano_usd=OWNER_PRODUCT_CUMULATIVE
+        if grounded_owner
+        else FUNCTIONAL_QA_CUMULATIVE,
+        owner_product=OWNER_PRODUCT_LIMITS if grounded_owner else None,
         embedding_input_rate=300,
         generation_input_rate=550,
         generation_output_rate=3300,
@@ -1363,7 +1384,27 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
             DemoConfig("test", engine.database, "aster-operator", TOKEN), recovery=engine
         )
         with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
-            headers = sign_in(client, engine)
+            if grounded_owner:
+                assert scope.allows_surface("browser") and not scope.allows_surface("bearer")
+                assert client.get("/readyz").status_code == 200
+                headers = browser(EMPLOYEE, engine.control.processing)
+                assert (
+                    client.post(
+                        "/demo/access", headers={**headers, "X-EKA-Access": TOKEN}
+                    ).status_code
+                    == 200
+                )
+                consent_endpoint = "/demo/consent?grant="
+                assert (
+                    client.post(
+                        "/demo/query", headers=headers, json={"question": FIRST_WEEK}
+                    ).status_code
+                    == 403
+                )
+                assert not recording.stages
+                assert client.post(consent_endpoint + "true", headers=headers).json()["consent"]
+            else:
+                headers = sign_in(client, engine)
             if reject_first_synthesis:
                 failed = client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK})
                 assert failed.status_code == 503
@@ -1386,6 +1427,17 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
                 assert stale.status_code == 403
             else:
                 assert response.status_code == 200 and response.json()["status"] == "answered"
+            if grounded_owner:
+                assert not client.post(consent_endpoint + "false", headers=headers).json()[
+                    "consent"
+                ]
+                assert (
+                    client.post(
+                        "/demo/query", headers=headers, json={"question": FIRST_WEEK}
+                    ).status_code
+                    == 403
+                )
+                assert recording.stages == ["embedding", "generation", "verification"]
         with closing(paid.connect()) as db:
             assert db.execute("SELECT count(*) FROM framework_paid_link").fetchone() == (0,)
             rows = db.execute("""SELECT l.stage,l.launch_state,a.outcome,s.reported_input,
@@ -1409,7 +1461,9 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
             with pytest.raises(CampaignFailure):
                 wire.remaining()
         else:
-            assert wire.remaining() == (1 if reject_first_synthesis else 3)
+            assert wire.remaining() == (
+                33 if grounded_owner else 1 if reject_first_synthesis else 3
+            )
             monkeypatch.setattr("src.eka.framework_gemini.time", lambda: scope.expires_at)
             with pytest.raises(CampaignFailure):
                 wire.remaining()

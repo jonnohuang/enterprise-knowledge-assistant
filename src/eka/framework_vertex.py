@@ -41,6 +41,9 @@ OWNER_PRODUCT_QUESTIONS = 20
 OWNER_PRODUCT_STARTS = 40
 OWNER_PRODUCT_INCREMENT = 5_000_000_000
 OWNER_PRODUCT_CUMULATIVE = 25_000_000_000
+GROUNDED_OWNER_REFERENCE = "customer-framework-vertex-owner-8175583434"
+GROUNDED_OWNER_QUESTIONS = 12
+GROUNDED_OWNER_STARTS = 36
 
 
 FUNCTIONAL_QA_REFERENCE = "customer-framework-vertex-engineering-7860027353"
@@ -97,13 +100,19 @@ class OwnerProductLimits(BaseModel):
                WHERE m.reference=?""",
             (REFERENCE,),
         ).fetchone()[0]
+        links = "SELECT attempt_id, reference FROM framework_paid_link"
+        if db.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='framework_paid_grounded_link' AND type='table'"
+        ).fetchone():
+            links += " UNION ALL SELECT attempt_id, reference FROM framework_paid_grounded_link"
         engineering, owner = db.execute(
-            """SELECT
+            f"""WITH paid AS ({links})
+                SELECT
                    coalesce(sum(CASE WHEN l.reference LIKE 'customer-framework-vertex-engineering-%'
                                      THEN s.accounted END),0),
                    coalesce(sum(CASE WHEN l.reference LIKE 'customer-framework-vertex-owner-%'
                                      THEN s.accounted END),0)
-               FROM framework_paid_link l JOIN development_spend s USING(attempt_id)"""
+               FROM paid l JOIN development_spend s USING(attempt_id)"""
         ).fetchone()
         if migration > self.migration_nano_usd or engineering > self.engineering_nano_usd:
             return 0
@@ -133,7 +142,7 @@ class VertexScope(FrameworkGeminiScope):
 
     @model_validator(mode="after")
     def validate_owner_product(self):
-        if self.grounded_qa:
+        if self.grounded_qa and not self.grounded_owner:
             prompts = [(p.surface, p.profile, p.question) for p in self.prompts]
             expected_prompts = [("bearer", WIX, WIX_RETEST_QUESTION)] if self.wix_retest else []
             if (
@@ -149,7 +158,7 @@ class VertexScope(FrameworkGeminiScope):
                 raise ValueError("Invalid functional QA authorization")
         elif self.owner_product is None:
             if (
-                self.reference == OWNER_PRODUCT_REFERENCE
+                self.reference in {OWNER_PRODUCT_REFERENCE, GROUNDED_OWNER_REFERENCE}
                 or self.max_queries > 4
                 or self.max_wire_starts > 8
                 or self.incremental_nano_usd > 1_000_000_000
@@ -157,14 +166,16 @@ class VertexScope(FrameworkGeminiScope):
             ):
                 raise ValueError("Expanded limits require the exact owner product authority")
         elif (
-            self.reference != OWNER_PRODUCT_REFERENCE
+            self.reference not in {OWNER_PRODUCT_REFERENCE, GROUNDED_OWNER_REFERENCE}
             or self.principal != "aster-operator"
             or self.model_version != ROUTINE
             or set(self.profiles) != {EMPLOYEE, WIX}
             or len(self.profiles) != 2
             or self.prompts
-            or self.max_queries > OWNER_PRODUCT_QUESTIONS
-            or self.max_wire_starts > OWNER_PRODUCT_STARTS
+            or self.max_queries
+            > (GROUNDED_OWNER_QUESTIONS if self.grounded_owner else OWNER_PRODUCT_QUESTIONS)
+            or self.max_wire_starts
+            > (GROUNDED_OWNER_STARTS if self.grounded_owner else OWNER_PRODUCT_STARTS)
             or self.incremental_nano_usd > OWNER_PRODUCT_INCREMENT
             or self.cumulative_nano_usd > OWNER_PRODUCT_CUMULATIVE
             or not self.valid_admission()
@@ -173,8 +184,16 @@ class VertexScope(FrameworkGeminiScope):
         return self
 
     @property
+    def grounded_owner(self):
+        return self.reference == GROUNDED_OWNER_REFERENCE
+
+    @property
     def grounded_qa(self):
-        return self.reference == FUNCTIONAL_QA_REFERENCE or self.retains_completed_unknown
+        return (
+            self.grounded_owner
+            or self.reference == FUNCTIONAL_QA_REFERENCE
+            or self.retains_completed_unknown
+        )
 
     @property
     def retains_completed_unknown(self):
@@ -192,21 +211,21 @@ class VertexScope(FrameworkGeminiScope):
         return self.owner_product is not None or self.grounded_qa
 
     def budget_type(self):
-        if self.grounded_qa:
-            return FunctionalQABudget
-        return OwnerProductBudget if self.owner_product is not None else super().budget_type()
+        if self.owner_product is not None:
+            return OwnerProductBudget
+        return FunctionalQABudget if self.grounded_qa else super().budget_type()
 
     def allows_surface(self, surface):
         if self.wix_retest:
             return super().allows_surface(surface)
-        if self.grounded_qa:
-            return surface in {"browser", "bearer"}
         if self.owner_product is not None:
             return surface == "browser"
+        if self.grounded_qa:
+            return surface in {"browser", "bearer"}
         return super().allows_surface(surface)
 
     def valid_admission(self):
-        if self.grounded_qa:
+        if self.grounded_qa and not self.grounded_owner:
             return (
                 0 < self.expires_at - self.starts_at <= FUNCTIONAL_QA_SECONDS
                 and self.max_wire_starts == self.max_attempts == 3 * self.max_queries
@@ -215,7 +234,9 @@ class VertexScope(FrameworkGeminiScope):
             return super().valid_admission()
         return (
             0 < self.expires_at - self.starts_at <= OWNER_PRODUCT_SECONDS
-            and self.max_wire_starts == self.max_attempts == 2 * self.max_queries
+            and self.max_wire_starts
+            == self.max_attempts
+            == (3 if self.grounded_owner else 2) * self.max_queries
             and self.incremental_nano_usd <= self.owner_product.owner_nano_usd
             and self.owner_product.combined_nano_usd <= self.cumulative_nano_usd
         )
@@ -399,10 +420,10 @@ class PaidVertexWire(PaidGeminiWire):
 
     def _available_spend(self, db, accounted, pending):
         available = super()._available_spend(db, accounted, pending)
-        if self.scope.grounded_qa:
-            return min(available, functional_qa_headroom(db))
         if self.scope.owner_product is not None:
             return min(available, self.scope.owner_product.remaining(db))
+        if self.scope.grounded_qa:
+            return min(available, functional_qa_headroom(db))
         return available
 
     def request_url(self, model, method):

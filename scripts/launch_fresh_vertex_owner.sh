@@ -9,6 +9,7 @@ python=/tmp/eka-b-compat.UJ6Vvh/native-venv/bin/python
 profile=
 engineering=no
 owner_product=no
+grounded_owner=no
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 for utility in sbx python3 curl lsof pbcopy open; do
     command -v "$utility" >/dev/null 2>&1 || fail "Required Mac command is unavailable: $utility"
@@ -42,6 +43,22 @@ if worker.is_file():
 PY
 }
 
+close_grounded_owner() {
+    if ! guest test -d "$session/admission"; then
+        return
+    fi
+    guest sh -ec '
+        i=0
+        while [ -e "$1/worker" ] || [ -e "$1/access" ] || [ -S "$1/ui.sock" ]; do
+            [ "$i" -lt 120 ] || exit 1
+            i=$((i + 1))
+            sleep 0.25
+        done
+    ' sh "$session" &&
+    guest env "PYTHONPATH=$activation" "$python" -P -B scripts/prepare_vertex_owner_activation.py \
+        "$indexes" "$provenance" "$scope" archive-grounded
+}
+
 case "${1:-browser}" in
     functional-renewal)
         [ "$#" -eq 1 ]
@@ -59,10 +76,29 @@ case "${1:-browser}" in
         session=$(guest mktemp -d /tmp/eka-vertex-owner.XXXXXXXX)
         guest sh -ec 'umask 077; printf "%s\n" "$1" > .engineering-session' sh "$session"
         ;;
-    browser|owner-product|functional-qa|engineering|engineering-followup|engineering-guidance|engineering-api)
+    browser|owner-product|owner-grounded|functional-qa|engineering|engineering-followup|engineering-guidance|engineering-api)
         [ "$#" -le 1 ]
         mode=${1:-browser}
-        if [ "$mode" = owner-product ]; then
+        if [ "$mode" = owner-grounded ]; then
+            grounded_owner=yes
+            : "${EKA_OWNER_EXECUTABLE:?Supply the published grounded owner candidate SHA}"
+            : "${EKA_OWNER_RUNTIME:?Supply the published grounded owner runtime SHA-256}"
+            [ "$activation" = /tmp/eka-vertex-owner-grounded-8175583434 ] ||
+                fail "Use the exact staged grounded owner checkout."
+            guest sh -ec '
+                test "$(git rev-parse HEAD)" = "$1"
+                test -z "$(git status --porcelain)"
+                listeners=$(ss -H -ltn "sport = :18971")
+                test -z "$listeners"
+                command -v timeout >/dev/null
+            ' sh "$EKA_OWNER_EXECUTABLE" || fail "The grounded checkout or guest loopback differs."
+            guest env "PYTHONPATH=$activation" "$python" -P -B -c '
+import sys
+from src.eka.framework_gemini import runtime_sha256
+if runtime_sha256() != sys.argv[1]:
+    raise SystemExit("The staged grounded owner runtime fingerprint changed.")
+' "$EKA_OWNER_RUNTIME"
+        elif [ "$mode" = owner-product ]; then
             owner_product=yes
             [ "$activation" = /tmp/eka-vertex-owner-product-7851875327 ] ||
                 fail "Use the separately installed owner product candidate."
@@ -102,7 +138,13 @@ if runtime_sha256() != sys.argv[1]:
         session=$(guest mktemp -d /tmp/eka-vertex-owner.XXXXXXXX)
         scope=$session/scope.json
         start=$(( $(guest date +%s) + 25 ))
-        if [ "$owner_product" = yes ]; then
+        if [ "$grounded_owner" = yes ]; then
+            trap 'stop_guest "$session" || :; close_grounded_owner || :' EXIT
+            trap 'exit 130' INT
+            trap 'exit 143' TERM HUP
+            printf 'Grounded owner activation directory %s\n' "$session"
+            tranche=--grounded-owner
+        elif [ "$owner_product" = yes ]; then
             printf 'Owner activation directory %s\n' "$session"
             tranche=--owner-product
         elif [ "$engineering" = yes ]; then
@@ -137,7 +179,7 @@ PY
             printf 'Engineering session %s\n' "$session"
         else
             printf 'Owner session %s\n' "$session"
-            if [ "$owner_product" = yes ]; then
+            if [ "$owner_product" = yes ] || [ "$grounded_owner" = yes ]; then
                 printf 'Owner lease expires at %s UTC.\n' "$(date -ur "$((start + 7200))" '+%Y-%m-%d %H:%M:%S')"
             fi
         fi
@@ -158,7 +200,7 @@ PY
         profile=$3
         case "$profile" in employee-knowledge|wix-support) ;; *) exit 2 ;; esac
         ;;
-    *) printf '%s\n' 'Use browser, owner-product, functional-qa, functional-renewal, engineering, engineering-followup, engineering-guidance, engineering-api, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
+    *) printf '%s\n' 'Use browser, owner-product, owner-grounded, functional-qa, functional-renewal, engineering, engineering-followup, engineering-guidance, engineering-api, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
 esac
 
 if [ "${mode:-}" = engineering-api ]; then
@@ -184,6 +226,9 @@ cleanup() {
         wait "$relay_manager" 2>/dev/null || :
     fi
     stop_guest "$session" || :
+    if [ "$grounded_owner" = yes ]; then
+        close_grounded_owner || printf 'Fencing needs verification for %s.\n' "$session" >&2
+    fi
 }
 manage_relay() {
     relay_pid=
@@ -263,6 +308,15 @@ with open(sys.argv[1], encoding="utf-8") as grant:
     fi
     bound_guest sh scripts/vertex_engineering_guest.sh "$session" "$session/admission" "$scope" "$indexes" "$qa_expiry" \
         </dev/null >"$mac_dir/guest.log" 2>&1 || guest_status=$?
+elif [ "$grounded_owner" = yes ]; then
+    seconds=$((start + 7200 - $(guest date +%s)))
+    [ "$seconds" -gt 0 ] || fail "The owner lease has expired."
+    bound_guest timeout "$seconds" sh scripts/vertex_owner_guest.sh "$session" "$session/admission" "$scope" "$indexes" \
+        </dev/null >"$mac_dir/guest.log" 2>&1 || guest_status=$?
+    if [ "$guest_status" -eq 124 ]; then
+        printf '%s\n' 'Owner lease expired.'
+        guest_status=0
+    fi
 else
     bound_guest sh scripts/vertex_owner_guest.sh "$session" "$session/admission" "$scope" "$indexes" \
         </dev/null >"$mac_dir/guest.log" 2>&1 || guest_status=$?
