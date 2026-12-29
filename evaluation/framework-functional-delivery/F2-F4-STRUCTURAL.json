@@ -3,10 +3,10 @@
   "authorization": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8175145177",
   "independent_findings": "https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8175062920",
   "base": "2dd3d9e76bac98b47324469ed8484cbe25da3ef3",
-  "runtime_sha256": "2d200b668b2248b32cf319934f9416b96673bb6abe6573f2fc6cd39de6d8ee9a",
+  "runtime_sha256": "4fd85be9727ae31a6218e9a613accb995dd659bfe99f50a5d9ea5761a6a6877a",
   "source_files": {
-    "src/eka/framework_grounded.py": "2786cc665de2bf70850e9403d0eb34127f32895e4902c0b5cab8194f8983d4d0",
-    "tests/test_framework_grounded.py": "de960f155a36acb1c535dda8650302b8287a5f67c10ea8653875b5d2f2e0be9f"
+    "src/eka/framework_grounded.py": "74a026689cdce3ae16f878341a294f84abb5fc1580007ef07ddcebfefb7ce03f",
+    "tests/test_framework_grounded.py": "1c09b8c0878258e978cedeb744eb929c2c94f97ffa08d5c91c70646644ab708f"
   },
   "verification": {
     "python": "3.14.10",
@@ -17,8 +17,13 @@
     "selected": "material_topic or unresolved_coordination or four_part or tracking_uncertainty or shopper_can_rephrase or retains_the_cited or exact_source_bytes or incident_scope or incident_policy_filters or approved_policy or source_constraints or bearer_partial or complete_compound_verdict",
     "material_intent": "Unresolved five-item and two-item bare lists ask for clarification before embedding. Recognized Wix comma and conjunction variants retain their three parts and valid compound coverage.",
     "tracking": "The exact source and rendered claim must identify a buyer performing the primary tracking action and bind it to a compatible shipping notice event. A subordinate buyer action cannot validate an unclassified primary actor. A merely mentioned notice cannot establish a condition. Both uncertainties withhold the claim before verification. Valid shopper phrasing, prior receipt-and-tracking wording, carrier actions and exact anchor handling still work.",
-    "incident_scope": "An incident heading is insufficient to establish general applicability. General procedures require reviewed document and section metadata. Unclassified scope is rejected in retrieval eligibility and during claim validation. Reviewed general and compatible product-specific guidance remain available.",
-    "carry_forward": "The prior locked runtime, version binding and scoped live evidence remain historical. Native LlamaIndex, three-stage execution, output and request caps, citations and the HTTP v1 contract are unchanged."
+    "incident_scope": "An incident heading is insufficient to establish general applicability. General procedures require reviewed document and section metadata. Unclassified scope is rejected in retrieval eligibility and during claim validation. Reviewed general and compatible product-specific guidance remain available. General applicability is limited to the reviewed leaf section. A specific descendant does not inherit it.",
+    "carry_forward": "The prior locked runtime, version binding and scoped live evidence remain historical. Native LlamaIndex, three-stage execution, output and request caps, citations and the HTTP v1 contract are unchanged.",
+    "final_leaf_scope_checks": {
+      "passed": 4,
+      "selected": "incident_policy_filters or unclassified_incident_scope or approved_policy_question or source_constraints",
+      "sha256": "a83a1b99efaa64777bcb8ac62a6e6e8e3f833a873e9e60d8b25b23dfe4616018"
+    }
   },
   "paid_activity": {
     "new_dispatches": 0,

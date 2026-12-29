@@ -272,7 +272,7 @@ def incident_source_applies(row, question):
     if _incident_product(row):
         return not _different_incident_scope(row, question)
     section = _GENERAL_INCIDENT_SECTIONS.get(row.get("document_id"))
-    return section is not None and section in row["section"]
+    return section is not None and tuple(row["section"][-1:]) == (section,)
 
 
 def anchor_applicability(row, quote):

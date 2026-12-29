@@ -781,8 +781,11 @@ def test_unclassified_incident_scope_cannot_supply_general_guidance():
         "excerpt": quote,
     }
     assert not incident_source_applies(row, PUBLIC_POLICY)
-    assert incident_source_applies(
-        {**row, "document_id": "gitlab-c54abaaafe55ef6b4763"}, PUBLIC_POLICY
+    reviewed = {**row, "document_id": "gitlab-c54abaaafe55ef6b4763"}
+    assert incident_source_applies(reviewed, PUBLIC_POLICY)
+    assert not incident_source_applies(
+        {**reviewed, "section": ["Reporting an Incident", "Service-specific procedure"]},
+        PUBLIC_POLICY,
     )
     draft = GroundedDraft.model_validate(
         {
