@@ -1,5 +1,13 @@
 # EKA project state
 
+## Current recovery checkpoint · Resource-based owner acceptance
+
+[EAEP #8200292407](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8200292407) amends the private owner lease at base `673f9f99fba85b49aa713a1190a3c384573c6cb8`. The new authorization retains the six required regressions and allows exploration afterward within actual resource and security limits. The registrar requires headroom for the five positive reservations, and the runtime checks full-query affordability before the first stage and actual holds at each stage. Counts remain telemetry. Prior grant formats and count checks remain applicable to their original scopes.
+
+Runtime SHA-256 is `03a81ad79bb3310e3f242d82c60290074d060d4e5b846e332a655aaa5bd1fb7e`. The amended read-only preflight found $3 of headroom and $0.459884800 per complete query. The shared ledger matched the prior digest and the successor activation path was absent.
+
+The owner-ready, source confirmation and preflight requirements still apply. Issue the saved-file launch instructions after verifying the exact successor and the current lease prerequisites. [Corrected journeys, activation and shutdown](evaluation/framework-vertex-migration/OWNER-8200292407.md).
+
 ## Current recovery checkpoint · OA2/OA4 closure amendment
 
 [EAEP #8199693729](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8199693729) authorizes the two narrow OA2/OA4 corrections from base `5570b68138a73c821dbf04156876f4221c536911` on `codex/eka-4-functional-delivery`. EAEP and EKA Cloud verified publication after the [targeted IEA source disposition](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8199567538). Direct EAEP read still returns 404. Resolve the exact closure commit with `git log -1 --format=%H -- src/eka/framework_grounded.py`. Runtime SHA-256 is `470427adb4919b69a23e4f521cc2fab3b4ad155e54d22068dca63dfd29167397`. [Closure evidence and owner sequence](evaluation/framework-vertex-migration/OWNER-8197081489.md#oa2oa4-closure-amendment).

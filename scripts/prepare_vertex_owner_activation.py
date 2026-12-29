@@ -52,10 +52,13 @@ from src.eka.framework_vertex import (
     OWNER_PRODUCT_SECONDS,
     OWNER_PRODUCT_STARTS,
     OWNER_RECONFIRMATION_INCREMENT,
+    OWNER_RECONFIRMATION_POSITIVES,
     OWNER_RECONFIRMATION_QUERIES,
     OWNER_RECONFIRMATION_REFERENCE,
     OWNER_RECONFIRMATION_REQUEST_BYTES,
     OWNER_RECONFIRMATION_STARTS,
+    RECONFIRMATION_REFERENCES,
+    RESOURCE_OWNER_REFERENCE,
     VERTEX_RESERVATION_FLOORS,
     OwnerProductLimits,
     PaidVertexWire,
@@ -162,7 +165,12 @@ def local_ledger(scope, scope_hash):
     existing = os.path.lexists(directory)
     if existing and not (directory / "development-usage.sqlite3").is_file():
         raise ValueError("The existing admission directory is not a registered owner state")
-    usage = RecordingUsage(directory, scope.max_attempts, limits)
+    usage = RecordingUsage(
+        directory,
+        scope.max_attempts,
+        limits,
+        provision_resource=scope.reference == RESOURCE_OWNER_REFERENCE,
+    )
     with closing(usage.connect()) as db, db:
         if not existing:
             db.executescript(
@@ -300,7 +308,7 @@ def verify_grounded_owner_activation(db, reference=GROUNDED_OWNER_REFERENCE):
 
     if reference not in GROUNDED_OWNER_REFERENCES:
         raise ValueError("Unrecognized grounded owner authorization")
-    reconfirmation = reference == OWNER_RECONFIRMATION_REFERENCE
+    reconfirmation = reference in RECONFIRMATION_REFERENCES
     if reconfirmation:
         ledger = private(
             CLOSED_GROUNDED_TRIAL / "admission.closed/development-usage.sqlite3", 0o600
@@ -317,7 +325,12 @@ def verify_grounded_owner_activation(db, reference=GROUNDED_OWNER_REFERENCE):
     _, step, _, queries, starts, accounted, _ = chain(db, Path("/tmp/eka-vertex-owner.IWhsIvHD"))
     if (step, queries, starts, accounted) != (14, 48, 111, 359_022_350):
         raise ValueError("The last closed engineering slice and cumulative accounting differ")
-    if db.execute("SELECT 1 FROM framework_paid_lease WHERE reference=?", (reference,)).fetchone():
+    if db.execute(
+        "SELECT 1 FROM framework_paid_lease WHERE reference IN (?, ?)",
+        (OWNER_RECONFIRMATION_REFERENCE, RESOURCE_OWNER_REFERENCE)
+        if reconfirmation
+        else (reference, reference),
+    ).fetchone():
         raise ValueError("The grounded owner lease has already been registered")
     if db.execute(
         "SELECT token_limit FROM development_billed_output_limit WHERE model=?", (ROUTINE,)
@@ -338,7 +351,7 @@ def verify_grounded_owner_activation(db, reference=GROUNDED_OWNER_REFERENCE):
         generations=2,
         structured_bytes=OWNER_RECONFIRMATION_REQUEST_BYTES if reconfirmation else REQUEST_BYTES,
     )
-    complete_queries = OWNER_RECONFIRMATION_STARTS // 3 if reconfirmation else 1
+    complete_queries = OWNER_RECONFIRMATION_POSITIVES if reconfirmation else 1
     if available < complete_queries * single:
         raise ValueError("The required complete three-stage queries must be affordable")
     return available, single
@@ -406,7 +419,7 @@ def register(scope, scope_hash, *, continuation=None):
         needed = worst_case(
             RATES,
             scope.billed_output_limit,
-            (OWNER_RECONFIRMATION_STARTS // 3 if scope.owner_reconfirmation else 1)
+            (OWNER_RECONFIRMATION_POSITIVES if scope.owner_reconfirmation else 1)
             if grounded_owner
             else scope.max_queries,
             generations=2 if functional else 1,
@@ -545,9 +558,7 @@ def main():
         ) as db:
             available, single = verify_grounded_owner_activation(
                 db,
-                OWNER_RECONFIRMATION_REFERENCE
-                if args.owner_reconfirmation
-                else GROUNDED_OWNER_REFERENCE,
+                RESOURCE_OWNER_REFERENCE if args.owner_reconfirmation else GROUNDED_OWNER_REFERENCE,
             )
         print(
             f"Grounded owner preflight passed. Headroom {available} nano-USD. One query reserves at most {single} nano-USD."
@@ -564,7 +575,7 @@ def main():
             seconds_remaining = functional_qa_duration(args.starts_at)
         elif args.owner_reconfirmation:
             owner_reference, incremental_cap = (
-                OWNER_RECONFIRMATION_REFERENCE,
+                RESOURCE_OWNER_REFERENCE,
                 OWNER_RECONFIRMATION_INCREMENT,
             )
         elif args.grounded_owner:
@@ -620,8 +631,8 @@ def main():
         if args.owner_reconfirmation:
             seconds, queries, calls, cumulative = (
                 OWNER_PRODUCT_SECONDS,
-                OWNER_RECONFIRMATION_QUERIES,
-                OWNER_RECONFIRMATION_STARTS,
+                None,
+                None,
                 OWNER_PRODUCT_CUMULATIVE,
             )
         elif args.grounded_owner:
@@ -718,7 +729,9 @@ def main():
         else (len(prompts), 2 * len(prompts), 3600)
     )
     cumulative = OWNER_PRODUCT_CUMULATIVE if product else CUMULATIVE_CAP
-    if scope.owner_reconfirmation:
+    if scope.resource_based:
+        queries, starts, seconds = None, None, OWNER_PRODUCT_SECONDS
+    elif scope.owner_reconfirmation:
         queries, starts, seconds = (
             OWNER_RECONFIRMATION_QUERIES,
             OWNER_RECONFIRMATION_STARTS,
@@ -774,6 +787,7 @@ def main():
             OWNER_PRODUCT_REFERENCE: OWNER_PRODUCT_INCREMENT,
             GROUNDED_OWNER_REFERENCE: OWNER_PRODUCT_INCREMENT,
             OWNER_RECONFIRMATION_REFERENCE: OWNER_RECONFIRMATION_INCREMENT,
+            RESOURCE_OWNER_REFERENCE: OWNER_RECONFIRMATION_INCREMENT,
             FUNCTIONAL_QA_REFERENCE: FUNCTIONAL_QA_INCREMENT,
         }.get(scope.reference)
         or scope.cumulative_nano_usd != cumulative

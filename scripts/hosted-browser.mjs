@@ -247,7 +247,24 @@ try {
     await until(() => state('el("status").textContent.startsWith("Started a new conversation")'));
     assert.equal(await state('el("result").dataset.state === "idle" && el("source").hidden'), true);
     assert.equal(await state('el("question").value'), "Keep this draft");
-    console.log("Owner Chromium passed conditional onboarding, failed and successful reset, standalone request and capacity");
+    await action(`
+      window.recordedUsage = {
+        resource_based: true, admissions: 8, bound_queries: 7, provider_starts: 21,
+        accounted_nano_usd: 12000300, expires_at: "2026-12-30T01:00:00Z",
+        consent: true, capacity_reason: null,
+      };
+      showUsage(window.recordedUsage);
+    `);
+    assert.match(await state('el("live-usage").textContent'), /8 admissions · 7 bound questions · 21 provider starts/);
+    assert.equal(await state('el("query-capacity").hidden && !el("ask").disabled'), true);
+    await action('showUsage({ ...window.recordedUsage, capacity_reason: "unknown_usage" });');
+    assert.match(await state('el("query-capacity").textContent'), /usage could not be reconciled/);
+    assert.equal(await state('el("ask").disabled && !el("new-conversation").disabled'), true);
+    await action('showUsage({ ...window.recordedUsage, capacity_reason: "spend_limit" });');
+    assert.match(await state('el("query-capacity").textContent'), /budget cannot cover another question/);
+    await action('showUsage({ ...window.recordedUsage, capacity_reason: "quota" });');
+    assert.match(await state('el("query-capacity").textContent'), /provider quota cannot cover/);
+    console.log("Owner Chromium passed conditional onboarding, reset and fixed-count and resource-based usage");
   }
 
   async function checkP2C() {

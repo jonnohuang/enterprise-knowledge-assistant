@@ -74,7 +74,13 @@ function updateAsk() {
   cancelFollowUp.disabled = busy;
   let capacity = "";
   if (scopedConsent && liveAccess) {
-    if (liveAccess.remaining_queries === 0) capacity = "Question limit reached for this session.";
+    if (liveAccess.resource_based) {
+      capacity = {
+        spend_limit: "The remaining budget cannot cover another question.",
+        unknown_usage: "Testing is paused because provider usage could not be reconciled.",
+        quota: "The provider quota cannot cover another question.",
+      }[liveAccess.capacity_reason] || "";
+    } else if (liveAccess.remaining_queries === 0) capacity = "Question limit reached for this session.";
     else if (liveAccess.remaining < liveAccess.typical_attempts) {
       capacity = "There is not enough capacity for another question.";
     }
@@ -201,7 +207,14 @@ function showUsage(data) {
       : "Grant expires " + expiry + ".";
     const exhausted = data.remaining < data.typical_attempts;
     const label = data.execution === "simulated" ? "Simulated allowance" : "Live usage";
-    if (Number.isInteger(data.remaining_queries) && Number.isInteger(data.remaining_attempts)) {
+    if (data.resource_based) {
+      const spend = new Intl.NumberFormat("en-US", {
+        style: "currency", currency: "USD", maximumFractionDigits: 9,
+      }).format(data.accounted_nano_usd / 1e9);
+      usage.textContent = data.admissions + " admissions · " + data.bound_queries
+        + " bound questions · " + data.provider_starts + " provider starts · " + spend
+        + " accounted, including any holds. " + timing;
+    } else if (Number.isInteger(data.remaining_queries) && Number.isInteger(data.remaining_attempts)) {
       const starts = data.execution === "simulated" ? "recorded starts" : "provider starts";
       usage.textContent = data.remaining_queries + " questions remaining · "
         + data.remaining_attempts + " " + starts + " remaining. " + timing;

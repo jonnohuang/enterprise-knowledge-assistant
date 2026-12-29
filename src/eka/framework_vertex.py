@@ -45,11 +45,14 @@ GROUNDED_OWNER_REFERENCE = "customer-framework-vertex-owner-8175583434"
 GROUNDED_OWNER_QUESTIONS = 12
 GROUNDED_OWNER_STARTS = 36
 OWNER_RECONFIRMATION_REFERENCE = "customer-framework-vertex-owner-8197081489"
+RESOURCE_OWNER_REFERENCE = "customer-framework-vertex-owner-8200292407"
+OWNER_RECONFIRMATION_POSITIVES = 5
 OWNER_RECONFIRMATION_QUERIES = 6
 OWNER_RECONFIRMATION_STARTS = 15
 OWNER_RECONFIRMATION_INCREMENT = 3_000_000_000
 OWNER_RECONFIRMATION_REQUEST_BYTES = 16 * 1024
-GROUNDED_OWNER_REFERENCES = {GROUNDED_OWNER_REFERENCE, OWNER_RECONFIRMATION_REFERENCE}
+RECONFIRMATION_REFERENCES = {OWNER_RECONFIRMATION_REFERENCE, RESOURCE_OWNER_REFERENCE}
+GROUNDED_OWNER_REFERENCES = {GROUNDED_OWNER_REFERENCE} | RECONFIRMATION_REFERENCES
 
 
 FUNCTIONAL_QA_REFERENCE = "customer-framework-vertex-engineering-7860027353"
@@ -140,14 +143,22 @@ class VertexScope(FrameworkGeminiScope):
     embedding_location: Literal["us-central1"]
     embedding_version_id: str | None = Field(default=None, min_length=1, max_length=128)
     provenance_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
-    max_queries: int = Field(ge=1, le=FUNCTIONAL_QA_QUERIES)
-    max_wire_starts: int = Field(ge=1, le=FUNCTIONAL_QA_STARTS)
+    max_queries: int | None = Field(ge=1, le=FUNCTIONAL_QA_QUERIES)
+    max_attempts: int | None = Field(ge=1, le=100)
+    max_wire_starts: int | None = Field(ge=1, le=FUNCTIONAL_QA_STARTS)
     incremental_nano_usd: int = Field(gt=0, le=FUNCTIONAL_QA_INCREMENT)
     cumulative_nano_usd: int = Field(gt=0, le=FUNCTIONAL_QA_CUMULATIVE)
     owner_product: OwnerProductLimits | None = None
 
     @model_validator(mode="after")
     def validate_owner_product(self):
+        absent = tuple(
+            value is None for value in (self.max_queries, self.max_attempts, self.max_wire_starts)
+        )
+        if absent != (self.resource_based,) * 3 or (
+            self.resource_based and self.owner_product is None
+        ):
+            raise ValueError("Only the resource-based owner grant omits all count allowances")
         if self.grounded_qa and not self.grounded_owner:
             prompts = [(p.surface, p.profile, p.question) for p in self.prompts]
             expected_prompts = [("bearer", WIX, WIX_RETEST_QUESTION)] if self.wix_retest else []
@@ -178,7 +189,7 @@ class VertexScope(FrameworkGeminiScope):
             or set(self.profiles) != {EMPLOYEE, WIX}
             or len(self.profiles) != 2
             or self.prompts
-            or self.max_queries > self.owner_query_limit
+            or (not self.resource_based and self.max_queries > self.owner_query_limit)
             or self.incremental_nano_usd > self.owner_spend_limit
             or self.cumulative_nano_usd > OWNER_PRODUCT_CUMULATIVE
             or not self.valid_admission()
@@ -192,7 +203,11 @@ class VertexScope(FrameworkGeminiScope):
 
     @property
     def owner_reconfirmation(self):
-        return self.reference == OWNER_RECONFIRMATION_REFERENCE
+        return self.reference in RECONFIRMATION_REFERENCES
+
+    @property
+    def resource_based(self):
+        return self.reference == RESOURCE_OWNER_REFERENCE
 
     @property
     def owner_query_limit(self):
@@ -208,6 +223,8 @@ class VertexScope(FrameworkGeminiScope):
 
     @property
     def bound_query_limit(self):
+        if self.resource_based:
+            return None
         if self.owner_reconfirmation:
             return min(self.max_queries, OWNER_RECONFIRMATION_QUERIES - 1)
         return super().bound_query_limit
@@ -263,9 +280,11 @@ class VertexScope(FrameworkGeminiScope):
             )
         if self.owner_product is None:
             return super().valid_admission()
-        starts = (3 if self.grounded_owner else 2) * self.max_queries
-        if self.owner_reconfirmation:
-            starts = min(OWNER_RECONFIRMATION_STARTS, starts)
+        starts = None
+        if not self.resource_based:
+            starts = (3 if self.grounded_owner else 2) * self.max_queries
+            if self.owner_reconfirmation:
+                starts = min(OWNER_RECONFIRMATION_STARTS, starts)
         return (
             0 < self.expires_at - self.starts_at <= OWNER_PRODUCT_SECONDS
             and self.max_wire_starts == self.max_attempts == starts

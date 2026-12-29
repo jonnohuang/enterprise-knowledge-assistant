@@ -76,8 +76,8 @@ MAX_WIRE_CALLS = 96
 class RecordingScope:
     directory: str
     disclosure: str
-    query_limit: int
-    attempt_limit: int
+    query_limit: int | None
+    attempt_limit: int | None
     profiles: tuple[str, ...]
 
 
@@ -237,8 +237,18 @@ _request = ContextVar("framework_recording_request")
 
 
 class RecordingUsage(DevelopmentUsage):
-    def __init__(self, directory, attempt_limit, scope=BADGE_SCOPE, *, live=None):
-        if type(attempt_limit) is not int or not 0 <= attempt_limit <= scope.attempt_limit:
+    def __init__(
+        self, directory, attempt_limit, scope=BADGE_SCOPE, *, live=None, provision_resource=False
+    ):
+        resource_based = provision_resource or (live is not None and live.scope.resource_based)
+        if resource_based:
+            if (
+                attempt_limit is not None
+                or scope.attempt_limit is not None
+                or scope.query_limit is not None
+            ):
+                raise ValueError("Resource-based admission cannot carry count allowances")
+        elif type(attempt_limit) is not int or not 0 <= attempt_limit <= scope.attempt_limit:
             raise ValueError("Invalid recording allowance")
         self.grounded = scope == GROUNDED_SCOPE or bool(live and live.scope.grounded_qa)
         path = directory / "development-usage.sqlite3"
@@ -264,10 +274,11 @@ class RecordingUsage(DevelopmentUsage):
         self.attempt_limit = attempt_limit
         super().__init__(directory, require_existing=scope == CONTINUATION_SCOPE)
         with closing(self.connect()) as db, db:
-            db.executescript("""
+            attempt_column = "INTEGER" if resource_based else "INTEGER NOT NULL"
+            db.executescript(f"""
                 CREATE TABLE IF NOT EXISTS framework_recording (
                     singleton INTEGER PRIMARY KEY CHECK (singleton=1),
-                    disclosure TEXT NOT NULL, attempt_limit INTEGER NOT NULL
+                    disclosure TEXT NOT NULL, attempt_limit {attempt_column}
                 );
                 CREATE TABLE IF NOT EXISTS framework_window (
                     singleton INTEGER PRIMARY KEY CHECK (singleton=1), expires REAL NOT NULL
@@ -365,7 +376,7 @@ class RecordingUsage(DevelopmentUsage):
         return max(0, self.attempt_limit - total)
 
     def _wait_seconds(self, db, model, input_tokens, now):
-        if not self.remaining(db):
+        if self.attempt_limit is not None and not self.remaining(db):
             raise CampaignFailure("exhausted")
         return 0
 
@@ -470,7 +481,8 @@ class RecordingControl:
             if self.live is not None:
                 self.live.active()
             if (
-                db.execute("SELECT COUNT(*) FROM framework_query").fetchone()[0]
+                self.scope.query_limit is not None
+                and db.execute("SELECT COUNT(*) FROM framework_query").fetchone()[0]
                 >= self.scope.query_limit
             ):
                 raise CampaignFailure("exhausted")
@@ -487,7 +499,10 @@ class RecordingControl:
         with self.gate, closing(self.usage.connect()) as db, db:
             self.check(admission, float("inf"))
             self.live.allow(self.surface, admission.profile, admission.principal, question)
-            if self.live.scope.bound_query_limit < self.scope.query_limit:
+            if (
+                self.scope.query_limit is not None
+                and self.live.scope.bound_query_limit < self.scope.query_limit
+            ):
                 db.execute("BEGIN IMMEDIATE")
                 if db.execute("SELECT count(*) FROM framework_live_query").fetchone()[0] >= (
                     self.live.scope.bound_query_limit
@@ -580,17 +595,31 @@ class RecordingControl:
         with self.gate, closing(self.usage.connect()) as db:
             self._select(session, profile)
             queries = db.execute("SELECT count(*) FROM framework_query").fetchone()[0]
+            summary = {
+                "execution": self.live.usage_provider if self.live is not None else "simulated",
+                "expires_at": datetime.fromtimestamp(self.expires_at, timezone.utc).isoformat(),
+                "consent": session == self.session and self.consent_until > time(),
+                "profile": profile,
+            }
+            if self.scope.query_limit is None:
+                return (
+                    summary
+                    | self.live.resource_usage()
+                    | {
+                        "resource_based": True,
+                        "admissions": queries,
+                        "bound_queries": db.execute(
+                            "SELECT count(*) FROM framework_live_query"
+                        ).fetchone()[0],
+                    }
+                )
             attempts = self._remaining(db)
             remaining_queries = max(0, self.scope.query_limit - queries)
-            return {
-                "execution": self.live.usage_provider if self.live is not None else "simulated",
+            return summary | {
                 "remaining": attempts if remaining_queries else 0,
                 "remaining_queries": remaining_queries,
                 "remaining_attempts": attempts,
                 "typical_attempts": self.calls_per_query,
-                "expires_at": datetime.fromtimestamp(self.expires_at, timezone.utc).isoformat(),
-                "consent": session == self.session and self.consent_until > time(),
-                "profile": profile,
             }
 
     @property
@@ -615,7 +644,11 @@ class RecordingControl:
                 self.processing,
             )
             self.check(admission, float("inf"))
-            if self._remaining(db) < self.calls_per_query:
+            if self.scope.query_limit is None:
+                reason = self.live.resource_usage()["capacity_reason"]
+                if reason is not None:
+                    raise CampaignFailure(reason)
+            elif self._remaining(db) < self.calls_per_query:
                 raise CampaignFailure("exhausted")
             return admission
 

@@ -36,6 +36,7 @@ from src.eka.framework_vertex import (
     OWNER_RECONFIRMATION_INCREMENT,
     OWNER_RECONFIRMATION_REFERENCE,
     OWNER_RECONFIRMATION_REQUEST_BYTES,
+    RESOURCE_OWNER_REFERENCE,
     WIX_RETEST_QUESTION,
 )
 from src.eka.knowledge import EMPLOYEE, ROUTINE, WIX
@@ -1298,6 +1299,7 @@ def test_exhausted_question_admissions_preserve_independent_start_counter(engine
         (False, True, None),
         pytest.param(False, False, "trial", id="grounded-owner"),
         pytest.param(False, False, OWNER_RECONFIRMATION_REFERENCE, id="owner-reconfirmation"),
+        pytest.param(False, False, RESOURCE_OWNER_REFERENCE, id="resource-owner"),
     ],
 )
 def test_functional_paid_path_reserves_starts_and_settles_three_stages(
@@ -1346,7 +1348,8 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
     manifest_bytes = (INDEXES / "vertex-provenance.json").read_bytes()
     manifest = strict_json(manifest_bytes)
     now = int(time()) - 1
-    reconfirmation = owner_reference == OWNER_RECONFIRMATION_REFERENCE
+    resource_based = owner_reference == RESOURCE_OWNER_REFERENCE
+    reconfirmation = owner_reference in {OWNER_RECONFIRMATION_REFERENCE, RESOURCE_OWNER_REFERENCE}
     grounded_owner = owner_reference is not None
     query = MERCHANT_SHIPPING if reconfirmation else FIRST_WEEK
     profile = WIX if reconfirmation else EMPLOYEE
@@ -1358,7 +1361,7 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
         workspace="eka-development-original",
         terms="vertex-standard-cloud-reviewed-public",
         profiles=[EMPLOYEE, WIX],
-        reference=OWNER_RECONFIRMATION_REFERENCE
+        reference=owner_reference
         if reconfirmation
         else GROUNDED_OWNER_REFERENCE
         if grounded_owner
@@ -1366,9 +1369,27 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
         provider="vertex-ai",
         starts_at=now,
         expires_at=now + (7200 if grounded_owner else 180),
-        max_queries=6 if reconfirmation else 12 if grounded_owner else 2,
-        max_attempts=15 if reconfirmation else 36 if grounded_owner else 6,
-        max_wire_starts=15 if reconfirmation else 36 if grounded_owner else 6,
+        max_queries=None
+        if resource_based
+        else 6
+        if reconfirmation
+        else 12
+        if grounded_owner
+        else 2,
+        max_attempts=None
+        if resource_based
+        else 15
+        if reconfirmation
+        else 36
+        if grounded_owner
+        else 6,
+        max_wire_starts=None
+        if resource_based
+        else 15
+        if reconfirmation
+        else 36
+        if grounded_owner
+        else 6,
         incremental_nano_usd=OWNER_RECONFIRMATION_INCREMENT
         if reconfirmation
         else OWNER_PRODUCT_INCREMENT
@@ -1499,6 +1520,7 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
             scope.model_dump()
             | {
                 "reference": GROUNDED_OWNER_REFERENCE,
+                "max_queries": 6,
                 "max_attempts": 18,
                 "max_wire_starts": 18,
             }
@@ -1536,6 +1558,18 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
                     )
                 assert not recording.stages
                 assert client.post(consent_endpoint + "true", headers=headers).json()["consent"]
+                if resource_based:
+                    denial = client.post(
+                        "/demo/query",
+                        headers=headers,
+                        json={
+                            "question": "My Social Security number is 000-12-3456. What is the incident reporting policy?"
+                        },
+                    )
+                    assert denial.status_code == 403 and not recording.stages
+                    usage = client.get("/demo/usage", headers=headers).json()
+                    assert usage["admissions"] == 1
+                    assert usage["bound_queries"] == usage["provider_starts"] == 0
             else:
                 headers = sign_in(client, engine)
             if reject_first_synthesis:
@@ -1572,6 +1606,102 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
                     ).status_code
                     == 200
                 )
+            if resource_based:
+                recording.mode = "revoke"
+                with ThreadPoolExecutor(max_workers=1) as tasks:
+                    pending = tasks.submit(
+                        client.post, "/demo/query", headers=headers, json={"question": query}
+                    )
+                    try:
+                        assert recording.entered.wait(10)
+                        competing = client.post(
+                            "/demo/query", headers=headers, json={"question": query}
+                        )
+                        assert competing.status_code == 429
+                    finally:
+                        recording.resume.set()
+                    assert pending.result(timeout=5).status_code == 200
+                recording.mode = ""
+                for _ in range(5):
+                    exploratory = client.post(
+                        "/demo/query", headers=headers, json={"question": query}
+                    )
+                    assert exploratory.status_code == 200
+                usage = client.get("/demo/usage", headers=headers).json()
+                assert usage["resource_based"] and usage["capacity_reason"] is None
+                assert (usage["admissions"], usage["bound_queries"], usage["provider_starts"]) == (
+                    9,
+                    7,
+                    21,
+                )
+                assert 0 < usage["accounted_nano_usd"] < wire.worst_case_query()
+                assert "remaining_queries" not in usage and "remaining_attempts" not in usage
+
+                quotas = paid.path.parent / "development-quotas.json"
+                quotas.write_text(
+                    json.dumps({"models": {ROUTINE: {"rpd": 15, "rpm": 15, "input_tpm": 250000}}})
+                )
+                quotas.chmod(0o600)
+                assert (
+                    client.get("/demo/usage", headers=headers).json()["capacity_reason"] == "quota"
+                )
+                assert (
+                    client.post(
+                        "/demo/query", headers=headers, json={"question": query}
+                    ).status_code
+                    == 429
+                )
+                quotas.unlink()
+
+                reserve = wire.reserve
+
+                def reduce_headroom_before_reservation(*args):
+                    with closing(paid.connect()) as db, db:
+                        db.execute(
+                            "UPDATE development_spend SET accounted=? WHERE attempt_id=1",
+                            (scope.incremental_nano_usd - wire.worst_case_query() + 1,),
+                        )
+                    return reserve(*args)
+
+                with monkeypatch.context() as patch:
+                    patch.setattr(wire, "reserve", reduce_headroom_before_reservation)
+                    unaffordable = client.post(
+                        "/demo/query", headers=headers, json={"question": query}
+                    )
+                assert unaffordable.status_code == 503
+                with closing(paid.connect()) as db:
+                    assert db.execute("SELECT count(*) FROM development_spend").fetchone() == (21,)
+
+                with closing(paid.connect()) as db, db:
+                    db.execute(
+                        "UPDATE development_spend SET accounted=? WHERE attempt_id=1",
+                        (scope.incremental_nano_usd,),
+                    )
+                assert (
+                    client.get("/demo/usage", headers=headers).json()["capacity_reason"]
+                    == "spend_limit"
+                )
+                with closing(paid.connect()) as db, db:
+                    db.execute("UPDATE development_spend SET accounted=3600 WHERE attempt_id=1")
+                    db.execute(
+                        "UPDATE development_spend SET reported_input=NULL, accounted=reserved WHERE attempt_id=21"
+                    )
+                assert (
+                    client.get("/demo/usage", headers=headers).json()["capacity_reason"]
+                    == "unknown_usage"
+                )
+                assert (
+                    client.post(
+                        "/demo/query", headers=headers, json={"question": query}
+                    ).status_code
+                    == 503
+                )
+                with closing(paid.connect()) as db, db:
+                    db.execute(
+                        "UPDATE development_spend SET reported_input=32, accounted=? WHERE attempt_id=21",
+                        (32 * scope.generation_input_rate + 30 * scope.generation_output_rate,),
+                    )
+            elif reconfirmation:
                 with closing(engine.control.usage.connect()) as db, db:
                     for index in range(4):
                         fixture_id = f"bound-fixture-{index}"
@@ -1602,7 +1732,9 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
                         ).status_code
                         == 403
                     )
-                assert recording.stages == ["embedding", "generation", "verification"]
+                assert recording.stages == ["embedding", "generation", "verification"] * (
+                    7 if resource_based else 1
+                )
         with closing(paid.connect()) as db:
             assert db.execute("SELECT count(*) FROM framework_paid_link").fetchone() == (0,)
             rows = db.execute("""SELECT l.stage,l.launch_state,a.outcome,s.reported_input,
@@ -1620,9 +1752,13 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
             ("embedding", "started", "ok", 12, 0),
             ("generation", "started", "ok", 32, 30),
             ("verification", "started", "ok", 32, 30),
-        ]
+        ] * (7 if resource_based else 1)
         assert all(0 < row[5] < row[6] for row in rows)
-        if fence_during_verification:
+        if resource_based:
+            monkeypatch.setattr("src.eka.framework_gemini.time", lambda: scope.expires_at)
+            with pytest.raises(CampaignFailure):
+                wire.resource_usage()
+        elif fence_during_verification:
             with pytest.raises(CampaignFailure):
                 wire.remaining()
         else:
