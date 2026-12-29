@@ -48,8 +48,10 @@ VERIFICATION_INSTRUCTION = (
     "empty anchors and parts lists. For an accepted claim return the material part numbers it "
     "answers in increasing order. Return the supplied binding value. "
     "Return part_results in the original part order with a status of supported, partial, unsupported, "
-    "uncertain, or conflict for every question part. Mark supported only when accepted claims answer that part fully. "
-    "Return no answer text. Set coverage to conflict if relevant evidence materially conflicts."
+    "uncertain, or conflict for every question part. Only parts bound to accepted claims may be supported "
+    "or partial. Mark supported only when those claims fully answer the part. Use full only if all parts "
+    "are supported, partial if accepted claims leave coverage incomplete, or none if no claim is accepted. "
+    "Use conflict only if at least one part conflicts. Return no answer text."
 )
 
 
@@ -88,6 +90,43 @@ _MERCHANT_PERSPECTIVE = re.compile(
     r"\b(?:you (?:send|email|notify|fulfill)|(?:buyer|shopper) (?:sends|emails|notifies|fulfills))\b",
     re.I,
 )
+_MERCHANT_ROLE = re.compile(r"\bas (?:a |the )?(?:seller|merchant|store owner)\b", re.I)
+_MERCHANT_TRACKING_ACTION = re.compile(
+    r"\b(?:(?:for|on behalf of|to help) (?:the |your |a )?(?:buyer|customer|shopper)|"
+    r"(?:seller|merchant|store owner) (?:can |may |must |should |will )?(?:use|track|update|add|enter)|"
+    r"(?:add|attach|update|upload|include|forward|share|assign|supply)\b[^.!?]{0,55}"
+    r"\btracking (?:number|link|details)|"
+    r"(?:mark|prepare|print|fulfill)\b[^.!?]{0,35}\b(?:shipped|order|shipping label)|"
+    r"(?:fulfillment record|shipping dashboard|orders dashboard))\b",
+    re.I,
+)
+_REVERSED_NOTICE_ROLE = re.compile(
+    r"\b(?:(?:buyer|shopper|customer)\s+(?:(?:has|have|had|must|should|can|will)\s+)?"
+    r"(?:send|sends|sent|emails?|issues?)|"
+    r"(?:seller|merchant|store owner)\s+(?:(?:has|have|had|must|should|can|will)\s+)?"
+    r"(?:receives?|received|gets?))\b[^.!?,]{0,50}"
+    r"\b(?:shipping|shipment|dispatch)\b",
+    re.I,
+)
+_BUYER_TRACKING_ACTION = re.compile(
+    r"\b(?:track(?:s|ing)? (?:the |your |their |my )?(?:order|package|shipment|delivery|progress)|"
+    r"(?:use|check|follow|look up|find)\b[^.!?]{0,55}\btracking (?:number|link)|"
+    r"(?:enter|paste)\b[^.!?]{0,35}\btracking number\b[^.!?]{0,40}\bcarrier)\b",
+    re.I,
+)
+_WIX_PRODUCT_SCOPE = {
+    "wixqa-ascend-by-wix-canceling-a-plan": "ascend",
+    "wixqa-branded-app-purchasing-a-branded-app-plan": "branded app",
+    "wixqa-canceling-a-wix-domain": "domain",
+    "wixqa-wix-domain-renewal-payment-failure": "domain",
+}
+_BROAD_WIX_SCOPE = re.compile(
+    r"\b(?:all|any|every) (?:wix )?(?:products?|plans?|services?|subscriptions?)\b"
+    r"|\b(?:across wix|wix products in general|platform[- ]wide)\b"
+    r"|\bwix (?:products?|plans?|services?|subscriptions?|cancellations?) (?:can|may|are|work|offer|generally)\b"
+    r"|\b(?:cancel|refund) (?:an?|your|any) wix (?:plan|service|subscription)\b",
+    re.I,
+)
 _ORDER_CAPABILITY_ASSERTION = re.compile(
     r"\b(?:wix|the seller|the store|the platform) (?:does not|doesn't|cannot|can’t|never) "
     r"(?:provide|show|offer|give|display|verify)\b|"
@@ -106,21 +145,47 @@ def _incident_product(row):
     return None
 
 
-def _tracking_condition(text):
+def _tracking_clauses(text):
     notice = _NOTICE.search(text)
     condition = _CONDITION.search(text)
     if notice is None or condition is None:
         return None
-    if condition.start() > notice.start():
-        action, antecedent = text[: condition.start()], text[condition.start() :]
-    else:
-        boundary = re.search(r"[,;.]|\b(?:can|may|could|cannot)\b", text[notice.end() :], re.I)
-        split = notice.end() + boundary.start() if boundary else len(text)
-        antecedent, action = text[:split], text[split:]
+    before_condition = text[: condition.start()]
+    if (
+        condition.start() > notice.start()
+        or _BUYER_TRACKING_ACTION.search(before_condition)
+        or _MERCHANT_TRACKING_ACTION.search(before_condition)
+    ):
+        return text[condition.start() :], before_condition
+    boundary = re.search(r"[,;.]|\b(?:can|may|could|cannot)\b", text[notice.end() :], re.I)
+    split = notice.end() + boundary.start() if boundary else len(text)
+    return text[:split], text[split:]
+
+
+def _tracking_condition(text):
+    clauses = _tracking_clauses(text)
+    if clauses is None:
+        return None
+    antecedent, action = clauses
     return (
         "negative" if _NEGATION.search(antecedent) else "required",
         "unavailable" if _NEGATION.search(action) else "available",
     )
+
+
+def _tracking_audience(text):
+    clauses = _tracking_clauses(text)
+    action = text if clauses is None else clauses[1].lstrip(",; .")
+    if (
+        _MERCHANT_ROLE.search(text)
+        or _MERCHANT_PERSPECTIVE.search(action)
+        or _MERCHANT_TRACKING_ACTION.search(action)
+        or _REVERSED_NOTICE_ROLE.search(text)
+    ):
+        return "merchant"
+    if _BUYER_TRACKING_ACTION.search(action):
+        return "buyer_receives_notice"
+    return None
 
 
 def _different_incident_scope(row, question):
@@ -145,7 +210,10 @@ def anchor_applicability(row, quote):
         detail["incident_product"] = product
     if condition := _tracking_condition(quote):
         detail["tracking_condition"], detail["tracking_action"] = condition
-        detail["tracking_audience"] = "buyer_receives_notice"
+    if audience := _tracking_audience(quote):
+        detail["tracking_audience"] = audience
+    if product := _WIX_PRODUCT_SCOPE.get(row.get("document_id")):
+        detail["wix_product"] = product
     headings = " ".join((row["title"], *row["section"]))
     if re.search(
         r"\b(?:for (?:merchants|store owners)|fulfill(?:ing|ment)|shipping labels)\b",
@@ -335,27 +403,46 @@ _START_OF_INTENT = (
     r"describe|check|view|find|see|submit|track|cancel|renew|change|update|get|report)\b"
 )
 _INTENT_BREAK = re.compile(
-    r"(?<=[?])\s+|\s*;\s*|(?:,?\s+(?:and|also|plus|as well as)|,)\s+(?=" + _START_OF_INTENT + ")",
+    r"(?<=[?])\s+|\s*;\s*|(?:,?\s+(?:and|or|also|plus|as well as)|,)\s+(?="
+    + _START_OF_INTENT
+    + ")",
     re.I,
 )
+_TOPIC_SEPARATOR = re.compile(r",\s*(?:(?:and|or)\s+)?|\s+(?:and|or|plus|as well as)\s+", re.I)
 _TOPIC_ENUMERATION = re.compile(
-    r"\b(?:pricing|costs?|prices?|billing|cancellation|refunds?|eligibility|requirements?|"
+    r"^(?:(?:its|their|the|my|your|our)\s+)?"
+    r"(?:pricing|costs?|prices?|billing|cancellations?|refunds?|eligibility|requirements?|"
     r"deadlines?|availability|enrollment|policies|options|steps)\b",
     re.I,
 )
+_COORDINATION = re.compile(r"\s+(?:and|plus|as well as)\s+", re.I)
+_CONTINUED_TOPIC = re.compile(r"^(?:its|their|our|your|my|the)\s+\S", re.I)
+
+
+def material_question_parts(question):
+    """Keep source text and flag coordination that could hide an unsplit intent."""
+    parts = []
+    uncertain = False
+    for clause in _INTENT_BREAK.split(question):
+        items = [item.strip() for item in _TOPIC_SEPARATOR.split(clause) if item.strip()]
+        if len(items) > 1 and all(_TOPIC_ENUMERATION.match(item) for item in items[1:]):
+            parts.extend(items)
+        elif clause.strip():
+            parts.append(clause.strip())
+            # A comma can simply separate an introductory clause. A pending
+            # list item or conjunction is stronger evidence of another intent.
+            uncertain |= len(items) > 1 and (
+                bool(_COORDINATION.search(clause))
+                or any(
+                    _CONTINUED_TOPIC.match(item) or _TOPIC_ENUMERATION.match(item)
+                    for item in items[1:]
+                )
+            )
+    return tuple(parts), uncertain
 
 
 def question_parts(question):
-    """Keep ordered, literal material parts. The caller refuses over-bound questions."""
-    parts = []
-    for clause in _INTENT_BREAK.split(question):
-        first, comma, rest = clause.partition(",")
-        items = re.split(r",\s*(?:and\s+)?|\s+and\s+", rest.strip(), flags=re.I)
-        if comma and items and all(_TOPIC_ENUMERATION.search(item) for item in items):
-            parts.extend([first, *items])
-        else:
-            parts.append(clause)
-    return tuple(part.strip() for part in parts if part.strip())
+    return material_question_parts(question)[0]
 
 
 def _exact_quote(quote, source):
@@ -444,7 +531,7 @@ def _self_service_quote(kind, quote, source):
 
 
 def checked_claims(
-    draft, rows, *, parts, question="", self_service=None, options=(), record_parts=()
+    draft, rows, *, parts, question="", self_service=None, audience="", options=(), record_parts=()
 ):
     """Resolve authoritative spans before semantic verification."""
     sources = {row["evidence_id"]: row for row in rows}
@@ -479,12 +566,46 @@ def checked_claims(
             account_guidance(self_service, anchor.quote) for anchor in anchors
         ):
             raise GroundedProtocolError("draft_self_service_action")
-        if self_service == "order" and _MERCHANT_PERSPECTIVE.search(claim.text):
-            raise GroundedProtocolError("draft_order_audience")
-        if self_service == "order":
+        applicability = [
+            anchor_applicability(sources[anchor.source], anchor.quote) for anchor in anchors
+        ]
+        products = {scope["wix_product"] for scope in applicability if "wix_product" in scope}
+        if products and (
+            _BROAD_WIX_SCOPE.search(claim.text)
+            or any(
+                not re.search(rf"\b{re.escape(product)}s?\b", claim.text, re.I)
+                for product in products
+            )
+        ):
+            raise GroundedProtocolError("draft_wix_product_scope")
+        if self_service == "order" or audience == "shopper":
             conditions = {
-                condition for anchor in anchors if (condition := _tracking_condition(anchor.quote))
+                (scope["tracking_condition"], scope["tracking_action"])
+                for scope in applicability
+                if "tracking_condition" in scope
             }
+            claim_audience = _tracking_audience(claim.text)
+            if (
+                _MERCHANT_PERSPECTIVE.search(claim.text)
+                or claim_audience == "merchant"
+                or any(scope.get("tracking_audience") == "merchant" for scope in applicability)
+                or any(
+                    scope.get("document_audience") == "merchant"
+                    and scope.get("tracking_audience") != "buyer_receives_notice"
+                    for scope in applicability
+                )
+                or (
+                    conditions
+                    and (
+                        claim_audience != "buyer_receives_notice"
+                        or not any(
+                            scope.get("tracking_audience") == "buyer_receives_notice"
+                            for scope in applicability
+                        )
+                    )
+                )
+            ):
+                raise GroundedProtocolError("draft_order_audience")
             if _ORDER_CAPABILITY_ASSERTION.search(claim.text) or (
                 conditions
                 and (len(conditions) != 1 or _tracking_condition(claim.text) not in conditions)
@@ -548,22 +669,25 @@ def grounded_result(
             or not set(check.parts) <= set(proposed.parts)
         ):
             raise GroundedProtocolError("verifier_part_coverage")
-        if any(statuses[part - 1] == "conflict" for part in check.parts):
-            continue
         accepted.append(claim)
         covered.update(check.parts)
+    if any(
+        (status in {"supported", "partial"}) != (number in covered)
+        for number, status in enumerate(statuses, 1)
+    ):
+        raise GroundedProtocolError("verifier_contradictory_parts")
+    full = all(status == "supported" for status in statuses)
+    if (
+        (verdict.coverage == "full" and not full)
+        or (verdict.coverage == "partial" and (not accepted or full))
+        or (verdict.coverage == "none" and (accepted or "conflict" in statuses))
+        or (verdict.coverage == "conflict" and "conflict" not in statuses)
+    ):
+        raise GroundedProtocolError("verifier_contradictory_coverage")
     if verdict.coverage == "conflict":
         return (), "abstained", "conflicting_evidence", None, ("conflict",) * len(parts)
-    for number, status in enumerate(statuses, 1):
-        if number not in covered and status in {"supported", "partial"}:
-            statuses[number - 1] = "uncertain"
-        elif number in covered and status not in {"supported", "partial"}:
-            statuses[number - 1] = "partial"
-    if not accepted or verdict.coverage == "none":
-        statuses = tuple(
-            "uncertain" if status in {"supported", "partial"} else status for status in statuses
-        )
-        return (), "abstained", "unverified_grounding", None, statuses
+    if not accepted:
+        return (), "abstained", "unverified_grounding", None, tuple(statuses)
     if (
         not self_service
         and draft.outcome == "answered"

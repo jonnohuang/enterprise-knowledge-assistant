@@ -20,9 +20,14 @@ from src.eka.framework_grounded import (
     COMPACT_SYNTHESIS_SCHEMA,
     SYNTHESIS_SCHEMA,
     VERIFICATION_SCHEMA,
+    GroundedDraft,
+    GroundedProtocolError,
     anchor_applicability,
+    checked_claims,
     compact_wix_draft,
+    grounded_result,
     incident_source_applies,
+    material_question_parts,
     question_parts,
 )
 from src.eka.framework_pipeline import ApplicabilityFilter, strict_json
@@ -38,6 +43,7 @@ INDEXES = ROOT / "corrective-vertex-7832543330"
 TOKEN = "local-grounded-recording-fixture-0000000000000000"
 FIRST_WEEK = "What activities are part of GitLab's first week of remote onboarding?"
 WIX_PARTS = "What is Wix? How much does it cost?"
+WIX_ELLIPTICAL = "What is Wix and its pricing and cancellation policy?"
 PTO = "Where can I check my PTO balance?"
 PTO_COMPOUND = "How do I submit PTO and check my balance?"
 SHIPPING = "Has free shipping been applied to my order?"
@@ -96,11 +102,6 @@ class Recording:
         self.follow_up_input = None
         self.entered = Event()
         self.resume = Event()
-
-    def coverage(self, count):
-        if self.mode == "conflict":
-            return "conflict"
-        return "partial" if count > 1 else "full"
 
     def __call__(self, url, encoded, deadline, flight):
         assert len(encoded.encode()) <= 12_288
@@ -172,7 +173,7 @@ class Recording:
             count = len(payload["question_parts"])
             decisions = []
             for item in payload["claims"]:
-                support = self.mode != "unsupported"
+                support = self.mode not in {"unsupported", "conflict"}
                 relevant = self.mode != "irrelevant" and item["claim"] == 1
                 applicable = self.mode != "wrong_audience"
                 accepted = support and relevant and applicable
@@ -190,15 +191,24 @@ class Recording:
                 decisions[0]["anchors"] = [2]
             if self.mode == "invalid_parts":
                 decisions[0]["parts"] = [9]
+            covered = {part for item in decisions for part in item["parts"]}
+            coverage = "none"
+            if self.mode == "conflict":
+                coverage = "conflict"
+            elif self.mode in {"false_full", "false_full_summary"} or len(covered) == count:
+                coverage = "full"
+            elif covered:
+                coverage = "partial"
             return reply(
                 {
-                    "coverage": "full" if self.mode == "false_full" else self.coverage(count),
+                    "coverage": coverage,
                     "part_results": [
                         {
                             "part": number,
                             "status": "supported"
-                            if self.mode == "false_full"
-                            or any(number in item["parts"] for item in decisions)
+                            if self.mode == "false_full" or number in covered
+                            else "conflict"
+                            if self.mode == "conflict"
                             else "unsupported",
                         }
                         for number in range(1, count + 1)
@@ -283,6 +293,16 @@ class Recording:
             text = "Wix does not provide arrival dates. Use the tracking number in the shipping confirmation email."
         if self.mode == "merchant_tracking":
             text = "If you send your customer a shipping confirmation email, they can use its tracking number."
+        if self.mode == "merchant_workflow":
+            text = "Once a shipping confirmation email is sent, add the tracking number to the order so the buyer can track the package."
+        if self.mode == "reversed_tracking":
+            text = "If the shopper sends a shipping confirmation email, they can use its tracking number to track the package."
+        if self.mode == "shopper_passive":
+            text = "Use the tracking number to track your package if a shipping confirmation email has been sent."
+        if self.mode == "shopper_carrier":
+            text = "If you receive a shipping confirmation email, enter the tracking number on the carrier site."
+        if self.mode == "merchant_role":
+            text = "As a store owner, if a shipping confirmation email is sent, use its tracking number to track the package."
         if self.mode == "foreign_anchor":
             citation["source"] = "0" * 64
         if self.mode == "wrong_quote":
@@ -292,7 +312,7 @@ class Recording:
             claims.append(
                 {"text": "Your PTO balance is 10 days.", "anchors": [citation], "parts": [2]}
             )
-        if self.question in {WIX_PARTS, WIX_RETEST_QUESTION}:
+        if self.question in {WIX_PARTS, WIX_RETEST_QUESTION, WIX_ELLIPTICAL}:
             claims.append(
                 {
                     "text": "A premium Wix plan costs five dollars per year.",
@@ -451,22 +471,33 @@ def test_browser_synthesizes_and_reopens_native_source(engine_factory, monkeypat
     assert traces[0]["intended_ids"] == traces[0]["rendered_ids"] == traces[0]["offered_ids"]
 
 
-@pytest.mark.parametrize("invalid_anchor", [False, True])
-def test_bearer_partial_keeps_v1_body_and_reopens_citation(engine_factory, invalid_anchor):
+@pytest.mark.parametrize(
+    ("question", "mode", "error"),
+    [
+        (WIX_RETEST_QUESTION, "reviewed_alias", None),
+        (WIX_ELLIPTICAL, "reviewed_alias", None),
+        (WIX_RETEST_QUESTION, "invalid_compact_anchor", "draft_anchor_number"),
+        (WIX_ELLIPTICAL, "false_full_summary", "verifier_contradictory_coverage"),
+    ],
+)
+def test_bearer_partial_keeps_v1_body_and_reopens_citation(engine_factory, question, mode, error):
     app, engine, recording = engine_factory(
         WIX,
-        WIX_RETEST_QUESTION,
+        question,
         "Wix provides a website builder",
         surface="bearer",
     )
-    recording.mode = "invalid_compact_anchor" if invalid_anchor else "reviewed_alias"
+    recording.mode = mode
     headers = {"Authorization": f"Bearer {TOKEN}"}
     with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
-        response = client.post("/v1/query", headers=headers, json={"question": WIX_RETEST_QUESTION})
-        if invalid_anchor:
+        response = client.post("/v1/query", headers=headers, json={"question": question})
+        if error:
             assert response.status_code == 502 and not response.json().get("claims")
-            assert recording.stages == ["embedding", "generation"]
-            assert ledger(engine)[1][0]["failure_rule"] == "draft_anchor_number"
+            stages = ["embedding", "generation"]
+            if mode == "false_full_summary":
+                stages.append("verification")
+            assert recording.stages == stages
+            assert ledger(engine)[1][0]["failure_rule"] == error
             return
         assert response.status_code == 200
         assert response.headers["X-EKA-Answer-Outcome"] == "partial"
@@ -683,6 +714,9 @@ def test_only_offered_quote_aliases_bind_exact_reviewed_evidence(
     [
         (WIX, ARRIVAL, TRACKING, "generalized_tracking", "draft_order_condition"),
         (WIX, ARRIVAL, TRACKING, "merchant_tracking", "draft_order_audience"),
+        (WIX, ARRIVAL, TRACKING, "merchant_workflow", "draft_order_audience"),
+        (WIX, ARRIVAL, TRACKING, "merchant_role", "draft_order_audience"),
+        (WIX, ARRIVAL, TRACKING, "reversed_tracking", "draft_order_audience"),
     ],
 )
 def test_general_answers_retain_the_cited_policy_conditions(
@@ -889,19 +923,142 @@ def test_public_policy_contrasts_screen_the_rest_of_the_request():
     assert not screen_question("How should I report a security incident?", public_policy=True)
 
 
-def test_compound_pto_keeps_policy_and_withholds_record_even_with_false_full(engine_factory):
+@pytest.mark.parametrize("mode", ["", "false_full"])
+def test_compound_pto_keeps_policy_and_rejects_contradictory_coverage(engine_factory, mode):
     snippet = "You can enter PTO directly into the Workday app"
     app, engine, recording = engine_factory(EMPLOYEE, PTO_COMPOUND, snippet)
-    recording.mode = "false_full"
+    recording.mode = mode
     with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
         headers = sign_in(client, engine)
         result = client.post("/demo/query", headers=headers, json={"question": PTO_COMPOUND})
-        assert result.status_code == 200
-        body = result.json()
-        assert body["outcome"] == "partial" and len(body["claims"]) == 1
-        assert body["answer_details"]["material_coverage"] == ["supported", "uncertain"]
-        assert "Workday" in body["claims"][0]["text"] and "10 days" not in str(body)
+        if mode == "false_full":
+            assert result.status_code == 502 and not result.json().get("claims")
+            assert ledger(engine)[1][0]["failure_rule"] == "verifier_contradictory_parts"
+        else:
+            assert result.status_code == 200
+            body = result.json()
+            assert body["outcome"] == "partial" and len(body["claims"]) == 1
+            assert body["answer_details"]["material_coverage"] == ["supported", "unsupported"]
+            assert "Workday" in body["claims"][0]["text"] and "10 days" not in str(body)
     assert recording.stages == ["embedding", "generation", "verification"]
+
+
+def test_complete_compound_verdict_requires_claims_for_each_part():
+    parts = question_parts(WIX_ELLIPTICAL)
+    source = "b" * 64
+    excerpts = (
+        "The example service provides a site builder.",
+        "The example plan costs ten dollars a month.",
+        "Turn off auto-renew to cancel the example plan.",
+    )
+    rows = [
+        {"evidence_id": source, "title": "Example", "section": [], "excerpt": " ".join(excerpts)}
+    ]
+    draft = GroundedDraft.model_validate(
+        {
+            "outcome": "answered",
+            "claims": [
+                {"parts": [number], "text": text, "anchors": [{"source": source, "quote": text}]}
+                for number, text in enumerate(excerpts, 1)
+            ],
+        }
+    )
+    draft, claims = checked_claims(draft, rows, parts=parts)
+    verdict = {
+        "coverage": "full",
+        "binding": "1" * 64,
+        "decisions": [
+            {
+                "claim": number,
+                "supported": True,
+                "relevant": True,
+                "applicable": True,
+                "anchors": [1],
+                "parts": [number],
+            }
+            for number in range(1, 4)
+        ],
+        "part_results": [{"part": number, "status": "supported"} for number in range(1, 4)],
+    }
+    assert (
+        grounded_result(draft, claims, verdict, parts=parts, binding=verdict["binding"])[1]
+        == "answered"
+    )
+    verdict["part_results"][-1]["status"] = "unsupported"
+    with pytest.raises(GroundedProtocolError, match="verifier_contradictory_parts"):
+        grounded_result(draft, claims, verdict, parts=parts, binding=verdict["binding"])
+
+
+def test_material_topic_lists_and_unresolved_coordination(engine_factory):
+    assert material_question_parts(WIX_ELLIPTICAL) == (
+        ("What is Wix", "its pricing", "cancellation policy?"),
+        False,
+    )
+    assert len(question_parts("What is Wix, its pricing, and cancellation terms?")) == 3
+    question = "What is Wix and its commercial arrangements?"
+    assert material_question_parts(question) == ((question,), True)
+    app, engine, recording = engine_factory(WIX, question, "Wix provides a website builder")
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine, profile=WIX)
+        response = client.post("/demo/query", headers=headers, json={"question": question})
+        assert response.status_code == 200
+        assert response.json()["outcome"] == "clarified" and not response.json()["claims"]
+    assert recording.stages == []
+
+
+@pytest.mark.parametrize("mode", ["shopper_passive", "shopper_carrier"])
+def test_shopper_can_rephrase_the_cited_tracking_condition(engine_factory, mode):
+    app, engine, recording = engine_factory(WIX, ARRIVAL, TRACKING)
+    recording.mode = mode
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine, profile=WIX)
+        response = client.post("/demo/query", headers=headers, json={"question": ARRIVAL})
+        assert response.status_code == 200 and response.json()["outcome"] == "partial"
+    assert recording.stages == ["embedding", "generation", "verification"]
+
+
+@pytest.mark.parametrize(
+    ("document", "title", "quote", "bad", "good"),
+    [
+        (
+            "wixqa-canceling-a-wix-domain",
+            "Canceling a Wix domain",
+            "You can cancel your domain at any time from your Wix account.",
+            "You can cancel all Wix subscriptions like a domain.",
+            "You can cancel your Wix domain from your account.",
+        ),
+        (
+            "wixqa-branded-app-purchasing-a-branded-app-plan",
+            "Branded app purchasing a branded app plan",
+            "A branded app plan can be purchased separately from a Wix site plan.",
+            "Wix subscriptions are generally purchased separately.",
+            "You can purchase a branded app plan separately from a Wix site plan.",
+        ),
+    ],
+)
+def test_wix_specific_product_evidence_cannot_support_platform_wide_claim(
+    document, title, quote, bad, good
+):
+    source = "a" * 64
+    row = {
+        "evidence_id": source,
+        "document_id": document,
+        "title": title,
+        "section": [],
+        "excerpt": quote,
+    }
+    draft = GroundedDraft.model_validate(
+        {
+            "outcome": "answered",
+            "claims": [
+                {"parts": [1], "text": bad, "anchors": [{"source": source, "quote": quote}]}
+            ],
+        }
+    )
+    with pytest.raises(GroundedProtocolError, match="draft_wix_product_scope"):
+        checked_claims(draft, [row], parts=("How does this work?",))
+    draft.claims[0].text = good
+    assert checked_claims(draft, [row], parts=("How does this work?",))
 
 
 def test_four_part_bound_fails_closed_before_embedding(engine_factory):

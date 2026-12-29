@@ -18,8 +18,8 @@ from .framework_grounded import (
     checked_claims,
     grounded_result,
     incident_source_applies,
+    material_question_parts,
     parse_grounded_draft,
-    question_parts,
 )
 from .framework_pipeline import (
     DEPTH,
@@ -503,14 +503,18 @@ class FrameworkRecovery:
             raise CampaignFailure("forbidden")
         if not self.customer and (question != QUESTION or firmware is not None):
             raise CampaignFailure("forbidden")
-        parts = question_parts(original_question) if self.grounded else ()
-        if len(parts) > MAX_MATERIAL_PARTS:
+        parts, uncertain = (
+            material_question_parts(original_question) if self.grounded else ((), False)
+        )
+        if len(parts) > MAX_MATERIAL_PARTS or uncertain:
             return RecoveryAnswer(
                 QueryResult(request_id, "abstained", (), (), "insufficient_evidence"),
                 {"execution": self.execution},
                 lambda: self.control.check(admission, deadline),
                 "clarified",
-                "Ask about at most four topics at a time.",
+                "Ask about at most four topics at a time."
+                if len(parts) > MAX_MATERIAL_PARTS
+                else "List each part of your question separately so I can check all of them.",
             )
         policy = (
             question_policy(
@@ -629,6 +633,7 @@ class FrameworkRecovery:
                                 parts=parts,
                                 question=question,
                                 self_service=flight.self_service,
+                                audience=policy.applicability,
                                 options=flight.payload.get("anchor_options", ()),
                                 record_parts=record_parts,
                             )
