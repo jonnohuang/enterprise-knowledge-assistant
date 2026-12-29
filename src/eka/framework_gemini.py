@@ -319,6 +319,8 @@ class PaidGeminiWire:
 
     def remaining(self, db=None, *, preflight=False, pending=0):
         self.active()
+        if self.scope.resource_based:
+            return None
         if db is None:
             with closing(self.usage.connect()) as current:
                 return self.remaining(current, preflight=preflight, pending=pending)

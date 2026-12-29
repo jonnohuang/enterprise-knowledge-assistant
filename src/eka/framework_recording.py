@@ -372,6 +372,8 @@ class RecordingUsage(DevelopmentUsage):
             return content
 
     def remaining(self, db):
+        if self.attempt_limit is None:
+            return None
         total = db.execute("SELECT COUNT(*) FROM framework_attempt").fetchone()[0]
         return max(0, self.attempt_limit - total)
 

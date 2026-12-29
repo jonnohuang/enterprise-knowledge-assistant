@@ -211,6 +211,8 @@ class VertexScope(FrameworkGeminiScope):
 
     @property
     def owner_query_limit(self):
+        if self.resource_based:
+            return None
         if self.owner_reconfirmation:
             return OWNER_RECONFIRMATION_QUERIES
         return GROUNDED_OWNER_QUESTIONS if self.grounded_owner else OWNER_PRODUCT_QUESTIONS

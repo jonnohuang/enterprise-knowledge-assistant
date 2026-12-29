@@ -1504,6 +1504,8 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
         generations=2,
         structured_bytes=scope.structured_request_bytes,
     )
+    if resource_based:
+        assert scope.owner_query_limit is scope.bound_query_limit is wire.remaining() is None
     if reconfirmation:
         from pydantic import ValidationError
 
