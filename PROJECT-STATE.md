@@ -1,6 +1,14 @@
 # EKA project state
 
-## Current recovery checkpoint · Grounded owner trial prepared for ready activation
+## Current recovery checkpoint · Grounded owner trial closed
+
+The one-shot trial authorized by [EAEP #8175583434](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8175583434) is closed on tested candidate `a38885e1ed82beb802f5170509550aa4569c5fb6`, runtime SHA-256 `749ac1e7932e0921960741753fc5e4661e63fdbe344443943c14ed06444ac418`. Exact-candidate Readiness passed. The guest worker and listener stopped, the private guest relay endpoint was removed, and scope and admission are fenced. No effective consent survives shutdown. Manual withdrawal and Mac process state have no independent receipt in the guest records.
+
+All 12 query slots and 23 provider starts are reconciled. The single owner-reported sensitive denial was recorded as HTTP 403 before binding, with zero starts. Owner charge was $0.028650000, with no outstanding owner holds or settlements. The historical $0.223566750 hold remains. The owner trial authorization is spent and its unused nominal capacity is closed. The first-attempt admission ledger is preserved byte-for-byte in owner-only `var/eka-functional-recovery-7863437258/owner-8175583434/closed-admission.sqlite3` at SHA-256 `2e9388aad3bbaf4bc8a4469539d31f8cbd527269ad7f94a8cfea07249de8f8b3`. The authoritative shared ledger was unchanged by closeout and observed at `f9ccb4870c5f624128bd0932c67052999af047309563498bd78a297f1cb41c30`.
+
+Owner-reported defects and their diagnostic limits are recorded in the [owner trial results](evaluation/framework-vertex-migration/OWNER-8175583434.md#trial-closeout). A passing human score is not established. Stop pending the targeted correction decision. On renewed authority, use the preserved candidate and first attempts to scope verification of capacity feedback, structural intent qualification, Wix context fit and the conversation controls. No paid request, implementation or formal acceptance was performed during closeout.
+
+## Prior recovery checkpoint · Grounded owner trial prepared for ready activation
 
 [EAEP #8175583434](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8175583434) authorizes controlled private owner testing after [satisfactory targeted source review](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8175535885). Direct EAEP access returned HTTP 404. The controlling authority and review were verified through the existing Cloud handoff. The reviewed source `69278f46b5905d8a6955a0bdc235af8831c8978e` remains preserved. The derivative activation runtime SHA-256 is `749ac1e7932e0921960741753fc5e4661e63fdbe344443943c14ed06444ac418`. Grounding, native retrieval, synthesis, verification, runtime workflows and browser UI code match the reviewed source. Only the owner grant, accounting integration and private activation path changed.
 
