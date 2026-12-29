@@ -97,6 +97,14 @@ class FrameworkGeminiScope(GeminiScope):
     def allow_repeats(self):
         return False
 
+    @property
+    def bound_query_limit(self):
+        return self.max_queries
+
+    @property
+    def structured_request_bytes(self):
+        return REQUEST_BYTES
+
     def budget_type(self):
         return FrameworkGeminiBudget
 
@@ -280,9 +288,10 @@ class PaidGeminiWire:
         return row[0] if row is not None else None
 
     def worst_case_query(self):
-        inputs = token_reserve(" " * REQUEST_BYTES)
-        return inputs * self.budget.embedding_input_rate + len(self.generation_stages) * (
-            inputs * self.budget.generation_input_rate
+        embedding = token_reserve(" " * REQUEST_BYTES)
+        structured = token_reserve(" " * self.scope.structured_request_bytes)
+        return embedding * self.budget.embedding_input_rate + len(self.generation_stages) * (
+            structured * self.budget.generation_input_rate
             + self.budget.output_reservation(ROUTINE, self.scope.billed_output_limit)
             * self.budget.generation_output_rate
         )
@@ -322,12 +331,13 @@ class PaidGeminiWire:
         model, method = (
             (PROFILE.name, "embedContent") if is_embedding else (ROUTINE, "generateContent")
         )
+        limit = REQUEST_BYTES if is_embedding else self.scope.structured_request_bytes
         if (
             url != self.request_url(model, method)
             or flight.provider_request.model != model
             or flight.stage not in (("embedding",) if is_embedding else self.generation_stages)
             or flight.digest != sha256(encoded.encode()).hexdigest()
-            or len(encoded.encode()) > REQUEST_BYTES
+            or len(encoded.encode()) > limit
             or (not is_embedding and flight.provider_request.max_output_tokens > MAX_OUTPUT)
         ):
             raise CampaignFailure("forbidden")

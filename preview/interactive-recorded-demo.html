@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EKA | Evidence Desk</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-K3bUT5e71qCF+xT4Fv9KvdP14gobRqTDA7RhRzE1jcI='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-Qyj46/gu6+/HCwLLjGYO54WtrywvjO+RiDQdy6d2xkE='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-K3bUT5e71qCF+xT4Fv9KvdP14gobRqTDA7RhRzE1jcI='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-FydrkxWqiclJsTgup/YSoc89ivpT0Dgyot4B2Urs/Fg='">
   <style>:root {
   color-scheme: light;
   font: 1rem/1.55 "Inter", system-ui, sans-serif;
@@ -161,6 +161,10 @@ details p { margin-top: .5rem; color: var(--muted); }
           <p id="own-question-hint" class="mode-description" hidden></p>
           <textarea id="question" required maxlength="2000" rows="2"
             placeholder="Choose a guided question or type your own"></textarea>
+          <div id="follow-up-mode" hidden>
+            <span>Following up on the previous question.</span>
+            <button id="cancel-follow-up" class="secondary" type="button">Ask a standalone question</button>
+          </div>
           <p id="input-note" class="mode-description" hidden>Keep personal, confidential or credential information out of questions.</p>
           <div id="external-processing" hidden>
             <label><input id="external-consent" type="checkbox"> <span id="consent-text">I agree to send the questions I submit and relevant reviewed passages to Google's Gemini Developer API.</span></label>
@@ -174,7 +178,7 @@ details p { margin-top: .5rem; color: var(--muted); }
               <button id="ask" class="primary" type="submit" disabled>Ask EKA</button>
               <button id="sign-out" class="secondary" type="button" hidden disabled>Sign out</button>
               <button id="new-conversation" class="secondary" type="button" hidden disabled>New conversation</button>
-              <button id="clear-question" class="secondary" type="button" disabled>Clear question</button>
+              <button id="clear-question" class="secondary" type="button" disabled>Clear draft</button>
             </div>
             <details id="role-picker" hidden>
               <summary>Access demo</summary>
@@ -186,6 +190,7 @@ details p { margin-top: .5rem; color: var(--muted); }
           <p id="live-usage" class="mode-description" aria-live="polite" hidden></p>
         </form>
         <p id="status" role="status" aria-atomic="true"></p>
+        <p id="query-capacity" role="status" aria-atomic="true" hidden></p>
         <section id="result" class="card answer" aria-label="Answer" tabindex="-1">
           <h2>Answer and evidence</h2>
           <p>Ask a question to see the answer, open its citations, or see why EKA abstained.</p>
@@ -996,6 +1001,9 @@ const result = document.querySelector("#result");
 const source = document.querySelector("#source");
 const button = document.querySelector("#ask");
 const clearQuestion = document.querySelector("#clear-question");
+const followUpMode = document.querySelector("#follow-up-mode");
+const cancelFollowUp = document.querySelector("#cancel-follow-up");
+const queryCapacity = document.querySelector("#query-capacity");
 const newConversation = document.querySelector("#new-conversation");
 const signOut = document.querySelector("#sign-out");
 const role = document.querySelector("#demo-role");
@@ -1029,6 +1037,7 @@ const reasons = {
   unverified_grounding: "The answer could not be verified against its sources.",
 };
 let pendingEvidence;
+let queryUsageRefresh;
 let browserSession = true;
 let bearerBrowser = false;
 let portfolio = false;
@@ -1053,6 +1062,18 @@ function node(tag, text, parent) {
 }
 
 function updateAsk() {
+  followUpMode.hidden = !followUp;
+  cancelFollowUp.disabled = busy;
+  let capacity = "";
+  if (scopedConsent && liveAccess) {
+    if (liveAccess.remaining_queries === 0) capacity = "Question limit reached for this session.";
+    else if (liveAccess.remaining < liveAccess.typical_attempts) {
+      capacity = "There is not enough capacity for another question.";
+    }
+  }
+  queryCapacity.textContent = capacity
+    || (queryUsageRefresh && scopedConsent ? "Checking remaining question capacity…" : "");
+  queryCapacity.hidden = !queryCapacity.textContent;
   clearQuestion.hidden = question.readOnly;
   clearQuestion.disabled = busy || !question.value;
   newConversation.hidden = !conversationReset;
@@ -1060,10 +1081,10 @@ function updateAsk() {
   signOut.hidden = !conversationReset || !liveAccess;
   signOut.disabled = busy;
   if (scopedConsent) {
-    button.disabled = busy || !liveAccess?.consent || liveAccess.remaining < liveAccess.typical_attempts;
+    button.disabled = busy || Boolean(queryUsageRefresh) || !liveAccess?.consent || Boolean(capacity);
     return;
   }
-  button.disabled = busy || Boolean(externalDisclosure && (
+  button.disabled = busy || Boolean(queryUsageRefresh) || Boolean(externalDisclosure && (
     !liveAccess || (providerProcessing && (
       (!optionalConsent || consent.checked) && (
         liveAccess.remaining < liveAccess.typical_attempts || normalizedQuestion() === lastSuccessful
@@ -1174,10 +1195,8 @@ function showUsage(data) {
     const label = data.execution === "simulated" ? "Simulated allowance" : "Live usage";
     if (Number.isInteger(data.remaining_queries) && Number.isInteger(data.remaining_attempts)) {
       const starts = data.execution === "simulated" ? "recorded starts" : "provider starts";
-      const reason = data.remaining_queries === 0 ? "Question limit reached. "
-        : exhausted ? "Too few starts remain for another question. " : "";
       usage.textContent = data.remaining_queries + " questions remaining · "
-        + data.remaining_attempts + " " + starts + " remaining. " + reason + timing;
+        + data.remaining_attempts + " " + starts + " remaining. " + timing;
     } else {
       usage.textContent = label + " · " + data.remaining + " provider attempts remaining. A question usually uses "
         + data.typical_attempts + ". " + (exhausted ? "There are too few attempts for another question. " : "") + timing;
@@ -1186,13 +1205,20 @@ function showUsage(data) {
   updateAsk();
 }
 
-async function refreshUsage() {
+async function refreshUsage(signal) {
   try {
-    showUsage(await request("/demo/usage"));
+    const data = await request("/demo/usage", { signal });
+    if (!signal?.aborted) showUsage(data);
   } catch (error) {
+    if (signal?.aborted) return;
     showUsage(null);
     if (error.status !== 401) status.textContent = error.message;
   }
+}
+
+function cancelQueryUsage() {
+  queryUsageRefresh?.abort();
+  queryUsageRefresh = undefined;
 }
 
 function highlight(example) {
@@ -1239,6 +1265,7 @@ function renderGuide(data) {
       action.type = "button";
       if (example.kind) node("small", example.kind, action);
       action.addEventListener("click", () => {
+        followUp = undefined;
         highlight(action);
         question.value = example.question;
         if (mode === "replay") form.requestSubmit();
@@ -1250,6 +1277,7 @@ function renderGuide(data) {
       });
     }
     if (changeProcessingScope) {
+      cancelQueryUsage();
       consent.checked = false;
       consent.disabled = true;
       setBusy(true);
@@ -1415,9 +1443,7 @@ function renderAnswer(body) {
     follow.className = "secondary";
     follow.addEventListener("click", () => {
       followUp = body.request_id;
-      question.value = "";
       updateAsk();
-      status.textContent = "Follow-up uses your previous question.";
       question.focus();
     });
   }
@@ -1602,6 +1628,7 @@ consent.addEventListener("change", async () => {
     updateAsk();
     return;
   }
+  cancelQueryUsage();
   consent.disabled = true;
   button.disabled = true;
   if (!consent.checked) followUp = undefined;
@@ -1620,10 +1647,8 @@ newConversation.addEventListener("click", async () => {
   try {
     await request("/demo/conversation/reset", { method: "POST" });
     followUp = undefined;
-    question.value = "";
-    highlight(null);
     idleAnswer();
-    status.textContent = "Started a new conversation.";
+    status.textContent = "Started a new conversation. Your draft is unchanged.";
     question.focus();
   } catch (error) {
     status.textContent = error.message;
@@ -1633,6 +1658,7 @@ newConversation.addEventListener("click", async () => {
 });
 
 signOut.addEventListener("click", async () => {
+  cancelQueryUsage();
   setBusy(true);
   try {
     await request("/demo/logout", { method: "POST" });
@@ -1642,16 +1668,21 @@ signOut.addEventListener("click", async () => {
     showUsage(null);
     status.textContent = "Signed out.";
   } catch (error) {
+    await refreshUsage();
     status.textContent = error.message;
   } finally {
     setBusy(false);
   }
 });
 
+cancelFollowUp.addEventListener("click", () => {
+  followUp = undefined;
+  updateAsk();
+  question.focus();
+});
+
 clearQuestion.addEventListener("click", () => {
   question.value = "";
-  followUp = undefined;
-  status.textContent = "";
   highlight(null);
   updateAsk();
   question.focus();
@@ -1725,8 +1756,16 @@ form.addEventListener("submit", async event => {
     node("p", error.message, result).setAttribute("role", "alert");
     result.focus();
   } finally {
-    if (externalDisclosure) await refreshUsage();
+    const refresh = externalDisclosure ? new AbortController() : undefined;
+    queryUsageRefresh = refresh;
     setBusy(false);
+    if (refresh) {
+      await refreshUsage(refresh.signal);
+      if (queryUsageRefresh === refresh) {
+        queryUsageRefresh = undefined;
+        updateAsk();
+      }
+    }
   }
 });
 

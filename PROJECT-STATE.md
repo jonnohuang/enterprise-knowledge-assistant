@@ -1,6 +1,14 @@
 # EKA project state
 
-## Current recovery checkpoint · Grounded owner trial closed
+## Current recovery checkpoint · OA1–OA4 owner acceptance remediation
+
+[EAEP #8197081489](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8197081489) and [EKA Cloud specification #8196967876](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8196967876) govern the scoped development increment from `c3d016aa16a2cbc95e814ec453288c8824e5e450` on `codex/eka-4-functional-delivery`. Direct EAEP API returned 404. Both Cloud handoffs verified the decisions. Resolve the OA candidate with `git log -1 --format=%H -- evaluation/framework-vertex-migration/OWNER-8197081489.md`. Runtime SHA-256 `a4012abb9af8f0d9e88729c03bac53de1fdd7aaa633a4d6229d66e62adfaef05`. [Implementation and verification evidence](evaluation/framework-vertex-migration/OWNER-8197081489.md).
+
+Closed ledger SHA-256 remains `f9ccb4870c5f624128bd0932c67052999af047309563498bd78a297f1cb41c30`. The closed owner trial stayed fenced and the historical hold remains intact. The authoritative ledger contains no new authorization or starts. Durable owner-only copies of the closed admission database and scope are in `var/eka-functional-recovery-7863437258/owner-8175583434`. Scope SHA-256 `ec9d198c65bf76817667e9643b409dae470cbb78a8640130efdb5306b0f46d71`. The admission digest is below. If the archived session is missing on recovery, restore only those exact bytes at `/tmp/eka-vertex-owner.dMLU6AWX/scope.json.closed` and `/tmp/eka-vertex-owner.dMLU6AWX/admission.closed/development-usage.sqlite3` with directories 0700 and files 0600. Never create active names or restore a ledger snapshot over the authoritative ledger.
+
+At the 7% usage checkpoint, the bounded four-case rerun and Chromium regression passed. Exact-candidate GitHub Readiness is unverified at publication. On resumption verify exact-candidate Readiness and obtain the targeted IEA Cloud source disposition. Only once both pass and the owner is ready should an agent stage `/tmp/eka-vertex-owner-reconfirmation-8197081489` and provide the pinned, file-based Mac launch command. Use the existing scoped preflight action `preflight-grounded --owner-reconfirmation`, the unchanged Vertex provenance `f70ba90a371dd2454be7e21c49b385891b8095fdc483e1cb38c9ea3e59fe2a27`, and launcher mode `owner-reconfirmation`. Confirm all listed gates before owner activation. No paid requests were initiated.
+
+## Prior recovery checkpoint · Grounded owner trial closed
 
 The one-shot trial authorized by [EAEP #8175583434](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8175583434) is closed on tested candidate `a38885e1ed82beb802f5170509550aa4569c5fb6`, runtime SHA-256 `749ac1e7932e0921960741753fc5e4661e63fdbe344443943c14ed06444ac418`. Exact-candidate Readiness passed. The guest worker and listener stopped, the private guest relay endpoint was removed, and scope and admission are fenced. No effective consent survives shutdown. Manual withdrawal and Mac process state have no independent receipt in the guest records.
 

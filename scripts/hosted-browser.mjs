@@ -14,6 +14,7 @@ import { checkR3 } from "./r3-browser.mjs";
 const manifest = JSON.parse(await readFile("evaluation/hosted-r1/campaign.json", "utf8"));
 const mode = process.env.EKA_BROWSER_MODE;
 const r3 = mode === "portfolio-r3-mock";
+const ownerUx = mode === "framework-owner-ux";
 const scale = mode === "portfolio-scale";
 const corrective = mode === "corrective";
 const localRag = mode === "local-rag";
@@ -21,7 +22,7 @@ const customer = mode === "framework-customer";
 const recovery = mode === "framework-recovery" || customer;
 const geminiP2C = mode === "gemini-p2c";
 const p2c = mode === "anthropic" || geminiP2C;
-const live = !r3 && !scale && !corrective && !localRag && !p2c && !recovery && process.env.EKA_PROVIDER === "gemini-development";
+const live = !ownerUx && !r3 && !scale && !corrective && !localRag && !p2c && !recovery && process.env.EKA_PROVIDER === "gemini-development";
 const standalone = mode === "portfolio-standalone";
 const preview = ["preview", "portfolio-preview"].includes(mode) || standalone;
 const portfolio = ["portfolio", "portfolio-preview"].includes(mode) || standalone;
@@ -51,7 +52,7 @@ const app = standalone || p2c ? null : spawn(process.env.EKA_PYTHON || "python",
     ...(customer ? ["--framework-profiles", process.env.EKA_FRAMEWORK_PROFILES] : [])]
   : live
   ? ["-m", "src.eka.demo", "serve", "--port", String(port)]
-  : r3 ? ["tests/browser_r3.py"] : ["-m", "scripts.hosted_browser"], {
+  : ownerUx ? ["-m", "tests.browser_owner_oa"] : r3 ? ["tests/browser_r3.py"] : ["-m", "scripts.hosted_browser"], {
   env: { ...process.env, EKA_BROWSER_WORKDIR: directory, EKA_BROWSER_TOKEN: token,
     ...(live ? { EKA_MODE: "demo", EKA_DEMO_PRINCIPAL: caseData.principal,
       EKA_DEMO_TOKEN: token, EKA_BROWSER_SESSIONS: "1" } : {}),
@@ -162,7 +163,8 @@ try {
   }
   await call("Page.navigate", { url: page });
   await until(() => evaluate("document.readyState === 'complete' && !!document.querySelector('#query')"));
-  if (r3) await checkR3({ call, evaluate, until, token });
+  if (ownerUx) await checkOwnerUx();
+  else if (r3) await checkR3({ call, evaluate, until, token });
   else if (scale) await checkScale({ call, evaluate, until });
   else if (corrective) await checkCorrective();
   else if (localRag) await checkLocalRag();
@@ -175,6 +177,66 @@ try {
     await evaluate('document.querySelector("#data-notices").click()');
     assert.equal(await evaluate('document.querySelector("#source-terms").open'), true);
     assert.equal(await evaluate('performance.getEntriesByType("resource").length'), 0);
+  }
+
+  async function checkOwnerUx() {
+    const state = (expression) => evaluate(
+      `(() => { const el = id => document.getElementById(id); return (${expression}); })()`,
+    );
+    const action = (body) => evaluate(
+      `(() => { const el = id => document.getElementById(id); ${body}; return true; })()`,
+    );
+    await until(() => state('!el("sign-in").disabled'));
+    await action(`el("credential").value = ${JSON.stringify(token)}; el("sign-in").click()`);
+    await until(() => state('!el("external-consent").disabled'));
+    await action('el("external-consent").click()');
+    await until(() => state('!el("ask").disabled'));
+    await action(`
+      const fetchNow = window.fetch;
+      window.fetch = async (path, options) => {
+        const response = await fetchNow(path, options);
+        if (path === "/demo/usage") await new Promise(resolve => { window.resumeUsage = resolve; });
+        return response;
+      };
+      el("question").value = "What activities are part of GitLab's first week of remote onboarding?";
+      el("query").requestSubmit()
+    `);
+    await until(() => state('window.resumeUsage && el("result").dataset.state === "answered"'));
+    assert.equal(await state('el("status").textContent'), "");
+    assert.equal(await state('el("ask").disabled && !el("new-conversation").disabled'), true);
+    assert.match(await state('el("query-capacity").textContent'), /Checking remaining question capacity/);
+    await action('window.resumeUsage(); delete window.resumeUsage');
+    await until(() => state('!el("ask").disabled'));
+    await action('el("result").querySelector("a").click()');
+    await until(() => state('!el("source").hidden'));
+    await action(`
+      el("result").querySelector("button.secondary").click();
+      el("question").value = "Discard this draft";
+      el("question").dispatchEvent(new Event("input"));
+      el("clear-question").click()
+    `);
+    assert.equal(await state('el("question").value === "" && !el("follow-up-mode").hidden'), true);
+    assert.equal(await state('el("result").dataset.state === "answered" && !el("source").hidden'), true);
+    await action('el("question").value = "Keep this draft"; el("cancel-follow-up").click()');
+    assert.equal(await state('el("follow-up-mode").hidden && el("question").value === "Keep this draft"'), true);
+    await action('el("new-conversation").click()');
+    await until(() => state('el("status").textContent.startsWith("Started a new conversation")'));
+    assert.equal(await state('el("result").dataset.state === "idle" && el("source").hidden'), true);
+    assert.equal(await state('el("question").value'), "Keep this draft");
+
+    await action(`
+      el("question").value = "My Social Security number is 000-12-3456. How do I report an incident?";
+      el("query").requestSubmit()
+    `);
+    await until(() => state('window.resumeUsage && el("result").dataset.state === "error"'));
+    assert.equal(await state('el("status").textContent'), "");
+    await action('window.resumeUsage(); delete window.resumeUsage');
+    await until(() => state('el("query-capacity").textContent.startsWith("Question limit reached")'));
+    assert.match(await state('el("query-capacity").textContent'), /Question limit reached/);
+    assert.equal(await state('el("ask").disabled && !el("new-conversation").disabled'), true);
+    assert.match(await state('el("result").textContent'), /without personal/);
+    assert.match(await state('el("live-usage").textContent'), /0 questions remaining · 69 recorded starts/);
+    console.log("Owner Chromium flow passed delayed usage, exhaustion, draft, follow-up, reset and evidence");
   }
 
   async function checkP2C() {

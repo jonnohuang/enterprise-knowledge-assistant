@@ -487,6 +487,12 @@ class RecordingControl:
         with self.gate, closing(self.usage.connect()) as db, db:
             self.check(admission, float("inf"))
             self.live.allow(self.surface, admission.profile, admission.principal, question)
+            if self.live.scope.bound_query_limit < self.scope.query_limit:
+                db.execute("BEGIN IMMEDIATE")
+                if db.execute("SELECT count(*) FROM framework_live_query").fetchone()[0] >= (
+                    self.live.scope.bound_query_limit
+                ):
+                    raise CampaignFailure("exhausted")
             try:
                 db.execute(
                     "INSERT INTO framework_live_query VALUES (?, ?, ?, ?)",
@@ -693,6 +699,21 @@ class RecordingTransport(GeminiStructuredTransport):
     def vertex_recording(self):
         return self.grounded and self.paid_wire is None and self.embedding_profile == VERTEX_PROFILE
 
+    @property
+    def structured_request_bytes(self):
+        if self.paid_wire is not None:
+            return self.paid_wire.scope.structured_request_bytes
+        if self.vertex_recording:
+            from .framework_vertex import OWNER_RECONFIRMATION_REQUEST_BYTES
+
+            return OWNER_RECONFIRMATION_REQUEST_BYTES
+        return REQUEST_BYTES
+
+    def request_byte_limit(self, request):
+        if isinstance(request, StructuredRequest):
+            return self.structured_request_bytes
+        return super().request_byte_limit(request)
+
     def check_outbound(self, payload):
         screen_outbound(payload, public_policy=self.grounded)
 
@@ -759,12 +780,16 @@ class RecordingTransport(GeminiStructuredTransport):
                 data = self.paid_wire.embedding_payload(data)
             elif self.vertex_recording:
                 data = vertex_embedding_payload(data)
-        if (
-            self.customer
-            and isinstance(request, StructuredRequest)
-            and len(json.dumps(data, separators=(",", ":")).encode("utf-8")) > REQUEST_BYTES
-        ):
-            raise ContextOverflow("The actual structured wire exceeds the request limit")
+        if self.customer and isinstance(request, StructuredRequest):
+            size = len(json.dumps(data, separators=(",", ":")).encode("utf-8"))
+            limit = self.request_byte_limit(request)
+            if size > limit:
+                raise ContextOverflow(
+                    "The actual structured wire exceeds the request limit",
+                    check="structured_wire",
+                    size=size,
+                    limit=limit,
+                )
         return method, data
 
     def check_config(self):
@@ -1145,15 +1170,18 @@ class GeminiFrameworkBinding:
                 "claims": [],
             },
         )
-        try:
-            _, generation = self.transport.encode(synthesis)
-            _, base = self.transport.encode(verification)
-        except ContextOverflow:
-            return False
-        self.flight.evidence.trace["preflight_wire_bytes"] = {
-            "synthesis": len(frame_json(generation).encode("utf-8")),
-            "verification_empty": len(frame_json(base).encode("utf-8")),
-        }
+        sizes = self.flight.evidence.trace["preflight_wire_bytes"] = {}
+        for stage, request in (("synthesis", synthesis), ("verification_empty", verification)):
+            try:
+                _, encoded = self.transport.encode(request)
+            except ContextOverflow as exc:
+                if exc.measurement:
+                    self.flight.evidence.trace["overflow_measurement"] = {
+                        **exc.measurement,
+                        "stage": stage,
+                    }
+                return False
+            sizes[stage] = len(json.dumps(encoded, separators=(",", ":")).encode("utf-8"))
         return True
 
     def verify(self, draft, current_rows):

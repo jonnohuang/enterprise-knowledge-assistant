@@ -493,8 +493,34 @@ _COORDINATION = re.compile(r"\s+(?:and|plus|as well as)\s+", re.I)
 _CONTINUED_TOPIC = re.compile(r"^(?:its|their|our|your|my|the)\s+\S", re.I)
 
 
+_INTENT_HEAD = re.compile(_START_OF_INTENT, re.I)
+_CONTEXT_PREFIX = re.compile(r"^(?:as|for|during|before|after|in|on|with|given)\s+", re.I)
+_CONTEXT_FOCUS = re.compile(
+    r"^(?:especially|particularly|specifically|in particular|focusing on|with (?:an )?emphasis on)\s+",
+    re.I,
+)
+
+
+def _single_contextual_question(question):
+    if question.count(",") != 1 or ";" in question or "?" in question.rstrip("?"):
+        return False
+    before, after = (item.strip() for item in question.split(","))
+    if _TOPIC_SEPARATOR.search(before) or _TOPIC_SEPARATOR.search(after):
+        return False
+    focus = _CONTEXT_FOCUS.match(after)
+    if focus and _INTENT_HEAD.match(before):
+        subject = after[focus.end() :].rstrip("?").strip()
+        return bool(
+            subject and not (_INTENT_HEAD.match(subject) or _TOPIC_ENUMERATION.match(subject))
+        )
+    return bool(_CONTEXT_PREFIX.match(before) and _INTENT_HEAD.match(after))
+
+
 def material_question_parts(question):
     """Keep source text and flag coordination that could hide an unsplit intent."""
+    question = question.strip()
+    if _single_contextual_question(question):
+        return (question,), False
     parts = []
     uncertain = False
     for clause in _INTENT_BREAK.split(question):

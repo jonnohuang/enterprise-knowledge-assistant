@@ -32,7 +32,12 @@ from src.eka.framework_grounded import (
 )
 from src.eka.framework_pipeline import ApplicabilityFilter, strict_json
 from src.eka.framework_recovery import FrameworkRecovery, _require_isolation
-from src.eka.framework_vertex import WIX_RETEST_QUESTION
+from src.eka.framework_vertex import (
+    OWNER_RECONFIRMATION_INCREMENT,
+    OWNER_RECONFIRMATION_REFERENCE,
+    OWNER_RECONFIRMATION_REQUEST_BYTES,
+    WIX_RETEST_QUESTION,
+)
 from src.eka.knowledge import EMPLOYEE, ROUTINE, WIX
 from src.eka.knowledge_gemini import _schema
 from src.eka.safety import screen_question
@@ -42,6 +47,9 @@ PROFILES = ROOT / "corrective-r3"
 INDEXES = ROOT / "corrective-vertex-7832543330"
 TOKEN = "local-grounded-recording-fixture-0000000000000000"
 FIRST_WEEK = "What activities are part of GitLab's first week of remote onboarding?"
+QUALIFIED_ONBOARDING = "What happens during the first week of onboarding, especially on day one?"
+MERCHANT_SHIPPING = "As a Wix store owner how do I offer free shipping?"
+SHIPPING_RULE = "Now that you've selected a region"
 WIX_PARTS = "What is Wix? How much does it cost?"
 WIX_ELLIPTICAL = "What is Wix and its pricing and cancellation policy?"
 PTO = "Where can I check my PTO balance?"
@@ -104,7 +112,7 @@ class Recording:
         self.resume = Event()
 
     def __call__(self, url, encoded, deadline, flight):
-        assert len(encoded.encode()) <= 12_288
+        assert len(encoded.encode()) <= OWNER_RECONFIRMATION_REQUEST_BYTES
         self.stages.append(flight.stage)
         wire = strict_json(encoded)
         query = self.follow_up_input or self.question
@@ -233,7 +241,7 @@ class Recording:
             return reply({"outcome": "insufficient", "claims": []}, finish=self.mode)
         if self.mode == "insufficient":
             return reply({"outcome": "insufficient", "claims": []})
-        if self.question == FIRST_WEEK:
+        if self.question in {FIRST_WEEK, QUALIFIED_ONBOARDING}:
             citation = anchor(
                 payload,
                 self.snippet,
@@ -261,6 +269,13 @@ class Recording:
                 extract=lambda text: text[text.index(self.snippet) :].split(".", 1)[0] + ".",
             )
             text = "If the seller sent a shipping confirmation email, use the tracking number in it to check delivery progress."
+        elif self.question == MERCHANT_SHIPPING:
+            citation = anchor(
+                payload,
+                self.snippet,
+                extract=lambda source: source[source.index(self.snippet) :].split(".", 1)[0] + ".",
+            )
+            text = "Set up a Free Shipping rule for the region you selected."
         elif self.question == SHIPPING:
             assert payload["self_service"] == "shipping"
             citation = anchor(
@@ -1039,6 +1054,31 @@ def test_complete_compound_verdict_requires_claims_for_each_part():
         grounded_result(draft, claims, verdict, parts=parts, binding=verdict["binding"])
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        QUALIFIED_ONBOARDING,
+        "For a new employee, what happens in the first week of onboarding?",
+        "Which delivery rules apply, particularly for domestic shipments?",
+    ],
+)
+def test_contextual_qualifiers_keep_the_original_single_part(question):
+    assert material_question_parts(question) == ((question,), False)
+
+
+def test_onboarding_qualifier_reaches_native_synthesis(engine_factory):
+    app, engine, recording = engine_factory(
+        EMPLOYEE, QUALIFIED_ONBOARDING, "Day 1: Getting Started"
+    )
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine)
+        response = client.post(
+            "/demo/query", headers=headers, json={"question": QUALIFIED_ONBOARDING}
+        )
+    assert response.status_code == 200 and response.json()["outcome"] == "answered"
+    assert recording.stages == ["embedding", "generation", "verification"]
+
+
 def test_material_topic_lists_stay_separate_when_identifiable():
     assert material_question_parts(WIX_ELLIPTICAL) == (
         ("What is Wix", "its pricing", "cancellation policy?"),
@@ -1161,7 +1201,10 @@ def test_source_constraints_bind_named_product_and_negated_tracking():
 
 
 def test_layer_three_refuses_complete_context_overflow(engine_factory, monkeypatch):
-    monkeypatch.setattr("src.eka.framework_recording.REQUEST_BYTES", 3500)
+    monkeypatch.setattr(
+        "src.eka.framework_recording.RecordingTransport.structured_request_bytes",
+        property(lambda _: 3500),
+    )
     app, engine, recording = engine_factory(EMPLOYEE, FIRST_WEEK, "Day 1: Getting Started")
     with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
         headers = sign_in(client, engine)
@@ -1170,8 +1213,32 @@ def test_layer_three_refuses_complete_context_overflow(engine_factory, monkeypat
     assert recording.stages == ["embedding"]
     _, (trace,) = ledger(engine)
     assert trace["context_overflow"]
+    assert trace["overflow_measurement"]["bytes"] > trace["overflow_measurement"]["limit"]
     assert trace["intended_ids"] == trace["fused_ids"]
     assert trace["offered_ids"] == []
+
+
+def test_merchant_context_at_historical_envelope_reports_synthesis_overflow(
+    engine_factory, monkeypatch
+):
+    monkeypatch.setattr(
+        "src.eka.framework_recording.RecordingTransport.structured_request_bytes",
+        property(lambda _: 12_288),
+    )
+    app, engine, recording = engine_factory(WIX, MERCHANT_SHIPPING, SHIPPING_RULE)
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine, profile=WIX)
+        response = client.post("/demo/query", headers=headers, json={"question": MERCHANT_SHIPPING})
+    assert response.status_code == 200 and response.json()["outcome"] == "context_limited"
+    assert recording.stages == ["embedding"]
+    _, (trace,) = ledger(engine)
+    assert len(trace["intended_ids"]) == 6 and not trace["offered_ids"]
+    assert trace["overflow_measurement"] == {
+        "check": "structured_wire",
+        "stage": "synthesis",
+        "bytes": 12_387,
+        "limit": 12_288,
+    }
 
 
 def test_exhausted_question_admissions_preserve_independent_start_counter(engine_factory):
@@ -1201,12 +1268,13 @@ def test_exhausted_question_admissions_preserve_independent_start_counter(engine
 
 
 @pytest.mark.parametrize(
-    ("reject_first_synthesis", "fence_during_verification", "grounded_owner"),
+    ("reject_first_synthesis", "fence_during_verification", "owner_reference"),
     [
-        (False, False, False),
-        (True, False, False),
-        (False, True, False),
-        pytest.param(False, False, True, id="grounded-owner"),
+        (False, False, None),
+        (True, False, None),
+        (False, True, None),
+        pytest.param(False, False, "trial", id="grounded-owner"),
+        pytest.param(False, False, OWNER_RECONFIRMATION_REFERENCE, id="owner-reconfirmation"),
     ],
 )
 def test_functional_paid_path_reserves_starts_and_settles_three_stages(
@@ -1215,7 +1283,7 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
     monkeypatch,
     reject_first_synthesis,
     fence_during_verification,
-    grounded_owner,
+    owner_reference,
 ):
     from hashlib import sha256
     from time import time
@@ -1255,6 +1323,10 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
     manifest_bytes = (INDEXES / "vertex-provenance.json").read_bytes()
     manifest = strict_json(manifest_bytes)
     now = int(time()) - 1
+    reconfirmation = owner_reference == OWNER_RECONFIRMATION_REFERENCE
+    grounded_owner = owner_reference is not None
+    query = MERCHANT_SHIPPING if reconfirmation else FIRST_WEEK
+    profile = WIX if reconfirmation else EMPLOYEE
     reference = (
         f"{FUNCTIONAL_QA_CONTINUATION}-1" if reject_first_synthesis else FUNCTIONAL_QA_REFERENCE
     )
@@ -1263,14 +1335,22 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
         workspace="eka-development-original",
         terms="vertex-standard-cloud-reviewed-public",
         profiles=[EMPLOYEE, WIX],
-        reference=GROUNDED_OWNER_REFERENCE if grounded_owner else reference,
+        reference=OWNER_RECONFIRMATION_REFERENCE
+        if reconfirmation
+        else GROUNDED_OWNER_REFERENCE
+        if grounded_owner
+        else reference,
         provider="vertex-ai",
         starts_at=now,
         expires_at=now + (7200 if grounded_owner else 180),
-        max_queries=12 if grounded_owner else 2,
-        max_attempts=36 if grounded_owner else 6,
-        max_wire_starts=36 if grounded_owner else 6,
-        incremental_nano_usd=OWNER_PRODUCT_INCREMENT if grounded_owner else FUNCTIONAL_QA_INCREMENT,
+        max_queries=6 if reconfirmation else 12 if grounded_owner else 2,
+        max_attempts=15 if reconfirmation else 36 if grounded_owner else 6,
+        max_wire_starts=15 if reconfirmation else 36 if grounded_owner else 6,
+        incremental_nano_usd=OWNER_RECONFIRMATION_INCREMENT
+        if reconfirmation
+        else OWNER_PRODUCT_INCREMENT
+        if grounded_owner
+        else FUNCTIONAL_QA_INCREMENT,
         cumulative_nano_usd=OWNER_PRODUCT_CUMULATIVE
         if grounded_owner
         else FUNCTIONAL_QA_CUMULATIVE,
@@ -1322,7 +1402,9 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
         )
         db.execute("INSERT INTO framework_paid_lease VALUES (?, ?)", (scope.reference, scope_hash))
 
-    recording = Recording(EMPLOYEE, FIRST_WEEK, "Day 1: Getting Started")
+    recording = Recording(
+        profile, query, SHIPPING_RULE if reconfirmation else "Day 1: Getting Started"
+    )
 
     rejected = False
 
@@ -1371,7 +1453,34 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
     wire = PaidVertexWire(
         scope, scope_path, scope_hash, paid, start, verified_indexes=manifest["index_sha256"]
     )
-    assert wire.worst_case_query() == worst_case(VERTEX_RESERVATION_FLOORS, 65536, 1, generations=2)
+    assert wire.worst_case_query() == worst_case(
+        VERTEX_RESERVATION_FLOORS,
+        65536,
+        1,
+        generations=2,
+        structured_bytes=scope.structured_request_bytes,
+    )
+    if reconfirmation:
+        from pydantic import ValidationError
+
+        assert 5 * wire.worst_case_query() == 2_299_424_000
+        for override in (
+            {"max_queries": 7},
+            {"max_attempts": 16},
+            {"incremental_nano_usd": OWNER_RECONFIRMATION_INCREMENT + 1},
+            {"expires_at": scope.expires_at + 1},
+        ):
+            with pytest.raises(ValidationError):
+                VertexScope.model_validate(scope.model_dump() | override)
+        historical = VertexScope.model_validate(
+            scope.model_dump()
+            | {
+                "reference": GROUNDED_OWNER_REFERENCE,
+                "max_attempts": 18,
+                "max_wire_starts": 18,
+            }
+        )
+        assert historical.structured_request_bytes == 12_288
     engine = FrameworkRecovery(
         local,
         surface="browser",
@@ -1387,7 +1496,7 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
             if grounded_owner:
                 assert scope.allows_surface("browser") and not scope.allows_surface("bearer")
                 assert client.get("/readyz").status_code == 200
-                headers = browser(EMPLOYEE, engine.control.processing)
+                headers = browser(profile, engine.control.processing)
                 assert (
                     client.post(
                         "/demo/access", headers={**headers, "X-EKA-Access": TOKEN}
@@ -1395,18 +1504,19 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
                     == 200
                 )
                 consent_endpoint = "/demo/consent?grant="
-                assert (
-                    client.post(
-                        "/demo/query", headers=headers, json={"question": FIRST_WEEK}
-                    ).status_code
-                    == 403
-                )
+                if not reconfirmation:
+                    assert (
+                        client.post(
+                            "/demo/query", headers=headers, json={"question": query}
+                        ).status_code
+                        == 403
+                    )
                 assert not recording.stages
                 assert client.post(consent_endpoint + "true", headers=headers).json()["consent"]
             else:
                 headers = sign_in(client, engine)
             if reject_first_synthesis:
-                failed = client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK})
+                failed = client.post("/demo/query", headers=headers, json={"question": query})
                 assert failed.status_code == 503
                 assert wire.remaining() == 4
                 with closing(engine.control.usage.connect()) as db:
@@ -1420,23 +1530,55 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
                     "rule": "schema_invalid",
                 }
                 assert "fixture-token" not in json.dumps(trace)
-            response = client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK})
+            response = client.post("/demo/query", headers=headers, json={"question": query})
             if fence_during_verification:
                 assert response.status_code == 403 and not response.json().get("claims")
-                stale = client.post("/demo/query", headers=headers, json={"question": FIRST_WEEK})
+                stale = client.post("/demo/query", headers=headers, json={"question": query})
                 assert stale.status_code == 403
             else:
                 assert response.status_code == 200 and response.json()["status"] == "answered"
+            if reconfirmation:
+                trace = ledger(engine)[1][-1]
+                assert trace["intended_ids"] == trace["rendered_ids"] == trace["offered_ids"]
+                assert 12_288 < trace["generation_wire_bytes"] <= OWNER_RECONFIRMATION_REQUEST_BYTES
+                assert trace["verification_wire_bytes"] <= OWNER_RECONFIRMATION_REQUEST_BYTES
+                assert (
+                    client.get(
+                        "/demo/evidence/" + response.json()["evidence"][0]["evidence_id"],
+                        headers=headers,
+                    ).status_code
+                    == 200
+                )
+                with closing(engine.control.usage.connect()) as db, db:
+                    for index in range(4):
+                        fixture_id = f"bound-fixture-{index}"
+                        db.execute(
+                            "INSERT INTO framework_query(request_id, surface, status) VALUES (?, 'browser', 200)",
+                            (fixture_id,),
+                        )
+                        db.execute(
+                            "INSERT INTO framework_live_query VALUES (?, 'browser', ?, ?)",
+                            (fixture_id, WIX, "0" * 64),
+                        )
+                assert client.get("/demo/usage", headers=headers).json()["remaining_queries"] == 1
+                assert (
+                    client.post(
+                        "/demo/query", headers=headers, json={"question": query}
+                    ).status_code
+                    == 429
+                )
+                assert client.get("/demo/usage", headers=headers).json()["remaining_queries"] == 0
             if grounded_owner:
                 assert not client.post(consent_endpoint + "false", headers=headers).json()[
                     "consent"
                 ]
-                assert (
-                    client.post(
-                        "/demo/query", headers=headers, json={"question": FIRST_WEEK}
-                    ).status_code
-                    == 403
-                )
+                if not reconfirmation:
+                    assert (
+                        client.post(
+                            "/demo/query", headers=headers, json={"question": query}
+                        ).status_code
+                        == 403
+                    )
                 assert recording.stages == ["embedding", "generation", "verification"]
         with closing(paid.connect()) as db:
             assert db.execute("SELECT count(*) FROM framework_paid_link").fetchone() == (0,)
@@ -1462,7 +1604,13 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
                 wire.remaining()
         else:
             assert wire.remaining() == (
-                33 if grounded_owner else 1 if reject_first_synthesis else 3
+                12
+                if reconfirmation
+                else 33
+                if grounded_owner
+                else 1
+                if reject_first_synthesis
+                else 3
             )
             monkeypatch.setattr("src.eka.framework_gemini.time", lambda: scope.expires_at)
             with pytest.raises(CampaignFailure):

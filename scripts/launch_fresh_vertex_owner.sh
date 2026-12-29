@@ -76,15 +76,17 @@ case "${1:-browser}" in
         session=$(guest mktemp -d /tmp/eka-vertex-owner.XXXXXXXX)
         guest sh -ec 'umask 077; printf "%s\n" "$1" > .engineering-session' sh "$session"
         ;;
-    browser|owner-product|owner-grounded|functional-qa|engineering|engineering-followup|engineering-guidance|engineering-api)
+    browser|owner-product|owner-grounded|owner-reconfirmation|functional-qa|engineering|engineering-followup|engineering-guidance|engineering-api)
         [ "$#" -le 1 ]
         mode=${1:-browser}
-        if [ "$mode" = owner-grounded ]; then
+        if [ "$mode" = owner-grounded ] || [ "$mode" = owner-reconfirmation ]; then
             grounded_owner=yes
             : "${EKA_OWNER_EXECUTABLE:?Supply the published grounded owner candidate SHA}"
             : "${EKA_OWNER_RUNTIME:?Supply the published grounded owner runtime SHA-256}"
-            [ "$activation" = /tmp/eka-vertex-owner-grounded-8175583434 ] ||
-                fail "Use the exact staged grounded owner checkout."
+            case "$mode:$activation" in
+                owner-grounded:/tmp/eka-vertex-owner-grounded-8175583434|owner-reconfirmation:/tmp/eka-vertex-owner-reconfirmation-8197081489) ;;
+                *) fail "Use the exact staged grounded owner checkout." ;;
+            esac
             guest sh -ec '
                 test "$(git rev-parse HEAD)" = "$1"
                 test -z "$(git status --porcelain)"
@@ -143,7 +145,11 @@ if runtime_sha256() != sys.argv[1]:
             trap 'exit 130' INT
             trap 'exit 143' TERM HUP
             printf 'Grounded owner activation directory %s\n' "$session"
-            tranche=--grounded-owner
+            if [ "$mode" = owner-reconfirmation ]; then
+                tranche=--owner-reconfirmation
+            else
+                tranche=--grounded-owner
+            fi
         elif [ "$owner_product" = yes ]; then
             printf 'Owner activation directory %s\n' "$session"
             tranche=--owner-product
@@ -200,7 +206,7 @@ PY
         profile=$3
         case "$profile" in employee-knowledge|wix-support) ;; *) exit 2 ;; esac
         ;;
-    *) printf '%s\n' 'Use browser, owner-product, owner-grounded, functional-qa, functional-renewal, engineering, engineering-followup, engineering-guidance, engineering-api, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
+    *) printf '%s\n' 'Use browser, owner-product, owner-grounded, owner-reconfirmation, functional-qa, functional-renewal, engineering, engineering-followup, engineering-guidance, engineering-api, resume SESSION or bearer SESSION PROFILE.' >&2; exit 2 ;;
 esac
 
 if [ "${mode:-}" = engineering-api ]; then

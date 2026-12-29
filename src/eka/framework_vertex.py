@@ -44,6 +44,12 @@ OWNER_PRODUCT_CUMULATIVE = 25_000_000_000
 GROUNDED_OWNER_REFERENCE = "customer-framework-vertex-owner-8175583434"
 GROUNDED_OWNER_QUESTIONS = 12
 GROUNDED_OWNER_STARTS = 36
+OWNER_RECONFIRMATION_REFERENCE = "customer-framework-vertex-owner-8197081489"
+OWNER_RECONFIRMATION_QUERIES = 6
+OWNER_RECONFIRMATION_STARTS = 15
+OWNER_RECONFIRMATION_INCREMENT = 3_000_000_000
+OWNER_RECONFIRMATION_REQUEST_BYTES = 16 * 1024
+GROUNDED_OWNER_REFERENCES = {GROUNDED_OWNER_REFERENCE, OWNER_RECONFIRMATION_REFERENCE}
 
 
 FUNCTIONAL_QA_REFERENCE = "customer-framework-vertex-engineering-7860027353"
@@ -158,7 +164,7 @@ class VertexScope(FrameworkGeminiScope):
                 raise ValueError("Invalid functional QA authorization")
         elif self.owner_product is None:
             if (
-                self.reference in {OWNER_PRODUCT_REFERENCE, GROUNDED_OWNER_REFERENCE}
+                self.reference in ({OWNER_PRODUCT_REFERENCE} | GROUNDED_OWNER_REFERENCES)
                 or self.max_queries > 4
                 or self.max_wire_starts > 8
                 or self.incremental_nano_usd > 1_000_000_000
@@ -166,17 +172,14 @@ class VertexScope(FrameworkGeminiScope):
             ):
                 raise ValueError("Expanded limits require the exact owner product authority")
         elif (
-            self.reference not in {OWNER_PRODUCT_REFERENCE, GROUNDED_OWNER_REFERENCE}
+            self.reference not in ({OWNER_PRODUCT_REFERENCE} | GROUNDED_OWNER_REFERENCES)
             or self.principal != "aster-operator"
             or self.model_version != ROUTINE
             or set(self.profiles) != {EMPLOYEE, WIX}
             or len(self.profiles) != 2
             or self.prompts
-            or self.max_queries
-            > (GROUNDED_OWNER_QUESTIONS if self.grounded_owner else OWNER_PRODUCT_QUESTIONS)
-            or self.max_wire_starts
-            > (GROUNDED_OWNER_STARTS if self.grounded_owner else OWNER_PRODUCT_STARTS)
-            or self.incremental_nano_usd > OWNER_PRODUCT_INCREMENT
+            or self.max_queries > self.owner_query_limit
+            or self.incremental_nano_usd > self.owner_spend_limit
             or self.cumulative_nano_usd > OWNER_PRODUCT_CUMULATIVE
             or not self.valid_admission()
         ):
@@ -185,7 +188,35 @@ class VertexScope(FrameworkGeminiScope):
 
     @property
     def grounded_owner(self):
-        return self.reference == GROUNDED_OWNER_REFERENCE
+        return self.reference in GROUNDED_OWNER_REFERENCES
+
+    @property
+    def owner_reconfirmation(self):
+        return self.reference == OWNER_RECONFIRMATION_REFERENCE
+
+    @property
+    def owner_query_limit(self):
+        if self.owner_reconfirmation:
+            return OWNER_RECONFIRMATION_QUERIES
+        return GROUNDED_OWNER_QUESTIONS if self.grounded_owner else OWNER_PRODUCT_QUESTIONS
+
+    @property
+    def owner_spend_limit(self):
+        return (
+            OWNER_RECONFIRMATION_INCREMENT if self.owner_reconfirmation else OWNER_PRODUCT_INCREMENT
+        )
+
+    @property
+    def bound_query_limit(self):
+        if self.owner_reconfirmation:
+            return min(self.max_queries, OWNER_RECONFIRMATION_QUERIES - 1)
+        return super().bound_query_limit
+
+    @property
+    def structured_request_bytes(self):
+        if self.owner_reconfirmation:
+            return OWNER_RECONFIRMATION_REQUEST_BYTES
+        return super().structured_request_bytes
 
     @property
     def grounded_qa(self):
@@ -232,11 +263,12 @@ class VertexScope(FrameworkGeminiScope):
             )
         if self.owner_product is None:
             return super().valid_admission()
+        starts = (3 if self.grounded_owner else 2) * self.max_queries
+        if self.owner_reconfirmation:
+            starts = min(OWNER_RECONFIRMATION_STARTS, starts)
         return (
             0 < self.expires_at - self.starts_at <= OWNER_PRODUCT_SECONDS
-            and self.max_wire_starts
-            == self.max_attempts
-            == (3 if self.grounded_owner else 2) * self.max_queries
+            and self.max_wire_starts == self.max_attempts == starts
             and self.incremental_nano_usd <= self.owner_product.owner_nano_usd
             and self.owner_product.combined_nano_usd <= self.cumulative_nano_usd
         )

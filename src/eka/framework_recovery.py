@@ -592,6 +592,7 @@ class FrameworkRecovery:
                     eligible=eligible if self.customer else None,
                     fits_context=binding.fits_synthesis if self.grounded else None,
                     depth=self.retrieval_depth,
+                    context_bytes=self.transport.structured_request_bytes,
                 )
                 flight.evidence = evidence
                 if self.customer:
@@ -668,8 +669,10 @@ class FrameworkRecovery:
                         else:
                             claims, reason = _badge_result(raw, rows, evidence.offered)
                             outcome = "answered" if claims else "abstained"
-                except ContextOverflow:
+                except ContextOverflow as exc:
                     evidence.trace["context_overflow"] = True
+                    if exc.measurement:
+                        evidence.trace["overflow_measurement"] = exc.measurement
                     if self.grounded:
                         evidence.trace["context_overflow_stage"] = phase
                         outcome = "context_limited"

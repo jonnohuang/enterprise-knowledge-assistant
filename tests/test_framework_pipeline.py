@@ -138,9 +138,15 @@ def test_frame_rejects_mutation_and_clipping(tmp_path, monkeypatch):
         import src.eka.framework_pipeline as pipeline
 
         monkeypatch.setattr(
-            pipeline, "REQUEST_BYTES", len(render(content).encode("ascii")) + pipeline.MAX_OUTPUT
+            evidence, "context_bytes", len(render(content).encode("ascii")) + pipeline.MAX_OUTPUT
         )
         assert evidence.decode_render(render(content))[1]
-        monkeypatch.setattr(pipeline, "REQUEST_BYTES", pipeline.REQUEST_BYTES - 1)
-        with pytest.raises(ContextOverflow):
+        monkeypatch.setattr(evidence, "context_bytes", evidence.context_bytes - 1)
+        with pytest.raises(ContextOverflow) as overflow:
             evidence.decode_render(render(content))
+        size = len(render(content).encode("ascii"))
+        assert overflow.value.measurement == {
+            "check": "native_frame",
+            "bytes": size,
+            "limit": size - 1,
+        }

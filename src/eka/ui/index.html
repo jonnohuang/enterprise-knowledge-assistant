@@ -54,6 +54,10 @@
           <p id="own-question-hint" class="mode-description" hidden></p>
           <textarea id="question" required maxlength="2000" rows="2"
             placeholder="Choose a guided question or type your own"></textarea>
+          <div id="follow-up-mode" hidden>
+            <span>Following up on the previous question.</span>
+            <button id="cancel-follow-up" class="secondary" type="button">Ask a standalone question</button>
+          </div>
           <p id="input-note" class="mode-description" hidden>Keep personal, confidential or credential information out of questions.</p>
           <div id="external-processing" hidden>
             <label><input id="external-consent" type="checkbox"> <span id="consent-text">I agree to send the questions I submit and relevant reviewed passages to Google's Gemini Developer API.</span></label>
@@ -67,7 +71,7 @@
               <button id="ask" class="primary" type="submit" disabled>Ask EKA</button>
               <button id="sign-out" class="secondary" type="button" hidden disabled>Sign out</button>
               <button id="new-conversation" class="secondary" type="button" hidden disabled>New conversation</button>
-              <button id="clear-question" class="secondary" type="button" disabled>Clear question</button>
+              <button id="clear-question" class="secondary" type="button" disabled>Clear draft</button>
             </div>
             <details id="role-picker" hidden>
               <summary>Access demo</summary>
@@ -79,6 +83,7 @@
           <p id="live-usage" class="mode-description" aria-live="polite" hidden></p>
         </form>
         <p id="status" role="status" aria-atomic="true"></p>
+        <p id="query-capacity" role="status" aria-atomic="true" hidden></p>
         <section id="result" class="card answer" aria-label="Answer" tabindex="-1">
           <h2>Answer and evidence</h2>
           <p>Ask a question to see the answer, open its citations, or see why EKA abstained.</p>

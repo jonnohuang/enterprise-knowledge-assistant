@@ -369,6 +369,9 @@ class DevelopmentTransport:
         with self.usage.exclusive():
             return self._attempt(model or self.model, "", "metadata", None, monotonic() + 8, None)
 
+    def request_byte_limit(self, request):
+        return REQUEST_BYTES
+
     def __call__(self, request, *, timeout_seconds):
         guard = dispatch_guard.get()
         deadline = provider_deadline.get()
@@ -383,7 +386,7 @@ class DevelopmentTransport:
             raise CampaignFailure("forbidden")
         method, data = self.encode(request)
         encoded = json.dumps(data, separators=(",", ":"))
-        if len(encoded.encode("utf-8")) > REQUEST_BYTES:
+        if len(encoded.encode("utf-8")) > self.request_byte_limit(request):
             raise CampaignFailure("limit")
 
         # Each retry shares the same overall adapter and application deadline.

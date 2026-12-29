@@ -212,6 +212,7 @@ def test_register_only_completed_migration_and_preserve_historical_hold(tmp_path
         cumulative_nano_usd=10_000_000_000,
         incremental_nano_usd=1_000_000_000,
         tariff_record="fixture",
+        structured_request_bytes=12_288,
         max_queries=4,
         max_attempts=8,
         approval="fixture",

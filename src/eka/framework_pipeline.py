@@ -36,6 +36,10 @@ MAX_OUTPUT = 800
 class ContextOverflow(ValueError):
     """The framework could not preserve the complete authorized frame."""
 
+    def __init__(self, message, *, check=None, size=None, limit=None):
+        super().__init__(message)
+        self.measurement = {"check": check, "bytes": size, "limit": limit} if check else None
+
 
 def frame_json(value):
     return json.dumps(
@@ -76,6 +80,7 @@ class RequestEvidence:
         eligible=None,
         fits_context=None,
         depth=DEPTH,
+        context_bytes=REQUEST_BYTES,
     ):
         self.store = store
         self.embedding = embedding
@@ -85,6 +90,7 @@ class RequestEvidence:
         self.eligible = eligible
         self.fits_context = fits_context
         self.depth = depth
+        self.context_bytes = context_bytes
         self.build = store.current_build(embedding)
         params = _principal_params(principal)
         if params is None:
@@ -241,23 +247,30 @@ class RequestEvidence:
                 context_str="\n".join(item.node.text for item in accepted),
             )
             rows = [strict_json(item.node.text) for item in accepted]
-            if len(frame.encode("ascii")) > REQUEST_BYTES - MAX_OUTPUT or not self.fits_context(
-                self.question, rows
-            ):
+            self._check_frame_size(frame)
+            if not self.fits_context(self.question, rows):
                 raise ContextOverflow("Complete applicable context exceeds the wire budget")
         return accepted
+
+    def _check_frame_size(self, frame):
+        size = len(frame.encode("ascii"))
+        limit = self.context_bytes - MAX_OUTPUT
+        if size > limit:
+            raise ContextOverflow(
+                "Complete frame exceeds the local context budget",
+                check="native_frame",
+                size=size,
+                limit=limit,
+            )
 
     def decode_render(self, prompt):
         expected = FRAME.format(
             query_str=frame_json(self.question),
             context_str="\n".join(self.records[key].line for key in self.offered),
         )
-        if len(expected.encode("ascii")) > REQUEST_BYTES - MAX_OUTPUT:
-            raise ContextOverflow("The complete frame exceeds the local context budget")
+        self._check_frame_size(expected)
         if not self.offered or type(prompt) is not str or prompt != expected:
             raise ValueError("Rendered frame did not preserve authorized passages")
-        if len(prompt.encode("ascii")) > REQUEST_BYTES:
-            raise ContextOverflow("Rendered frame exceeds the context limit")
         lines = prompt.split("\n")
         question = _decode_frame_line(lines[1].removeprefix("QUESTION "))
         rows = [_decode_frame_line(line) for line in lines[3:-2]]
@@ -308,15 +321,17 @@ class ApplicabilityFilter(BaseNodePostprocessor):
 
 class StructuredBridge(CustomLLM):
     _generate: Callable[[str], str] = PrivateAttr()
+    _context_bytes: int = PrivateAttr()
 
-    def __init__(self, generate, callback_manager):
+    def __init__(self, generate, callback_manager, context_bytes=REQUEST_BYTES):
         super().__init__(callback_manager=callback_manager, completion_to_prompt=lambda text: text)
         self._generate = generate
+        self._context_bytes = context_bytes
 
     @property
     def metadata(self):
         return LLMMetadata(
-            context_window=REQUEST_BYTES,
+            context_window=self._context_bytes,
             num_output=MAX_OUTPUT,
             model_name="eka-framework-recording",
         )
@@ -353,7 +368,7 @@ def _local_tokens(text):
 
 def query_engine(evidence, generate):
     callbacks = CallbackManager([])
-    bridge = StructuredBridge(generate, callbacks)
+    bridge = StructuredBridge(generate, callbacks, evidence.context_bytes)
     fusion = QueryFusionRetriever(
         [
             IndexArm(evidence, dense=True, callback_manager=callbacks),

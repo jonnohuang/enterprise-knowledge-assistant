@@ -9,6 +9,9 @@ const result = document.querySelector("#result");
 const source = document.querySelector("#source");
 const button = document.querySelector("#ask");
 const clearQuestion = document.querySelector("#clear-question");
+const followUpMode = document.querySelector("#follow-up-mode");
+const cancelFollowUp = document.querySelector("#cancel-follow-up");
+const queryCapacity = document.querySelector("#query-capacity");
 const newConversation = document.querySelector("#new-conversation");
 const signOut = document.querySelector("#sign-out");
 const role = document.querySelector("#demo-role");
@@ -42,6 +45,7 @@ const reasons = {
   unverified_grounding: "The answer could not be verified against its sources.",
 };
 let pendingEvidence;
+let queryUsageRefresh;
 let browserSession = true;
 let bearerBrowser = false;
 let portfolio = false;
@@ -66,6 +70,18 @@ function node(tag, text, parent) {
 }
 
 function updateAsk() {
+  followUpMode.hidden = !followUp;
+  cancelFollowUp.disabled = busy;
+  let capacity = "";
+  if (scopedConsent && liveAccess) {
+    if (liveAccess.remaining_queries === 0) capacity = "Question limit reached for this session.";
+    else if (liveAccess.remaining < liveAccess.typical_attempts) {
+      capacity = "There is not enough capacity for another question.";
+    }
+  }
+  queryCapacity.textContent = capacity
+    || (queryUsageRefresh && scopedConsent ? "Checking remaining question capacity…" : "");
+  queryCapacity.hidden = !queryCapacity.textContent;
   clearQuestion.hidden = question.readOnly;
   clearQuestion.disabled = busy || !question.value;
   newConversation.hidden = !conversationReset;
@@ -73,10 +89,10 @@ function updateAsk() {
   signOut.hidden = !conversationReset || !liveAccess;
   signOut.disabled = busy;
   if (scopedConsent) {
-    button.disabled = busy || !liveAccess?.consent || liveAccess.remaining < liveAccess.typical_attempts;
+    button.disabled = busy || Boolean(queryUsageRefresh) || !liveAccess?.consent || Boolean(capacity);
     return;
   }
-  button.disabled = busy || Boolean(externalDisclosure && (
+  button.disabled = busy || Boolean(queryUsageRefresh) || Boolean(externalDisclosure && (
     !liveAccess || (providerProcessing && (
       (!optionalConsent || consent.checked) && (
         liveAccess.remaining < liveAccess.typical_attempts || normalizedQuestion() === lastSuccessful
@@ -187,10 +203,8 @@ function showUsage(data) {
     const label = data.execution === "simulated" ? "Simulated allowance" : "Live usage";
     if (Number.isInteger(data.remaining_queries) && Number.isInteger(data.remaining_attempts)) {
       const starts = data.execution === "simulated" ? "recorded starts" : "provider starts";
-      const reason = data.remaining_queries === 0 ? "Question limit reached. "
-        : exhausted ? "Too few starts remain for another question. " : "";
       usage.textContent = data.remaining_queries + " questions remaining · "
-        + data.remaining_attempts + " " + starts + " remaining. " + reason + timing;
+        + data.remaining_attempts + " " + starts + " remaining. " + timing;
     } else {
       usage.textContent = label + " · " + data.remaining + " provider attempts remaining. A question usually uses "
         + data.typical_attempts + ". " + (exhausted ? "There are too few attempts for another question. " : "") + timing;
@@ -199,13 +213,20 @@ function showUsage(data) {
   updateAsk();
 }
 
-async function refreshUsage() {
+async function refreshUsage(signal) {
   try {
-    showUsage(await request("/demo/usage"));
+    const data = await request("/demo/usage", { signal });
+    if (!signal?.aborted) showUsage(data);
   } catch (error) {
+    if (signal?.aborted) return;
     showUsage(null);
     if (error.status !== 401) status.textContent = error.message;
   }
+}
+
+function cancelQueryUsage() {
+  queryUsageRefresh?.abort();
+  queryUsageRefresh = undefined;
 }
 
 function highlight(example) {
@@ -252,6 +273,7 @@ function renderGuide(data) {
       action.type = "button";
       if (example.kind) node("small", example.kind, action);
       action.addEventListener("click", () => {
+        followUp = undefined;
         highlight(action);
         question.value = example.question;
         if (mode === "replay") form.requestSubmit();
@@ -263,6 +285,7 @@ function renderGuide(data) {
       });
     }
     if (changeProcessingScope) {
+      cancelQueryUsage();
       consent.checked = false;
       consent.disabled = true;
       setBusy(true);
@@ -428,9 +451,7 @@ function renderAnswer(body) {
     follow.className = "secondary";
     follow.addEventListener("click", () => {
       followUp = body.request_id;
-      question.value = "";
       updateAsk();
-      status.textContent = "Follow-up uses your previous question.";
       question.focus();
     });
   }
@@ -615,6 +636,7 @@ consent.addEventListener("change", async () => {
     updateAsk();
     return;
   }
+  cancelQueryUsage();
   consent.disabled = true;
   button.disabled = true;
   if (!consent.checked) followUp = undefined;
@@ -633,10 +655,8 @@ newConversation.addEventListener("click", async () => {
   try {
     await request("/demo/conversation/reset", { method: "POST" });
     followUp = undefined;
-    question.value = "";
-    highlight(null);
     idleAnswer();
-    status.textContent = "Started a new conversation.";
+    status.textContent = "Started a new conversation. Your draft is unchanged.";
     question.focus();
   } catch (error) {
     status.textContent = error.message;
@@ -646,6 +666,7 @@ newConversation.addEventListener("click", async () => {
 });
 
 signOut.addEventListener("click", async () => {
+  cancelQueryUsage();
   setBusy(true);
   try {
     await request("/demo/logout", { method: "POST" });
@@ -655,16 +676,21 @@ signOut.addEventListener("click", async () => {
     showUsage(null);
     status.textContent = "Signed out.";
   } catch (error) {
+    await refreshUsage();
     status.textContent = error.message;
   } finally {
     setBusy(false);
   }
 });
 
+cancelFollowUp.addEventListener("click", () => {
+  followUp = undefined;
+  updateAsk();
+  question.focus();
+});
+
 clearQuestion.addEventListener("click", () => {
   question.value = "";
-  followUp = undefined;
-  status.textContent = "";
   highlight(null);
   updateAsk();
   question.focus();
@@ -738,8 +764,16 @@ form.addEventListener("submit", async event => {
     node("p", error.message, result).setAttribute("role", "alert");
     result.focus();
   } finally {
-    if (externalDisclosure) await refreshUsage();
+    const refresh = externalDisclosure ? new AbortController() : undefined;
+    queryUsageRefresh = refresh;
     setBusy(false);
+    if (refresh) {
+      await refreshUsage(refresh.signal);
+      if (queryUsageRefresh === refresh) {
+        queryUsageRefresh = undefined;
+        updateAsk();
+      }
+    }
   }
 });
 
