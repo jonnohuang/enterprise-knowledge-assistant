@@ -100,12 +100,32 @@ def employee_timeline_source_applies(profile, question, row):
     return bool(title and re.search(rf"(?<![\w+]){re.escape(title)}(?![\w+])", question, re.I))
 
 
-def question_policy(name, question, *, guidance=False, grounded=False):
+# A request for a personal value cannot be answered from a handbook. A request
+# for the steps to look it up can still use the existing self-service path.
+_EMPLOYEE_BALANCE_VALUE = re.compile(
+    r"^\s*(?:and\s+)?(?:what(?:['’]s| is)|(?:(?:can|could|would) you )?(?:tell|show) me)"
+    r"\s+my\s+(?:(?:current|remaining|available|accrued)\s+)*"
+    r"(?:pto|paid time off|vacation|sick leave|leave)\s+balance"
+    r"(?:\s+(?:today|right now))?\s*[?.!]?\s*$",
+    re.I,
+)
+
+
+def question_policy(name, question, *, guidance=False, grounded=False, current_turn=None):
     """Narrow server-selected authority using the existing support and policy predicates."""
     applicability = "us-employee" if name == EMPLOYEE else "public"
     other_product = "wix" if name == EMPLOYEE else "gitlab"
     if re.search(rf"\b{other_product}\b", question, re.I):
         return QuestionPolicy(applicability, outcome="abstained")
+    if name == EMPLOYEE and current_turn and _EMPLOYEE_BALANCE_VALUE.fullmatch(current_turn):
+        return QuestionPolicy(
+            applicability,
+            outcome="abstained",
+            message=(
+                "I can explain the time-off policy, but I can’t see your personal balance. "
+                "Ask People Connect which record applies to you."
+            ),
+        )
     if (name == EMPLOYEE and _SYSTEM_RECORD.search(question)) or _RECORD_STATE.search(question):
         if grounded:
             if (
@@ -196,7 +216,7 @@ def question_policy(name, question, *, guidance=False, grounded=False):
 
 def record_question(name, question):
     if name == EMPLOYEE:
-        return bool(_SYSTEM_RECORD.search(question))
+        return bool(_SYSTEM_RECORD.search(question) or _EMPLOYEE_BALANCE_VALUE.fullmatch(question))
     return bool(_RECORD_STATE.search(question))
 
 

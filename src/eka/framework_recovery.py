@@ -591,7 +591,13 @@ class FrameworkRecovery:
             )
         policy = (
             question_policy(
-                name, question, guidance=self.surface == "browser", grounded=self.grounded
+                name,
+                question,
+                guidance=self.surface == "browser",
+                grounded=self.grounded,
+                current_turn=original_question
+                if self.natural_conversation and len(parts) == 1
+                else None,
             )
             if self.customer
             else None

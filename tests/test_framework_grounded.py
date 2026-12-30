@@ -707,6 +707,23 @@ def test_helpful_account_limitation_has_cited_self_service(
     assert recording.stages == ["embedding", "generation", "verification"]
 
 
+@pytest.mark.parametrize(
+    "question",
+    ["What is my current PTO balance?", "Could you tell me my remaining paid time off balance?"],
+)
+def test_natural_browser_withholds_individual_balance_before_dispatch(engine_factory, question):
+    app, engine, recording = engine_factory(EMPLOYEE, question, "Workday", natural=True)
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine, profile=EMPLOYEE)
+        result = client.post("/demo/query", headers=headers, json={"question": question})
+        assert result.status_code == 200
+        body = result.json()
+        assert body["outcome"] == "abstained"
+        assert "personal balance" in body["message"]
+        assert not body["claims"] and not body["evidence"]
+    assert not recording.stages
+
+
 def test_approved_policy_question_reaches_hosted_shape_guard_without_leaking_values(engine_factory):
     app, engine, recording = engine_factory(EMPLOYEE, PUBLIC_POLICY, "Day 1: Getting Started")
     recording.mode = "insufficient"
