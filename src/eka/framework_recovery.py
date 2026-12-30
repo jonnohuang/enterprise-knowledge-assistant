@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
-from time import monotonic
+from time import monotonic, time
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -283,9 +283,12 @@ class FrameworkRecovery:
         self.live = paid_wire is not None
         if natural_recording and not (grounded and not self.live and surface == "browser"):
             raise ValueError("Natural conversation recording requires an isolated browser fixture")
-        self.natural_conversation = surface == "browser" and (
-            natural_recording or (self.live and getattr(paid_wire.scope, "product_recovery", False))
+        self.product_recovery = (
+            surface == "browser"
+            and self.live
+            and getattr(paid_wire.scope, "product_recovery", False)
         )
+        self.natural_conversation = natural_recording or self.product_recovery
         if self.live and paid_wire.scope.grounded_qa:
             self.grounded = True
         if self.grounded and recording_depth is None:
@@ -554,6 +557,9 @@ class FrameworkRecovery:
         if self.customer and len(question) > CUSTOMER_QUESTION_LIMIT:
             raise CampaignFailure("forbidden")
         admission = self.control.admission(principal, session, name)
+        if self.product_recovery:
+            # The consent expiry already includes the signed session and lease limits.
+            deadline = min(deadline, monotonic() + self.control.consent_until - time())
         self.control.check(admission, deadline)
         self.control.bind_prompt(request_id, admission, question, firmware)
         original_question = question

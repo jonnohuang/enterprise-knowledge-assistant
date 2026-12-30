@@ -32,7 +32,7 @@ class MemoryRequest:
         self.output.extend(data)
 
 
-def relay(method, path, headers="", body=b""):
+def relay(method, path, headers="", body=b"", *, product_recovery=False):
     request = MemoryRequest(f"{method} {path} HTTP/1.1\r\n{headers}\r\n".encode() + body)
     forwarded = []
 
@@ -44,7 +44,11 @@ def relay(method, path, headers="", body=b""):
             "Set-Cookie: eka_demo_session=fixture; HttpOnly\r\nCache-Control: no-store\r\n\r\n{}"
         ).encode()
 
-    RelayHandler(request, ("127.0.0.1", 1), SimpleNamespace(exchange=exchange))
+    RelayHandler(
+        request,
+        ("127.0.0.1", 1),
+        SimpleNamespace(exchange=exchange, product_recovery=product_recovery),
+    )
     return bytes(request.output), forwarded
 
 
@@ -70,6 +74,95 @@ def test_private_browser_relay_preserves_bootstrap_and_authentication_headers():
     assert sends[0][0].endswith(body)
     assert b"Cookie: eka_demo_session=fixture\r\n" in sends[0][0]
     assert header.encode() in sends[0][0]
+
+
+def test_product_recovery_relay_keeps_a_bounded_query_timeout():
+    body = b'{"question":"synthetic"}'
+    headers = (
+        f"Host: {AUTHORITY}\r\nOrigin: {ORIGIN}\r\nX-EKA-Demo: browser\r\n"
+        f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n"
+    )
+    assert relay("POST", "/demo/query", headers, body)[1][0][1] == 19
+    assert relay("POST", "/demo/query", headers, body, product_recovery=True)[1][0][1] == 34
+    assert relay("GET", "/readyz", f"Host: {AUTHORITY}\r\n", product_recovery=True)[1][0][1] == 8
+
+
+def test_fenced_product_grant_counts_terminal_unknown_once(tmp_path, monkeypatch):
+    from scripts import prepare_vertex_functional_continuation as continuation
+
+    root = tmp_path / "session"
+    root.mkdir(mode=0o700)
+    admission = root / "admission.closed"
+    admission.mkdir(mode=0o700)
+    (admission / "worker.lock").touch(mode=0o600)
+    sealed = root / "scope.json.closed"
+    sealed.write_bytes(b"synthetic")
+    sealed.chmod(0o600)
+    expected = sha256(sealed.read_bytes()).hexdigest()
+    reference = "customer-framework-vertex-engineering-8206578413-1"
+    scope = SimpleNamespace(
+        reference=reference,
+        local_state=str(root / "admission"),
+        starts_at=1,
+        expires_at=2,
+        product_recovery=True,
+        retains_completed_unknown=False,
+        max_queries=1,
+        max_wire_starts=3,
+        incremental_nano_usd=100,
+    )
+    monkeypatch.setattr(
+        continuation, "VertexScope", SimpleNamespace(model_validate_json=lambda _: scope)
+    )
+    ledger = admission / "development-usage.sqlite3"
+    with closing(sqlite3.connect(ledger)) as local:
+        local.executescript("""
+            CREATE TABLE framework_live_lease(scope_sha256, starts, expires);
+            CREATE TABLE framework_query(status);
+            CREATE TABLE framework_attempt(attempt, request_id, stage, digest, started);
+            INSERT INTO framework_query VALUES (504);
+            INSERT INTO framework_attempt VALUES(9, 'request', 'verification', 'wire', 1);
+        """)
+        local.execute("INSERT INTO framework_live_lease VALUES (?,1,2)", (expected,))
+        local.commit()
+    ledger.chmod(0o600)
+
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.executescript("""
+            CREATE TABLE framework_paid_lease(reference, scope_sha256);
+            CREATE TABLE framework_paid_grounded_link(attempt_id, local_attempt,
+                request_id, stage, digest, launch_state, reference);
+            CREATE TABLE development_attempt(id, elapsed_ms, outcome);
+            CREATE TABLE development_spend(attempt_id, reported_input, reported_output,
+                accounted, reserved, input_limit, output_limit);
+            CREATE TABLE development_spend_rates(attempt_id, input_rate, output_rate);
+            INSERT INTO development_attempt VALUES(1, 7000, 'interrupted');
+            INSERT INTO development_spend VALUES(1, NULL, NULL, 60, 60, 10, 10);
+            INSERT INTO development_spend_rates VALUES(1, 2, 4);
+        """)
+        db.execute("INSERT INTO framework_paid_lease VALUES (?,?)", (reference, expected))
+        db.execute(
+            "INSERT INTO framework_paid_grounded_link VALUES(1,9,'request','verification','wire','started',?)",
+            (reference,),
+        )
+        assert continuation.closed_grant(db, root, reference, expected)[1:] == (1, 1, 60)
+
+        (root / "worker").touch()
+        with pytest.raises(ValueError, match="inactive fenced worker"):
+            continuation.closed_grant(db, root, reference, expected)
+        (root / "worker").unlink()
+
+        db.execute("UPDATE development_attempt SET elapsed_ms=NULL")
+        with pytest.raises(ValueError, match="unresolved"):
+            continuation.closed_grant(db, root, reference, expected)
+        db.execute("UPDATE development_attempt SET elapsed_ms=7000")
+        db.execute("UPDATE development_spend SET reserved=50, accounted=50")
+        with pytest.raises(ValueError, match="unresolved"):
+            continuation.closed_grant(db, root, reference, expected)
+        db.execute("UPDATE development_spend SET reserved=60, accounted=60")
+        scope.incremental_nano_usd = 59
+        with pytest.raises(ValueError, match="exceeds its own ceilings"):
+            continuation.closed_grant(db, root, reference, expected)
 
 
 @pytest.mark.parametrize(

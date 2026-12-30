@@ -4,6 +4,7 @@ import secrets
 import shutil
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import pytest
@@ -452,6 +453,54 @@ def test_late_success_is_withheld(config, monkeypatch):
         chunks=[json.dumps(QUESTION).encode()],
     )
     assert_error((status, json.loads(body)), 504, "deadline_exceeded")
+
+
+@pytest.mark.parametrize(
+    ("path", "product_recovery", "elapsed", "expected"),
+    (
+        ("/demo/query", True, 29, 200),
+        ("/demo/query", True, 30, 504),
+        ("/demo/query", False, 16, 504),
+        ("/v1/query", True, 16, 504),
+    ),
+)
+def test_product_recovery_deadline_is_bounded_and_browser_only(
+    monkeypatch, path, product_recovery, elapsed, expected
+):
+    clock = SimpleNamespace(now=0)
+    monkeypatch.setattr(api, "monotonic", lambda: clock.now)
+
+    async def handler(scope, receive, send):
+        clock.now = elapsed
+        await api.JSONResponse({"ok": True})(scope, receive, send)
+
+    control = SimpleNamespace(begin=lambda *args: None, finish=lambda *args, **kwargs: None)
+    recovery = SimpleNamespace(live=True, product_recovery=product_recovery, control=control)
+    boundary = api.LocalHTTPBoundary(handler, recovery=recovery)
+    status, _, _ = exchange(boundary, path, method="POST")
+    assert status == expected
+
+
+def test_product_recovery_query_uses_earlier_consent_expiry(monkeypatch):
+    from eka import framework_recovery
+
+    checked = []
+    admission = object()
+
+    def check(actual, deadline):
+        assert actual is admission
+        checked.append(deadline)
+        raise api.CampaignFailure("forbidden")
+
+    monkeypatch.setattr(framework_recovery, "monotonic", lambda: 100.0)
+    monkeypatch.setattr(framework_recovery, "time", lambda: 1000.0)
+    control = SimpleNamespace(consent_until=1004.0, admission=lambda *args: admission, check=check)
+    recovery = SimpleNamespace(customer=True, control=control, product_recovery=True)
+    with pytest.raises(api.CampaignFailure):
+        framework_recovery.FrameworkRecovery.query(
+            recovery, "aster-operator", "Synthetic question?", None, "r", 130.0
+        )
+    assert checked == [104.0]
 
 
 def test_active_request_limit_and_body_deadline(monkeypatch):

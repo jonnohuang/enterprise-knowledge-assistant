@@ -75,6 +75,7 @@ from .sufficiency import terms
 from .telemetry import event, request_id
 
 DEADLINE_SECONDS = 15
+PRODUCT_RECOVERY_QUERY_SECONDS = 30
 MAX_ACTIVE = 4
 MAX_BODY = 16 * 1024
 UI = Path(__file__).with_name("ui")
@@ -320,8 +321,13 @@ class LocalHTTPBoundary:
             and self.recovery is not None
             and (self.recovery.live or self.recovery.grounded)
         )
+        product_recovery_query = scope["path"] == "/demo/query" and getattr(
+            self.recovery, "product_recovery", False
+        )
         duration = (
-            HOSTED_QUERY_SECONDS
+            PRODUCT_RECOVERY_QUERY_SECONDS
+            if product_recovery_query
+            else HOSTED_QUERY_SECONDS
             if hosted_query
             else LOCAL_QUERY_SECONDS
             if local_query

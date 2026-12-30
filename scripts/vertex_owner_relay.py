@@ -159,8 +159,8 @@ class RelayHandler(BaseHTTPRequestHandler):
             self.send_error(400)
             return
 
-        # The browser-facing timeout leaves room for the app's own 15-second query deadline.
-        timeout = 19 if query else 8
+        # Only the engineering launcher can select the longer relay window.
+        timeout = (34 if self.server.product_recovery else 19) if query else 8
         wire = ("\r\n".join(lines) + "\r\n\r\n").encode("ascii") + body
         try:
             raw = self.server.exchange(wire, timeout)
@@ -216,6 +216,7 @@ def guest_exchange(sbx, socket_path, wire, timeout):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("guest_socket", type=Path)
+    parser.add_argument("--product-recovery", action="store_true")
     args = parser.parse_args()
     if not re.fullmatch(r"/tmp/eka-vertex-owner\.[A-Za-z0-9]{8}/ui\.sock", str(args.guest_socket)):
         parser.error("Use the owner-only guest socket created for this activation")
@@ -223,6 +224,7 @@ def main():
     if sbx is None:
         parser.error("Run this relay from Mac Terminal with the existing sbx CLI")
     with ThreadingHTTPServer((HOST, PORT), RelayHandler) as server:
+        server.product_recovery = args.product_recovery
         server.exchange = lambda wire, timeout: guest_exchange(
             sbx, args.guest_socket, wire, timeout
         )

@@ -115,6 +115,12 @@ def closed_grant(db, root, reference, expected_sha):
     scope = VertexScope.model_validate_json(raw)
     if scope.reference != reference or Path(scope.local_state) != root / "admission":
         raise ValueError("Unexpected archived scope identity")
+    if scope.product_recovery:
+        if any(os.path.lexists(root / name) for name in ("worker", "access", "ui.sock")):
+            raise ValueError("Product recovery requires an inactive fenced worker")
+        lock = private(root / "admission.closed" / "worker.lock", 0o600)
+        with lock.open("rb") as worker:
+            flock(worker, LOCK_EX | LOCK_NB)
     ledger = private(root / "admission.closed" / "development-usage.sqlite3", 0o600)
     if (
         reference == FUNCTIONAL_QA_REFERENCE
@@ -136,9 +142,12 @@ def closed_grant(db, root, reference, expected_sha):
         )
     links = db.execute(
         f"""SELECT l.local_attempt,l.request_id,l.stage,l.digest,l.launch_state,s.reported_input,s.accounted,
-                   coalesce(({FULLY_RETAINED_UNKNOWN}),0)
+                   coalesce(({FULLY_RETAINED_UNKNOWN}),0),
+                   coalesce(s.reserved > 0 AND s.reserved =
+                       s.input_limit * r.input_rate + s.output_limit * r.output_rate, 0)
             FROM framework_paid_grounded_link l LEFT JOIN development_spend s USING(attempt_id)
-            LEFT JOIN development_attempt a ON a.id=l.attempt_id WHERE l.reference=?""",
+            LEFT JOIN development_attempt a ON a.id=l.attempt_id
+            LEFT JOIN development_spend_rates r ON r.attempt_id=l.attempt_id WHERE l.reference=?""",
         (reference,),
     ).fetchall()
     starts = {row[:4] for row in links if row[4] == "started"}
@@ -150,7 +159,16 @@ def closed_grant(db, root, reference, expected_sha):
                 row[4] == "started"
                 and (
                     row[6] is None
-                    or (row[5] is None and not (scope.retains_completed_unknown and row[7]))
+                    or (
+                        row[5] is None
+                        and not (
+                            row[7]
+                            and (
+                                scope.retains_completed_unknown
+                                or (scope.product_recovery and row[8])
+                            )
+                        )
+                    )
                 )
             )
             or (row[4] != "started" and (row[4] != "no_start" or row[6] != 0))
@@ -158,7 +176,14 @@ def closed_grant(db, root, reference, expected_sha):
         )
     ):
         raise ValueError("The previous grant has unresolved queries, reservations or usage")
-    return scope, queries, len(starts), sum(row[6] for row in links)
+    accounted = sum(row[6] for row in links)
+    if scope.product_recovery and (
+        queries > scope.max_queries
+        or len(starts) > scope.max_wire_starts
+        or accounted > scope.incremental_nano_usd
+    ):
+        raise ValueError("The previous product recovery grant exceeds its own ceilings")
+    return scope, queries, len(starts), accounted
 
 
 AUTHORITY_TABLE = """

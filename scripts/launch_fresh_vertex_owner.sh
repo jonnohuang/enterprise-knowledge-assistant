@@ -258,7 +258,11 @@ manage_relay() {
         fi
         sleep 0.25
     done
-    python3 "$mac_dir/relay.py" "$session/ui.sock" </dev/null >"$mac_dir/relay.log" 2>&1 &
+    set -- "$session/ui.sock"
+    if [ "${mode:-}" = product-recovery ]; then
+        set -- "$@" --product-recovery
+    fi
+    python3 "$mac_dir/relay.py" "$@" </dev/null >"$mac_dir/relay.log" 2>&1 &
     relay_pid=$!
     deadline=$(( $(date +%s) + 20 ))
     until response=$(curl -q --noproxy '*' --max-time 10 -fsS http://127.0.0.1:18971/readyz 2>"$mac_dir/probe.log") &&
