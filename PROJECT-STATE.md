@@ -2,7 +2,7 @@
 
 ## Current recovery checkpoint · Generalizable product recovery
 
-[EAEP's engineering direction](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8237875806) replaces wording-based browser routing with bounded conversation context, locked source qualifications and verified whole-question coverage. The [EKA Cloud handoff](evaluation/framework-vertex-migration/GENERALIZABLE-RECOVERY-8237875806.md) includes redacted answer and source evidence from the completed runs. The successor uses the existing engineering campaign and requires EKA Cloud review before owner acceptance.
+[EAEP's engineering direction](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8237875806) replaces wording-based browser routing with bounded conversation context, locked source qualifications and verified whole-question coverage. The [EKA Cloud handoff](evaluation/framework-vertex-migration/GENERALIZABLE-RECOVERY-8237875806.md) includes redacted answer and source evidence from the completed runs. Candidate `80e09a0` passed Readiness and returned grounded remote-start guidance. Its implicit missed-day follow-up cited an inapplicable Elevate procedure. The engineering lease is fenced, and the single remaining admission cannot demonstrate a fresh two-turn exchange. EKA Cloud review is pending.
 
 ## Current recovery checkpoint · Product-first engineering
 
