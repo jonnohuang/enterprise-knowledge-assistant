@@ -22,3 +22,13 @@ From the authenticated browser, inspect the real answers, reopen applicable cita
 6. Synthetic sensitive-format denial before any start, and an unsupported personal-record question. Check explicit limitations.
 
 This record covers the implementation and historical trace diagnosis. It does not establish live usefulness, owner acceptance or release readiness.
+
+## Engineering browser run 1
+
+Candidate `84bb42dbd01eb94ce05e1561af3dfc13ce3000d1` used the Mac-attached private engineering route. Browser request `773bf85a-4092-465b-b5dd-4774d52e6118` denied the fictional sensitive formatting before binding and before any start. Request `486c43b8-d224-4c11-9485-7909ef554fb4` returned four cited claims covering day one and the first week. All three source citations reopened. The day-by-day handbook passage describes a sample sequence and the Onboarding 101 source is Linux-specific, so later inspection should verify those qualifications are retained in answers.
+
+The natural missed-day follow-up `9a6d1cec-1c5e-453d-aeb6-9b8858c686f9` used conversational context, produced a four-claim partial draft, and reached all three Vertex stages, each with HTTP 200. The local verifier rejected the returned anchor sequence and withheld the entire response. The 7,237-byte synthesis and 9,510-byte populated verifier fit the fixed envelope. The exact provider verdict was not retained. Other journeys were paused after the material failure.
+
+Engineering revoked consent, signed out and stopped the guest supervisor. Scope and admission were fenced and exactly reconciled with the shared ledger. Three admissions, six starts and $0.008519250 settled with zero recovery holds. The next pinned revision has 17 admissions and $4.991480750 fresh accounting headroom within the same campaign. The held historical charge remains protected.
+
+The correction binds exactly one canonical span to each ordinary single-part indexed claim. The verifier explicitly confirms that span with a boolean, still bound to the exact ordered request, claim, original question and synthesis wire digest. The existing validator receives an explicit one-anchor confirmation or an empty rejection and retains ordered decisions, coverage, applicability and fail-closed behavior. Legacy verifier messages and schemas remain byte-identical. The affected journey remains pending a live retest.

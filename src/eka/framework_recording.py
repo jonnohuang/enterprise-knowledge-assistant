@@ -20,12 +20,12 @@ from .development_quota import REQUEST_BYTES
 from .egress import CampaignFailure
 from .embeddings import EmbeddingProfile, OfflineEmbedding
 from .framework_grounded import (
-    VERIFICATION_INSTRUCTION,
-    VERIFICATION_SCHEMA,
     anchor_applicability,
+    indexed_verdict,
     question_parts,
     quote_options,
     synthesis_protocol,
+    verification_protocol,
 )
 from .framework_pipeline import ContextOverflow, frame_json, strict_json
 from .framework_profiles import question_policy, shipping_verification
@@ -767,7 +767,7 @@ class RecordingTransport(GeminiStructuredTransport):
         if self.grounded:
             flight = _request.get()
             if flight.verification_payload is not None:
-                return VERIFICATION_INSTRUCTION, VERIFICATION_SCHEMA
+                return verification_protocol(flight.payload.get("indexed_single"))
             return synthesis_protocol(flight.payload)
         if not self.customer:
             return ANSWER_INSTRUCTION, ANSWER_SCHEMA
@@ -1207,12 +1207,13 @@ class GeminiFrameworkBinding:
         synthesis = StructuredRequest(
             ROUTINE, instruction, GenerationInput(question, None, ()), MAX_OUTPUT, schema, payload
         )
+        verify_instruction, verify_schema = verification_protocol(payload.get("indexed_single"))
         verification = StructuredRequest(
             ROUTINE,
-            VERIFICATION_INSTRUCTION,
+            verify_instruction,
             GenerationInput(question, None, ()),
             MAX_OUTPUT,
-            VERIFICATION_SCHEMA,
+            verify_schema,
             {
                 **self._payload(question, rows, include_options=False),
                 "binding": "0" * 64,
@@ -1260,14 +1261,16 @@ class GeminiFrameworkBinding:
                 }
             )
         payload = {**self._payload(question, rows, include_options=False), "claims": claims}
+        indexed = self.flight.payload.get("indexed_single")
+        instruction, schema = verification_protocol(indexed)
         binding = sha256(
             frame_json(
                 {
                     "verification": payload,
                     "original_question": self.flight.original_question,
                     "synthesis_wire": self.flight.evidence.trace["generation_wire_sha256"],
-                    "instructions": VERIFICATION_INSTRUCTION,
-                    "schema": VERIFICATION_SCHEMA,
+                    "instructions": instruction,
+                    "schema": schema,
                 }
             ).encode("utf-8")
         ).hexdigest()
@@ -1276,14 +1279,15 @@ class GeminiFrameworkBinding:
         self.transport.encode(
             StructuredRequest(
                 ROUTINE,
-                VERIFICATION_INSTRUCTION,
+                instruction,
                 GenerationInput(question, None, ()),
                 MAX_OUTPUT,
-                VERIFICATION_SCHEMA,
+                schema,
                 self.flight.verification_payload,
             )
         )
-        return self._generate(self.flight.verification_payload), binding
+        verdict = self._generate(self.flight.verification_payload)
+        return (indexed_verdict(verdict) if indexed else verdict), binding
 
     def complete(self, question, rows):
         payload = self._payload(question, rows)

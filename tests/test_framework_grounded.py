@@ -19,6 +19,7 @@ from src.eka.api import DemoConfig, create_app
 from src.eka.framework_grounded import (
     COMPACT_SYNTHESIS_SCHEMA,
     INDEXED_SYNTHESIS_SCHEMA,
+    INDEXED_VERIFICATION_SCHEMA,
     SYNTHESIS_SCHEMA,
     VERIFICATION_SCHEMA,
     GroundedDraft,
@@ -159,7 +160,10 @@ class Recording:
             assert payload["question_parts"] == [self.question]
         schema = wire["generationConfig"]["responseJsonSchema"]
         if flight.stage == "verification":
-            assert schema == _schema(VERIFICATION_SCHEMA)
+            indexed = flight.payload.get("indexed_single")
+            assert schema == _schema(
+                INDEXED_VERIFICATION_SCHEMA if indexed else VERIFICATION_SCHEMA
+            )
             assert [item["claim"] for item in payload["claims"]] == list(
                 range(1, len(payload["claims"]) + 1)
             )
@@ -208,6 +212,11 @@ class Recording:
                 decisions[0]["anchors"] = [2]
             if self.mode == "invalid_parts":
                 decisions[0]["parts"] = [9]
+            if indexed:
+                for check in decisions:
+                    check["anchor_confirmed"] = bool(check.pop("anchors"))
+                if self.mode == "indexed_unconfirmed_anchor":
+                    decisions[0]["anchor_confirmed"] = False
             covered = {part for item in decisions for part in item["parts"]}
             coverage = "none"
             if self.mode == "conflict":
@@ -1005,6 +1014,20 @@ def test_product_merchant_draft_binds_single_part_and_reopens_citation(engine_fa
         evidence = client.get(f"/demo/evidence/{claims[0]['evidence_ids'][0]}", headers=headers)
         assert evidence.status_code == 200 and SHIPPING_RULE in evidence.json()["excerpt"]
     assert recording.stages == ["embedding", "generation", "verification"]
+
+
+def test_product_verifier_cannot_publish_an_unconfirmed_anchor(engine_factory):
+    app, engine, recording = engine_factory(
+        EMPLOYEE, QUALIFIED_ONBOARDING, "Day 1: Getting Started", natural=True
+    )
+    recording.mode = "indexed_unconfirmed_anchor"
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine)
+        response = client.post(
+            "/demo/query", headers=headers, json={"question": QUALIFIED_ONBOARDING}
+        )
+        assert response.status_code == 502 and "claims" not in response.json()
+    assert ledger(engine)[1][-1]["failure_rule"] == "verifier_anchor_sequence"
 
 
 def test_product_context_keeps_unrelated_topics_standalone():
