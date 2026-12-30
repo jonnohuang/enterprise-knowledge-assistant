@@ -1,5 +1,13 @@
 # EKA project state
 
+## Current recovery checkpoint · Product-first engineering
+
+[EAEP #8206578413](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8206578413) defines the recovery, and [#8206619054](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8206619054) releases the implementation hold. The preceding owner trial failed. Its guest and consent scope are fenced and the authoritative ledgers reconcile eight admissions, seven bound requests, 19 starts and $0.032496150 settled with zero owner holds. The archived admission SHA-256 is `02c47f7f352aef3cb7e61e2eae281e098b5cf543910e62677b3fbf23ec1f7ea7`. Earlier engineering and owner holds and settlements remain intact.
+
+Both failed requests reached Vertex with HTTP 200 and failed draft validation before verification. The missed-day follow-up referenced an unresolved quotation at 8,960 synthesis bytes. Original Wix merchant shipping selected invalid part numbers at 12,331 synthesis bytes. The new ordinary single-part browser draft maps only numbered authoritative spans to the one actual part and submits the resulting claims to the existing verifier. The private browser uses two or fewer relevant prior original questions and keeps a visible in-session transcript. The 16 KiB structured and 12 KiB embedding envelopes remain fixed.
+
+The separate read-only engineering preflight found the full $5 and 20 admissions available, with at most 60 starts and the existing aggregate ceilings. Each exact engineering runtime requires a fenced and reconciled predecessor for a transition. The remote guest has no host-side renewable Vertex binding. Actual live browser outcomes and reopened applicable citations are still required before another owner test. [Engineering evidence and live demonstration](evaluation/framework-vertex-migration/PRODUCT-RECOVERY-8206578413.md).
+
 ## Current recovery checkpoint · Resource-based owner acceptance
 
 [EAEP #8200292407](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8200292407) amends the private owner lease at base `673f9f99fba85b49aa713a1190a3c384573c6cb8`. The new authorization retains the six required regressions and allows exploration afterward within actual resource and security limits. The registrar requires headroom for the five positive reservations, and the runtime checks full-query affordability before the first stage and actual holds at each stage. Counts remain telemetry. Prior grant formats and count checks remain applicable to their original scopes.

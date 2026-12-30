@@ -675,10 +675,19 @@ def create_app(
                     raise HTTPException(422)
             session = recovery_session(request)[0] if recovery_browser else None
             name = recovery_profile(request)
+            conversation = request.headers.getlist("x-eka-conversation")
+            if conversation and (
+                not recovery_browser
+                or not recovery.natural_conversation
+                or len(conversation) != 1
+                or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", conversation[0])
+            ):
+                raise HTTPException(403)
             follow_up = request.headers.getlist("x-eka-follow-up")
             if follow_up and (
                 not recovery_browser
                 or not recovery.grounded
+                or recovery.natural_conversation
                 or len(follow_up) != 1
                 or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", follow_up[0])
             ):
@@ -693,6 +702,7 @@ def create_app(
                     session=session,
                     name=name,
                     follow_up=follow_up[0] if follow_up else None,
+                    conversation_key=conversation[0] if conversation else None,
                 )
             request.state.recovery_publish = answer.publish
             if recovery_browser:
@@ -1162,7 +1172,9 @@ def create_app(
             if (
                 recovery_browser
                 and recovery.grounded
-                and not request.headers.getlist("x-eka-follow-up")
+                and not request.headers.getlist(
+                    "x-eka-conversation" if recovery.natural_conversation else "x-eka-follow-up"
+                )
             ):
                 with service_errors():
                     await run_in_threadpool(

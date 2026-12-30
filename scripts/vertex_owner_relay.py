@@ -46,6 +46,7 @@ REQUEST_HEADERS = (
     "X-EKA-Profile",
     "X-EKA-Processing-Scope",
     "X-EKA-Follow-Up",
+    "X-EKA-Conversation",
     "Cookie",
 )
 RESPONSE_HEADERS = frozenset(

@@ -6,6 +6,7 @@ const question = document.querySelector("#question");
 const firmware = document.querySelector("#firmware");
 const status = document.querySelector("#status");
 const result = document.querySelector("#result");
+const transcript = document.querySelector("#conversation-history");
 const source = document.querySelector("#source");
 const button = document.querySelector("#ask");
 const clearQuestion = document.querySelector("#clear-question");
@@ -61,6 +62,30 @@ let optionalConsent = false;
 let scopedConsent = false;
 let followUp;
 let conversationReset = false;
+let naturalConversation = false;
+let conversationKey;
+let conversationExpiry;
+
+function clearConversation() {
+  conversationKey = naturalConversation ? crypto.randomUUID() : undefined;
+  transcript.replaceChildren();
+  transcript.hidden = true;
+  idleAnswer();
+}
+
+function archiveTurn() {
+  if (!naturalConversation || result.dataset.state === "idle") return;
+  const turn = node("article", "", transcript);
+  turn.className = "card answer";
+  turn.append(...result.childNodes);
+  transcript.hidden = false;
+}
+
+function labelTurn(value) {
+  const label = node("p", value, result);
+  label.className = "conversation-question";
+  result.prepend(label);
+}
 
 function node(tag, text, parent) {
   const element = document.createElement(tag);
@@ -190,6 +215,14 @@ async function request(path, options = {}) {
 function showUsage(data) {
   if (scopedConsent && data?.profile && data.profile !== knowledgeProfile) return;
   liveAccess = data;
+  if (naturalConversation) {
+    clearTimeout(conversationExpiry);
+    if (!data?.consent) clearConversation();
+    else conversationExpiry = setTimeout(() => {
+      clearConversation();
+      showUsage(null);
+    }, Math.max(0, new Date(data.consent_expires_at || data.expires_at) - Date.now()));
+  }
   access.hidden = Boolean(data);
   usage.hidden = !data;
   if (scopedConsent) {
@@ -279,7 +312,7 @@ function renderGuide(data) {
     guided.replaceChildren();
     document.querySelector("#guided-hint").hidden = mode === "replay" || !scenario.questions.length;
     question.value = "";
-    idleAnswer();
+    clearConversation();
     updateAsk();
     for (const example of scenario.questions) {
       const action = node("button", example.label, node("li", "", guided));
@@ -291,7 +324,7 @@ function renderGuide(data) {
         question.value = example.question;
         if (mode === "replay") form.requestSubmit();
         else {
-          idleAnswer();
+          if (!naturalConversation) idleAnswer();
           updateAsk();
           question.focus();
         }
@@ -350,6 +383,7 @@ async function initialize() {
     optionalConsent = Boolean(data.consent_optional);
     scopedConsent = Boolean(data.recording_consent || data.framework_consent);
     conversationReset = Boolean(data.conversation_reset);
+    naturalConversation = Boolean(data.natural_conversation);
     if (data.recording_consent) {
       document.querySelector("#consent-text").textContent =
         data.scenarios.length === 1 ? "Allow this session to use local recordings for synthetic badge questions."
@@ -458,7 +492,7 @@ async function showEvidence(event, path, profile = knowledgeProfile) {
 
 function renderAnswer(body) {
   renderClaims(body);
-  if (body.follow_up_available) {
+  if (body.follow_up_available && !naturalConversation) {
     const follow = node("button", "Ask a follow-up", result);
     follow.id = "answer-follow-up";
     follow.type = "button";
@@ -653,7 +687,10 @@ consent.addEventListener("change", async () => {
   cancelQueryUsage();
   consent.disabled = true;
   button.disabled = true;
-  if (!consent.checked) followUp = undefined;
+  if (!consent.checked) {
+    followUp = undefined;
+    if (naturalConversation) clearConversation();
+  }
   try {
     showUsage(await request("/demo/consent?grant=" + consent.checked, {
       method: "POST", headers: { "X-EKA-Processing-Scope": externalDisclosure },
@@ -667,11 +704,18 @@ consent.addEventListener("change", async () => {
 newConversation.addEventListener("click", async () => {
   followUp = undefined;
   result.querySelector("#answer-follow-up")?.remove();
+  if (naturalConversation) clearConversation();
   setBusy(true);
   try {
     await request("/demo/conversation/reset", { method: "POST" });
-    idleAnswer();
-    status.textContent = "Started a new conversation. Your draft is unchanged.";
+    if (naturalConversation) {
+      question.value = "";
+      highlight(null);
+      status.textContent = "Started a new conversation.";
+    } else {
+      idleAnswer();
+      status.textContent = "Started a new conversation. Your draft is unchanged.";
+    }
   } catch {
     status.textContent = "Could not reset the conversation. Your next question will be standalone.";
   } finally {
@@ -687,7 +731,7 @@ signOut.addEventListener("click", async () => {
     await request("/demo/logout", { method: "POST" });
     followUp = undefined;
     question.value = "";
-    idleAnswer();
+    clearConversation();
     showUsage(null);
     status.textContent = "Signed out.";
   } catch (error) {
@@ -745,8 +789,14 @@ token.addEventListener("keydown", event => {
 form.addEventListener("submit", async event => {
   event.preventDefault();
   if (button.disabled) return;
+  archiveTurn();
   idleAnswer();
   const body = { question: question.value.trim() };
+  const turnKey = conversationKey;
+  if (naturalConversation) {
+    question.value = "";
+    highlight(null);
+  }
   const reference = followUp;
   followUp = undefined;
   if (firmware.value.trim()) body.firmware = firmware.value.trim();
@@ -759,12 +809,15 @@ form.addEventListener("submit", async event => {
       headers: {
         "Content-Type": "application/json",
         ...(reference ? { "X-EKA-Follow-Up": reference } : {}),
+        ...(turnKey ? { "X-EKA-Conversation": turnKey } : {}),
         ...(externalDisclosure && !scopedConsent && providerProcessing && consent.checked
           ? { "X-EKA-Inference-Consent": externalDisclosure } : {}),
       },
       body: JSON.stringify(body),
     });
+    if (turnKey !== conversationKey) return;
     renderAnswer(answer);
+    if (naturalConversation) labelTurn(body.question);
     if (externalDisclosure && !scopedConsent && (!optionalConsent || consent.checked)) {
       lastSuccessful = body.question.replace(/\s+/g, " ").toLowerCase();
     }
@@ -772,6 +825,7 @@ form.addEventListener("submit", async event => {
     status.textContent = "";
     result.focus();
   } catch (error) {
+    if (turnKey !== conversationKey) return;
     status.textContent = "";
     result.replaceChildren();
     result.dataset.state = "error";

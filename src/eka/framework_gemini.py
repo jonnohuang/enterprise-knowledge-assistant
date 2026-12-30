@@ -418,7 +418,8 @@ class PaidGeminiWire:
             ).fetchone()[0]
             needed = (
                 self.worst_case_query()
-                if self.scope.resource_based and flight.stage == "embedding"
+                if (self.scope.resource_based or getattr(self.scope, "product_recovery", False))
+                and flight.stage == "embedding"
                 else hold[0]
             )
             if needed > self._available_spend(db, spent, hold[0]):

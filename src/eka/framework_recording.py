@@ -65,6 +65,7 @@ from .knowledge_grounding import (
     customer_wording,
 )
 from .portfolio_r2 import SAFETY_SETTINGS
+from .safety import is_public_incident_question
 from .sufficiency import terms
 
 DISCLOSURE = "eka-framework-b-recording-v1"
@@ -211,6 +212,7 @@ class WireRequest:
     self_service: str = ""
     material_parts: tuple[str, ...] = ()
     original_question: str = ""
+    indexed_draft: bool = False
     record_parts: tuple[int, ...] = ()
     verification_payload: dict | None = None
     support_options: tuple[CustomerSupport, ...] | None = None
@@ -615,6 +617,10 @@ class RecordingControl:
                         ).fetchone()[0],
                     }
                 )
+            if self.live is not None and getattr(self.live.scope, "product_recovery", False):
+                summary["consent_expires_at"] = datetime.fromtimestamp(
+                    self.consent_until, timezone.utc
+                ).isoformat()
             attempts = self._remaining(db)
             remaining_queries = max(0, self.scope.query_limit - queries)
             return summary | {
@@ -889,6 +895,7 @@ class RecordingTransport(GeminiStructuredTransport):
                 base.pop("original_question", None)
                 base.pop("record_parts", None)
                 base.pop("anchor_options", None)
+                base.pop("indexed_single", None)
                 if mode != flight.self_service:
                     raise CampaignFailure("forbidden")
                 if flight.stage == "verification":
@@ -1184,6 +1191,13 @@ class GeminiFrameworkBinding:
                 options := quote_options(question, rows, self.flight.self_service)
             ):
                 payload["anchor_options"] = options
+                if (
+                    self.flight.indexed_draft
+                    and len(payload["question_parts"]) == 1
+                    and not self.flight.self_service
+                    and not is_public_incident_question(question)
+                ):
+                    payload["indexed_single"] = True
         return payload
 
     def fits_synthesis(self, question, rows):

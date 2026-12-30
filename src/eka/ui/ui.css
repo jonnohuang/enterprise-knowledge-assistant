@@ -23,6 +23,7 @@ a { color: var(--ink); text-underline-offset: .22em; }
 .masthead { background: #102f2c; color: #fff; }
 .masthead-inner, main { width: min(100% - 4rem, 78rem); margin-inline: auto; }
 .masthead-inner { min-height: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.masthead-actions { display: flex; align-items: center; gap: .6rem; }
 .brand { display: flex; align-items: center; gap: .65rem; margin: 0; font-weight: 750; }
 .mark { display: grid; place-items: center; width: 1.85rem; height: 1.85rem; border-radius: .48rem; background: #b8efd5; color: #10372f; }
 .brand-name { margin-left: .35rem; font-size: .83rem; font-weight: 500; color: #c9ded8; }
@@ -105,3 +106,6 @@ details p { margin-top: .5rem; color: var(--muted); }
   .form-actions { flex-wrap: wrap; }
   .form-actions details[open] { flex-basis: 100%; }
 }
+
+#conversation-history .answer + .answer { margin-top: 0.75rem; }
+.conversation-question { font-weight: 600; overflow-wrap: anywhere; }

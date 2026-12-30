@@ -76,16 +76,17 @@ case "${1:-browser}" in
         session=$(guest mktemp -d /tmp/eka-vertex-owner.XXXXXXXX)
         guest sh -ec 'umask 077; printf "%s\n" "$1" > .engineering-session' sh "$session"
         ;;
-    browser|owner-product|owner-grounded|owner-reconfirmation|functional-qa|engineering|engineering-followup|engineering-guidance|engineering-api)
+    browser|owner-product|owner-grounded|owner-reconfirmation|product-recovery|functional-qa|engineering|engineering-followup|engineering-guidance|engineering-api)
         [ "$#" -le 1 ]
         mode=${1:-browser}
-        if [ "$mode" = owner-grounded ] || [ "$mode" = owner-reconfirmation ]; then
+        if [ "$mode" = owner-grounded ] || [ "$mode" = owner-reconfirmation ] || [ "$mode" = product-recovery ]; then
             grounded_owner=yes
             : "${EKA_OWNER_EXECUTABLE:?Supply the published grounded owner candidate SHA}"
             : "${EKA_OWNER_RUNTIME:?Supply the published grounded owner runtime SHA-256}"
             case "$mode:$activation" in
                 owner-grounded:/tmp/eka-vertex-owner-grounded-8175583434|owner-reconfirmation:/tmp/eka-vertex-owner-reconfirmation-8197081489) ;;
-                *) fail "Use the exact staged grounded owner checkout." ;;
+                "product-recovery:/tmp/eka-product-recovery-$EKA_OWNER_EXECUTABLE") ;;
+                *) fail "Use the exact staged grounded browser checkout." ;;
             esac
             guest sh -ec '
                 test "$(git rev-parse HEAD)" = "$1"
@@ -144,12 +145,16 @@ if runtime_sha256() != sys.argv[1]:
             trap 'stop_guest "$session" || :; close_grounded_owner || :' EXIT
             trap 'exit 130' INT
             trap 'exit 143' TERM HUP
-            printf 'Grounded owner activation directory %s\n' "$session"
-            if [ "$mode" = owner-reconfirmation ]; then
-                tranche=--owner-reconfirmation
+            if [ "$mode" = product-recovery ]; then
+                printf 'Product recovery engineering directory %s\n' "$session"
             else
-                tranche=--grounded-owner
+                printf 'Grounded owner activation directory %s\n' "$session"
             fi
+            case "$mode" in
+                owner-reconfirmation) tranche=--owner-reconfirmation ;;
+                product-recovery) tranche=--product-recovery ;;
+                *) tranche=--grounded-owner ;;
+            esac
         elif [ "$owner_product" = yes ]; then
             printf 'Owner activation directory %s\n' "$session"
             tranche=--owner-product
@@ -269,7 +274,7 @@ manage_relay() {
         fi
         sleep 0.5
     done
-    if [ "$engineering" = yes ]; then
+    if [ "$engineering" = yes ] || [ "${mode:-}" = product-recovery ]; then
         : > "$mac_dir/browser-ready"
         printf '%s\n' "Private Mac relay verified. Codex can run the bounded engineering checks."
         wait "$relay_pid"

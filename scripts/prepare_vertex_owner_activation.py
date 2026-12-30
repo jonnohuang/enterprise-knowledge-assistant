@@ -57,6 +57,11 @@ from src.eka.framework_vertex import (
     OWNER_RECONFIRMATION_REFERENCE,
     OWNER_RECONFIRMATION_REQUEST_BYTES,
     OWNER_RECONFIRMATION_STARTS,
+    PRODUCT_RECOVERY_INCREMENT,
+    PRODUCT_RECOVERY_QUERIES,
+    PRODUCT_RECOVERY_REFERENCE,
+    PRODUCT_RECOVERY_SECONDS,
+    PRODUCT_RECOVERY_STARTS,
     RECONFIRMATION_REFERENCES,
     RESOURCE_OWNER_REFERENCE,
     VERTEX_RESERVATION_FLOORS,
@@ -124,7 +129,7 @@ PROMPTS = (
 
 
 def prompts_for(reference):
-    if reference in (
+    if reference.startswith(f"{PRODUCT_RECOVERY_REFERENCE}-") or reference in (
         {OWNER_PRODUCT_REFERENCE, FUNCTIONAL_QA_REFERENCE} | GROUNDED_OWNER_REFERENCES
     ):
         return ()
@@ -357,6 +362,68 @@ def verify_grounded_owner_activation(db, reference=GROUNDED_OWNER_REFERENCE):
     return available, single
 
 
+def product_recovery_plan(db):
+    from scripts.prepare_vertex_functional_continuation import chain, closed_grant, private
+
+    verify_functional_qa_history(db)
+    _, step, _, queries, starts, accounted, _ = chain(db, Path("/tmp/eka-vertex-owner.IWhsIvHD"))
+    if (step, queries, starts, accounted) != (14, 48, 111, 359_022_350):
+        raise ValueError("Closed engineering accounting differs")
+    _, queries, starts, accounted = closed_grant(
+        db,
+        Path("/tmp/eka-vertex-owner.XXGXWLWt"),
+        RESOURCE_OWNER_REFERENCE,
+        "e85e01946cbdf5de2fcb52f5c4b7a0158e8019a649b0f2372439063f64450739",
+    )
+    if (queries, starts, accounted) != (8, 19, 32_496_150):
+        raise ValueError("Closed resource-based owner accounting differs")
+    previous = dict(
+        db.execute(
+            "SELECT reference, scope_sha256 FROM framework_paid_lease WHERE reference LIKE ?",
+            (f"{PRODUCT_RECOVERY_REFERENCE}-%",),
+        )
+    )
+    queries = starts = accounted = 0
+    for slot in range(1, len(previous) + 1):
+        reference = f"{PRODUCT_RECOVERY_REFERENCE}-{slot}"
+        expected = previous.get(reference)
+        matches = []
+        for path in Path("/tmp").glob("eka-vertex-owner.*/scope.json.closed"):
+            if path.is_symlink() or not path.is_file() or path.stat().st_uid != os.geteuid():
+                continue
+            if path.stat().st_mode & 0o777 != 0o600:
+                continue
+            if sha256(private(path, 0o600).read_bytes()).hexdigest() == expected:
+                matches.append(path.parent)
+        if len(matches) != 1:
+            raise ValueError(
+                "The previous product recovery lease must be fenced and uniquely matched"
+            )
+        _, used_queries, used_starts, cost = closed_grant(db, matches[0], reference, expected)
+        queries += used_queries
+        starts += used_starts
+        accounted += cost
+    total = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
+    available = min(
+        PRODUCT_RECOVERY_INCREMENT - accounted,
+        FUNCTIONAL_QA_CUMULATIVE - total,
+        functional_qa_headroom(db),
+    )
+    single = worst_case(
+        RATES,
+        spend.MAX_MODEL_OUTPUT,
+        1,
+        generations=2,
+        structured_bytes=OWNER_RECONFIRMATION_REQUEST_BYTES,
+    )
+    remaining = min(PRODUCT_RECOVERY_QUERIES - queries, (PRODUCT_RECOVERY_STARTS - starts) // 3)
+    if remaining < 1 or available < single:
+        raise ValueError(
+            "Product recovery lacks funding or admission capacity for a complete query"
+        )
+    return f"{PRODUCT_RECOVERY_REFERENCE}-{len(previous) + 1}", remaining, available
+
+
 def register(scope, scope_hash, *, continuation=None):
     path = Path(scope.paid_state) / "development-usage.sqlite3"
     if (
@@ -414,13 +481,14 @@ def register(scope, scope_hash, *, continuation=None):
         total = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
         functional = getattr(scope, "grounded_qa", False)
         grounded_owner = getattr(scope, "grounded_owner", False)
+        product_recovery = getattr(scope, "product_recovery", False)
         # The owner lease admits up to 12 sequential questions. Reserve against
         # actual starts and settled costs rather than reserving 12 worst cases.
         needed = worst_case(
             RATES,
             scope.billed_output_limit,
             (OWNER_RECONFIRMATION_POSITIVES if scope.owner_reconfirmation else 1)
-            if grounded_owner
+            if grounded_owner or product_recovery
             else scope.max_queries,
             generations=2 if functional else 1,
             structured_bytes=scope.structured_request_bytes,
@@ -429,6 +497,13 @@ def register(scope, scope_hash, *, continuation=None):
             db.execute(FUNCTIONAL_QA_LINK_SCHEMA)
             if grounded_owner:
                 verify_grounded_owner_activation(db, scope.reference)
+            elif product_recovery:
+                if (
+                    scope.reference,
+                    scope.max_queries,
+                    scope.incremental_nano_usd,
+                ) != product_recovery_plan(db):
+                    raise ValueError("Product recovery capacity changed before registration")
             else:
                 verify_functional_qa_history(db)
                 if needed > functional_qa_headroom(db):
@@ -520,6 +595,7 @@ def main():
         action="store_true",
         help="Use the three-stage engineering authority 7860027353",
     )
+    session_type.add_argument("--product-recovery", action="store_true")
     draft.add_argument("local_state", type=Path)
     draft.add_argument("starts_at", type=int)
     draft.add_argument(
@@ -528,6 +604,7 @@ def main():
     actions.add_parser("register")
     preflight = actions.add_parser("preflight-grounded")
     preflight.add_argument("--owner-reconfirmation", action="store_true")
+    actions.add_parser("preflight-product-recovery")
     actions.add_parser("archive-grounded")
     args = parser.parse_args()
     _sandbox_only()
@@ -545,13 +622,21 @@ def main():
         if args.scope != session / "scope.json":
             raise ValueError("Use the exact owner scope path")
         saved = private(active_or_closed(session, "scope.json"), 0o600)
-        if not VertexScope.model_validate_json(saved.read_bytes()).grounded_owner:
+        archived = VertexScope.model_validate_json(saved.read_bytes())
+        if not (archived.grounded_owner or archived.product_recovery):
             raise ValueError("Expected only the controlled grounded owner trial")
         fence(session)
         print(f"Owner trial fenced in {session}", flush=True)
         return
     manifest = provenance(args.indexes, args.provenance_sha256)
     shared = Path.home().resolve() / ".local/share/eka/eka23-development"
+    if args.action == "preflight-product-recovery":
+        with closing(
+            sqlite3.connect((shared / "development-usage.sqlite3").as_uri() + "?mode=ro", uri=True)
+        ) as db:
+            reference, admissions, available = product_recovery_plan(db)
+        print(f"{reference}: {admissions} admissions, {available} nano-USD headroom")
+        return
     if args.action == "preflight-grounded":
         with closing(
             sqlite3.connect((shared / "development-usage.sqlite3").as_uri() + "?mode=ro", uri=True)
@@ -570,7 +655,14 @@ def main():
             parser.error("Choose a near-future owner start when the owner is ready")
         if args.model_version is not None and not valid_generation_version(args.model_version):
             parser.error("Use the exact independently established Vertex response version")
-        if args.functional_qa:
+        if args.product_recovery:
+            with closing(
+                sqlite3.connect(
+                    (shared / "development-usage.sqlite3").as_uri() + "?mode=ro", uri=True
+                )
+            ) as db:
+                owner_reference, remaining, incremental_cap = product_recovery_plan(db)
+        elif args.functional_qa:
             owner_reference, incremental_cap = FUNCTIONAL_QA_REFERENCE, FUNCTIONAL_QA_INCREMENT
             seconds_remaining = functional_qa_duration(args.starts_at)
         elif args.owner_reconfirmation:
@@ -606,6 +698,8 @@ def main():
             ) as db:
                 if owner_reference in GROUNDED_OWNER_REFERENCES:
                     verify_grounded_owner_activation(db, owner_reference)
+                elif args.product_recovery:
+                    pass  # Draft planning above reconciles all prior scopes and spend.
                 elif args.owner_product or args.functional_qa:
                     if args.functional_qa:
                         verify_functional_qa_history(db)
@@ -628,7 +722,14 @@ def main():
             if args.owner_product
             else (3600, len(prompts))
         )
-        if args.owner_reconfirmation:
+        if args.product_recovery:
+            seconds, queries, calls, cumulative = (
+                PRODUCT_RECOVERY_SECONDS,
+                remaining,
+                3 * remaining,
+                FUNCTIONAL_QA_CUMULATIVE,
+            )
+        elif args.owner_reconfirmation:
             seconds, queries, calls, cumulative = (
                 OWNER_PRODUCT_SECONDS,
                 None,
@@ -729,7 +830,14 @@ def main():
         else (len(prompts), 2 * len(prompts), 3600)
     )
     cumulative = OWNER_PRODUCT_CUMULATIVE if product else CUMULATIVE_CAP
-    if scope.resource_based:
+    if scope.product_recovery:
+        queries, starts, seconds, cumulative = (
+            scope.max_queries,
+            3 * scope.max_queries,
+            PRODUCT_RECOVERY_SECONDS,
+            FUNCTIONAL_QA_CUMULATIVE,
+        )
+    elif scope.resource_based:
         queries, starts, seconds = None, None, OWNER_PRODUCT_SECONDS
     elif scope.owner_reconfirmation:
         queries, starts, seconds = (
@@ -761,7 +869,8 @@ def main():
         != RATES
         or (scope.model_version is not None and not valid_generation_version(scope.model_version))
         or scope.billed_output_limit != spend.MAX_MODEL_OUTPUT
-        or scope.reference
+        or not scope.product_recovery
+        and scope.reference
         not in (
             {
                 ORIGINAL_OWNER,
@@ -776,7 +885,8 @@ def main():
             scope.reference in ({FRESH_OWNER} | ENGINEERING_REFERENCES)
             and scope.model_version != ROUTINE
         )
-        or scope.incremental_nano_usd
+        or not scope.product_recovery
+        and scope.incremental_nano_usd
         != {
             ORIGINAL_OWNER: OWNER_CAP,
             FRESH_OWNER: OWNER_CAP - FIRST_COST,

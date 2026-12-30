@@ -18,6 +18,7 @@ from scripts.check_paid_framework import ORIGIN, browser
 from src.eka.api import DemoConfig, create_app
 from src.eka.framework_grounded import (
     COMPACT_SYNTHESIS_SCHEMA,
+    INDEXED_SYNTHESIS_SCHEMA,
     SYNTHESIS_SCHEMA,
     VERIFICATION_SCHEMA,
     GroundedDraft,
@@ -52,6 +53,9 @@ QUALIFIED_ONBOARDING = "What happens during the first week of onboarding, especi
 CONDITIONAL_ONBOARDING = "If I start remotely, what happens in the first week of onboarding?"
 MERCHANT_SHIPPING = "As a Wix store owner how do I offer free shipping?"
 SHIPPING_RULE = "Now that you've selected a region"
+MERCHANT_PARAPHRASE = (
+    "If I sell products through Wix, how can I set up free shipping for my customers?"
+)
 WIX_PARTS = "What is Wix? How much does it cost?"
 WIX_ELLIPTICAL = "What is Wix and its pricing and cancellation policy?"
 PTO = "Where can I check my PTO balance?"
@@ -232,7 +236,14 @@ class Recording:
             )
 
         compact = compact_wix_draft(payload)
-        assert schema == _schema(COMPACT_SYNTHESIS_SCHEMA if compact else SYNTHESIS_SCHEMA)
+        indexed = payload.get("indexed_single")
+        assert schema == _schema(
+            INDEXED_SYNTHESIS_SCHEMA
+            if indexed
+            else COMPACT_SYNTHESIS_SCHEMA
+            if compact
+            else SYNTHESIS_SCHEMA
+        )
         assert (
             "support_options" not in payload
             and "message" not in wire["generationConfig"]["responseJsonSchema"]["properties"]
@@ -274,7 +285,7 @@ class Recording:
                 extract=lambda text: text[text.index(self.snippet) :].split(".", 1)[0] + ".",
             )
             text = "If the seller sent a shipping confirmation email, use the tracking number in it to check delivery progress."
-        elif self.question == MERCHANT_SHIPPING:
+        elif self.question in {MERCHANT_SHIPPING, MERCHANT_PARAPHRASE}:
             citation = anchor(
                 payload,
                 self.snippet,
@@ -357,6 +368,21 @@ class Recording:
             ]
         if self.mode == "expired_before_verification":
             flight.deadline = 0
+        if indexed:
+            anchor_number = next(
+                (
+                    number
+                    for number, option in enumerate(payload["anchor_options"], 1)
+                    if self.snippet in option["quote"]
+                ),
+                1,
+            )
+            return reply(
+                {
+                    "outcome": "answered",
+                    "claims": [{"text": claims[0]["text"], "anchors": [anchor_number]}],
+                }
+            )
         if compact:
             anchor_number = next(
                 number
@@ -385,7 +411,7 @@ def engine_factory(tmp_path):
         pytest.skip("Run credential-free in a loopback-only Linux namespace")
     engines = []
 
-    def open_engine(profile, question, snippet, *, surface="browser", depth=None):
+    def open_engine(profile, question, snippet, *, surface="browser", depth=None, natural=False):
         recording = Recording(profile, question, snippet)
         path = tmp_path / "framework-grounded-recording"
         engine = FrameworkRecovery(
@@ -397,6 +423,7 @@ def engine_factory(tmp_path):
             gemini_fixture=recording,
             grounded=True,
             recording_depth=depth,
+            natural_recording=natural,
         )
         engines.append(engine)
         return (
@@ -912,6 +939,82 @@ def test_follow_up_carries_only_previous_question_and_reset_invalidates_it(engin
         )
         assert stale.status_code == 409
     assert recording.stages == ["embedding", "generation", "verification"] * 4
+
+
+def test_product_conversation_uses_fresh_retrieval_and_indexed_citations(engine_factory):
+    app, engine, recording = engine_factory(
+        EMPLOYEE, QUALIFIED_ONBOARDING, "Day 1: Getting Started", natural=True
+    )
+    follow = "What happens when you miss a day of onboarding?"
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine)
+        headers["X-EKA-Conversation"] = "11111111-1111-4111-a111-111111111111"
+
+        def ask(text):
+            return client.post("/demo/query", headers=headers, json={"question": text})
+
+        answer = ask(QUALIFIED_ONBOARDING)
+        assert answer.status_code == 200 and not answer.json()["follow_up_available"]
+        recording.follow_up_input = (
+            f"Previous question: {QUALIFIED_ONBOARDING}\nCurrent question: {follow}"
+        )
+        second = ask(follow)
+        assert second.status_code == 200
+        citation = second.json()["evidence"][0]["evidence_id"]
+        assert client.get(f"/demo/evidence/{citation}", headers=headers).status_code == 200
+
+        # A new client conversation ID also detaches context when reset delivery is uncertain.
+        headers["X-EKA-Conversation"] = "22222222-2222-4222-a222-222222222222"
+        recording.follow_up_input = follow
+        assert ask(follow).status_code == 200
+        assert [trace["follow_up"] for trace in ledger(engine)[1]] == [False, True, False]
+        assert recording.stages == ["embedding", "generation", "verification"] * 3
+
+
+def test_product_reset_withholds_pending_answer(engine_factory):
+    app, engine, recording = engine_factory(
+        EMPLOYEE, QUALIFIED_ONBOARDING, "Day 1: Getting Started", natural=True
+    )
+    recording.mode = "revoke"
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine)
+        headers["X-EKA-Conversation"] = "11111111-1111-4111-a111-111111111111"
+        with ThreadPoolExecutor(max_workers=1) as tasks:
+            pending = tasks.submit(
+                client.post, "/demo/query", headers=headers, json={"question": QUALIFIED_ONBOARDING}
+            )
+            try:
+                assert recording.entered.wait(10)
+                assert client.post("/demo/conversation/reset", headers=headers).status_code == 200
+            finally:
+                recording.resume.set()
+            response = pending.result(timeout=6)
+        assert response.status_code == 403 and "claims" not in response.json()
+        assert not engine._recent_questions
+
+
+@pytest.mark.parametrize("question", (MERCHANT_SHIPPING, MERCHANT_PARAPHRASE))
+def test_product_merchant_draft_binds_single_part_and_reopens_citation(engine_factory, question):
+    app, engine, recording = engine_factory(WIX, question, SHIPPING_RULE, natural=True)
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine, WIX)
+        answer = client.post("/demo/query", headers=headers, json={"question": question})
+        assert answer.status_code == 200 and answer.json()["outcome"] == "answered"
+        claims = answer.json()["claims"]
+        assert len(claims) == 1 and "Free Shipping" in claims[0]["text"]
+        evidence = client.get(f"/demo/evidence/{claims[0]['evidence_ids'][0]}", headers=headers)
+        assert evidence.status_code == 200 and SHIPPING_RULE in evidence.json()["excerpt"]
+    assert recording.stages == ["embedding", "generation", "verification"]
+
+
+def test_product_context_keeps_unrelated_topics_standalone():
+    from src.eka.framework_recovery import contextual_question
+
+    recent = ("What is the day-one onboarding checklist?",)
+    independent = "How do I file expenses in Workday?"
+    assert contextual_question(independent, recent) == independent
+    follow = "What if I miss a day?"
+    assert contextual_question(follow, recent).endswith(f"Current question: {follow}")
 
 
 def test_reset_cannot_republish_late_context_and_logout_expires_session(engine_factory):

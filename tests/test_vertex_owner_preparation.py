@@ -64,10 +64,12 @@ def test_private_browser_relay_preserves_bootstrap_and_authentication_headers():
     assert len(sends) == 1 and b"X-EKA-Processing-Scope: fixture\r\n" in sends[0][0]
     body = b'{"question":"synthetic"}'
     query = post + f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n"
-    response, sends = relay("POST", "/demo/query", query, body)
+    header = "X-EKA-Conversation: 11111111-1111-4111-a111-111111111111\r\n"
+    response, sends = relay("POST", "/demo/query", query + header, body)
     assert b"200 OK" in response and len(sends) == 1 and sends[0][1] > 15
     assert sends[0][0].endswith(body)
     assert b"Cookie: eka_demo_session=fixture\r\n" in sends[0][0]
+    assert header.encode() in sends[0][0]
 
 
 @pytest.mark.parametrize(

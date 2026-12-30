@@ -1,6 +1,7 @@
 """Shared isolated framework recovery for the customer release and badge fixture."""
 
 import os
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from hashlib import sha256
@@ -166,6 +167,30 @@ class PreviousAnswer:
     depth: int
 
 
+def contextual_question(question, recent):
+    """Use recent subject matter only when the new wording depends on it."""
+    if not recent or question == recent[-1]:
+        return question
+    words = terms(question.replace("-", " "))
+    referring = re.search(
+        r"\b(?:what (?:if|about)|how about|(?:is|are|does|would|will)) "
+        r"(?:it|that|those|them|there)\b|\bthe same\b",
+        question,
+        re.I,
+    )
+    elliptical = re.match(r"\s*(?:and\b|what (?:if|about)\b|how about\b)", question, re.I)
+    shared = words & terms(recent[-1].replace("-", " "))
+    situational = len(shared) >= 2 and re.search(r"\b(?:when|if|unless)\b", question, re.I)
+    if not referring and not (elliptical and shared) and not situational:
+        return question
+    combined = "\n".join(
+        [*(f"Previous question: {item}" for item in recent), f"Current question: {question}"]
+    )
+    return (
+        combined if len(combined) <= CUSTOMER_QUESTION_LIMIT and not screen(combined) else question
+    )
+
+
 class FrameworkRecovery:
     def __init__(
         self,
@@ -183,6 +208,7 @@ class FrameworkRecovery:
         paid_fixture=None,
         grounded=False,
         recording_depth=None,
+        natural_recording=False,
     ):
         if recording_depth is not None and (
             recording_depth != DEPTH and (not grounded or recording_depth != 6)
@@ -192,6 +218,8 @@ class FrameworkRecovery:
         self.grounded = grounded
         self._previous_answer: PreviousAnswer | None = None
         self._conversation_request: str | None = None
+        self._conversation_key: str | None = None
+        self._recent_questions: tuple[PreviousAnswer, ...] = ()
         if grounded and (
             release is None
             or gemini_fixture is None
@@ -252,6 +280,11 @@ class FrameworkRecovery:
             hosted_embedding = VertexIndexEmbedding()
             vertex_checksums = paid_fixture.verified_indexes
         self.live = paid_wire is not None
+        if natural_recording and not (grounded and not self.live and surface == "browser"):
+            raise ValueError("Natural conversation recording requires an isolated browser fixture")
+        self.natural_conversation = surface == "browser" and (
+            natural_recording or (self.live and getattr(paid_wire.scope, "product_recovery", False))
+        )
         if self.live and paid_wire.scope.grounded_qa:
             self.grounded = True
         if self.grounded and recording_depth is None:
@@ -343,8 +376,7 @@ class FrameworkRecovery:
             raise
 
     def close(self):
-        self._previous_answer = None
-        self._conversation_request = None
+        self._clear_context()
         self.control.close()
 
     def _fixture_snapshot(self):
@@ -443,8 +475,37 @@ class FrameworkRecovery:
                 self.control.epoch += 1
                 self.control.session = None
                 self.control.consent_until = 0
-            self._previous_answer = None
-            self._conversation_request = None
+            self._clear_context()
+
+    def _clear_context(self):
+        self._previous_answer = None
+        self._conversation_request = None
+        self._conversation_key = None
+        self._recent_questions = ()
+
+    def _natural_question(self, key, question, request_id, admission, deadline):
+        with self.control.gate:
+            self.control.check(admission, deadline)
+            if key != self._conversation_key or key is None:
+                self._clear_context()
+                self._conversation_key = key
+            previous = tuple(
+                item
+                for item in self._recent_questions
+                if item.admission == admission and monotonic() < item.expires
+            )
+            combined = contextual_question(question, tuple(item.question for item in previous))
+            if combined != question:
+                with self._store(admission.profile) as current:
+                    if not all(
+                        current.revalidate(admission.principal, item.build, item.evidence_ids)
+                        for item in previous
+                    ):
+                        combined = question
+            self.control.check(admission, deadline)
+            self._recent_questions = previous if combined != question else ()
+            self._conversation_request = request_id
+            return combined
 
     def _conversation_question(self, reference, question, request_id, admission, deadline):
         with self.control.gate:
@@ -485,6 +546,7 @@ class FrameworkRecovery:
         session=None,
         name=EMPLOYEE,
         follow_up=None,
+        conversation_key=None,
     ):
         started = monotonic()
         question = query_inputs(question, firmware)
@@ -495,7 +557,11 @@ class FrameworkRecovery:
         self.control.bind_prompt(request_id, admission, question, firmware)
         original_question = question
         depth = 0
-        if self.grounded and self.surface == "browser":
+        if self.natural_conversation:
+            question = self._natural_question(
+                conversation_key, question, request_id, admission, deadline
+            )
+        elif self.grounded and self.surface == "browser":
             question, depth = self._conversation_question(
                 follow_up, question, request_id, admission, deadline
             )
@@ -540,11 +606,14 @@ class FrameworkRecovery:
             self_service=policy.self_service if policy else "",
             material_parts=parts,
             original_question=original_question if self.grounded else "",
+            indexed_draft=self.natural_conversation,
             record_parts=record_parts,
         )
 
         def guard():
             self.control.check(admission, deadline)
+            if self.natural_conversation and self._conversation_request != request_id:
+                raise CampaignFailure("forbidden")
 
         def release_policy():
             with self.control.gate:
@@ -599,7 +668,7 @@ class FrameworkRecovery:
                     evidence.trace.update(profile=name, execution=self.execution)
                     if self.grounded:
                         evidence.trace["retrieval_depth"] = self.retrieval_depth
-                        evidence.trace["follow_up"] = follow_up is not None
+                        evidence.trace["follow_up"] = question != original_question
 
                 def generate(prompt):
                     nonlocal phase
@@ -778,7 +847,7 @@ class FrameworkRecovery:
                         raise EvidenceUnavailable("Evidence changed before response admission")
                     guard()
                     if follow_up_available and self._conversation_request == request_id:
-                        self._previous_answer = PreviousAnswer(
+                        prior = PreviousAnswer(
                             request_id,
                             original_question,
                             admission,
@@ -787,8 +856,19 @@ class FrameworkRecovery:
                             monotonic() + 300,
                             depth,
                         )
+                        if self.natural_conversation and conversation_key is not None:
+                            self._recent_questions = (*self._recent_questions[-1:], prior)
+                        elif not self.natural_conversation:
+                            self._previous_answer = prior
 
-            return RecoveryAnswer(result, details, publish, outcome, message, follow_up_available)
+            return RecoveryAnswer(
+                result,
+                details,
+                publish,
+                outcome,
+                message,
+                follow_up_available and not self.natural_conversation,
+            )
         except (CampaignFailure, InvalidGeneration, IndexUnavailable, TimeoutError) as exc:
             if flight.evidence is not None:
                 reason = exc.reason if isinstance(exc, CampaignFailure) else type(exc).__name__
@@ -816,6 +896,7 @@ class FrameworkRecovery:
                 "recording_consent": not self.live,
                 "framework_consent": True,
                 "conversation_reset": self.grounded and self.surface == "browser",
+                "natural_conversation": self.natural_conversation,
                 "scenarios": [
                     scenario
                     for scenario in SCENARIOS

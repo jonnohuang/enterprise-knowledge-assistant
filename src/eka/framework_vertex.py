@@ -55,6 +55,12 @@ RECONFIRMATION_REFERENCES = {OWNER_RECONFIRMATION_REFERENCE, RESOURCE_OWNER_REFE
 GROUNDED_OWNER_REFERENCES = {GROUNDED_OWNER_REFERENCE} | RECONFIRMATION_REFERENCES
 
 
+PRODUCT_RECOVERY_REFERENCE = "customer-framework-vertex-engineering-8206578413"
+PRODUCT_RECOVERY_QUERIES = 20
+PRODUCT_RECOVERY_STARTS = 60
+PRODUCT_RECOVERY_INCREMENT = 5_000_000_000
+PRODUCT_RECOVERY_SECONDS = 7200
+
 FUNCTIONAL_QA_REFERENCE = "customer-framework-vertex-engineering-7860027353"
 FUNCTIONAL_QA_CONTINUATION = "customer-framework-vertex-engineering-7863202477"
 # EAEP #8168001192 grants the successor slices only the approved Wix retest.
@@ -170,6 +176,14 @@ class VertexScope(FrameworkGeminiScope):
                 or len(self.profiles) != 2
                 or prompts != expected_prompts
                 or (self.wix_retest and self.max_queries > 3)
+                or (
+                    self.product_recovery
+                    and (
+                        self.max_queries > PRODUCT_RECOVERY_QUERIES
+                        or self.incremental_nano_usd > PRODUCT_RECOVERY_INCREMENT
+                        or self.expires_at - self.starts_at > PRODUCT_RECOVERY_SECONDS
+                    )
+                )
                 or not self.valid_admission()
             ):
                 raise ValueError("Invalid functional QA authorization")
@@ -233,14 +247,19 @@ class VertexScope(FrameworkGeminiScope):
 
     @property
     def structured_request_bytes(self):
-        if self.owner_reconfirmation:
+        if self.owner_reconfirmation or self.product_recovery:
             return OWNER_RECONFIRMATION_REQUEST_BYTES
         return super().structured_request_bytes
+
+    @property
+    def product_recovery(self):
+        return bool(re.fullmatch(rf"{PRODUCT_RECOVERY_REFERENCE}-[1-9][0-9]*", self.reference))
 
     @property
     def grounded_qa(self):
         return (
             self.grounded_owner
+            or self.product_recovery
             or self.reference == FUNCTIONAL_QA_REFERENCE
             or self.retains_completed_unknown
         )
@@ -268,7 +287,7 @@ class VertexScope(FrameworkGeminiScope):
     def allows_surface(self, surface):
         if self.wix_retest:
             return super().allows_surface(surface)
-        if self.owner_product is not None:
+        if self.owner_product is not None or self.product_recovery:
             return surface == "browser"
         if self.grounded_qa:
             return surface in {"browser", "bearer"}

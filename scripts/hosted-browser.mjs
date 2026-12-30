@@ -14,7 +14,8 @@ import { checkR3 } from "./r3-browser.mjs";
 const manifest = JSON.parse(await readFile("evaluation/hosted-r1/campaign.json", "utf8"));
 const mode = process.env.EKA_BROWSER_MODE;
 const r3 = mode === "portfolio-r3-mock";
-const ownerUx = mode === "framework-owner-ux";
+const productUx = mode === "framework-product-ux";
+const ownerUx = mode === "framework-owner-ux" || productUx;
 const scale = mode === "portfolio-scale";
 const corrective = mode === "corrective";
 const localRag = mode === "local-rag";
@@ -163,7 +164,8 @@ try {
   }
   await call("Page.navigate", { url: page });
   await until(() => evaluate("document.readyState === 'complete' && !!document.querySelector('#query')"));
-  if (ownerUx) await checkOwnerUx();
+  if (productUx) await checkProductUx();
+  else if (ownerUx) await checkOwnerUx();
   else if (r3) await checkR3({ call, evaluate, until, token });
   else if (scale) await checkScale({ call, evaluate, until });
   else if (corrective) await checkCorrective();
@@ -177,6 +179,39 @@ try {
     await evaluate('document.querySelector("#data-notices").click()');
     assert.equal(await evaluate('document.querySelector("#source-terms").open'), true);
     assert.equal(await evaluate('performance.getEntriesByType("resource").length'), 0);
+  }
+
+  async function checkProductUx() {
+    const state = (expression) => evaluate(
+      `(() => { const el = id => document.getElementById(id); return (${expression}); })()`,
+    );
+    const action = (body) => evaluate(
+      `(() => { const el = id => document.getElementById(id); ${body}; return true; })()`,
+    );
+    await until(() => state('!el("sign-in").disabled'));
+    await action(`el("credential").value = ${JSON.stringify(token)}; el("sign-in").click()`);
+    await until(() => state('!el("external-consent").disabled'));
+    await action('el("external-consent").click()');
+    await until(() => state('!el("ask").disabled'));
+    for (let i = 0; i < 2; i++) {
+      await action(`
+        el("question").value = "If I start remotely, what happens in the first week of onboarding?";
+        el("query").requestSubmit()
+      `);
+      await until(() => state('el("result").dataset.state === "answered" && !el("ask").disabled'));
+    }
+    assert.equal(await state('!el("conversation-history").hidden && !el("answer-follow-up")'), true);
+    assert.match(await state('el("conversation-history").textContent'), /If I start remotely/);
+    await action('el("conversation-history").querySelector("a").click()');
+    await until(() => state('!el("source").hidden'));
+    await action(`el("question").value = "Unsent draft";
+      el("question").dispatchEvent(new Event("input")); el("clear-question").click();`);
+    assert.equal(await state('!el("conversation-history").hidden && el("question").value === ""'), true);
+    await action('el("question").value = "Unsent draft"; el("new-conversation").click()');
+    await until(() => state('el("status").textContent === "Started a new conversation."'));
+    assert.equal(await state('el("conversation-history").hidden && el("question").value === "" && el("source").hidden'), true);
+    assert.equal(await state('!el("query").contains(el("sign-out"))'), true);
+    console.log("Product Chromium passed visible transcript, prior citation, clear draft and conversation reset");
   }
 
   async function checkOwnerUx() {
