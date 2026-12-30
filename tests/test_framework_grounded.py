@@ -388,8 +388,13 @@ class Recording:
             )
             return reply(
                 {
-                    "outcome": "answered",
-                    "claims": [{"text": claims[0]["text"], "anchors": [anchor_number]}],
+                    "outcome": {
+                        "indexed_empty_partial": "partial",
+                        "indexed_insufficient_claim": "insufficient",
+                    }.get(self.mode, "answered"),
+                    "claims": []
+                    if self.mode == "indexed_empty_partial"
+                    else [{"text": claims[0]["text"], "anchors": [anchor_number]}],
                 }
             )
         if compact:
@@ -1031,6 +1036,33 @@ def test_product_merchant_draft_binds_single_part_and_reopens_citation(engine_fa
         evidence = client.get(f"/demo/evidence/{claims[0]['evidence_ids'][0]}", headers=headers)
         assert evidence.status_code == 200 and SHIPPING_RULE in evidence.json()["excerpt"]
     assert recording.stages == ["embedding", "generation", "verification"]
+
+
+@pytest.mark.parametrize(
+    ("mode", "outcome", "starts"),
+    (
+        ("indexed_empty_partial", "abstained", 2),
+        ("indexed_insufficient_claim", "partial", 3),
+    ),
+)
+def test_product_indexed_draft_resolves_label_without_publishing_unverified_claims(
+    engine_factory, mode, outcome, starts
+):
+    app, engine, recording = engine_factory(
+        EMPLOYEE, QUALIFIED_ONBOARDING, "Day 1: Getting Started", natural=True
+    )
+    recording.mode = mode
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine)
+        response = client.post(
+            "/demo/query", headers=headers, json={"question": QUALIFIED_ONBOARDING}
+        )
+        assert response.status_code == 200
+        assert response.json()["outcome"] == outcome
+        assert bool(response.json()["claims"]) == (starts == 3)
+        if starts == 2:
+            assert "couldn’t verify a direct answer" in response.json()["message"]
+    assert len(recording.stages) == starts
 
 
 def test_product_verifier_cannot_publish_an_unconfirmed_anchor(engine_factory):

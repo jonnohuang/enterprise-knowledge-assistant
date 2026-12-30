@@ -482,7 +482,9 @@ def synthesis_protocol(payload):
             "State separate points as concise claims. "
             "Use exactly one one-based position from anchor_options per claim. Do not copy quotes "
             "or source IDs. If the evidence answers only part, use partial and include only "
-            "supported points. If nothing addresses the question, use insufficient with no claims.",
+            "supported points. When the sources only establish a useful next step, give that "
+            "step as partial and withhold unsupported consequences. If nothing addresses the "
+            "question, use insufficient with no claims.",
             INDEXED_SYNTHESIS_SCHEMA,
         )
     if compact_wix_draft(payload):
@@ -507,6 +509,16 @@ def parse_grounded_draft(raw, payload):
         draft = CompactDraft.model_validate(raw)
     else:
         return GroundedDraft.model_validate(raw)
+    outcome = draft.outcome
+    if indexed:
+        # Keep ambiguous or conflicting drafts claim-free. For ordinary partial
+        # evidence, the exact anchors and independent verifier govern what survives.
+        if outcome in {"clarified", "conflict"}:
+            return GroundedDraft(outcome=outcome, claims=[])
+        if not draft.claims:
+            return GroundedDraft(outcome="insufficient", claims=[])
+        if outcome == "insufficient":
+            outcome = "partial"
     options = payload["anchor_options"]
     parts = set()
     claims = []
@@ -527,7 +539,7 @@ def parse_grounded_draft(raw, payload):
                 ],
             }
         )
-    return GroundedDraft.model_validate({"outcome": draft.outcome, "claims": claims})
+    return GroundedDraft.model_validate({"outcome": outcome, "claims": claims})
 
 
 _LIMITED = "The available evidence supports only part of your question."

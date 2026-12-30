@@ -735,6 +735,14 @@ class FrameworkRecovery:
                                 binding=verdict_binding,
                                 self_service=bool(flight.self_service),
                             )
+                            if (
+                                flight.payload.get("indexed_single")
+                                and outcome == "abstained"
+                                and reason == "insufficient_evidence"
+                            ):
+                                message = (
+                                    "I couldn’t verify a direct answer from the reviewed sources."
+                                )
                         elif self.customer:
                             if flight.support_options is not None:
                                 raw = _selected_vertex_claims(raw, flight.support_options)
