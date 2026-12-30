@@ -81,6 +81,25 @@ class QuestionPolicy:
         )
 
 
+_ONBOARDING = re.compile(r"\bonboard(?:ing)?\b", re.I)
+_TIMELINE = re.compile(r"\b(?:days?|weeks?|timeline|schedule|when|timing|sequence)\b", re.I)
+_GENERAL_ONBOARDING_PATH = "content/handbook/people-group/general-onboarding/"
+
+
+def employee_timeline_source_applies(profile, question, row):
+    """Keep general onboarding schedules grounded in general onboarding guidance."""
+    if not (_ONBOARDING.search(question) and _TIMELINE.search(question)):
+        return True
+    source = profile.sources[row["document_id"]]
+    if source["path"].startswith(_GENERAL_ONBOARDING_PATH):
+        return True
+    if source.get("category") == "remote-work" and _ONBOARDING.search(row["title"]):
+        return True
+    # A named workflow can still answer a question explicitly about that workflow.
+    title = row["title"].strip()
+    return bool(title and re.search(rf"(?<![\w+]){re.escape(title)}(?![\w+])", question, re.I))
+
+
 def question_policy(name, question, *, guidance=False, grounded=False):
     """Narrow server-selected authority using the existing support and policy predicates."""
     applicability = "us-employee" if name == EMPLOYEE else "public"

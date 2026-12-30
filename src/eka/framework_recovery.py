@@ -32,6 +32,7 @@ from .framework_pipeline import (
     strict_json,
 )
 from .framework_profiles import (
+    employee_timeline_source_applies,
     load_customer_release,
     question_policy,
     record_question,
@@ -643,6 +644,10 @@ class FrameworkRecovery:
             profile = self.profiles[name]
             return (
                 policy.permits(profile, question, row)
+                and (
+                    not (self.natural_conversation and name == EMPLOYEE and len(parts) == 1)
+                    or employee_timeline_source_applies(profile, question, row)
+                )
                 and (not incident_policy or incident_source_applies(row, question))
                 and (not self.hosted_index or provider_eligible(profile, row))
             )

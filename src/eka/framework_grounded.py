@@ -477,7 +477,9 @@ def synthesis_protocol(payload):
             "Answer the current question using the offered evidence. Earlier questions, if present, "
             "only identify what the current question refers to. Preserve its conditions and "
             "give useful steps and timing when supported. Keep examples and platform-specific "
-            "instructions scoped as such. State separate points as concise claims. "
+            "instructions scoped as such. Do not turn an example sequence into a deadline or "
+            "infer consequences for an exception the sources do not address. "
+            "State separate points as concise claims. "
             "Use exactly one one-based position from anchor_options per claim. Do not copy quotes "
             "or source IDs. If the evidence answers only part, use partial and include only "
             "supported points. If nothing addresses the question, use insufficient with no claims.",

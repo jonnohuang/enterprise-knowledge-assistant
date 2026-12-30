@@ -976,7 +976,24 @@ def test_product_conversation_uses_fresh_retrieval_and_indexed_citations(engine_
         headers["X-EKA-Conversation"] = "22222222-2222-4222-a222-222222222222"
         recording.follow_up_input = follow
         assert ask(follow).status_code == 200
-        assert [trace["follow_up"] for trace in ledger(engine)[1]] == [False, True, False]
+        traces = ledger(engine)[1]
+        assert [trace["follow_up"] for trace in traces] == [False, True, False]
+        # These locked documents produced overly general claims on live runs.
+        # They must be excluded before native ranking and synthesis.
+        with engine._store(EMPLOYEE) as store:
+            excluded = {
+                row[0]
+                for row in store._db.execute(
+                    """SELECT c.chunk_id FROM chunks c JOIN versions v USING (version_id)
+                       WHERE v.document_id IN (?, ?, ?)""",
+                    (
+                        "gitlab-c786e4a894a5f9bd8ab2",  # Elevate
+                        "gitlab-a61c5dbc2af60f3ee60f",  # Elevate+
+                        "gitlab-ce8a234b6f0d3778db25",  # Linux Onboarding 101
+                    ),
+                )
+            }
+        assert excluded and all(excluded.isdisjoint(t["eligible_chunk_ids"]) for t in traces)
         assert recording.stages == ["embedding", "generation", "verification"] * 3
 
 
@@ -1028,6 +1045,20 @@ def test_product_verifier_cannot_publish_an_unconfirmed_anchor(engine_factory):
         )
         assert response.status_code == 502 and "claims" not in response.json()
     assert ledger(engine)[1][-1]["failure_rule"] == "verifier_anchor_sequence"
+
+
+def test_named_training_uses_its_own_timeline():
+    from types import SimpleNamespace
+
+    from src.eka.framework_profiles import employee_timeline_source_applies
+
+    row = {"document_id": "synthetic-training", "title": "Elevate+"}
+    profile = SimpleNamespace(
+        sources={"synthetic-training": {"path": "learning/elevateplus/_index.md"}}
+    )
+    assert not employee_timeline_source_applies(profile, "What if I miss an onboarding day?", row)
+    assert employee_timeline_source_applies(profile, "What day is Elevate+ onboarding?", row)
+    assert employee_timeline_source_applies(profile, "How do I sign up for Elevate+?", row)
 
 
 def test_product_context_keeps_unrelated_topics_standalone():
