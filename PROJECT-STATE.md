@@ -1,5 +1,9 @@
 # EKA project state
 
+## Current recovery checkpoint · Generalizable product recovery
+
+[EAEP's engineering direction](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8237875806) replaces wording-based browser routing with bounded conversation context, locked source qualifications and verified whole-question coverage. The [EKA Cloud handoff](evaluation/framework-vertex-migration/GENERALIZABLE-RECOVERY-8237875806.md) includes redacted answer and source evidence from the completed runs. The successor uses the existing engineering campaign and requires EKA Cloud review before owner acceptance.
+
 ## Current recovery checkpoint · Product-first engineering
 
 [EAEP #8206578413](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8206578413) defines the recovery, and [#8206619054](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8206619054) releases the implementation hold. The preceding owner trial failed. Its guest and consent scope are fenced and the authoritative ledgers reconcile eight admissions, seven bound requests, 19 starts and $0.032496150 settled with zero owner holds. The archived admission SHA-256 is `02c47f7f352aef3cb7e61e2eae281e098b5cf543910e62677b3fbf23ec1f7ea7`. Earlier engineering and owner holds and settlements remain intact.

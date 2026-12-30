@@ -3,6 +3,7 @@
 import json
 import os
 import sqlite3
+from collections.abc import Callable
 from contextlib import closing
 from contextvars import ContextVar
 from dataclasses import asdict, dataclass
@@ -21,7 +22,7 @@ from .egress import CampaignFailure
 from .embeddings import EmbeddingProfile, OfflineEmbedding
 from .framework_grounded import (
     anchor_applicability,
-    indexed_verdict,
+    indexed_options,
     question_parts,
     quote_options,
     synthesis_protocol,
@@ -65,7 +66,6 @@ from .knowledge_grounding import (
     customer_wording,
 )
 from .portfolio_r2 import SAFETY_SETTINGS
-from .safety import is_public_incident_question
 from .sufficiency import terms
 
 DISCLOSURE = "eka-framework-b-recording-v1"
@@ -212,7 +212,8 @@ class WireRequest:
     self_service: str = ""
     material_parts: tuple[str, ...] = ()
     original_question: str = ""
-    indexed_draft: bool = False
+    semantic_scope: Callable | None = None
+    indexed_spans: tuple[dict, ...] = ()
     record_parts: tuple[int, ...] = ()
     verification_payload: dict | None = None
     support_options: tuple[CustomerSupport, ...] | None = None
@@ -767,7 +768,7 @@ class RecordingTransport(GeminiStructuredTransport):
         if self.grounded:
             flight = _request.get()
             if flight.verification_payload is not None:
-                return verification_protocol(flight.payload.get("indexed_single"))
+                return verification_protocol(flight.payload.get("indexed_grounding"))
             return synthesis_protocol(flight.payload)
         if not self.customer:
             return ANSWER_INSTRUCTION, ANSWER_SCHEMA
@@ -895,7 +896,11 @@ class RecordingTransport(GeminiStructuredTransport):
                 base.pop("original_question", None)
                 base.pop("record_parts", None)
                 base.pop("anchor_options", None)
-                base.pop("indexed_single", None)
+                base.pop("indexed_grounding", None)
+                if flight.semantic_scope:
+                    current = flight.evidence.current_rows(flight.evidence.offered)
+                    spans = flight.indexed_spans if flight.stage == "generation" else ()
+                    _source_context(base, current, flight.semantic_scope, spans, check=True)
                 if mode != flight.self_service:
                     raise CampaignFailure("forbidden")
                 if flight.stage == "verification":
@@ -1147,6 +1152,32 @@ class RecordingTransport(GeminiStructuredTransport):
         )
 
 
+def _source_context(payload, rows, scope, spans, *, check=False):
+    passages = []
+    for passage, row in zip(payload["evidence"], rows, strict=True):
+        identity = row["evidence_id"]
+        original = row["excerpt"]
+        markers = [
+            (original.index(span["quote"]), number)
+            for number, span in enumerate(spans, 1)
+            if span["source"] == identity
+        ]
+        text = original
+        for offset, number in reversed(markers):
+            text = f"{text[:offset]}\n[Anchor {number}]\n{text[offset:]}"
+        plain = {"source": identity, "text": original, "title": "", "section": []}
+        annotated = plain | {
+            "text": text,
+            "title": row["title"],
+            "section": list(row["section"][-1:]),
+            "scope": scope(row),
+        }
+        if passage != (annotated if check else plain):
+            raise CampaignFailure("forbidden")
+        passages.append(plain if check else annotated)
+    payload["evidence"] = passages
+
+
 class GeminiFrameworkBinding:
     """The framework embedding and completion seam for the checked Gemini wire."""
 
@@ -1167,7 +1198,7 @@ class GeminiFrameworkBinding:
             self.transport.embedding_profile,
         )
 
-    def _payload(self, question, rows, *, include_options=True):
+    def _payload(self, question, rows, *, include_options=True, indexed_spans=()):
         customer = self.transport.customer
         profile = self.flight.admission.profile
         evidence = [
@@ -1180,7 +1211,13 @@ class GeminiFrameworkBinding:
                 row["parts"] = [1]
         if decode_payload(payload, profile, customer=customer) != (question, rows):
             raise CampaignFailure("forbidden")
-        if self.transport.grounded:
+        if self.flight.semantic_scope:
+            current = self.flight.evidence.current_rows(row["id"] for row in rows)
+            _source_context(payload, current, self.flight.semantic_scope, indexed_spans)
+            payload["indexed_grounding"] = True
+            payload["self_service"] = self.flight.self_service
+            payload["original_question"] = self.flight.original_question
+        elif self.transport.grounded:
             payload["self_service"] = self.flight.self_service
             payload["question_parts"] = list(self.flight.material_parts or question_parts(question))
             if self.flight.record_parts:
@@ -1191,23 +1228,17 @@ class GeminiFrameworkBinding:
                 options := quote_options(question, rows, self.flight.self_service)
             ):
                 payload["anchor_options"] = options
-                if (
-                    self.flight.indexed_draft
-                    and len(payload["question_parts"]) == 1
-                    and not self.flight.self_service
-                    and not is_public_incident_question(question)
-                ):
-                    payload["indexed_single"] = True
         return payload
 
     def fits_synthesis(self, question, rows):
         # Encode both actual protocol envelopes without reserving or invoking a model.
-        payload = self._payload(question, rows)
+        spans = indexed_options(rows) if self.flight.semantic_scope else ()
+        payload = self._payload(question, rows, indexed_spans=spans)
         instruction, schema = synthesis_protocol(payload)
         synthesis = StructuredRequest(
             ROUTINE, instruction, GenerationInput(question, None, ()), MAX_OUTPUT, schema, payload
         )
-        verify_instruction, verify_schema = verification_protocol(payload.get("indexed_single"))
+        verify_instruction, verify_schema = verification_protocol(payload.get("indexed_grounding"))
         verification = StructuredRequest(
             ROUTINE,
             verify_instruction,
@@ -1236,6 +1267,7 @@ class GeminiFrameworkBinding:
 
     def verify(self, draft, current_rows):
         question, rows = self.flight.rendered
+        indexed = self.flight.payload.get("indexed_grounding")
         authoritative = {row["evidence_id"]: row for row in current_rows}
         sources = {row["id"]: row["text"] for row in rows}
         claims = []
@@ -1252,16 +1284,11 @@ class GeminiFrameworkBinding:
                 }
                 for position, anchor in enumerate(claim.anchors, 1)
             ]
-            claims.append(
-                {
-                    "claim": number,
-                    "text": claim.text,
-                    "anchors": anchors,
-                    "parts": claim.parts,
-                }
-            )
+            candidate = {"claim": number, "text": claim.text, "anchors": anchors}
+            if not indexed:
+                candidate["parts"] = claim.parts
+            claims.append(candidate)
         payload = {**self._payload(question, rows, include_options=False), "claims": claims}
-        indexed = self.flight.payload.get("indexed_single")
         instruction, schema = verification_protocol(indexed)
         binding = sha256(
             frame_json(
@@ -1286,11 +1313,12 @@ class GeminiFrameworkBinding:
                 self.flight.verification_payload,
             )
         )
-        verdict = self._generate(self.flight.verification_payload)
-        return (indexed_verdict(verdict) if indexed else verdict), binding
+        return self._generate(self.flight.verification_payload), binding
 
     def complete(self, question, rows):
-        payload = self._payload(question, rows)
+        if self.flight.semantic_scope:
+            self.flight.indexed_spans = indexed_options(rows)
+        payload = self._payload(question, rows, indexed_spans=self.flight.indexed_spans)
         self.flight.rendered = (question, rows)
         paid_wire = self.transport.paid_wire
         if (

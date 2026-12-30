@@ -79,6 +79,7 @@ class RequestEvidence:
         *,
         eligible=None,
         fits_context=None,
+        current_question=None,
         depth=DEPTH,
         context_bytes=REQUEST_BYTES,
     ):
@@ -89,6 +90,7 @@ class RequestEvidence:
         self.firmware = firmware
         self.eligible = eligible
         self.fits_context = fits_context
+        self.current_question = current_question
         self.depth = depth
         self.context_bytes = context_bytes
         self.build = store.current_build(embedding)
@@ -173,7 +175,7 @@ class RequestEvidence:
             )
             ranking = _dense_rank(self.rows, vector, self.depth)
         else:
-            ranking = _sparse_rank(self.rows, self.question, self.depth)
+            ranking = _sparse_rank(self.rows, self.current_question or self.question, self.depth)
         nodes = []
         for score, chunk in ranking:
             evidence_id = self.by_chunk[chunk]
@@ -216,7 +218,7 @@ class RequestEvidence:
         if len(set(ids)) != len(ids):
             raise EvidenceUnavailable("Duplicate fused identity")
         rows = self.current_rows(ids)
-        intent = policy_intent(self.question)
+        intent = None if self.current_question is not None else policy_intent(self.question)
         accepted = []
         for item, row in zip(nodes, rows, strict=True):
             node = item.node
@@ -231,7 +233,9 @@ class RequestEvidence:
                 or node.get_content(MetadataMode.EMBED) != record.line
             ):
                 raise EvidenceUnavailable("Fused node does not match indexed identity")
-            if segment_applicable(intent, self.question, row, row["excerpt"]):
+            if self.current_question is not None or segment_applicable(
+                intent, self.question, row, row["excerpt"]
+            ):
                 accepted.append(item)
         self.offered = tuple(item.node.node_id for item in accepted)
         self.trace["fused"] = len(nodes)

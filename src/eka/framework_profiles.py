@@ -81,51 +81,47 @@ class QuestionPolicy:
         )
 
 
-_ONBOARDING = re.compile(r"\bonboard(?:ing)?\b", re.I)
-_TIMELINE = re.compile(r"\b(?:days?|weeks?|timeline|schedule|when|timing|sequence)\b", re.I)
-_GENERAL_ONBOARDING_PATH = "content/handbook/people-group/general-onboarding/"
+# These qualifications belong to the reviewed documents and apply to all of
+# their chunks, including excerpts that do not repeat a heading or warning.
+_SOURCE_QUALIFICATIONS = {
+    "gitlab-51a55a7e58fe918c16ef": "General employee onboarding. Preserve example schedules as examples.",
+    "gitlab-9f9b09333b3b66de1c80": "General guidance for onboarding in an all-remote organization.",
+    "gitlab-18bbce099e486f968472": "Corporate IT Onboarding 101 only.",
+    "gitlab-ce8a234b6f0d3778db25": "Linux Onboarding 101 only.",
+    "gitlab-fecd87b1ddc979440d1f": "Mobile device Onboarding 101 only.",
+    "gitlab-a61c5dbc2af60f3ee60f": "Elevate+ professional development program only.",
+    "wixqa-wix-stores-setting-up-free-shipping": (
+        "These Wix Stores steps are for the older shipping settings. Create Region instead of "
+        "Add Region identifies the newer settings."
+    ),
+    "wixqa-wix-stores-setting-up-free-shipping-above-a-set-price": (
+        "These Wix Stores steps are for the older shipping settings. Create Region instead of "
+        "Add Region identifies the newer settings."
+    ),
+}
 
 
-def employee_timeline_source_applies(profile, question, row):
-    """Keep general onboarding schedules grounded in general onboarding guidance."""
-    if not (_ONBOARDING.search(question) and _TIMELINE.search(question)):
-        return True
+def source_scope(profile, row):
     source = profile.sources[row["document_id"]]
-    if source["path"].startswith(_GENERAL_ONBOARDING_PATH):
-        return True
-    if source.get("category") == "remote-work" and _ONBOARDING.search(row["title"]):
-        return True
-    # A named workflow can still answer a question explicitly about that workflow.
-    title = row["title"].strip()
-    return bool(title and re.search(rf"(?<![\w+]){re.escape(title)}(?![\w+])", question, re.I))
+    return ", ".join(
+        value
+        for value in (
+            source.get("scope"),
+            source.get("worker"),
+            source.get("category"),
+            source.get("intent"),
+            _SOURCE_QUALIFICATIONS.get(row["document_id"]),
+        )
+        if value
+    )
 
 
-# A request for a personal value cannot be answered from a handbook. A request
-# for the steps to look it up can still use the existing self-service path.
-_EMPLOYEE_BALANCE_VALUE = re.compile(
-    r"^\s*(?:and\s+)?(?:what(?:['’]s| is)|(?:(?:can|could|would) you )?(?:tell|show) me)"
-    r"\s+my\s+(?:(?:current|remaining|available|accrued)\s+)*"
-    r"(?:pto|paid time off|vacation|sick leave|leave)\s+balance"
-    r"(?:\s+(?:today|right now))?\s*[?.!]?\s*$",
-    re.I,
-)
-
-
-def question_policy(name, question, *, guidance=False, grounded=False, current_turn=None):
+def question_policy(name, question, *, guidance=False, grounded=False):
     """Narrow server-selected authority using the existing support and policy predicates."""
     applicability = "us-employee" if name == EMPLOYEE else "public"
     other_product = "wix" if name == EMPLOYEE else "gitlab"
     if re.search(rf"\b{other_product}\b", question, re.I):
         return QuestionPolicy(applicability, outcome="abstained")
-    if name == EMPLOYEE and current_turn and _EMPLOYEE_BALANCE_VALUE.fullmatch(current_turn):
-        return QuestionPolicy(
-            applicability,
-            outcome="abstained",
-            message=(
-                "I can explain the time-off policy, but I can’t see your personal balance. "
-                "Ask People Connect which record applies to you."
-            ),
-        )
     if (name == EMPLOYEE and _SYSTEM_RECORD.search(question)) or _RECORD_STATE.search(question):
         if grounded:
             if (
@@ -216,7 +212,7 @@ def question_policy(name, question, *, guidance=False, grounded=False, current_t
 
 def record_question(name, question):
     if name == EMPLOYEE:
-        return bool(_SYSTEM_RECORD.search(question) or _EMPLOYEE_BALANCE_VALUE.fullmatch(question))
+        return bool(_SYSTEM_RECORD.search(question))
     return bool(_RECORD_STATE.search(question))
 
 

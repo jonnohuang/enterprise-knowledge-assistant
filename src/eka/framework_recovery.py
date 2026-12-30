@@ -1,7 +1,6 @@
 """Shared isolated framework recovery for the customer release and badge fixture."""
 
 import os
-import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from hashlib import sha256
@@ -21,6 +20,7 @@ from .framework_grounded import (
     incident_source_applies,
     material_question_parts,
     parse_grounded_draft,
+    semantic_result,
 )
 from .framework_pipeline import (
     DEPTH,
@@ -32,11 +32,12 @@ from .framework_pipeline import (
     strict_json,
 )
 from .framework_profiles import (
-    employee_timeline_source_applies,
+    QuestionPolicy,
     load_customer_release,
     question_policy,
     record_question,
     shipping_verification,
+    source_scope,
 )
 from .framework_recording import (
     BADGE_SCOPE,
@@ -169,27 +170,15 @@ class PreviousAnswer:
 
 
 def contextual_question(question, recent):
-    """Use recent subject matter only when the new wording depends on it."""
-    if not recent or question == recent[-1]:
-        return question
-    words = terms(question.replace("-", " "))
-    referring = re.search(
-        r"\b(?:what (?:if|about)|how about|(?:is|are|does|would|will)) "
-        r"(?:it|that|those|them|there)\b|\bthe same\b",
-        question,
-        re.I,
-    )
-    elliptical = re.match(r"\s*(?:and\b|what (?:if|about)\b|how about\b)", question, re.I)
-    shared = words & terms(recent[-1].replace("-", " "))
-    situational = len(shared) >= 2 and re.search(r"\b(?:when|if|unless)\b", question, re.I)
-    if not referring and not (elliptical and shared) and not situational:
-        return question
-    combined = "\n".join(
-        [*(f"Previous question: {item}" for item in recent), f"Current question: {question}"]
-    )
-    return (
-        combined if len(combined) <= CUSTOMER_QUESTION_LIMIT and not screen(combined) else question
-    )
+    """Keep the current turn intact and fit a suffix of authorized prior questions."""
+    prefix = f"Current question: {question}\nEarlier questions (oldest first):\n"
+    history = []
+    for prior in reversed(recent[-2:]):
+        candidate = prefix + "\n".join([prior, *history])
+        if len(candidate) > CUSTOMER_QUESTION_LIMIT or screen(candidate):
+            break
+        history.insert(0, prior)
+    return prefix + "\n".join(history) if history else question
 
 
 class FrameworkRecovery:
@@ -288,7 +277,15 @@ class FrameworkRecovery:
             and self.live
             and getattr(paid_wire.scope, "product_recovery", False)
         )
-        self.natural_conversation = natural_recording or self.product_recovery
+        self.natural_conversation = (
+            natural_recording
+            or self.product_recovery
+            or (
+                surface == "browser"
+                and self.live
+                and getattr(paid_wire.scope, "resource_based", False)
+            )
+        )
         if self.live and paid_wire.scope.grounded_qa:
             self.grounded = True
         if self.grounded and recording_depth is None:
@@ -498,16 +495,16 @@ class FrameworkRecovery:
                 for item in self._recent_questions
                 if item.admission == admission and monotonic() < item.expires
             )
-            combined = contextual_question(question, tuple(item.question for item in previous))
-            if combined != question:
+            if previous:
                 with self._store(admission.profile) as current:
-                    if not all(
-                        current.revalidate(admission.principal, item.build, item.evidence_ids)
+                    previous = tuple(
+                        item
                         for item in previous
-                    ):
-                        combined = question
+                        if current.revalidate(admission.principal, item.build, item.evidence_ids)
+                    )
+            combined = contextual_question(question, tuple(item.question for item in previous))
             self.control.check(admission, deadline)
-            self._recent_questions = previous if combined != question else ()
+            self._recent_questions = previous
             self._conversation_request = request_id
             return combined
 
@@ -577,7 +574,9 @@ class FrameworkRecovery:
         if not self.customer and (question != QUESTION or firmware is not None):
             raise CampaignFailure("forbidden")
         parts, uncertain = (
-            material_question_parts(original_question) if self.grounded else ((), False)
+            material_question_parts(original_question)
+            if self.grounded and not self.natural_conversation
+            else ((), False)
         )
         if len(parts) > MAX_MATERIAL_PARTS or uncertain:
             return RecoveryAnswer(
@@ -589,19 +588,13 @@ class FrameworkRecovery:
                 if len(parts) > MAX_MATERIAL_PARTS
                 else "List each part of your question separately so I can check all of them.",
             )
-        policy = (
-            question_policy(
-                name,
-                question,
-                guidance=self.surface == "browser",
-                grounded=self.grounded,
-                current_turn=original_question
-                if self.natural_conversation and len(parts) == 1
-                else None,
+        policy = None
+        if self.natural_conversation:
+            policy = QuestionPolicy("us-employee" if name == EMPLOYEE else "public")
+        elif self.customer:
+            policy = question_policy(
+                name, question, guidance=self.surface == "browser", grounded=self.grounded
             )
-            if self.customer
-            else None
-        )
         record_parts = tuple(
             number
             for number, part in enumerate(parts, 1)
@@ -619,7 +612,9 @@ class FrameworkRecovery:
             self_service=policy.self_service if policy else "",
             material_parts=parts,
             original_question=original_question if self.grounded else "",
-            indexed_draft=self.natural_conversation,
+            semantic_scope=(lambda row: source_scope(self.profiles[name], row))
+            if self.natural_conversation
+            else None,
             record_parts=record_parts,
         )
 
@@ -650,15 +645,19 @@ class FrameworkRecovery:
                 policy.message,
             )
 
-        incident_policy = self.grounded and is_public_incident_question(question)
+        incident_policy = (
+            self.grounded
+            and not self.natural_conversation
+            and is_public_incident_question(question)
+        )
 
         def eligible(row):
             profile = self.profiles[name]
             return (
-                policy.permits(profile, question, row)
-                and (
-                    not (self.natural_conversation and name == EMPLOYEE and len(parts) == 1)
-                    or employee_timeline_source_applies(profile, question, row)
+                (
+                    profile.eligible(row, policy.applicability, "")
+                    if self.natural_conversation
+                    else policy.permits(profile, question, row)
                 )
                 and (not incident_policy or incident_source_applies(row, question))
                 and (not self.hosted_index or provider_eligible(profile, row))
@@ -677,6 +676,7 @@ class FrameworkRecovery:
                     firmware,
                     eligible=eligible if self.customer else None,
                     fits_context=binding.fits_synthesis if self.grounded else None,
+                    current_question=original_question if self.natural_conversation else None,
                     depth=self.retrieval_depth,
                     context_bytes=self.transport.structured_request_bytes,
                 )
@@ -685,7 +685,8 @@ class FrameworkRecovery:
                     evidence.trace.update(profile=name, execution=self.execution)
                     if self.grounded:
                         evidence.trace["retrieval_depth"] = self.retrieval_depth
-                        evidence.trace["follow_up"] = question != original_question
+                        key = "context_supplied" if self.natural_conversation else "follow_up"
+                        evidence.trace[key] = question != original_question
 
                 def generate(prompt):
                     nonlocal phase
@@ -712,13 +713,16 @@ class FrameworkRecovery:
                         raw = strict_json(str(response))
                         phase = "draft_validation"
                         if self.grounded:
-                            draft = parse_grounded_draft(raw, flight.payload)
+                            draft = parse_grounded_draft(
+                                raw, flight.payload, indexed_spans=flight.indexed_spans
+                            )
+                            semantic = self.natural_conversation
                             parts = flight.material_parts
                             draft, candidates = checked_claims(
                                 draft,
                                 rows,
-                                parts=parts,
-                                question=question,
+                                parts=(original_question,) if semantic else parts,
+                                question="" if semantic else question,
                                 self_service=flight.self_service,
                                 audience=policy.applicability,
                                 options=flight.payload.get("anchor_options", ()),
@@ -733,21 +737,22 @@ class FrameworkRecovery:
                             )
                             if verdict_binding:
                                 evidence.trace["verification_binding"] = verdict_binding
-                            claims, outcome, reason, message, coverage = grounded_result(
-                                draft,
-                                candidates,
-                                verification,
-                                parts=parts,
-                                binding=verdict_binding,
-                                self_service=bool(flight.self_service),
-                            )
-                            if (
-                                flight.payload.get("indexed_single")
-                                and outcome == "abstained"
-                                and reason == "insufficient_evidence"
-                            ):
-                                message = (
-                                    "I couldn’t verify a direct answer from the reviewed sources."
+                            if semantic:
+                                claims, outcome, reason, message = semantic_result(
+                                    draft,
+                                    candidates,
+                                    verification,
+                                    binding=verdict_binding,
+                                    personal_record=raw["outcome"] == "personal_record",
+                                )
+                            else:
+                                claims, outcome, reason, message, coverage = grounded_result(
+                                    draft,
+                                    candidates,
+                                    verification,
+                                    parts=parts,
+                                    binding=verdict_binding,
+                                    self_service=bool(flight.self_service),
                                 )
                         elif self.customer:
                             if flight.support_options is not None:

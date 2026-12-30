@@ -1,0 +1,26 @@
+# EKA engineering handoff for EKA Cloud
+
+[EAEP direction](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8237875806) and [EKA Cloud affected-source review](https://github.com/jonnohuang/enterprise-ai-engineering-portfolio/issues/1#issuecomment-8237733786) govern this correction. Owner acceptance remains on hold pending substantive review.
+
+## Changes for source review
+
+- The browser passes up to two prior authorized questions. The current turn stays intact and is used by sparse retrieval. Dense retrieval receives the current turn first, with available history labeled separately. History comes from verified, published turns and is revalidated against the same session, profile, build and citations before reuse.
+- Native retrieval uses the authorized inventory. Document scope, audience, titles and section context come from the locked release and are carried into synthesis and verification. This includes scope that applies across chunks, such as the Linux and Elevate+ workflows and the two Wix Stores shipping settings versions.
+- Synthesis and independent verification assess material intent and conditions on the whole current question. The browser uses exact numbered spans for every draft and binds the ordered verification decisions to the draft wire, evidence, original turn, instructions and schema. General documentation can support procedures. The browser has only public source data and withholds an individual's record value or status.
+- The three existing stages, provider and resource limits, consent, sensitive-input denial, source revalidation, fail-closed citation checks and stateless bearer API remain in place. The resource-based owner browser will use the same conversation path if subsequently authorized and activated.
+
+## Recovered live evidence from runs 5 and 6
+
+The following answer and source excerpts are from the completed browser records on [run 5 candidate](https://github.com/jonnohuang/enterprise-knowledge-assistant/commit/204e47d1bb193422ecc2aed6fc6aa945640dc5c0) and [run 6 candidate](https://github.com/jonnohuang/enterprise-knowledge-assistant/commit/8e0f97ba0b42f94d6fb76ef2770e3bbfc57ee7aa). Citations described here reopened in the browser.
+
+| Journey | Displayed answer excerpt | Reopened source and review observation |
+| --- | --- | --- |
+| First week and day one | “The first week of onboarding involves a sequential series of tasks, starting with accounts and paperwork on day one” | *The complete guide to remote onboarding for new-hires*, “What are onboarding activities?”, lines 138–146, calls it a sample sequence. The answer omitted that label. |
+| Missed-day follow-up | “The provided documentation does not specify procedures for missing a day of onboarding, though it notes that onboarding tasks are self-driven and have a 30-day completion window.” | *GitLab Onboarding*, lines 16–20, gives the main onboarding issue a due date of 30 days. The answer added no general approval or makeup requirement. |
+| Conditional remote onboarding | “You will be assigned an onboarding buddy to help with questions and provide support.” | *The complete guide to remote onboarding for new-hires*, “Common remote onboarding challenges”, lines 74–84, describes assigning a buddy for technical and new-hire questions. |
+| Fresh PTO procedure | “In Workday, select the days, click Time-Off, select Paid Time Off, optionally add a comment, and click Submit.” | *Time Off Types*, “How to Enter PTO in Workday”, lines 34–39, lists the same steps. Clear draft preserved the conversation and New conversation cleared it during run 5. |
+| Personal balance | “I can explain the time-off policy, but I can’t see your personal balance.” | Run 5 withheld a draft after contradictory verifier coverage. Run 6 showed a local limitation with no claim or provider start. |
+| Original and alternate Wix merchant questions | “To set up a free shipping rule, go to your shipping settings, select a region, choose Free Shipping from the calculation drop-down, name the option, and save.” The alternate phrasing also started from Shipping & fulfillment settings and included threshold and coupon options. | *Wix Stores: Setting Up Free Shipping*, lines 3–6 and 17–21, gives those steps and identifies the newer settings by “Create Region” instead of “Add Region”. Both responses omitted the version distinction. The new source qualification carries it with all chunks of the cited articles. |
+| Wix definition, pricing and cancellations | “Wix is a website builder that provides tools for managing products, services, and sales.” “You can cancel an Ascend by Wix plan at any time through the Subscriptions section of your account.” | *Wix product families and features*, line 3, supports the definition. *Ascend by Wix: Canceling a Plan*, lines 3–5, applies to Ascend and describes the action under Subscriptions. Pricing was explicitly unsupported in the coverage result. |
+
+The earlier synthetic sensitive-format probe returned HTTP 403 before binding or any provider start, as recorded in the [original engineering evidence](PRODUCT-RECOVERY-8206578413.md#engineering-browser-run-1). The live variations for the revised browser use the remaining engineering capacity from the same campaign.

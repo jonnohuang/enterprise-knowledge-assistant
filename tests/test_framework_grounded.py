@@ -160,7 +160,7 @@ class Recording:
             assert payload["question_parts"] == [self.question]
         schema = wire["generationConfig"]["responseJsonSchema"]
         if flight.stage == "verification":
-            indexed = flight.payload.get("indexed_single")
+            indexed = flight.payload.get("indexed_grounding")
             assert schema == _schema(
                 INDEXED_VERIFICATION_SCHEMA if indexed else VERIFICATION_SCHEMA
             )
@@ -191,6 +191,17 @@ class Recording:
             if self.mode == "revoke":
                 self.entered.set()
                 assert self.resume.wait(4)
+            if indexed:
+                assert all("scope" in row for row in payload["evidence"])
+                assert not any("parts" in claim for claim in payload["claims"])
+                accepted = self.mode not in {"indexed_unconfirmed_anchor", "wrong_audience"}
+                return reply(
+                    {
+                        "coverage": "partial" if self.mode == "partial_coverage" else "full",
+                        "accepted": [accepted] * len(payload["claims"]),
+                        "binding": "0" * 64 if self.mode == "wrong_binding" else payload["binding"],
+                    }
+                )
             count = len(payload["question_parts"])
             decisions = []
             for item in payload["claims"]:
@@ -212,11 +223,6 @@ class Recording:
                 decisions[0]["anchors"] = [2]
             if self.mode == "invalid_parts":
                 decisions[0]["parts"] = [9]
-            if indexed:
-                for check in decisions:
-                    check["anchor_confirmed"] = bool(check.pop("anchors"))
-                if self.mode == "indexed_unconfirmed_anchor":
-                    decisions[0]["anchor_confirmed"] = False
             covered = {part for item in decisions for part in item["parts"]}
             coverage = "none"
             if self.mode == "conflict":
@@ -244,8 +250,8 @@ class Recording:
                 }
             )
 
-        compact = compact_wix_draft(payload)
-        indexed = payload.get("indexed_single")
+        indexed = payload.get("indexed_grounding")
+        compact = not indexed and compact_wix_draft(payload)
         assert schema == _schema(
             INDEXED_SYNTHESIS_SCHEMA
             if indexed
@@ -264,8 +270,31 @@ class Recording:
             assert all("Reclaim" not in row["text"] for row in payload["evidence"])
         if self.mode in {"MAX_TOKENS", "RECITATION"}:
             return reply({"outcome": "insufficient", "claims": []}, finish=self.mode)
-        if self.mode == "insufficient":
-            return reply({"outcome": "insufficient", "claims": []})
+        if self.mode in {"insufficient", "personal_record"}:
+            return reply({"outcome": self.mode, "claims": []})
+        if indexed and self.mode == "partial_coverage":
+            assert "question_parts" not in payload
+            assert payload["original_question"] == self.question
+            anchor_number = next(
+                number
+                for number, span in enumerate(flight.indexed_spans, 1)
+                if self.snippet in span["quote"]
+            )
+            return reply(
+                {
+                    "outcome": "partial",
+                    "claims": [
+                        {
+                            "text": "Submit your time off in the Workday app.",
+                            "anchors": [anchor_number],
+                        }
+                    ],
+                }
+            )
+        if indexed and self.question in {MERCHANT_SHIPPING, MERCHANT_PARAPHRASE}:
+            passage = next(row for row in payload["evidence"] if self.snippet in row["text"])
+            assert "Create Region instead of Add Region" in passage["scope"]
+            assert "[Anchor " in passage["text"]
         if self.question in {FIRST_WEEK, QUALIFIED_ONBOARDING, CONDITIONAL_ONBOARDING}:
             citation = anchor(
                 payload,
@@ -381,7 +410,7 @@ class Recording:
             anchor_number = next(
                 (
                     number
-                    for number, option in enumerate(payload["anchor_options"], 1)
+                    for number, option in enumerate(flight.indexed_spans, 1)
                     if self.snippet in option["quote"]
                 ),
                 1,
@@ -711,17 +740,18 @@ def test_helpful_account_limitation_has_cited_self_service(
     "question",
     ["What is my current PTO balance?", "Could you tell me my remaining paid time off balance?"],
 )
-def test_natural_browser_withholds_individual_balance_before_dispatch(engine_factory, question):
+def test_natural_browser_applies_the_personal_record_limitation(engine_factory, question):
     app, engine, recording = engine_factory(EMPLOYEE, question, "Workday", natural=True)
+    recording.mode = "personal_record"
     with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
         headers = sign_in(client, engine, profile=EMPLOYEE)
         result = client.post("/demo/query", headers=headers, json={"question": question})
         assert result.status_code == 200
         body = result.json()
         assert body["outcome"] == "abstained"
-        assert "personal balance" in body["message"]
+        assert "personal records" in body["message"]
         assert not body["claims"] and not body["evidence"]
-    assert not recording.stages
+    assert recording.stages == ["embedding", "generation"]
 
 
 def test_approved_policy_question_reaches_hosted_shape_guard_without_leaking_values(engine_factory):
@@ -976,7 +1006,7 @@ def test_product_conversation_uses_fresh_retrieval_and_indexed_citations(engine_
     app, engine, recording = engine_factory(
         EMPLOYEE, QUALIFIED_ONBOARDING, "Day 1: Getting Started", natural=True
     )
-    follow = "What happens when you miss a day of onboarding?"
+    follow = "Suppose I arrive late."
     with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
         headers = sign_in(client, engine)
         headers["X-EKA-Conversation"] = "11111111-1111-4111-a111-111111111111"
@@ -987,7 +1017,7 @@ def test_product_conversation_uses_fresh_retrieval_and_indexed_citations(engine_
         answer = ask(QUALIFIED_ONBOARDING)
         assert answer.status_code == 200 and not answer.json()["follow_up_available"]
         recording.follow_up_input = (
-            f"Previous question: {QUALIFIED_ONBOARDING}\nCurrent question: {follow}"
+            f"Current question: {follow}\nEarlier questions (oldest first):\n{QUALIFIED_ONBOARDING}"
         )
         second = ask(follow)
         assert second.status_code == 200
@@ -999,23 +1029,7 @@ def test_product_conversation_uses_fresh_retrieval_and_indexed_citations(engine_
         recording.follow_up_input = follow
         assert ask(follow).status_code == 200
         traces = ledger(engine)[1]
-        assert [trace["follow_up"] for trace in traces] == [False, True, False]
-        # These locked documents produced overly general claims on live runs.
-        # They must be excluded before native ranking and synthesis.
-        with engine._store(EMPLOYEE) as store:
-            excluded = {
-                row[0]
-                for row in store._db.execute(
-                    """SELECT c.chunk_id FROM chunks c JOIN versions v USING (version_id)
-                       WHERE v.document_id IN (?, ?, ?)""",
-                    (
-                        "gitlab-c786e4a894a5f9bd8ab2",  # Elevate
-                        "gitlab-a61c5dbc2af60f3ee60f",  # Elevate+
-                        "gitlab-ce8a234b6f0d3778db25",  # Linux Onboarding 101
-                    ),
-                )
-            }
-        assert excluded and all(excluded.isdisjoint(t["eligible_chunk_ids"]) for t in traces)
+        assert [trace["context_supplied"] for trace in traces] == [False, True, False]
         assert recording.stages == ["embedding", "generation", "verification"] * 3
 
 
@@ -1042,7 +1056,7 @@ def test_product_reset_withholds_pending_answer(engine_factory):
 
 
 @pytest.mark.parametrize("question", (MERCHANT_SHIPPING, MERCHANT_PARAPHRASE))
-def test_product_merchant_draft_binds_single_part_and_reopens_citation(engine_factory, question):
+def test_product_merchant_draft_binds_exact_span_and_reopens_citation(engine_factory, question):
     app, engine, recording = engine_factory(WIX, question, SHIPPING_RULE, natural=True)
     with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
         headers = sign_in(client, engine, WIX)
@@ -1078,46 +1092,66 @@ def test_product_indexed_draft_resolves_label_without_publishing_unverified_clai
         assert response.json()["outcome"] == outcome
         assert bool(response.json()["claims"]) == (starts == 3)
         if starts == 2:
-            assert "couldn’t verify a direct answer" in response.json()["message"]
+            assert "couldn’t verify an answer" in response.json()["message"]
     assert len(recording.stages) == starts
 
 
-def test_product_verifier_cannot_publish_an_unconfirmed_anchor(engine_factory):
+@pytest.mark.parametrize(
+    ("mode", "status"), [("indexed_unconfirmed_anchor", 200), ("wrong_binding", 502)]
+)
+def test_product_verifier_withholds_unconfirmed_or_unbound_claims(engine_factory, mode, status):
     app, engine, recording = engine_factory(
         EMPLOYEE, QUALIFIED_ONBOARDING, "Day 1: Getting Started", natural=True
     )
-    recording.mode = "indexed_unconfirmed_anchor"
+    recording.mode = mode
     with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
         headers = sign_in(client, engine)
         response = client.post(
             "/demo/query", headers=headers, json={"question": QUALIFIED_ONBOARDING}
         )
-        assert response.status_code == 502 and "claims" not in response.json()
-    assert ledger(engine)[1][-1]["failure_rule"] == "verifier_anchor_sequence"
+        assert response.status_code == status
+        if status == 200:
+            assert response.json()["outcome"] == "abstained"
+            assert not response.json()["claims"]
+        else:
+            assert "claims" not in response.json()
+            assert ledger(engine)[1][-1]["failure_rule"] == "verifier_binding_mismatch"
 
 
-def test_named_training_uses_its_own_timeline():
+def test_product_assesses_compound_coverage_without_a_question_split(engine_factory):
+    question = "Booking time away plus the days still in my account"
+    app, engine, recording = engine_factory(EMPLOYEE, question, "You can enter PTO", natural=True)
+    recording.mode = "partial_coverage"
+    with TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 59001)) as client:
+        headers = sign_in(client, engine)
+        response = client.post("/demo/query", headers=headers, json={"question": question})
+        assert response.status_code == 200 and response.json()["outcome"] == "partial"
+        assert "Workday" in response.json()["claims"][0]["text"]
+    assert recording.stages == ["embedding", "generation", "verification"]
+
+
+def test_reviewed_qualification_follows_the_source():
     from types import SimpleNamespace
 
-    from src.eka.framework_profiles import employee_timeline_source_applies
+    from src.eka.framework_profiles import source_scope
 
-    row = {"document_id": "synthetic-training", "title": "Elevate+"}
-    profile = SimpleNamespace(
-        sources={"synthetic-training": {"path": "learning/elevateplus/_index.md"}}
-    )
-    assert not employee_timeline_source_applies(profile, "What if I miss an onboarding day?", row)
-    assert employee_timeline_source_applies(profile, "What day is Elevate+ onboarding?", row)
-    assert employee_timeline_source_applies(profile, "How do I sign up for Elevate+?", row)
+    source = "gitlab-a61c5dbc2af60f3ee60f"
+    row = {"document_id": source}
+    profile = SimpleNamespace(sources={source: {"scope": "global"}})
+    assert source_scope(profile, row) == "global, Elevate+ professional development program only."
 
 
-def test_product_context_keeps_unrelated_topics_standalone():
+def test_product_context_bounds_history_without_interpreting_wording():
     from src.eka.framework_recovery import contextual_question
 
-    recent = ("What is the day-one onboarding checklist?",)
-    independent = "How do I file expenses in Workday?"
-    assert contextual_question(independent, recent) == independent
-    follow = "What if I miss a day?"
-    assert contextual_question(follow, recent).endswith(f"Current question: {follow}")
+    recent = ("Oldest question?", "When do I start?", "What paperwork is needed?")
+    for turn in ("How do I file expenses in Workday?", "Suppose I arrive late."):
+        context = contextual_question(turn, recent)
+        assert context.startswith(f"Current question: {turn}\n")
+        assert context.endswith("\n".join(recent[-2:]))
+        assert recent[0] not in context
+    long_turn = "a" * 500
+    assert contextual_question(long_turn, recent) == long_turn
 
 
 def test_reset_cannot_republish_late_context_and_logout_expires_session(engine_factory):
