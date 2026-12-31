@@ -1551,6 +1551,7 @@ def test_exhausted_question_admissions_preserve_independent_start_counter(engine
         pytest.param(False, False, "trial", id="grounded-owner"),
         pytest.param(False, False, OWNER_RECONFIRMATION_REFERENCE, id="owner-reconfirmation"),
         pytest.param(False, False, RESOURCE_OWNER_REFERENCE, id="resource-owner"),
+        pytest.param(False, False, "engineering-resource", id="engineering-resource"),
     ],
 )
 def test_functional_paid_path_reserves_starts_and_settles_three_stages(
@@ -1585,6 +1586,8 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
         GROUNDED_OWNER_REFERENCE,
         OWNER_PRODUCT_CUMULATIVE,
         OWNER_PRODUCT_INCREMENT,
+        PRODUCT_RECOVERY_INCREMENT,
+        PRODUCT_RECOVERY_REFERENCE,
         VERTEX_RESERVATION_FLOORS,
         PaidVertexWire,
         VertexScope,
@@ -1601,7 +1604,8 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
     now = int(time()) - 1
     resource_based = owner_reference == RESOURCE_OWNER_REFERENCE
     reconfirmation = owner_reference in {OWNER_RECONFIRMATION_REFERENCE, RESOURCE_OWNER_REFERENCE}
-    grounded_owner = owner_reference is not None
+    engineering_resource = owner_reference == "engineering-resource"
+    grounded_owner = owner_reference is not None and not engineering_resource
     query = MERCHANT_SHIPPING if reconfirmation else FIRST_WEEK
     profile = WIX if reconfirmation else EMPLOYEE
     reference = (
@@ -1612,7 +1616,9 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
         workspace="eka-development-original",
         terms="vertex-standard-cloud-reviewed-public",
         profiles=[EMPLOYEE, WIX],
-        reference=owner_reference
+        reference=f"{PRODUCT_RECOVERY_REFERENCE}-8"
+        if engineering_resource
+        else owner_reference
         if reconfirmation
         else GROUNDED_OWNER_REFERENCE
         if grounded_owner
@@ -1621,7 +1627,7 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
         starts_at=now,
         expires_at=now + (7200 if grounded_owner else 180),
         max_queries=None
-        if resource_based
+        if resource_based or engineering_resource
         else 6
         if reconfirmation
         else 12
@@ -1629,6 +1635,8 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
         else 2,
         max_attempts=None
         if resource_based
+        else 4
+        if engineering_resource
         else 15
         if reconfirmation
         else 36
@@ -1636,12 +1644,16 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
         else 6,
         max_wire_starts=None
         if resource_based
+        else 4
+        if engineering_resource
         else 15
         if reconfirmation
         else 36
         if grounded_owner
         else 6,
-        incremental_nano_usd=OWNER_RECONFIRMATION_INCREMENT
+        incremental_nano_usd=PRODUCT_RECOVERY_INCREMENT
+        if engineering_resource
+        else OWNER_RECONFIRMATION_INCREMENT
         if reconfirmation
         else OWNER_PRODUCT_INCREMENT
         if grounded_owner
@@ -1825,6 +1837,16 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
                     assert usage["bound_queries"] == usage["provider_starts"] == 0
             else:
                 headers = sign_in(client, engine)
+            if engineering_resource:
+                assert scope.resource_based and scope.bound_query_limit is None
+                # Prior admissions and rejected inputs do not consume provider starts.
+                with closing(engine.control.usage.connect()) as db, db:
+                    db.executemany(
+                        "INSERT INTO framework_query(request_id, surface, status) VALUES (?, 'browser', 403)",
+                        [(f"denied-{index}",) for index in range(20)],
+                    )
+                usage = client.get("/demo/usage", headers=headers).json()
+                assert usage["admissions"] == 20 and usage["remaining_provider_starts"] == 4
             if reject_first_synthesis:
                 failed = client.post("/demo/query", headers=headers, json={"question": query})
                 assert failed.status_code == 503
@@ -1847,10 +1869,25 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
                 assert stale.status_code == 403
             else:
                 assert response.status_code == 200 and response.json()["status"] == "answered"
+            if engineering_resource:
+                usage = client.get("/demo/usage", headers=headers).json()
+                assert usage["admissions"] == 21 and usage["bound_queries"] == 1
+                assert usage["provider_starts"] == 3 and usage["remaining_provider_starts"] == 1
+                assert usage["capacity_reason"] == "exhausted"
+                assert "remaining_queries" not in usage
+                assert (
+                    client.post(
+                        "/demo/query", headers=headers, json={"question": query}
+                    ).status_code
+                    == 429
+                )
+                assert recording.stages == ["embedding", "generation", "verification"]
             if reconfirmation:
                 trace = ledger(engine)[1][-1]
                 assert trace["intended_ids"] == trace["rendered_ids"] == trace["offered_ids"]
-                assert 12_288 < trace["generation_wire_bytes"] <= OWNER_RECONFIRMATION_REQUEST_BYTES
+                assert trace["generation_wire_bytes"] <= OWNER_RECONFIRMATION_REQUEST_BYTES
+                if not resource_based:
+                    assert trace["generation_wire_bytes"] > 12_288
                 assert trace["verification_wire_bytes"] <= OWNER_RECONFIRMATION_REQUEST_BYTES
                 assert (
                     client.get(
@@ -2007,7 +2044,7 @@ def test_functional_paid_path_reserves_starts_and_settles_three_stages(
             ("verification", "started", "ok", 32, 30),
         ] * (7 if resource_based else 1)
         assert all(0 < row[5] < row[6] for row in rows)
-        if resource_based:
+        if resource_based or engineering_resource:
             monkeypatch.setattr("src.eka.framework_gemini.time", lambda: scope.expires_at)
             with pytest.raises(CampaignFailure):
                 wire.resource_usage()

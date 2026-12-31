@@ -244,13 +244,13 @@ class RecordingUsage(DevelopmentUsage):
         self, directory, attempt_limit, scope=BADGE_SCOPE, *, live=None, provision_resource=False
     ):
         resource_based = provision_resource or (live is not None and live.scope.resource_based)
-        if resource_based:
+        if attempt_limit is None:
             if (
-                attempt_limit is not None
+                not resource_based
                 or scope.attempt_limit is not None
                 or scope.query_limit is not None
             ):
-                raise ValueError("Resource-based admission cannot carry count allowances")
+                raise ValueError("Unlimited local attempts require resource-based admission")
         elif type(attempt_limit) is not int or not 0 <= attempt_limit <= scope.attempt_limit:
             raise ValueError("Invalid recording allowance")
         self.grounded = scope == GROUNDED_SCOPE or bool(live and live.scope.grounded_qa)
@@ -277,7 +277,7 @@ class RecordingUsage(DevelopmentUsage):
         self.attempt_limit = attempt_limit
         super().__init__(directory, require_existing=scope == CONTINUATION_SCOPE)
         with closing(self.connect()) as db, db:
-            attempt_column = "INTEGER" if resource_based else "INTEGER NOT NULL"
+            attempt_column = "INTEGER" if attempt_limit is None else "INTEGER NOT NULL"
             db.executescript(f"""
                 CREATE TABLE IF NOT EXISTS framework_recording (
                     singleton INTEGER PRIMARY KEY CHECK (singleton=1),
@@ -606,10 +606,14 @@ class RecordingControl:
                 "consent": session == self.session and self.consent_until > time(),
                 "profile": profile,
             }
+            if self.live is not None and getattr(self.live.scope, "product_recovery", False):
+                summary["consent_expires_at"] = datetime.fromtimestamp(
+                    self.consent_until, timezone.utc
+                ).isoformat()
             if self.scope.query_limit is None:
                 return (
                     summary
-                    | self.live.resource_usage()
+                    | self._resources(db)
                     | {
                         "resource_based": True,
                         "admissions": queries,
@@ -618,10 +622,6 @@ class RecordingControl:
                         ).fetchone()[0],
                     }
                 )
-            if self.live is not None and getattr(self.live.scope, "product_recovery", False):
-                summary["consent_expires_at"] = datetime.fromtimestamp(
-                    self.consent_until, timezone.utc
-                ).isoformat()
             attempts = self._remaining(db)
             remaining_queries = max(0, self.scope.query_limit - queries)
             return summary | {
@@ -641,6 +641,17 @@ class RecordingControl:
             return remaining
         return min(remaining, self.live.remaining(preflight=True))
 
+    def _resources(self, db):
+        resources = self.live.resource_usage()
+        local_attempts = self.usage.remaining(db)
+        if local_attempts is not None:
+            resources["remaining_provider_starts"] = min(
+                resources["remaining_provider_starts"], local_attempts
+            )
+            if local_attempts < self.calls_per_query and resources["capacity_reason"] is None:
+                resources["capacity_reason"] = "exhausted"
+        return resources
+
     def admission(self, principal, session=None, profile=EMPLOYEE):
         with self.gate, closing(self.usage.connect()) as db:
             if self.surface == "browser":
@@ -654,7 +665,7 @@ class RecordingControl:
             )
             self.check(admission, float("inf"))
             if self.scope.query_limit is None:
-                reason = self.live.resource_usage()["capacity_reason"]
+                reason = self._resources(db)["capacity_reason"]
                 if reason is not None:
                     raise CampaignFailure(reason)
             elif self._remaining(db) < self.calls_per_query:

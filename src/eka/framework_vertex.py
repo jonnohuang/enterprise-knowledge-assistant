@@ -161,10 +161,9 @@ class VertexScope(FrameworkGeminiScope):
         absent = tuple(
             value is None for value in (self.max_queries, self.max_attempts, self.max_wire_starts)
         )
-        if absent != (self.resource_based,) * 3 or (
-            self.resource_based and self.owner_product is None
-        ):
-            raise ValueError("Only the resource-based owner grant omits all count allowances")
+        expected = (True, False, False) if self.resource_recovery else (self.resource_based,) * 3
+        if absent != expected:
+            raise ValueError("Count allowances do not match the registered admission policy")
         if self.grounded_qa and not self.grounded_owner:
             prompts = [(p.surface, p.profile, p.question) for p in self.prompts]
             expected_prompts = [("bearer", WIX, WIX_RETEST_QUESTION)] if self.wix_retest else []
@@ -179,7 +178,10 @@ class VertexScope(FrameworkGeminiScope):
                 or (
                     self.product_recovery
                     and (
-                        self.max_queries > PRODUCT_RECOVERY_QUERIES
+                        (
+                            self.max_queries is not None
+                            and self.max_queries > PRODUCT_RECOVERY_QUERIES
+                        )
                         or self.incremental_nano_usd > PRODUCT_RECOVERY_INCREMENT
                         or self.expires_at - self.starts_at > PRODUCT_RECOVERY_SECONDS
                     )
@@ -221,7 +223,13 @@ class VertexScope(FrameworkGeminiScope):
 
     @property
     def resource_based(self):
-        return self.reference == RESOURCE_OWNER_REFERENCE
+        return self.reference == RESOURCE_OWNER_REFERENCE or self.resource_recovery
+
+    @property
+    def resource_recovery(self):
+        # EAEP #8244332007 leaves starts and attempts bounded by the existing
+        # campaign. Historical product-recovery grants retain their query limit.
+        return self.product_recovery and self.max_queries is None
 
     @property
     def owner_query_limit(self):
@@ -294,6 +302,12 @@ class VertexScope(FrameworkGeminiScope):
         return super().allows_surface(surface)
 
     def valid_admission(self):
+        if self.resource_recovery:
+            return (
+                0 < self.expires_at - self.starts_at <= PRODUCT_RECOVERY_SECONDS
+                and self.max_attempts == self.max_wire_starts
+                and 3 <= self.max_wire_starts <= PRODUCT_RECOVERY_STARTS
+            )
         if self.grounded_qa and not self.grounded_owner:
             return (
                 0 < self.expires_at - self.starts_at <= FUNCTIONAL_QA_SECONDS

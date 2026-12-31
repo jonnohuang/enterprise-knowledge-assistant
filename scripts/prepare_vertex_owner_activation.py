@@ -58,7 +58,6 @@ from src.eka.framework_vertex import (
     OWNER_RECONFIRMATION_REQUEST_BYTES,
     OWNER_RECONFIRMATION_STARTS,
     PRODUCT_RECOVERY_INCREMENT,
-    PRODUCT_RECOVERY_QUERIES,
     PRODUCT_RECOVERY_REFERENCE,
     PRODUCT_RECOVERY_SECONDS,
     PRODUCT_RECOVERY_STARTS,
@@ -383,7 +382,7 @@ def product_recovery_plan(db):
             (f"{PRODUCT_RECOVERY_REFERENCE}-%",),
         )
     )
-    queries = starts = accounted = 0
+    starts = accounted = 0
     for slot in range(1, len(previous) + 1):
         reference = f"{PRODUCT_RECOVERY_REFERENCE}-{slot}"
         expected = previous.get(reference)
@@ -399,8 +398,7 @@ def product_recovery_plan(db):
             raise ValueError(
                 "The previous product recovery lease must be fenced and uniquely matched"
             )
-        _, used_queries, used_starts, cost = closed_grant(db, matches[0], reference, expected)
-        queries += used_queries
+        _, _, used_starts, cost = closed_grant(db, matches[0], reference, expected)
         starts += used_starts
         accounted += cost
     total = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
@@ -416,11 +414,9 @@ def product_recovery_plan(db):
         generations=2,
         structured_bytes=OWNER_RECONFIRMATION_REQUEST_BYTES,
     )
-    remaining = min(PRODUCT_RECOVERY_QUERIES - queries, (PRODUCT_RECOVERY_STARTS - starts) // 3)
-    if remaining < 1 or available < single:
-        raise ValueError(
-            "Product recovery lacks funding or admission capacity for a complete query"
-        )
+    remaining = PRODUCT_RECOVERY_STARTS - starts
+    if remaining < 3 or available < single:
+        raise ValueError("Product recovery lacks funding or provider starts for a complete query")
     return f"{PRODUCT_RECOVERY_REFERENCE}-{len(previous) + 1}", remaining, available
 
 
@@ -498,9 +494,9 @@ def register(scope, scope_hash, *, continuation=None):
             if grounded_owner:
                 verify_grounded_owner_activation(db, scope.reference)
             elif product_recovery:
-                if (
+                if scope.max_queries is not None or (
                     scope.reference,
-                    scope.max_queries,
+                    scope.max_wire_starts,
                     scope.incremental_nano_usd,
                 ) != product_recovery_plan(db):
                     raise ValueError("Product recovery capacity changed before registration")
@@ -634,8 +630,8 @@ def main():
         with closing(
             sqlite3.connect((shared / "development-usage.sqlite3").as_uri() + "?mode=ro", uri=True)
         ) as db:
-            reference, admissions, available = product_recovery_plan(db)
-        print(f"{reference}: {admissions} admissions, {available} nano-USD headroom")
+            reference, starts, available = product_recovery_plan(db)
+        print(f"{reference}: {starts} provider starts available, {available} nano-USD headroom")
         return
     if args.action == "preflight-grounded":
         with closing(
@@ -725,8 +721,8 @@ def main():
         if args.product_recovery:
             seconds, queries, calls, cumulative = (
                 PRODUCT_RECOVERY_SECONDS,
+                None,
                 remaining,
-                3 * remaining,
                 FUNCTIONAL_QA_CUMULATIVE,
             )
         elif args.owner_reconfirmation:
@@ -832,8 +828,8 @@ def main():
     cumulative = OWNER_PRODUCT_CUMULATIVE if product else CUMULATIVE_CAP
     if scope.product_recovery:
         queries, starts, seconds, cumulative = (
-            scope.max_queries,
-            3 * scope.max_queries,
+            None,
+            scope.max_wire_starts,
             PRODUCT_RECOVERY_SECONDS,
             FUNCTIONAL_QA_CUMULATIVE,
         )

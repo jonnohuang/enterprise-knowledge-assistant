@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EKA | Evidence Desk</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-J/5DTzU7DjxlFc69w2OobjhROWP8lkyZoDK+qxM4Bzg='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-g1MscRLcVS71Y5lCZ5BF1VljamenYoGSl1Qubo1yGzs='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-J/5DTzU7DjxlFc69w2OobjhROWP8lkyZoDK+qxM4Bzg='; script-src 'sha256-alspb8FMr1AT0eaONv+OEyWGrSBoGaKZHNZ2Fpu86go=' 'sha256-cB0uwhMOgpsam+8sn82mY3spOvioYc4Wz4LU32svB1c='">
   <style>:root {
   color-scheme: light;
   font: 1rem/1.55 "Inter", system-ui, sans-serif;
@@ -1103,6 +1103,7 @@ function updateAsk() {
         spend_limit: "The remaining budget cannot cover another question.",
         unknown_usage: "Testing is paused because provider usage could not be reconciled.",
         quota: "The provider quota cannot cover another question.",
+        exhausted: "The remaining provider starts cannot cover another question.",
       }[liveAccess.capacity_reason] || "";
     } else if (liveAccess.remaining_queries === 0) capacity = "Question limit reached for this session.";
     else if (liveAccess.remaining < liveAccess.typical_attempts) {
@@ -1245,7 +1246,10 @@ function showUsage(data) {
       }).format(data.accounted_nano_usd / 1e9);
       usage.textContent = data.admissions + " admissions · " + data.bound_queries
         + " bound questions · " + data.provider_starts + " provider starts · " + spend
-        + " accounted, including any holds. " + timing;
+        + " accounted, including any holds. "
+        + (Number.isInteger(data.remaining_provider_starts)
+          ? data.remaining_provider_starts + " provider starts remaining. " : "")
+        + timing;
     } else if (Number.isInteger(data.remaining_queries) && Number.isInteger(data.remaining_attempts)) {
       const starts = data.execution === "simulated" ? "recorded starts" : "provider starts";
       usage.textContent = data.remaining_queries + " questions remaining · "

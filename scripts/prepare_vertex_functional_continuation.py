@@ -178,7 +178,7 @@ def closed_grant(db, root, reference, expected_sha):
         raise ValueError("The previous grant has unresolved queries, reservations or usage")
     accounted = sum(row[6] for row in links)
     if scope.product_recovery and (
-        queries > scope.max_queries
+        (scope.max_queries is not None and queries > scope.max_queries)
         or len(starts) > scope.max_wire_starts
         or accounted > scope.incremental_nano_usd
     ):

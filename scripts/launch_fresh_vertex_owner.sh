@@ -188,6 +188,8 @@ PY
         if [ "$engineering" = yes ]; then
             guest sh -ec 'umask 077; printf "%s\n" "$1" > .engineering-session' sh "$session"
             printf 'Engineering session %s\n' "$session"
+        elif [ "$mode" = product-recovery ]; then
+            printf 'Engineering session %s\n' "$session"
         else
             printf 'Owner session %s\n' "$session"
             if [ "$owner_product" = yes ] || [ "$grounded_owner" = yes ]; then

@@ -330,18 +330,22 @@ class PaidGeminiWire:
             return 0
         if preflight and available < self.worst_case_query():
             return 0
-        return max(0, min(self.scope.max_attempts - used, self.scope.max_wire_starts - starts))
+        return self._count_capacity(used, starts)
 
     def resource_usage(self):
         self.active()
         with closing(self.usage.connect()) as db, db:
             db.execute("BEGIN")
-            _, _, starts, accounted, unknown = self._usage_totals(db)
+            used, launched, starts, accounted, unknown = self._usage_totals(db)
+            remaining = self._count_capacity(used, launched)
+            needed = 1 + len(self.generation_stages)
             reason = None
             if unknown:
                 reason = "unknown_usage"
             elif self._available_spend(db, accounted, 0) < self.worst_case_query():
                 reason = "spend_limit"
+            elif remaining is not None and remaining < needed:
+                reason = "exhausted"
             else:
                 quotas = ProjectQuotas.load(self.usage.path.parent)
                 now = time()
@@ -352,18 +356,31 @@ class PaidGeminiWire:
                     if daily is not None and daily < count:
                         reason = "quota"
                         break
-            return {
+            usage = {
                 "provider_starts": starts,
                 "accounted_nano_usd": accounted,
                 "capacity_reason": reason,
             }
+            if remaining is not None:
+                usage["remaining_provider_starts"] = remaining
+            return usage
 
-    def _can_reserve(self, db, pending=0):
+    def _count_capacity(self, attempts, starts):
+        if self.scope.max_wire_starts is None:
+            return None
+        return max(0, min(self.scope.max_attempts - attempts, self.scope.max_wire_starts - starts))
+
+    def _can_reserve(self, db, pending=0, *, required=1):
         if not self.scope.resource_based:
             return bool(self.remaining(db, pending=pending))
         self.active()
-        _, _, _, accounted, unknown = self._usage_totals(db)
-        return not unknown and self._available_spend(db, accounted, pending) > 0
+        attempts, starts, _, accounted, unknown = self._usage_totals(db)
+        remaining = self._count_capacity(attempts, starts)
+        return (
+            not unknown
+            and (remaining is None or remaining >= required)
+            and self._available_spend(db, accounted, pending) > 0
+        )
 
     def _available_spend(self, db, accounted, pending):
         total = db.execute("SELECT coalesce(sum(accounted),0) FROM development_spend").fetchone()[0]
@@ -399,8 +416,9 @@ class PaidGeminiWire:
     def reserve(self, url, encoded, deadline, flight, guard):
         model, method = self._bound_request(flight, url, encoded)
         guard()
+        required = 1 + len(self.generation_stages) if flight.stage == "embedding" else 1
         with closing(self.usage.connect()) as db:
-            if not self._can_reserve(db):
+            if not self._can_reserve(db, required=required):
                 raise CampaignFailure("exhausted")
 
         def record(db, attempt, _day):
@@ -409,7 +427,7 @@ class PaidGeminiWire:
             hold = db.execute(
                 "SELECT accounted FROM development_spend WHERE attempt_id=?", (attempt,)
             ).fetchone()
-            if hold is None or not self._can_reserve(db, pending=hold[0]):
+            if hold is None or not self._can_reserve(db, pending=hold[0], required=required):
                 raise CampaignFailure("exhausted")
             spent = db.execute(
                 f"""SELECT coalesce(sum(s.accounted),0) FROM {self.link_table} l

@@ -104,6 +104,7 @@ function updateAsk() {
         spend_limit: "The remaining budget cannot cover another question.",
         unknown_usage: "Testing is paused because provider usage could not be reconciled.",
         quota: "The provider quota cannot cover another question.",
+        exhausted: "The remaining provider starts cannot cover another question.",
       }[liveAccess.capacity_reason] || "";
     } else if (liveAccess.remaining_queries === 0) capacity = "Question limit reached for this session.";
     else if (liveAccess.remaining < liveAccess.typical_attempts) {
@@ -246,7 +247,10 @@ function showUsage(data) {
       }).format(data.accounted_nano_usd / 1e9);
       usage.textContent = data.admissions + " admissions · " + data.bound_queries
         + " bound questions · " + data.provider_starts + " provider starts · " + spend
-        + " accounted, including any holds. " + timing;
+        + " accounted, including any holds. "
+        + (Number.isInteger(data.remaining_provider_starts)
+          ? data.remaining_provider_starts + " provider starts remaining. " : "")
+        + timing;
     } else if (Number.isInteger(data.remaining_queries) && Number.isInteger(data.remaining_attempts)) {
       const starts = data.execution === "simulated" ? "recorded starts" : "provider starts";
       usage.textContent = data.remaining_queries + " questions remaining · "
