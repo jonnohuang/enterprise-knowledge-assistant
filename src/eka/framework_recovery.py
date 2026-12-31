@@ -506,7 +506,8 @@ class FrameworkRecovery:
             self.control.check(admission, deadline)
             self._recent_questions = previous
             self._conversation_request = request_id
-            return combined
+            topic_evidence_id = previous[-1].evidence_ids[0] if combined != question else None
+            return combined, topic_evidence_id
 
     def _conversation_question(self, reference, question, request_id, admission, deadline):
         with self.control.gate:
@@ -561,8 +562,9 @@ class FrameworkRecovery:
         self.control.bind_prompt(request_id, admission, question, firmware)
         original_question = question
         depth = 0
+        topic_evidence_id = None
         if self.natural_conversation:
-            question = self._natural_question(
+            question, topic_evidence_id = self._natural_question(
                 conversation_key, question, request_id, admission, deadline
             )
         elif self.grounded and self.surface == "browser":
@@ -677,6 +679,7 @@ class FrameworkRecovery:
                     eligible=eligible if self.customer else None,
                     fits_context=binding.fits_synthesis if self.grounded else None,
                     current_question=original_question if self.natural_conversation else None,
+                    topic_evidence_id=topic_evidence_id,
                     depth=self.retrieval_depth,
                     context_bytes=self.transport.structured_request_bytes,
                 )

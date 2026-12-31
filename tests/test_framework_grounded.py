@@ -194,11 +194,14 @@ class Recording:
             if indexed:
                 assert all("scope" in row for row in payload["evidence"])
                 assert not any("parts" in claim for claim in payload["claims"])
-                accepted = self.mode not in {"indexed_unconfirmed_anchor", "wrong_audience"}
+                decision = {
+                    "supported": self.mode != "indexed_unconfirmed_anchor",
+                    "applicable": self.mode != "wrong_audience",
+                }
                 return reply(
                     {
                         "coverage": "partial" if self.mode == "partial_coverage" else "full",
-                        "accepted": [accepted] * len(payload["claims"]),
+                        "decisions": [decision] * len(payload["claims"]),
                         "binding": "0" * 64 if self.mode == "wrong_binding" else payload["binding"],
                     }
                 )
@@ -1030,6 +1033,11 @@ def test_product_conversation_uses_fresh_retrieval_and_indexed_citations(engine_
         assert ask(follow).status_code == 200
         traces = ledger(engine)[1]
         assert [trace["context_supplied"] for trace in traces] == [False, True, False]
+        assert "context_candidate_id" not in traces[0] and "context_candidate_id" not in traces[2]
+        context_id = traces[1]["context_candidate_id"]
+        assert context_id in traces[1]["offered_ids"]
+        assert len(traces[1]["offered_ids"]) == len(traces[1]["fused_ids"])
+        assert traces[1]["chunk_ids"][context_id] in traces[1]["eligible_chunk_ids"]
         assert recording.stages == ["embedding", "generation", "verification"] * 3
 
 
@@ -1097,9 +1105,12 @@ def test_product_indexed_draft_resolves_label_without_publishing_unverified_clai
 
 
 @pytest.mark.parametrize(
-    ("mode", "status"), [("indexed_unconfirmed_anchor", 200), ("wrong_binding", 502)]
+    ("mode", "status"),
+    [("indexed_unconfirmed_anchor", 200), ("wrong_audience", 200), ("wrong_binding", 502)],
 )
-def test_product_verifier_withholds_unconfirmed_or_unbound_claims(engine_factory, mode, status):
+def test_product_verifier_withholds_unsupported_inapplicable_or_unbound_claims(
+    engine_factory, mode, status
+):
     app, engine, recording = engine_factory(
         EMPLOYEE, QUALIFIED_ONBOARDING, "Day 1: Getting Started", natural=True
     )

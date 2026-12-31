@@ -80,6 +80,7 @@ class RequestEvidence:
         eligible=None,
         fits_context=None,
         current_question=None,
+        topic_evidence_id=None,
         depth=DEPTH,
         context_bytes=REQUEST_BYTES,
     ):
@@ -91,6 +92,7 @@ class RequestEvidence:
         self.eligible = eligible
         self.fits_context = fits_context
         self.current_question = current_question
+        self.topic_evidence_id = topic_evidence_id
         self.depth = depth
         self.context_bytes = context_bytes
         self.build = store.current_build(embedding)
@@ -166,6 +168,31 @@ class RequestEvidence:
         )
         return _text_node(evidence_id, identity, frame_json({"id": evidence_id, "text": text}))
 
+    def _ranked_node(self, score, chunk_id):
+        evidence_id = self.by_chunk[chunk_id]
+        record = self.records[evidence_id]
+        node = _text_node(evidence_id, record.identity, record.line)
+        if node.hash != record.node_hash:
+            raise EvidenceUnavailable("Indexed hash changed before fusion")
+        return NodeWithScore(node=node, score=score)
+
+    def _context_neighbor(self):
+        chunk_id = self.chunk_ids.get(self.topic_evidence_id)
+        if chunk_id is None:
+            return None
+        seed = next(row for row in self.rows if row["chunk_id"] == chunk_id)
+        candidates = {
+            row["chunk_id"]: row for row in self.rows if row["document_id"] != seed["document_id"]
+        }
+        nearby = _dense_rank(candidates.values(), json.loads(seed["vector"]), 2 * self.depth)
+        # Keep the prior topic as a retrieval constraint while ranking the
+        # neighboring passages for the current turn.
+        relevant = _sparse_rank(
+            tuple(candidates[chunk] for _, chunk in nearby), self.current_question, 1
+        )
+        ranking = relevant or nearby
+        return self._ranked_node(*ranking[0]) if ranking else None
+
     def ranked_nodes(self, dense):
         if not self.rows:
             return []
@@ -176,14 +203,7 @@ class RequestEvidence:
             ranking = _dense_rank(self.rows, vector, self.depth)
         else:
             ranking = _sparse_rank(self.rows, self.current_question or self.question, self.depth)
-        nodes = []
-        for score, chunk in ranking:
-            evidence_id = self.by_chunk[chunk]
-            record = self.records[evidence_id]
-            node = _text_node(evidence_id, record.identity, record.line)
-            if node.hash != record.node_hash:
-                raise EvidenceUnavailable("Indexed hash changed before fusion")
-            nodes.append(NodeWithScore(node=node, score=score))
+        nodes = [self._ranked_node(score, chunk_id) for score, chunk_id in ranking]
         arm = "dense" if dense else "sparse"
         self.trace[arm] = len(nodes)
         if self.eligible is not None:
@@ -217,6 +237,16 @@ class RequestEvidence:
         ids = tuple(item.node.node_id for item in nodes)
         if len(set(ids)) != len(ids):
             raise EvidenceUnavailable("Duplicate fused identity")
+        fused_ids = ids
+        if self.eligible is not None and not set(fused_ids) <= set(self.trace["recalled_ids"]):
+            raise EvidenceUnavailable("Fused identity was absent from both authorized arms")
+        if context := self._context_neighbor():
+            context_id = context.node.node_id
+            if context_id not in fused_ids:
+                nodes = [*nodes[: self.depth - 1], context]
+                ids = tuple(item.node.node_id for item in nodes)
+            self.trace["context_candidate_id"] = context_id
+            self.trace["chunk_ids"][context_id] = self.chunk_ids[context_id]
         rows = self.current_rows(ids)
         intent = None if self.current_question is not None else policy_intent(self.question)
         accepted = []
@@ -238,13 +268,11 @@ class RequestEvidence:
             ):
                 accepted.append(item)
         self.offered = tuple(item.node.node_id for item in accepted)
-        self.trace["fused"] = len(nodes)
+        self.trace["fused"] = len(fused_ids)
         if self.eligible is None:
             self.trace["offered"] = len(accepted)
         else:
-            if not set(ids) <= set(self.trace["recalled_ids"]):
-                raise EvidenceUnavailable("Fused identity was absent from both authorized arms")
-            self.trace.update(fused_ids=list(ids), intended_ids=list(self.offered))
+            self.trace.update(fused_ids=list(fused_ids), intended_ids=list(self.offered))
         if self.fits_context is not None and accepted:
             frame = FRAME.format(
                 query_str=frame_json(self.question),
